@@ -41,6 +41,8 @@ function status(over: Partial<CostBudgetStatus> = {}): CostBudgetStatus {
 
 afterEach(() => vi.unstubAllGlobals());
 
+const PERIOD = "Period";
+
 describe("CostBudgetSection", () => {
 	it("saves what the person typed, as numbers", async () => {
 		const setCostBudget = vi.fn().mockResolvedValue({ success: true });
@@ -59,6 +61,41 @@ describe("CostBudgetSection", () => {
 			task_limit: 5,
 			degrade: true,
 		});
+	});
+
+	it("saves the period, the action at the limit and the stall watch", async () => {
+		const setCostBudget = vi.fn().mockResolvedValue({ success: true });
+		vi.stubGlobal("electronAPI", { setCostBudget });
+		const onSaved = vi.fn();
+		const { container } = render(
+			<CostBudgetSection projectPath="/p" status={status()} onSaved={onSaved} />,
+		);
+		fireEvent.change(screen.getByRole("combobox", { name: PERIOD }), { target: { value: "weekly" } });
+		fireEvent.change(container.querySelector("#budget-on-exceed") as HTMLElement, {
+			target: { value: "warn" },
+		});
+		fireEvent.click(container.querySelector("#budget-stall") as HTMLElement);
+		fireEvent.click(screen.getByRole("button", { name: /save the budget/i }));
+		await waitFor(() => expect(onSaved).toHaveBeenCalled());
+		expect(setCostBudget).toHaveBeenCalledWith("/p", {
+			...config,
+			period: "weekly",
+			on_exceed: "warn",
+			stall_multiplier: 0,
+		});
+	});
+
+	it("turns the stall watch back on at three times the usual cost", async () => {
+		const setCostBudget = vi.fn().mockResolvedValue({ success: true });
+		vi.stubGlobal("electronAPI", { setCostBudget });
+		const off = { ...config, stall_multiplier: 0 };
+		const { container } = render(
+			<CostBudgetSection projectPath="/p" status={status({ config: off })} onSaved={vi.fn()} />,
+		);
+		fireEvent.click(container.querySelector("#budget-stall") as HTMLElement);
+		fireEvent.click(screen.getByRole("button", { name: /save the budget/i }));
+		await waitFor(() => expect(setCostBudget).toHaveBeenCalled());
+		expect(setCostBudget.mock.calls[0][1].stall_multiplier).toBe(3);
 	});
 
 	it("shows where a set budget stands and what happens at its limit", () => {
