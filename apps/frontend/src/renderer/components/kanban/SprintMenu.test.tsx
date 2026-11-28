@@ -77,7 +77,7 @@ beforeEach(() => {
 		tasks: [card("a", "done", "sp-0000000a", 5), card("b", "in_progress", "sp-0000000a"), card("c", "backlog")],
 	});
 	useKanbanFilterStore.setState({ projectId: null, filters: { ...EMPTY_FILTERS } });
-	useSprintStore.setState({ projectId: null, sprints: [] });
+	useSprintStore.setState({ projectId: null, sprints: [], planningId: null });
 });
 
 async function open(count = 3) {
@@ -105,6 +105,14 @@ describe("SprintMenu", () => {
 		// One sprint is active: the planned one cannot start yet.
 		const planned = document.querySelector('[data-sprint="sp-0000000b"]') as HTMLElement;
 		expect(within(planned).getByRole("button", { name: /Start/ })).toBeDisabled();
+	});
+
+	it("opens the planning view of a sprint and closes the menu", async () => {
+		const user = await open();
+		const planned = document.querySelector('[data-sprint="sp-0000000b"]') as HTMLElement;
+		await user.click(within(planned).getByRole("button", { name: "Plan" }));
+		expect(useSprintStore.getState().planningId).toBe("sp-0000000b");
+		await waitFor(() => expect(document.querySelector('[data-sprint="sp-0000000b"]')).toBeNull());
 	});
 
 	it("filters the board by sprint, by backlog, then shows every card again", async () => {

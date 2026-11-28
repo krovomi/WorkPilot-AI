@@ -39,3 +39,17 @@ describe("ProviderService.testProvider", () => {
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 });
+
+describe("ProviderService.getApiKeyField", () => {
+	it("names the setting that holds each provider's key, gateways included", async () => {
+		expect(await ProviderService.getApiKeyField("openrouter")).toBe("globalOpenRouterApiKey");
+		expect(await ProviderService.getApiKeyField("huggingface")).toBe("globalHuggingFaceApiKey");
+		expect(await ProviderService.getApiKeyField("mistral")).toBe("globalMistralApiKey");
+	});
+
+	it("names none for a provider signed in another way, or unknown", async () => {
+		expect(await ProviderService.getApiKeyField("anthropic")).toBeNull();
+		expect(await ProviderService.getApiKeyField("ollama")).toBeNull();
+		expect(await ProviderService.getApiKeyField("nope")).toBeNull();
+	});
+});

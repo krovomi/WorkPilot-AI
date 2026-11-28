@@ -66,4 +66,15 @@ describe("WLangage", () => {
 		expect(classesOf(2, "      suite SI */")[0]).toContain("tok-comment");
 		expect(classesOf(3, "Ferme")[0]).toContain("tok-variableName");
 	});
+
+	it("lit la clé d'un élément de liste après son tiret", async () => {
+		const classesOf = await tokensOf("Gestion.wdp", [
+			"@@ -0,0 +1,2 @@",
+			"+   - name : PROC_Calcul",
+			"+     procedure_id : 1234",
+		]);
+		expect(classesOf(1, "-")[0]).toContain("tok-operator");
+		expect(classesOf(1, "name")[0]).toContain("tok-propertyName");
+		expect(classesOf(2, "procedure_id")[0]).toContain("tok-meta");
+	});
 });

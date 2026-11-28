@@ -95,4 +95,9 @@ describe("bench code mode", () => {
 			"unmeasured",
 		);
 	});
+
+	it("leaves out a code mode arm whose engine has no plain arm to compare with", () => {
+		const lone = { ...run([["c1", "v5", true, 0.2]]), engines: [{ ...A, id: "v5", effort: "max", codeMode: "on" as const }] };
+		expect(codeModeVerdict(lone)).toMatchObject({ pairs: 0, verdict: "unmeasured" });
+	});
 });

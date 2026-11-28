@@ -308,5 +308,9 @@ describe("LaneGroupingMenu", () => {
 		await user.type(name, "mobile");
 		await user.click(screen.getByRole("button", { name: "Add a sub-project" }));
 		expect(screen.getByText("This sub-project is already there, or the name is not valid.")).toBeInTheDocument();
+		// Blanks add nothing and leave the message as it was.
+		await user.clear(name);
+		await user.type(name, "   {Enter}");
+		expect(useKanbanLanesStore.getState().areas).toEqual(["mobile"]);
 	});
 });
