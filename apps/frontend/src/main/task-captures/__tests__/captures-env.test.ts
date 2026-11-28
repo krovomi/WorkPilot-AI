@@ -12,6 +12,7 @@ import {
 	applyCapturesToEnv,
 	capturesFromEnv,
 	capturesTemplateLines,
+	cleanBranch,
 	cleanSelectors,
 } from "../captures-env";
 
@@ -105,5 +106,26 @@ describe("capturesTemplateLines", () => {
 	it("writes a set key, comments an unset one with its default", () => {
 		expect(capturesTemplateLines({ CAPTURES_MODE: "never" })).toContain("CAPTURES_MODE=never");
 		expect(capturesTemplateLines({})).toContain("# CAPTURES_PUBLISH=auto");
+	});
+});
+
+describe("captures settings edges", () => {
+	it("reads a flag turned on in any of its spellings", () => {
+		expect(capturesFromEnv({ CAPTURES_PUBLISH_UNCHECKED: " Yes " }).publishUnchecked).toBe(true);
+		expect(capturesFromEnv({ CAPTURES_COMPARE: "off" }).compare).toBe(false);
+	});
+
+	it("keeps no selector nor branch from a value that is not text", () => {
+		expect(cleanSelectors(42)).toBe("");
+		expect(cleanBranch(["main"])).toBeUndefined();
+	});
+
+	it("writes nothing without settings, and the unchecked choice when one is made", () => {
+		const vars: Record<string, string> = { KEEP: "1" };
+		applyCapturesToEnv(vars, undefined);
+		applyCapturesToEnv(vars, "auto" as never);
+		expect(vars).toEqual({ KEEP: "1" });
+		applyCapturesToEnv(vars, { publishUnchecked: true });
+		expect(vars.CAPTURES_PUBLISH_UNCHECKED).toBe("true");
 	});
 });

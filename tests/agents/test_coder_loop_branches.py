@@ -291,3 +291,22 @@ async def test_what_the_swarm_left_is_built_by_the_coder(loop, monkeypatch):
 
     assert len(prompts) == 1 and "1.2" in prompts[0]
     assert _status_of(spec, "1.2") == "completed"
+
+
+@pytest.mark.asyncio
+async def test_usage_tracking_that_cannot_start_costs_the_build_nothing(
+    loop, monkeypatch, capsys
+):
+    coder, project, spec, sessions, _ = loop
+    _write_plan(spec, _subtask("1.1", "completed"))
+    prompts = sessions()
+
+    def full_disk(**_kwargs):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(coder, "_ut_start_build", full_disk)
+
+    await coder.run_autonomous_agent(project, spec, "test-model", max_iterations=3)
+
+    assert prompts == []
+    assert "ALL_SUBTASKS_DONE" in capsys.readouterr().out

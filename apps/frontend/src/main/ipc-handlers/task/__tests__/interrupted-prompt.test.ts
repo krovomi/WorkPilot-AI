@@ -17,7 +17,7 @@ const mockTasksByProject: Map<string, Task[]> = new Map();
 const handlers = vi.hoisted(() => new Map<string, (...args: unknown[]) => unknown>());
 const sent = vi.hoisted(() => [] as Array<{ channel: string; payload: unknown }>);
 const settings = vi.hoisted(() => ({ value: {} as Record<string, unknown> }));
-const claudeAuth = vi.hoisted(() => ({ valid: true }));
+const claudeAuth = vi.hoisted(() => ({ valid: true, throws: false }));
 
 vi.mock("electron", () => ({
 	ipcMain: {
@@ -33,7 +33,12 @@ vi.mock("../../utils", () => ({
 vi.mock("../../../settings-utils", () => ({ readSettingsFile: () => settings.value }));
 
 vi.mock("../../../claude-profile-manager", () => ({
-	getClaudeProfileManager: () => ({ hasValidAuth: () => claudeAuth.valid }),
+	getClaudeProfileManager: () => ({
+		hasValidAuth: () => {
+			if (claudeAuth.throws) throw new Error("not initialised");
+			return claudeAuth.valid;
+		},
+	}),
 }));
 
 vi.mock("../../../project-store", () => ({
@@ -83,6 +88,8 @@ vi.mock("../../../app-logger", () => ({
 
 import { IPC_CHANNELS } from "../../../../shared/constants";
 import type { AgentManager } from "../../../agent";
+import { appLog } from "../../../app-logger";
+import { projectStore } from "../../../project-store";
 import { interruptionOrigin } from "../interrupted-origin";
 import {
 	collectInterruptedTasks,
@@ -185,6 +192,7 @@ beforeEach(() => {
 	sent.length = 0;
 	settings.value = {};
 	claudeAuth.valid = true;
+	claudeAuth.throws = false;
 	server.tasks = [];
 	server.ids.clear();
 	server.resumed.length = 0;
@@ -533,5 +541,104 @@ describe("in server mode, the runs the team server stopped", () => {
 
 		expect(offer).toMatchObject({ mode: "resumed", resumed: ["server:srv-1:001-a"] });
 		expect(server.resumed).toEqual([["server:srv-1:001-a"]]);
+	});
+});
+
+describe("what the launch survives", () => {
+	it("a Claude sign-in not read yet does not block, a missing spec folder does", () => {
+		const project = createProject();
+		const signIn = createTask(paused("app_shutdown"));
+		const noSpec = createTask({ id: "task-2", specId: "002-gone", ...paused("app_shutdown") });
+		register(project, signIn, noSpec);
+		rmSync(specDirOf(project, noSpec), { recursive: true });
+		claudeAuth.throws = true;
+
+		const found = collectInterruptedTasks(asManager(fakeAgentManager([], true)));
+
+		expect(found.find((t) => t.taskId === signIn.id)?.blocker).toBeNull();
+		expect(found.find((t) => t.taskId === noSpec.id)?.blocker).toBe("spec_missing");
+	});
+
+	it("a project whose tasks cannot be read, or a task that cannot be described, is skipped", () => {
+		const project = createProject();
+		register(project, createTask(paused("app_shutdown")));
+		vi.spyOn(projectStore, "getTasks").mockImplementationOnce(() => {
+			throw new Error("EACCES");
+		});
+		expect(collectInterruptedTasks(asManager(fakeAgentManager()))).toEqual([]);
+		const manager = fakeAgentManager();
+		manager.taskNeedsClaudeAuth.mockImplementation(() => {
+			throw new Error("broken spec");
+		});
+		expect(collectInterruptedTasks(asManager(manager))).toEqual([]);
+		expect(appLog.warn).toHaveBeenCalled();
+	});
+
+	it("a resume that fails or throws is reported, not raised", async () => {
+		const project = createProject();
+		const task = createTask(paused("app_shutdown"));
+		register(project, task);
+		const manager = fakeAgentManager();
+		const [item] = collectInterruptedTasks(asManager(manager));
+
+		const gone = await resumeInterrupted(asManager(manager), [{ ...item, taskId: "task-unknown" }]);
+		expect(gone.failed).toEqual([{ taskId: "task-unknown", error: expect.any(String) }]);
+
+		// The first read finds the build; every later one (slot count, resume) fails.
+		let reads = 0;
+		const getTasks = vi.spyOn(projectStore, "getTasks").mockImplementation((projectId: string) => {
+			if (reads++ === 0) return mockTasksByProject.get(projectId) ?? [];
+			throw new Error("store down");
+		});
+		try {
+			const thrown = await resumeInterrupted(asManager(manager), [item]);
+			expect(thrown.failed[0]).toMatchObject({ taskId: task.id });
+		} finally {
+			getTasks.mockRestore();
+		}
+	});
+
+	it("a build waiting for a slot that cannot resume is logged, and a project without a queue is left alone", async () => {
+		const project = createProject({ settings: { maxParallelTasks: 1 } } as Partial<Project>);
+		const first = createTask(paused("app_shutdown"));
+		const second = createTask({ id: "task-2", specId: "002-second", ...paused("app_shutdown") });
+		const third = createTask({ id: "task-3", specId: "003-third", ...paused("app_shutdown") });
+		register(project, first, second, third);
+		const running = [first.id];
+		const manager = fakeAgentManager(running);
+		const items = collectInterruptedTasks(asManager(manager));
+		await resumeInterrupted(asManager(manager), items.filter((t) => t.taskId === second.id));
+		await resumeInterrupted(asManager(manager), items.filter((t) => t.taskId === third.id)); // the watch is installed once
+		expect(manager.on).toHaveBeenCalledTimes(1);
+
+		mockTasksByProject.set(project.id, [first]); // the waiting builds are gone meanwhile
+		running.length = 0;
+		manager.exit(first.id, project.id);
+		manager.exit(first.id, "proj-without-queue");
+		await vi.waitFor(() => expect(appLog.warn).toHaveBeenCalledWith(expect.stringContaining("not resumed")));
+	});
+
+	it("« Tout reprendre » with only the person's stops resumes nothing and offers nothing", async () => {
+		settings.value = { interruptedTasksOnLaunch: "always" };
+		register(createProject(), createTask(paused("kill_switch")));
+		const manager = fakeAgentManager();
+		expect(await offerInterruptedTasksAtLaunch(asManager(manager), () => null)).toBeNull();
+		expect(sent).toEqual([]);
+	});
+
+	it("an answer that is not a list resumes nothing, and a build gone before « Plus tard » is skipped", async () => {
+		const project = createProject();
+		const kept = createTask(paused("app_shutdown"));
+		const vanished = createTask({ id: "task-2", specId: "002-vanished", ...paused("app_shutdown") });
+		register(project, kept, vanished);
+		const manager = fakeAgentManager();
+		registerInterruptedTaskHandlers(asManager(manager));
+		await offerInterruptedTasksAtLaunch(asManager(manager), () => null);
+		const resolve = handlers.get(IPC_CHANNELS.TASK_INTERRUPTED_RESOLVE);
+
+		expect(await resolve?.({}, "task-1")).toEqual({ resumed: [], waiting: [], failed: [] });
+		mockTasksByProject.set(project.id, [kept]);
+		expect(await resolve?.({}, [kept.id])).toEqual({ resumed: [kept.id], waiting: [], failed: [] });
+		expect(readPause(project, vanished).deferred_at).toBeUndefined();
 	});
 });

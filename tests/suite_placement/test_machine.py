@@ -137,3 +137,39 @@ def test_a_utilisation_the_tool_does_not_give_is_none(monkeypatch):
     _smi(monkeypatch, "GPU, 8000, 10, [N/A]\n")
     (gpu,) = machine_module.read_gpus()
     assert gpu.busy is None
+
+
+def test_a_lineage_that_cannot_be_read_is_empty(monkeypatch):
+    import psutil
+
+    def gone(*_args, **_kwargs):
+        raise psutil.NoSuchProcess(1)
+
+    monkeypatch.setattr(machine_module.psutil, "Process", gone)
+    assert machine_module._own_lineage() == set()
+
+
+def test_a_path_that_cannot_be_resolved_is_not_a_build(monkeypatch):
+    def broken(_self, *_args, **_kwargs):
+        raise OSError("loop")
+
+    monkeypatch.setattr(Path, "resolve", broken)
+    assert not machine_module._is_build(["python", "run.py"])
+
+
+def test_a_process_that_vanishes_while_counted_is_skipped(monkeypatch):
+    import psutil
+
+    class Vanishing:
+        @property
+        def info(self):
+            raise psutil.NoSuchProcess(2)
+
+    class Odd:
+        info = {"pid": 3, "cmdline": 5}
+
+    monkeypatch.setattr(machine_module, "_own_lineage", set)
+    monkeypatch.setattr(
+        machine_module.psutil, "process_iter", lambda _attrs: [Vanishing(), Odd()]
+    )
+    assert machine_module.count_builds() == 0

@@ -21,6 +21,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
 	capturesSpecDir,
+	cleanText,
 	hasCaptures,
 	publishedFile,
 	readCapturesSummary,
@@ -247,5 +248,65 @@ describe("publishedFile", () => {
 		expect(publishedFile("/captures/published/task/a.png")).toBe("");
 		expect(publishedFile("captures/published/task/a.svg")).toBe("");
 		expect(publishedFile("captures/task/a.png")).toBe("");
+	});
+});
+
+describe("read-captures edges", () => {
+	it("cleans text to one bounded line, and nothing that is not text", () => {
+		expect(cleanText(42)).toBe("");
+		expect(cleanText("abcdef", 3)).toBe("abc");
+	});
+
+	it("keeps at most twenty kinds, a folder or an oversized file is no publication", () => {
+		const spec = path.join(root, "spec");
+		const kinds = Array.from({ length: 30 }, (_, i) => `kind_${i}`);
+		writeSpec(spec, publication([{ ...ITEM, after: side(ITEM.after.file, "2:2", { privacy: { status: "clean", kinds } }) }]));
+		expect(readCapturesSummary(spec)?.items[0].after.kinds).toHaveLength(20);
+
+		writeFileSync(path.join(spec, "captures", "publication.json"), " ".repeat(3_000_000));
+		expect(readCapturesSummary(spec)).toBeUndefined();
+		rmSync(path.join(spec, "captures", "publication.json"));
+		mkdirSync(path.join(spec, "captures", "publication.json"));
+		expect(readCapturesSummary(spec)).toBeUndefined();
+	});
+
+	it("an item without its after side, or a side that is not an object, is dropped or left out", () => {
+		const spec = path.join(root, "spec");
+		writeSpec(spec, publication([{ ...ITEM, after: "x" }, { ...ITEM, before: 7 }]));
+		const summary = readCapturesSummary(spec);
+		expect(summary?.items).toHaveLength(1);
+		expect(summary?.items[0].before).toBeUndefined();
+	});
+
+	it("nothing to publish is never approved", () => {
+		const spec = path.join(root, "spec");
+		writeSpec(spec, publication([]), { "approval.json": { signatures: [] } });
+		expect(readCapturesSummary(spec)?.approved).toBe(false);
+	});
+
+	it("reads many publications without keeping each forever", () => {
+		for (let i = 0; i < 2_005; i++) {
+			const spec = path.join(root, `s${i}`);
+			mkdirSync(path.join(spec, "captures"), { recursive: true });
+			writeFileSync(path.join(spec, "captures", "publication.json"), "{}");
+			readCapturesSummary(spec);
+		}
+		const spec = path.join(root, "last");
+		writeSpec(spec, publication([ITEM]));
+		expect(readCapturesSummary(spec)?.items).toHaveLength(1);
+	}, 30_000);
+
+	it("an image whose folder is gone, that is a folder, or too large, is not served", () => {
+		const spec = path.join(root, "spec");
+		writeSpec(spec, publication([ITEM]));
+		const summary = readCapturesSummary(spec);
+		if (!summary) throw new Error("no summary");
+		const file = "captures/published/task/web--orders--fr.png";
+		expect(readPublishedImage(spec, summary, file)).toEqual({ error: "unreadable" });
+		mkdirSync(path.join(spec, file));
+		expect(readPublishedImage(spec, summary, file)).toEqual({ error: "unreadable" });
+		rmSync(path.join(spec, file), { recursive: true });
+		writeFileSync(path.join(spec, file), Buffer.alloc(15 * 1024 * 1024 + 1));
+		expect(readPublishedImage(spec, summary, file)).toEqual({ error: "too-large" });
 	});
 });

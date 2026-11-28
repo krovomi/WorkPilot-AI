@@ -634,3 +634,38 @@ async def test_an_idea_becomes_a_card_of_the_shared_board(tmp_path, events):
                     db=db,
                 )
         assert refused.value.status_code == status
+
+
+@pytest.mark.asyncio
+async def test_a_runner_that_cannot_be_spawned_fails_and_frees_its_usage_pipe(
+    tmp_path, fake_runner, monkeypatch
+):
+    from server.services import project_jobs
+
+    opened = project_jobs.usage_channel
+    closed: list[bool] = []
+
+    async def spy(*args, **kwargs):
+        channel = await opened(*args, **kwargs)
+        close = channel.close
+
+        def recorded() -> None:
+            closed.append(True)
+            close()
+
+        channel.close = recorded
+        return channel
+
+    async def refuse(*_args, **_kwargs):
+        raise OSError(24, "Too many open files")
+
+    monkeypatch.setattr(project_jobs, "usage_channel", spy)
+    monkeypatch.setattr(project_jobs.asyncio, "create_subprocess_exec", refuse)
+    project_id, org_id, clone = await _project(tmp_path)
+
+    job = await _routes()[("POST", "/jobs")](
+        request=_request(), options={}, scope=_scope(project_id, org_id, clone)
+    )
+
+    assert (await _wait_final(job["id"])).status == "failed"
+    assert closed == [True]
