@@ -45,7 +45,7 @@ const offer = (): CliUpdateOffer => ({ run: vi.fn(async () => undefined), isUpda
 
 describe("CliToolBadges, updates", () => {
 	it("offers « Update all » while a badge has an update, and drops it when the badge has none", () => {
-		render(<CliToolBadges isCollapsed={false} />);
+		render(<CliToolBadges isCollapsed={false} onNavigateToTerminals={vi.fn()} />);
 		expect(screen.queryByTestId("cli-update-all")).not.toBeInTheDocument();
 
 		const codex = offer();

@@ -14,15 +14,15 @@ describe("browser mock: CLI updates, REA, interrupted builds and microVMs", () =
 		Reflect.deleteProperty(window, "electronAPI");
 		await import("../browser-mock");
 		const api = window.electronAPI as ElectronAPI;
-		await expect(api.updateCli("codex")).resolves.toEqual({
-			tool: "codex",
+		await expect(api.updateCli("opencode")).resolves.toEqual({
+			tool: "opencode",
 			success: false,
 			error: "not_installed",
 		});
 		await expect(api.checkRea()).resolves.toMatchObject({ state: "absent" });
 		await expect(api.installRea()).resolves.toEqual({ success: false, error: "node_required" });
 		await expect(api.getInterruptedTasks()).resolves.toBeNull();
-		await expect(api.listInterruptedTasks()).resolves.toEqual([]);
+		await expect(api.listInterruptedTasks("p1")).resolves.toEqual([]);
 		await expect(api.resolveInterruptedTasks(["t1"])).resolves.toEqual({
 			resumed: [],
 			waiting: [],

@@ -8,7 +8,7 @@ beforeEach(() => {
 	request.mockReset();
 	vi.stubGlobal("electronAPI", { localBackendRequest: request });
 	vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:file");
-	vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+	vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
 });
 
 afterEach(() => {

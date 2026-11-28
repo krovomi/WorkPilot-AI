@@ -11,8 +11,8 @@ function noop() {
 
 describe("AppSettings, pages added since 1.5.0", () => {
 	it("opens the forge accounts page", async () => {
-		(globalThis as { electronAPI?: Record<string, unknown> }).electronAPI = {
-			...(globalThis as { electronAPI?: Record<string, unknown> }).electronAPI,
+		(globalThis as unknown as { electronAPI?: Record<string, unknown> }).electronAPI = {
+			...(globalThis as unknown as { electronAPI?: Record<string, unknown> }).electronAPI,
 			listForgeAccounts: async () => ({ success: true, data: [] }),
 		};
 		render(<AppSettingsDialog open onOpenChange={noop} initialSection="forge-accounts" />);

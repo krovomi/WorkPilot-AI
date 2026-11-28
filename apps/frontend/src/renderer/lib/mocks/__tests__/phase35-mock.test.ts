@@ -20,8 +20,8 @@ describe("phase35Mock", () => {
 	});
 
 	it("cancels nothing, asks no AI and subscribes to nothing", async () => {
-		expect(await phase35Mock.cancelGenTests("run")).toBe(false);
-		expect(await phase35Mock.pairAskAi({} as never)).toEqual({ success: false, error: "unavailable" });
+		expect(await phase35Mock.cancelGenTests()).toBe(false);
+		expect(await phase35Mock.pairAskAi({} as never, {} as never)).toEqual({ success: false, error: "unavailable" });
 		const off = phase35Mock.onPairOpEvent(() => undefined);
 		expect(off()).toBeUndefined();
 		expect(phase35Mock.onPairStreamError(() => undefined)()).toBeUndefined();
