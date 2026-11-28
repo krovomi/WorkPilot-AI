@@ -24,7 +24,7 @@ Pure: facts and a policy in, a decision out, no I/O. The order is the design:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 
 from foundation.change_scope import is_text_only_path
 from security.guardrails import glob_to_regex
@@ -283,12 +283,7 @@ def _action(tier: Tier, facts: PRFacts, policy: ApprovalPolicy, out: _Collector)
     return ACTION_MERGE
 
 
-def decide(
-    facts: PRFacts,
-    policy: ApprovalPolicy,
-    *,
-    extra: Callable[[PRFacts, _Collector], None] | None = None,
-) -> Decision:
+def decide(facts: PRFacts, policy: ApprovalPolicy) -> Decision:
     """The tier of ``facts`` under ``policy``, and the action it allows now."""
     out = _Collector()
     if policy.errors:
@@ -307,8 +302,6 @@ def decide(
         )
     _built_in(facts, policy, out)
     _rules(facts, policy, out)
-    if extra is not None:
-        extra(facts, out)
     action = _action(out.tier, facts, policy, out)
     if policy.mode == MODE_OFF and action == ACTION_MERGE:
         action = ACTION_HUMAN

@@ -1,5 +1,5 @@
 {
-  "apps/backend/agents/coder.py": 2730,
+  "apps/backend/agents/coder.py": 2725,
   "apps/backend/agents/session.py": 2116,
   "apps/backend/core/client.py": 2973,
   "apps/backend/core/workspace.py": 2171,
