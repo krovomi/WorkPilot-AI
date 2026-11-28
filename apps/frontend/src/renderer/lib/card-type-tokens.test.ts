@@ -97,6 +97,13 @@ describe("card type colours", () => {
 		expect(parseColor("oklch(0.5 0.1 200)")).toBeNull();
 	});
 
+	it("reads short and alpha hex colours, and refuses a hex of another length", () => {
+		expect(parseColor("#f00")).toEqual([1, 0, 0]);
+		expect(parseColor(" #0f08 ")).toEqual([0, 1, 0]);
+		expect(parseColor("#ff000080")).toEqual([1, 0, 0]);
+		expect(parseColor("#ff00f")).toBeNull();
+	});
+
 	it("writes one rule per type, a faded variant, and the chip on its own", () => {
 		const theme = themes()[":root"];
 		const css = buildCardTypeCss(theme);

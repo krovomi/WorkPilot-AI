@@ -18,7 +18,7 @@ function Card({ enabled = true, id = "card" }: { readonly enabled?: boolean; rea
 	const { open, onOpenChange, triggerProps } = useHoverPreview(enabled);
 	return (
 		<div>
-			<div data-testid={id} tabIndex={0} {...triggerProps}>
+			<div data-testid={id} role="option" aria-selected={false} tabIndex={0} {...triggerProps}>
 				<span data-testid={`${id}-text`}>Title</span>
 				<button type="button">Menu</button>
 				{createPortal(<span data-testid={`${id}-portal`}>Menu item</span>, document.body)}

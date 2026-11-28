@@ -8,6 +8,7 @@ import type { Task, TaskStatus } from "../../../shared/types";
 import {
 	FIRST_REFRESH_MS,
 	refreshRunFacts,
+	scheduleRunFactsRefresh,
 	SECOND_REFRESH_MS,
 	setupTaskRunFactsListeners,
 } from "../task-run-facts-refresh";
@@ -107,6 +108,12 @@ describe("refreshRunFacts", () => {
 		expect(card("002-b")?.runFacts).toBeUndefined();
 	});
 
+	it("reads nothing without the bridge", async () => {
+		(globalThis as unknown as { electronAPI: unknown }).electronAPI = {};
+		await expect(refreshRunFacts(PROJECT)).resolves.toBe(0);
+		expect(getTasks).not.toHaveBeenCalled();
+	});
+
 	it("changes nothing when main cannot answer", async () => {
 		useTaskStore.setState({ tasks: [task("001-a", "done")] });
 		getTasks.mockResolvedValueOnce({ success: false, error: "no project" });
@@ -151,6 +158,17 @@ describe("setupTaskRunFactsListeners", () => {
 		getTasks.mockResolvedValue({ success: true, data: [] });
 		teardown = setupTaskRunFactsListeners();
 		useTaskStore.getState().updateTaskStatus("001-a", "done");
+		teardown();
+		teardown = null;
+		await vi.advanceTimersByTimeAsync(SECOND_REFRESH_MS * 2);
+		expect(getTasks).not.toHaveBeenCalled();
+	});
+
+	it("drops the reads still waiting when torn down", async () => {
+		vi.useFakeTimers();
+		getTasks.mockResolvedValue({ success: true, data: [] });
+		teardown = setupTaskRunFactsListeners();
+		scheduleRunFactsRefresh(PROJECT);
 		teardown();
 		teardown = null;
 		await vi.advanceTimersByTimeAsync(SECOND_REFRESH_MS * 2);

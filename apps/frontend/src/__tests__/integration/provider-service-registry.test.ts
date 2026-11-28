@@ -227,6 +227,17 @@ describe("ProviderRegistry — Unit & Integration", () => {
 			expect(status.authenticated).toBe(true);
 		});
 
+		it("should match an OpenRouter or Hugging Face profile by its name when it has no URL", async () => {
+			const profiles = [
+				{ id: "p1", name: "OpenRouter (team)", apiKey: "k", createdAt: 0, updatedAt: 0 },
+				{ id: "p2", name: "Hugging Face", apiKey: "k", createdAt: 0, updatedAt: 0 },
+			];
+			const all = await providerRegistry.checkAllProvidersStatus(profiles);
+			expect(all.openrouter?.authenticated).toBe(true);
+			expect(all.huggingface?.authenticated).toBe(true);
+			expect(all.mistral?.authenticated).toBe(false);
+		});
+
 		it("should report unauthenticated when no matching profile exists", async () => {
 			const status = await providerRegistry.checkProviderStatus("openai", []);
 			expect(status.available).toBe(true);
