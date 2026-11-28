@@ -176,3 +176,46 @@ def test_clean_layers_of_a_dotnet_solution(tmp_path):
         "src/Shop.Api/Program.cs": "presentation",
     }
     assert clean_layers_touched(tmp_path / "src" / "Shop.Api", ["x.cs"]) is None
+
+
+def test_a_renamed_file_counts_under_both_of_its_whole_paths(tmp_path):
+    _git(tmp_path, "init", "-q", "-b", "main")
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src" / "orders.py").write_text(
+        "a = 1\nb = 2\nc = 3\n", encoding="utf-8"
+    )
+    (tmp_path / "src" / "été.py").write_text("x = 1\n", encoding="utf-8")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "base")
+    _git(tmp_path, "checkout", "-qb", "work")
+    _git(tmp_path, "mv", "src/orders.py", "src/sales.py")
+    (tmp_path / "src" / "été.py").write_text("x = 2\n", encoding="utf-8")
+    _git(tmp_path, "add", ".")
+    _git(tmp_path, "commit", "-qm", "rename")
+
+    files = changed_files(tmp_path, "main")
+
+    assert files == [
+        ChangedFile("src/orders.py", 0, 0),
+        ChangedFile("src/sales.py", 0, 0),
+        ChangedFile("src/été.py", 1, 1),
+    ]
+
+
+def test_a_row_git_did_not_finish_is_left_out(tmp_path, monkeypatch):
+    import importlib
+    from types import SimpleNamespace
+
+    answers = {
+        "merge-base": SimpleNamespace(returncode=0, stdout="abc123\n"),
+        "diff": SimpleNamespace(
+            returncode=0, stdout="x\t1\tsrc/odd.py\x002\t0\tsrc/ok.py\x001\t1\t\x00"
+        ),
+    }
+    monkeypatch.setattr(
+        importlib.import_module("foundation.git_executable"),
+        "run_git",
+        lambda args, **kw: answers[args[0]],
+    )
+
+    assert changed_files(tmp_path, "main") == [ChangedFile("src/ok.py", 2, 0)]

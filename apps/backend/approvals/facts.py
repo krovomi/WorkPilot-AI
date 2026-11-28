@@ -319,25 +319,28 @@ def changed_files(
     )
     if merge_base.returncode != 0 or not merge_base.stdout.strip():
         return None
+    # -z: each path whole and unquoted; a rename is "added\tdeleted\t" then
+    # its old and new paths as two more fields.
     diff = run_git(
-        ["diff", "--numstat", "-M", merge_base.stdout.strip(), head_ref],
+        ["diff", "--numstat", "-M", "-z", merge_base.stdout.strip(), head_ref],
         cwd=project_dir,
         timeout=60,
     )
     if diff.returncode != 0:
         return None
     files: list[ChangedFile] = []
-    for row in diff.stdout.splitlines():
-        parts = row.split("\t")
+    fields = iter(diff.stdout.split("\0"))
+    for row in fields:
+        parts = row.split("\t", 2)
         if len(parts) < 3:
             continue
-        added, deleted = parts[0], parts[1]
-        # A rename prints "old\tnew" with -z off as "a => b"; both names count.
-        names = parts[2:]
-        if len(names) == 1 and " => " in names[0]:
-            names = [n.strip("{} ") for n in names[0].split(" => ")]
+        added, deleted, path = parts
+        # A rename: both names count, its lines once.
+        names = [path] if path else [next(fields, ""), next(fields, "")]
         binary = added == "-" or deleted == "-"
-        for index, name in enumerate(names):
+        if not binary and not (added.isdigit() and deleted.isdigit()):
+            continue
+        for index, name in enumerate(n for n in names if n):
             files.append(
                 ChangedFile(
                     path=name.replace("\\", "/"),
