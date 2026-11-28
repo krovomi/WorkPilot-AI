@@ -445,3 +445,108 @@ def test_a_run_of_a_deleted_project_gets_no_channel():
     assert channel.env == {} and channel.pass_fds == ()
     assert asyncio.run(channel.collect()) == 0
     channel.close()
+
+
+# ---------------------------------------------------------------------------
+# Where the channel must not break a run
+# ---------------------------------------------------------------------------
+
+
+def test_a_descriptor_the_run_cannot_keep_to_itself_is_not_claimed(monkeypatch):
+    from foundation import usage_channel
+
+    read, write = os.pipe()
+    try:
+        monkeypatch.setenv(usage_channel.USAGE_FD_ENV, str(write))
+
+        def refuse(fd, inheritable):
+            raise OSError("not allowed")
+
+        monkeypatch.setattr(usage_channel.os, "set_inheritable", refuse)
+        assert usage_channel.claim() is None
+    finally:
+        os.close(read)
+        os.close(write)
+
+
+def test_a_server_that_stopped_reading_gets_no_line_and_no_error(monkeypatch):
+    from foundation import usage_channel
+
+    read, write = os.pipe()
+    try:
+        monkeypatch.setenv(usage_channel.USAGE_FD_ENV, str(write))
+
+        def broken(fd, data):
+            raise BrokenPipeError("reader gone")
+
+        monkeypatch.setattr(usage_channel.os, "write", broken)
+        assert usage_channel.report(GOOD) is False
+    finally:
+        os.close(read)
+        os.close(write)
+
+
+@pytest.mark.asyncio
+async def test_a_run_of_a_project_deleted_meanwhile_gets_an_empty_channel():
+    from server.services.usage_records import usage_channel
+
+    await _fresh_db()
+    channel = await usage_channel("no-such-project", "u1", run_id="r1")
+    assert channel.owner is None and channel.env == {}
+    assert await channel.collect() == 0
+
+
+@pytest.mark.skipif(not POSIX, reason="a pipe descriptor handed to a run is POSIX")
+def test_closing_a_channel_twice_releases_both_ends_once():
+    from server.services.usage_records import UsageChannel, UsageOwner
+
+    channel = UsageChannel(UsageOwner("o", "p", "u1", job_id="j1"))
+    read, write = channel._read, channel._write
+    channel.close()
+    channel.close()
+    for fd in (read, write):
+        with pytest.raises(OSError):
+            os.fstat(fd)
+    assert channel.env == {} and channel.pass_fds == ()
+
+
+@pytest.mark.skipif(not POSIX, reason="a pipe descriptor handed to a run is POSIX")
+@pytest.mark.asyncio
+async def test_a_line_the_database_refuses_is_logged_and_the_next_one_kept(
+    monkeypatch, caplog
+):
+    from server.services import usage_records
+    from server.services.usage_records import UsageChannel, UsageOwner
+    from sqlalchemy.exc import OperationalError
+
+    kept: list = []
+
+    async def store(owner, line):
+        if line.phase == "coding":
+            raise OperationalError("INSERT", {}, Exception("database is locked"))
+        kept.append(line.phase)
+
+    monkeypatch.setattr(usage_records, "store", store)
+    channel = UsageChannel(UsageOwner("o", "p", "u1", job_id="j1"))
+    write = channel.pass_fds[0]
+    task = asyncio.create_task(channel.collect())
+    os.write(write, b"\n" + _line() + b"\n" + _line(phase="qa_review") + b"\n")
+    channel.started()
+    with caplog.at_level("ERROR"):
+        assert await task == 1
+    assert kept == ["qa_review"]
+    assert "A usage line of job j1 was not stored" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_a_channel_a_descendant_keeps_open_does_not_hold_the_run(
+    monkeypatch, caplog
+):
+    from server.services import usage_records
+
+    monkeypatch.setattr(usage_records, "COLLECT_GRACE_SECONDS", 0.05)
+    never = asyncio.create_task(asyncio.sleep(3600))
+    with caplog.at_level("WARNING"):
+        await usage_records.finish_collecting(never)
+    assert never.cancelled()
+    assert "stayed open after it ended" in caplog.text
