@@ -5,7 +5,7 @@
  * A token saved from the login reopens on its repository list.
  */
 
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installRendererApi, type RendererApi } from "../../../../../__tests__/helpers/renderer-api";
@@ -203,5 +203,7 @@ describe("GitHubIntegration", () => {
 		expect(await screen.findByRole("option", { name: "Deleted account" })).toBeInTheDocument();
 		await userEvent.selectOptions(screen.getByLabelText("Account"), "");
 		expect(updateEnvConfig).toHaveBeenCalledWith({ githubAccountId: "" });
+		fireEvent.change(screen.getByDisplayValue("acme/api"), { target: { value: "acme/web" } });
+		expect(updateEnvConfig).toHaveBeenLastCalledWith({ githubRepo: "acme/web" });
 	});
 });

@@ -97,6 +97,9 @@ describe("daysLeft", () => {
 		expect(daysLeft({ endDate: "2026-12-02" }, noon("2026-11-28"))).toBe(4);
 		expect(daysLeft({ endDate: "2026-11-28" }, noon("2026-11-28"))).toBe(0);
 		expect(daysLeft({ endDate: "2026-11-26" }, noon("2026-11-28"))).toBe(-2);
+		// An end that is not a day of the calendar format counts nothing.
+		expect(daysLeft({ endDate: "28/11/2026" }, noon("2026-11-28"))).toBeNull();
+		expect(daysLeft({}, noon("2026-11-28"))).toBeNull();
 	});
 
 	it("is unknown without an end day", () => {
