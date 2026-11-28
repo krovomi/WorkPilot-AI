@@ -26,6 +26,8 @@ describe("tokenize", () => {
 
 	it("reads scripts without spaces as character pairs", () => {
 		expect(tokenize("管理页面")).toEqual(["管理", "理页", "页面"]);
+		// A single character is a term of its own.
+		expect(tokenize("猫 和 狗")).toEqual(["猫", "和", "狗"]);
 	});
 });
 

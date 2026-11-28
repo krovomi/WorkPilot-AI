@@ -63,6 +63,19 @@ describe("TaskCapturesBadge", () => {
 		render(<TaskCapturesPreview task={task(summary())} />);
 		expect(await screen.findByRole("img")).toHaveAttribute("src", "data:image/png;base64,AAAA");
 	});
+
+	it("says in the preview which kinds of data were replaced by fakes", () => {
+		const masked = { ...side, status: "pseudonymized" as const, kinds: ["email"], replaced: 1 };
+		const base = summary();
+		render(
+			<TaskCapturesPreview
+				task={task(summary({ items: [{ ...base.items[0], after: masked }] }))}
+			/>,
+		);
+		expect(screen.getByTestId("task-captures-preview")).toHaveTextContent(
+			i18n.t("tasks:captures.fakesReplaced", { kinds: i18n.t("tasks:captures.kinds.email") }),
+		);
+	});
 });
 
 describe("capturesState", () => {

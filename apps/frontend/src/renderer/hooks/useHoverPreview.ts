@@ -83,7 +83,13 @@ export function useHoverPreview(enabled = true) {
 				close();
 				return;
 			}
-			if (!open) scheduleOpen();
+			if (!open) {
+				scheduleOpen();
+			} else if (closeTimer.current) {
+				// Back on the card within the grace: the preview stays.
+				clearTimeout(closeTimer.current);
+				closeTimer.current = null;
+			}
 		},
 		[open, close, scheduleOpen],
 	);

@@ -36,6 +36,10 @@ describe("laneKeyOf", () => {
 		expect(laneKeyOf(part, { grouping: "parent", pinFlagged: false })).toBe("001-big");
 	});
 
+	it("puts every card in the no-value lane without a grouping", () => {
+		expect(laneKeyOf(urgent, { grouping: "none", pinFlagged: false })).toBe(NO_VALUE_LANE);
+	});
+
 	it("puts a flagged card in the pinned lane only when it is pinned", () => {
 		expect(laneKeyOf(blocked, { grouping: "priority", pinFlagged: true })).toBe(FLAGGED_LANE);
 		expect(laneKeyOf(blocked, { grouping: "priority", pinFlagged: false })).toBe("low");

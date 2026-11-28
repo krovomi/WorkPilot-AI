@@ -95,4 +95,15 @@ describe("ApprovalTiersSettings, Claude Ship", () => {
 			"sections.approvals.claudeShip.checking",
 		);
 	});
+
+	it("keeps checking when the main refuses the question", async () => {
+		const getClaudeShipStatus = vi.fn().mockRejectedValue(new Error("closed"));
+		(window as unknown as { electronAPI: unknown }).electronAPI = { getClaudeShipStatus };
+		render(<ApprovalTiersSettings settings={base} onSettingsChange={vi.fn()} />);
+		await waitFor(() => expect(getClaudeShipStatus).toHaveBeenCalled());
+		await Promise.resolve();
+		expect(screen.getByTestId("claude-ship-status").textContent).toBe(
+			"sections.approvals.claudeShip.checking",
+		);
+	});
 });

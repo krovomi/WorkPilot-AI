@@ -98,6 +98,25 @@ describe("ForgeAccountsSettings", () => {
 		expect(screen.getByLabelText("Azure DevOps organization")).toBeInTheDocument();
 	});
 
+	it("saves the Bitbucket username typed with the account", async () => {
+		render(<ForgeAccountsSettings />);
+		fireEvent.click(await screen.findByRole("button", { name: "Add an account" }));
+		fireEvent.change(screen.getByLabelText("Forge"), { target: { value: "bitbucket" } });
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Agency" } });
+		fireEvent.change(screen.getByLabelText("Username or email (optional)"), {
+			target: { value: "me@agency.test" },
+		});
+		fireEvent.change(screen.getByLabelText("Token"), { target: { value: "app-password" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(bridge.saveForgeAccount).toHaveBeenCalled());
+		expect(bridge.saveForgeAccount.mock.calls[0][0]).toMatchObject({
+			forge: "bitbucket",
+			label: "Agency",
+			username: "me@agency.test",
+			token: "app-password",
+		});
+	});
+
 	it("edits an account without sending a token, and shows a refusal", async () => {
 		bridge.saveForgeAccount.mockResolvedValue({ success: false, error: "Invalid address" });
 		render(<ForgeAccountsSettings />);

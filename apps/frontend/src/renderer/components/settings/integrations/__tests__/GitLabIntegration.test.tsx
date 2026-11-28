@@ -99,4 +99,29 @@ describe("the glab sign-in of the GitLab settings", () => {
 		fireEvent.change(screen.getByLabelText("forgeAccounts.picker.label"), { target: { value: "" } });
 		expect(updateEnvConfig).toHaveBeenCalledWith({ gitlabAccountId: "" });
 	});
+
+	it("saves the project typed with a saved account, and the instance typed without one", async () => {
+		const updateEnvConfig = vi.fn();
+		const props = {
+			updateEnvConfig,
+			showGitLabToken: false,
+			setShowGitLabToken: vi.fn(),
+			gitLabConnectionStatus: null,
+			isCheckingGitLab: false,
+		};
+		const { rerender } = render(
+			<GitLabIntegration
+				envConfig={{ gitlabEnabled: true, gitlabAccountId: "acct-1" } as ProjectEnvConfig}
+				{...props}
+			/>,
+		);
+		fireEvent.change(screen.getByDisplayValue(""), { target: { value: "acme/site" } });
+		expect(updateEnvConfig).toHaveBeenLastCalledWith({ gitlabProject: "acme/site" });
+
+		rerender(<GitLabIntegration envConfig={{ gitlabEnabled: true } as ProjectEnvConfig} {...props} />);
+		fireEvent.change(screen.getByDisplayValue("https://gitlab.com"), {
+			target: { value: "https://gitlab.acme.dev" },
+		});
+		expect(updateEnvConfig).toHaveBeenLastCalledWith({ gitlabInstanceUrl: "https://gitlab.acme.dev" });
+	});
 });
