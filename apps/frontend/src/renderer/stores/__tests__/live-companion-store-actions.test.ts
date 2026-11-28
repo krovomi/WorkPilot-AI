@@ -26,12 +26,12 @@ const api = {
 	liveCompanionDeclineTakeover: vi.fn(),
 	onLiveCompanionStateChanged: vi.fn(() => () => undefined),
 	onLiveCompanionSuggestion: vi.fn(() => () => undefined),
-	onLiveCompanionTakeoverProposal: vi.fn(() => () => undefined),
+	onLiveCompanionTakeoverProposal: vi.fn((_push: (value: TakeoverProposal) => void) => () => undefined),
 	onLiveCompanionFileChange: vi.fn(() => () => undefined),
 };
 const store = () => useLiveCompanionStore.getState();
-const proposal = (id: string, title: string) =>
-	({ proposal_id: id, title, project_dir: "/elsewhere" }) as unknown as TakeoverProposal;
+const proposal = (id: string, description: string) =>
+	({ proposal_id: id, description, project_dir: "/elsewhere" }) as unknown as TakeoverProposal;
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset();
@@ -126,7 +126,7 @@ describe("live companion pushes", () => {
 		push(proposal("p1", "First"));
 		push(proposal("p2", "Second"));
 		push(proposal("p1", "First, again"));
-		expect(store().takeovers.map((t) => t.title)).toEqual(["First, again", "Second"]);
+		expect(store().takeovers.map((t) => t.description)).toEqual(["First, again", "Second"]);
 		cleanup();
 	});
 });
