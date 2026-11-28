@@ -233,3 +233,41 @@ describe("backendPauseMessage", () => {
 		expect(backendPauseMessage({ enabled: false, reason: "budget" }, "t", "en")).toBeNull();
 	});
 });
+
+describe("budget edges", () => {
+	const now = new Date(2026, 10, 14, 12); // a Saturday
+	const spend = (cost: number) => [usage(cost, "001-a", new Date(2026, 10, 13).toISOString())];
+
+	it("reads each level of a budget, and none without a limit", () => {
+		writeBudget(project, { limit: 0 });
+		expect(budgetStatus(project, now, spend(5)).level).toBe("ok");
+		writeBudget(project, { limit: 10, period: "total" });
+		expect(budgetStatus(project, now, spend(12)).level).toBe("exceeded");
+		expect(budgetStatus(project, now, spend(7.5)).level).toBe("warning");
+		expect(budgetStatus(project, now, spend(1)).level).toBe("ok");
+	});
+
+	it("forecasts a week from its days so far, and a total as it stands", () => {
+		writeBudget(project, { limit: 100, period: "weekly" });
+		expect(budgetStatus(project, now, spend(7)).forecastEndOfPeriod).toBeCloseTo(7);
+		writeBudget(project, { limit: 100, period: "total" });
+		expect(budgetStatus(project, now, spend(7)).forecastEndOfPeriod).toBe(7);
+	});
+
+	it("never reads a linked budget file, nor writes through a linked .workpilot folder", () => {
+		const elsewhere = fs.mkdtempSync(path.join(os.tmpdir(), "wp-budget-elsewhere-"));
+		try {
+			fs.mkdirSync(path.join(project, ".workpilot"));
+			// A junction needs no privilege on Windows; elsewhere it is a link.
+			fs.symlinkSync(elsewhere, path.join(project, ".workpilot", BUDGET_FILE), "junction");
+			expect(readBudget(project).configured).toBe(false);
+			fs.rmSync(path.join(project, ".workpilot"), { recursive: true, force: true });
+			fs.symlinkSync(elsewhere, path.join(project, ".workpilot"), "junction");
+			expect(() => writeBudget(project, { limit: 5 })).toThrow("refusing a linked .workpilot folder");
+			expect(fs.readdirSync(elsewhere)).toEqual([]);
+		} finally {
+			fs.rmSync(path.join(project, ".workpilot"), { recursive: true, force: true });
+			fs.rmSync(elsewhere, { recursive: true, force: true });
+		}
+	});
+});
