@@ -229,8 +229,8 @@ describe("ProviderRegistry — Unit & Integration", () => {
 
 		it("should match an OpenRouter or Hugging Face profile by its name when it has no URL", async () => {
 			const profiles = [
-				{ id: "p1", name: "OpenRouter (team)", apiKey: "k", createdAt: 0, updatedAt: 0 },
-				{ id: "p2", name: "Hugging Face", apiKey: "k", createdAt: 0, updatedAt: 0 },
+				{ id: "p1", name: "OpenRouter (team)", baseUrl: "", apiKey: "k", createdAt: 0, updatedAt: 0 },
+				{ id: "p2", name: "Hugging Face", baseUrl: "", apiKey: "k", createdAt: 0, updatedAt: 0 },
 			];
 			const all = await providerRegistry.checkAllProvidersStatus(profiles);
 			expect(all.openrouter?.authenticated).toBe(true);
