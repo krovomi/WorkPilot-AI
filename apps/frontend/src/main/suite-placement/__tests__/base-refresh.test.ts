@@ -186,3 +186,42 @@ describe("refreshing a card", () => {
 		expect(await refreshGreenCards(project, [task], null, failing)).toEqual({ "001-x": "skipped" });
 	});
 });
+
+describe("refreshing a card at its edges", () => {
+	/** The real git, but for the commands named, which fail. */
+	function failing(...verbs: string[]): GitRun {
+		return async (cwd, args, timeout) => {
+			if (verbs.includes(args.join(" ")) || verbs.includes(args[0])) throw new Error(`git ${args[0]} failed`);
+			return git(cwd, args, timeout);
+		};
+	}
+
+	it("uses the base as it is named when there is no remote branch, and the remote's when there is no local one", async () => {
+		expect(await baseRef(failing("fetch", "rev-parse --verify --quiet refs/remotes/origin/main"), worktree, "main")).toBe("main");
+		run(repo, "branch", "-q", "remote-only");
+		run(repo, "push", "-q", "origin", "remote-only");
+		run(repo, "branch", "-q", "-D", "remote-only");
+		expect(await baseRef(git, repo, "remote-only")).toBe("origin/remote-only");
+	});
+
+	it("skips a worktree whose status cannot be read", async () => {
+		commit(repo, "b.txt", "merged\n");
+		expect(await refreshCard(project, task, deps({ git: failing("status") }))).toBe("skipped");
+	});
+
+	it("still pushes to the CI when the plan cannot be read, and leaves the plan alone", async () => {
+		commit(repo, "b.txt", "merged\n");
+		writeFileSync(planPath(), "{broken", "utf-8");
+		expect(await refreshCard(project, task, deps({ ciFollowed: () => true }))).toBe("ci");
+		// A plan that is not JSON is left as it is, not overwritten.
+		expect(readFileSync(planPath(), "utf-8")).toBe("{broken");
+	});
+
+	it("runs QA here when the push to the CI fails", async () => {
+		commit(repo, "b.txt", "merged\n");
+		const d = deps({ ciFollowed: () => true, git: failing("push") });
+		expect(await refreshCard(project, task, d)).toBe("qa");
+		expect(d.rerunQa).toHaveBeenCalledOnce();
+		expect(console.warn).toHaveBeenCalledWith(expect.stringContaining("push failed (push_failed)"));
+	});
+});

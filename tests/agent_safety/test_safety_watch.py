@@ -305,3 +305,18 @@ def test_a_refused_script_write_is_not_a_violation(task_project):
     refused = _script_result(("write_file", {"path": "README.md"}, False))
     watch.call("run_script", {"code": "…"}, "c")
     assert watch.result(refused, False, "c") is False
+
+
+def test_the_calls_a_script_made_after_the_stop_are_not_counted(task_project):
+    _project, worktree, spec_dir = task_project
+    watch = SafetyWatch(
+        spec_dir, "coding", settings=_settings(sandbox={"maxFilesWritten": 1})
+    )
+    for i in range(3):
+        (worktree / "src" / f"s{i}.py").write_text("x\n", encoding="utf-8")
+    content = _script_result(
+        *(("write_file", {"path": f"src/s{i}.py"}) for i in range(3))
+    )
+    watch.call("run_script", {"code": "…"}, "c")
+    assert watch.result(content, False, "c") is True
+    assert read_pause_state(spec_dir)["sandbox"]["value"] == 2

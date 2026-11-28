@@ -78,9 +78,8 @@ def node_satisfies(version: str, ranges: tuple[str, ...] | list[str]) -> bool:
         match = _RANGE.match(range_)
         if not match:
             continue
-        minimum = parse_version(match.group(2))
-        if minimum is None:
-            continue
+        major, minor, patch = (int(part) for part in match.group(2).split("."))
+        minimum = (major, minor, patch)
         if match.group(1) == "^" and parsed[0] != minimum[0]:
             continue
         if parsed >= minimum:

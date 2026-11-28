@@ -231,3 +231,40 @@ def test_a_failed_exposure_stops_before_deploy_and_is_not_rolled_back(tmp_path) 
     items = {i["service"]: i for i in run["items"]}
     assert items["desktop"]["detail"] == "never deployed: nothing to roll back"
     assert items["api"]["status"] == "rolled_back"
+
+
+def test_a_missing_service_folder_is_an_error_before_rea(tmp_path) -> None:
+    result = run_exposure(
+        STEP,
+        root=_project(tmp_path),
+        folder="apps/gone",
+        rea_runner=_rea(ReaRun(ok=True, result={"checks": []})),
+        locator=lambda **_: LAUNCHER,
+    )
+
+    assert result.status == "error" and "does not exist" in result.detail
+
+
+def test_an_unreadable_offline_policy_downloads_nothing(tmp_path, monkeypatch) -> None:
+    import release_coordinator.gates as gates
+
+    def unreadable(root):
+        raise OSError("policy file locked")
+
+    monkeypatch.setattr(gates, "airgap_status", unreadable)
+    asked: list[dict] = []
+
+    def locator(**kwargs):
+        asked.append(kwargs)
+        return LAUNCHER
+
+    result = run_exposure(
+        STEP,
+        root=_project(tmp_path),
+        folder="apps/desktop",
+        rea_runner=_rea(ReaRun(ok=True, result={"checks": []})),
+        locator=locator,
+    )
+
+    assert result.status == "passed"
+    assert asked == [{"allow_download": False}]
