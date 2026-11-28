@@ -233,8 +233,8 @@ def test_a_volume_that_cannot_be_read(monkeypatch, tmp_path):
     ],
 )
 def test_only_a_sqlite_file_is_a_volume(url, file):
-    found = server_health._sqlite_file(url)
-    assert (str(found) if found else None) == file
+    # A path of the platform: `\\srv\\wp.db` on Windows, `/srv/wp.db` elsewhere.
+    assert server_health._sqlite_file(url) == (Path(file) if file else None)
 
 
 def test_a_server_database_is_no_volume(monkeypatch, tmp_path):
