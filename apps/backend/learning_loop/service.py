@@ -136,14 +136,6 @@ class LearningLoopService:
 
         return report
 
-    def get_prompt_augmentation(
-        self, phase: str, task_context: dict | None = None
-    ) -> str:
-        """Get learning-based prompt augmentation for an agent phase."""
-        return self.applicator.get_instructions_for_phase(
-            phase, task_context=task_context
-        )
-
     def get_summary(self) -> dict[str, Any]:
         """Get a summary of all learning data for the dashboard."""
         return summarise(self.storage.load_patterns())
