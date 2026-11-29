@@ -61,14 +61,19 @@ def git(cwd: Path, args: list[str], *, timeout: float = GIT_TIMEOUT_S) -> str | 
 def git_run(cwd: Path, args: list[str], *, timeout: float) -> tuple[int, str] | None:
     """(exit code, output) of git, or None when it could not answer."""
     from foundation.git_executable import get_git_executable, get_isolated_git_env
+    from server.services.clone_git import hardened_env, server_clone_refusal
 
+    # The clone's git settings are its runs' to write: git runs here only on
+    # a clone's, with hooks and the file system monitor off.
+    if server_clone_refusal(cwd) is not None:
+        return None
     try:
         completed = subprocess.run(
             [get_git_executable(), *args],
             cwd=cwd,
             capture_output=True,
             timeout=timeout,
-            env=get_isolated_git_env(),
+            env=hardened_env(get_isolated_git_env()),
             check=False,
         )
     except (OSError, subprocess.SubprocessError):

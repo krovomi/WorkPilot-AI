@@ -2,11 +2,6 @@
 	"title": "Analytiques de Build",
 	"subtitle": "Surveillez les performances des agents, l'utilisation des tokens et les métriques de build",
 	"serverSubtitle": "Calculé par le serveur à partir des runs de ce projet, pour toute l'équipe",
-	"periodSelector": {
-		"last7Days": "Derniers 7 jours",
-		"last30Days": "Derniers 30 jours",
-		"last90Days": "Derniers 90 jours"
-	},
 	"actions": {
 		"refresh": "Actualiser"
 	},
@@ -47,13 +42,7 @@
 		"costByModel": "Coût par Modèle",
 		"tokensByProvider": "Tokens par Fournisseur",
 		"completionByComplexity": "Complétion Moy. par Complexité",
-		"tokenSplit": "Répartition des Tokens",
-		"recentBuilds": "Builds Récents",
-		"phasePerformance": "Performance par Phase",
-		"agentPerformance": "Performance des Agents",
-		"tokenUsageTrend": "Tendance d'Utilisation des Tokens",
-		"topErrorTypes": "Types d'Erreurs Principaux",
-		"allBuilds": "Tous les Builds"
+		"tokenSplit": "Répartition des Tokens"
 	},
 	"fields": {
 		"dailyAvg": "Moy. quotidienne",
@@ -70,9 +59,6 @@
 		"cost": "Coût",
 		"qaIterations": "Itérations QA",
 		"successRate": "Taux de succès",
-		"avgDuration": "Durée moy.",
-		"avgTokens": "Tokens moy.",
-		"avgCost": "Coût moy.",
 		"builds": "builds",
 		"occurrences": "occurrences"
 	},
