@@ -517,6 +517,17 @@ def test_run_tests_is_not_given_the_boards_own_provider(tmp_path: Path):
     assert "[]" in evidence.output_tail
 
 
+@posix_shell
+def test_run_tests_is_not_given_the_boards_credentials(tmp_path: Path, monkeypatch):
+    """The contestant's code runs in that suite: it gets no provider token."""
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-0000")  # pragma: allowlist secret
+    monkeypatch.setenv("WORKPILOT_PROBE", "kept")
+    evidence = asyncio.run(
+        run_tests(tmp_path, 'echo "[$ANTHROPIC_API_KEY|$WORKPILOT_PROBE]"')
+    )
+    assert "[|kept]" in evidence.output_tail
+
+
 def test_no_suite_is_run_against_an_empty_diff(git_project: Path):
     """Running it would measure the base branch and hand every do-nothing
     contestant a clean pass."""
