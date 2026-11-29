@@ -264,14 +264,6 @@ def dismiss(project_dir: str | Path, lesson_id: str) -> bool:
     return _decide(project_dir, lesson_id, "dismissed") is not None
 
 
-def adopted_rules(project_dir: str | Path) -> list[str]:
-    return [
-        str(lesson["rule"])
-        for lesson in load_lessons(project_dir)
-        if lesson["status"] == "adopted" and lesson.get("rule")
-    ]
-
-
 def rules_for_prompt(
     project_dir: str | Path, exclude: frozenset[str] = frozenset()
 ) -> list[tuple[str, str]]:
