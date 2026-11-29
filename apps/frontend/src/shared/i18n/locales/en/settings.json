@@ -37,58 +37,23 @@
 		"accounts": {
 			"title": "Accounts",
 			"description": "Accounts & API endpoints",
-			"alerts": {
-				"sophisticated": {
-					"noProvidersTitle": "Get started with your first provider",
-					"noProvidersDescription": "Configure at least one provider to start using the application.",
-					"providersNeedAttention": "{{count}} provider(s) need your attention",
-					"checkApiKeys": "Check your API keys and try again."
-				}
-			},
 			"form": {
-				"addAccount": "Add {{provider}} Account",
-				"name": "Account Name",
-				"namePlaceholder": "Account Name",
-				"apiKey": "API Key",
-				"apiKeyPlaceholder": "sk-...",
-				"baseUrl": "Base URL",
-				"baseUrlPlaceholder": "https://api.example.com",
-				"llmGatewayUrl": "LLM Gateway URL",
-				"llmGatewayUrlPlaceholder": "https://gateway.example.com",
-				"chooseModel": "-- Choose Model --",
-				"save": "Save",
-				"cancel": "Cancel"
-			},
-			"autoSwitching": {
-				"globalTitle": "Automatic Account Switching",
-				"globalDescription": "Automatically switch between your accounts based on usage and rate limits.",
-				"providerAdded": "Provider added to auto-switching",
-				"providerRemoved": "Provider removed from auto-switching",
-				"providerDescription": "{{providerName}} has been {{action}} to auto-switching list",
-				"syncError": "Sync Error",
-				"syncErrorDescription": "Failed to sync provider with auto-switching"
+				"apiKey": "API Key"
 			},
 			"providerConfig": {
 				"title": "Configuration",
 				"windsurfAuth": {
 					"description": "Automatically detect your Windsurf credentials from your local IDE installation.",
-					"oauthDetected": "Windsurf SSO authentication detected",
-					"tokenLoaded": "The Windsurf SSO token has been automatically loaded from your local IDE environment.",
-					"noConfigRequired": "No manual configuration required. Alternatively, use the API Key tab with a Service Key.",
 					"claudeCodeAuth": "Use Claude Code OAuth authentication to easily connect with your Claude account.",
 					"authenticating": "Authenticating...",
 					"connectWithClaude": "Connect with Claude Code",
 					"terminalInstructions": "This will open a terminal where you can run the `/login` command to authenticate.",
 					"detectFromIDE": "Detect from Windsurf IDE",
 					"detecting": "Detecting...",
-					"detectSuccess": "Token detected for {{userName}}!",
-					"detectFailed": "Could not detect token. Make sure Windsurf IDE is installed and you are signed in.",
 					"orManual": "Or sign in manually:",
 					"openWindsurfLogin": "windsurf.com/account",
-					"tokenDetected": "API key detected",
 					"saveAndConnect": "Save & Connect",
 					"saveFailed": "Could not save the detected Windsurf token. Detect it again, or paste a key in the API Key tab.",
-					"saveSuccess": "Windsurf connection saved successfully!",
 					"accountInfo": "Authenticated Account",
 					"accountName": "Name",
 					"accountPlan": "Plan",
@@ -142,15 +107,8 @@
 				}
 			},
 			"providerCard": {
-				"authentication": "Authentication",
-				"oauthCli": "OAuth (CLI)",
 				"keyRenewal_one": "Key saved {{count}} day ago: consider renewing it (over {{threshold}} days)",
 				"keyRenewal_other": "Key saved {{count}} days ago: consider renewing it (over {{threshold}} days)",
-				"statusNested": {
-					"notConfigured": "Not configured",
-					"error": "Error",
-					"active": "Active"
-				},
 				"testSuccess": "Test successful",
 				"testSuccessDescription": "The {{providerName}} provider is working correctly",
 				"testError": "Test failed",
@@ -632,7 +590,6 @@
 	"apiProfiles": {
 		"presets": {
 			"anthropic": "Anthropic",
-			"copilot": "GitHub Copilot",
 			"openai": "OpenAI",
 			"mistral": "Mistral AI",
 			"grok": "Grok (xAI)",
@@ -891,21 +848,17 @@
 		"description": "Configure your preferred IDE, terminal, and terminal font settings",
 		"detecting": "Detecting installed tools...",
 		"detectAgain": "Detect Again",
-		"tabTools": "Tools",
-		"tabTerminalFonts": "Terminal Fonts",
 		"ide": {
 			"label": "Preferred IDE",
 			"description": "WorkPilot AI will open worktrees in this editor",
 			"placeholder": "Select IDE...",
-			"customPath": "Custom IDE Path",
-			"customPathPlaceholder": "/path/to/your/ide"
+			"customPath": "Custom IDE Path"
 		},
 		"terminal": {
 			"label": "Preferred Terminal",
 			"description": "WorkPilot AI will open terminal sessions here",
 			"placeholder": "Select terminal...",
-			"customPath": "Custom Terminal Path",
-			"customPathPlaceholder": "/path/to/your/terminal"
+			"customPath": "Custom Terminal Path"
 		},
 		"detected": "Detected",
 		"notInstalled": "Not installed",
@@ -933,11 +886,7 @@
 		"downloadUpdate": "Download Update",
 		"version": "Version",
 		"loading": "Loading...",
-		"checkingForUpdates": "Checking for updates...",
-		"newVersionAvailable": "New version available:",
 		"latestVersion": "You're running the latest version.",
-		"viewRelease": "View full release on GitHub",
-		"unableToCheck": "Unable to check for updates",
 		"checkForUpdates": "Check for Updates",
 		"autoUpdateProjects": "Auto-Update Projects",
 		"autoUpdateProjectsDescription": "Automatically update WorkPilot AI in projects when a new version is available",
@@ -1042,27 +991,12 @@
 		},
 		"agentConfiguration": {
 			"title": "Agent Configuration",
-			"model": "Claude Model",
-			"modelGeneric": "Model",
 			"summary": "Profile: {{profile}} · Flagship model: {{model}}",
 			"managedInSettings": "Managed in Settings → Agent. Click to edit."
 		},
 		"claude": {
 			"title": "Claude Auth",
-			"description": "Claude authentication",
-			"override": "(Override)",
-			"connected": "Connected",
-			"notConnected": "Not Connected",
-			"authTitle": "Claude Authentication",
-			"loadingConfig": "Loading configuration...",
-			"usingGlobalToken": "Using global token",
-			"usingGlobalTokenDescription": "Using token from App Settings. Enter a project-specific token below to override.",
-			"pasteTokenFrom": "Paste a token from",
-			"authenticatedOAuth": "Authenticated via OAuth",
-			"notAuthenticated": "Not authenticated",
-			"statusUnknown": "Status unknown",
-			"reauthenticate": "Re-authenticate",
-			"setupOAuth": "Setup OAuth"
+			"description": "Claude authentication"
 		},
 		"linear": {
 			"title": "Linear",
@@ -1075,9 +1009,7 @@
 			"connectedTo": "Connected to {{team}}",
 			"connected": "Connected",
 			"notConnected": "Not connected",
-			"tasksAvailable": "{{count}}+ tasks available to import",
-			"connectionString": "https://api.linear.app/graphql",
-			"apiKey": "YOUR_LINEAR_API_KEY"
+			"tasksAvailable": "{{count}}+ tasks available to import"
 		},
 		"github": {
 			"title": "GitHub",
@@ -1090,22 +1022,14 @@
 			"useDifferentToken": "Use Different Token",
 			"connectionStatus": "Connection Status",
 			"checking": "Checking...",
-			"connectedTo": "Connected to {{repo}}",
-			"notConnected": "Not connected",
 			"issuesAvailable": "Issues Available",
 			"issuesAvailableDescription": "Access GitHub Issues from the sidebar to view, investigate, and create tasks from issues.",
 			"autoSyncOnLoad": "Auto-Sync on Load",
 			"autoSyncDescription": "Automatically fetch issues when the project loads",
 			"defaultBranch": {
 				"label": "Default Branch",
-				"description": "Base branch for creating task worktrees",
-				"autoDetect": "Auto-detect (main/master)",
-				"searchPlaceholder": "Search branches...",
-				"noBranchesFound": "No branches found",
-				"selectedBranchHelp": "All new tasks will branch from {{branch}}"
+				"description": "Base branch for creating task worktrees"
 			},
-			"connectionString": "https://api.github.com/graphql",
-			"personalAccessToken": "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN",
 			"enableGitHubIssues": "Enable GitHub Issues",
 			"syncIssuesFromGitHubAndCreateTasksAutomatically": "Sync issues from GitHub and create tasks automatically",
 			"githubAuthentication": "GitHub Authentication",
@@ -1131,17 +1055,7 @@
 			"notConnectedToGitHub": "Not connected to GitHub",
 			"failedToLoadBranches": "Failed to load branches",
 			"failedToLoadRepositories": "Failed to load repositories",
-			"authenticatedViaOAuth": "Authenticated via GitHub OAuth (gh CLI)",
-			"tokenPlaceholder": "ghp_xxxxxxxx or github_pat_xxxxxxxx",
-			"projectSpecificTitle": "Project-Specific Configuration",
-			"projectSpecificBefore": "This GitHub repository is configured only for",
-			"projectSpecificAfter": ". Each project can have its own GitHub repository.",
-			"mainBranch": "Main Branch",
-			"mainBranchDescription": "The base branch for creating task worktrees. All new tasks will branch from here.",
-			"loadingBranches": "Loading branches...",
-			"selectMainBranch": "Select main branch",
-			"branchHintBefore": "Tasks will be created on branches like",
-			"branchHintFrom": "from"
+			"tokenPlaceholder": "ghp_xxxxxxxx or github_pat_xxxxxxxx"
 		},
 		"gitlab": {
 			"title": "GitLab",
@@ -1152,17 +1066,8 @@
 		},
 		"azure-devops": {
 			"title": "Azure DevOps",
-			"description": "Azure DevOps work items",
-			"integrationTitle": "Azure DevOps Integration",
-			"integrationDescription": "Connect to Azure DevOps for work item management",
-			"syncDescription": "Sync with Azure DevOps Backlog"
+			"description": "Azure DevOps work items"
 		},
-		"flagshipModel": "Flagship model: {{model}}",
-		"tierFlagship": "Flagship",
-		"supportsThinking": "Thinking",
-		"resetToProviderDefaults": "Reset to provider defaults",
-		"phaseConfigNoteProvider": "These model settings apply to the {{provider}} provider. They are saved independently and restored when you switch back to this provider.",
-		"customModelPlaceholder": "Enter model name (e.g. llama3.3:latest)",
 		"phases": {
 			"spec": {
 				"label": "Spec Creation",
@@ -1238,10 +1143,6 @@
 	"integrations": {
 		"title": "Integrations",
 		"description": "Manage Claude accounts and API keys",
-		"claudeAccounts": "Claude Accounts",
-		"claudeAccountsDescription": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits.",
-		"claudeAccountsWarning": "When authenticating, ensure you're logged into the correct Claude account in your browser. Each profile should use a different subscription.",
-		"noAccountsYet": "No accounts configured yet",
 		"default": "Default",
 		"active": "Active",
 		"authenticated": "Authenticated",
@@ -1249,65 +1150,10 @@
 		"authenticate": "Authenticate",
 		"authenticating": "Authenticating...",
 		"setActive": "Set Active",
-		"manualTokenEntry": "Manual Token Entry",
-		"runSetupToken": "Run claude and type /login to authenticate",
-		"tokenPlaceholder": "sk-ant-oat01-...",
-		"emailPlaceholder": "Email (optional, for display)",
-		"saveToken": "Save Token",
-		"accountNamePlaceholder": "Account name (e.g., Work, Personal)",
-		"autoSwitching": "Automatic Account Switching",
-		"autoSwitchingDescription": "Automatically switch between Claude accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits.",
-		"enableAutoSwitching": "Enable automatic switching",
-		"masterSwitch": "Master switch for all auto-swap features",
-		"proactiveMonitoring": "Proactive Monitoring",
-		"proactiveDescription": "Check usage regularly and swap before hitting limits",
-		"checkUsageEvery": "Check usage every",
-		"seconds15": "15 seconds",
-		"seconds30": "30 seconds (recommended)",
-		"minute1": "1 minute",
 		"disabled": "Disabled",
 		"sessionThreshold": "Session usage threshold",
-		"sessionThresholdDescription": "Switch when session usage reaches this level (recommended: 95%)",
 		"weeklyThreshold": "Weekly usage threshold",
-		"weeklyThresholdDescription": "Switch when weekly usage reaches this level (recommended: 99%)",
-		"reactiveRecovery": "Reactive Recovery",
-		"reactiveDescription": "Auto-swap when unexpected rate limit is hit",
 		"autoSwitchOnAuthFailure": "Auto-switch on auth failure",
-		"autoSwitchOnAuthFailureDescription": "Automatically switch to another authenticated account when authentication fails",
-		"apiKeys": "API Keys",
-		"apiKeysInfo": "Keys set here are used as defaults. Individual projects can override these in their settings.",
-		"openaiKey": "OpenAI API Key",
-		"toast": {
-			"authSuccess": "Profile Authenticated",
-			"authSuccessWithEmail": "Connected as {{email}}",
-			"authSuccessGeneric": "Authentication complete. You can now use this profile.",
-			"authStartFailed": "Authentication Failed",
-			"addProfileFailed": "Failed to Add Profile",
-			"loadProfilesFailed": "Failed to Load Profiles",
-			"deleteProfileFailed": "Failed to Delete Profile",
-			"renameProfileFailed": "Failed to Rename Profile",
-			"setActiveProfileFailed": "Failed to Set Active Profile",
-			"profileCreatedAuthFailed": "Profile Created - Authentication Needed",
-			"profileCreatedAuthFailedDescription": "Profile was added but authentication could not start. Click the login button to authenticate.",
-			"tokenSaved": "Token Saved",
-			"tokenSavedDescription": "Your token has been saved successfully.",
-			"tokenSaveFailed": "Failed to Save Token",
-			"settingsUpdateFailed": "Failed to Update Settings",
-			"tryAgain": "Please try again.",
-			"terminalCreationFailed": "Failed to create authentication terminal",
-			"terminalCreationFailedDescription": "Unable to start the authentication process. {{error}}",
-			"maxTerminalsReached": "Maximum terminals reached",
-			"maxTerminalsReachedDescription": "Please close some terminals and try again. You can have up to 12 terminals open.",
-			"terminalError": "Terminal Error",
-			"terminalErrorDescription": "Failed to create terminal: {{error}}",
-			"authProcessFailed": "Authentication process failed to start",
-			"authProcessFailedDescription": "The authentication terminal could not be created. Please try again or check the logs for more details."
-		},
-		"alerts": {
-			"profileCreatedAuthFailed": "Profile created but failed to prepare authentication: {{error}}",
-			"authPrepareFailed": "Failed to prepare authentication: {{error}}",
-			"authStartFailedMessage": "Failed to start authentication. Please try again."
-		},
 		"linear": {
 			"enableLinearSync": "Enable Linear Sync",
 			"enableLinearSyncDescription": "Create and update Linear issues automatically",
@@ -1321,10 +1167,8 @@
 			"importTasksDescription": "Select which Linear issues to import into AutoBuild as tasks.",
 			"importTasksButton": "Import Tasks from Linear",
 			"teamId": "Team ID (Optional)",
-			"teamIdDescription": "The unique identifier of your Linear team",
 			"teamIdPlaceholder": "Auto-detected",
 			"projectId": "Project ID (Optional)",
-			"projectIdDescription": "The unique identifier of the Linear project to sync",
 			"projectIdPlaceholder": "Auto-created"
 		},
 		"github": {
@@ -1354,35 +1198,14 @@
 		}
 	},
 	"accounts": {
-		"tabs": {
-			"aiProvider": "AI Authentication",
-			"llmProviders": "LLM Providers"
-		},
 		"aiProvider": {
-			"description": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits.",
-			"noAccountsYet": "No accounts configured yet",
-			"default": "Default",
-			"active": "Active",
-			"authenticated": "Authenticated",
-			"needsAuth": "Needs Auth",
-			"authenticate": "Authenticate",
-			"authenticating": "Authenticating...",
-			"setActive": "Set Active",
-			"manualTokenEntry": "Manual Token Entry",
-			"runSetupToken": "Run claude and type /login to authenticate",
-			"tokenPlaceholder": "sk-ant-oat01-...",
-			"emailPlaceholder": "Email (optional, for display)",
-			"saveToken": "Save Token",
-			"accountNamePlaceholder": "Account name (e.g., Work, Personal)"
+			"description": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits."
 		},
 		"customEndpoints": {
 			"sections": {
 				"customized": {
 					"title": "Custom Endpoints",
 					"description": "Configure custom Anthropic-compatible API endpoints (OpenAI, Azure, etc.)",
-					"endpointCount_one": "{{count}} endpoint configured",
-					"endpointCount_other": "{{count}} endpoints configured",
-					"addButton": "Add Endpoint",
 					"empty": {
 						"title": "No endpoints configured",
 						"description": "Add custom API endpoints to extend your LLM options"
@@ -1390,69 +1213,22 @@
 				},
 				"standard": {
 					"title": "Standard Providers",
-					"description": "Configure API keys for standard LLM providers (OpenAI, Google, Meta, etc.)",
-					"addButton": "Add Account"
+					"description": "Configure API keys for standard LLM providers (OpenAI, Google, Meta, etc.)"
 				}
 			},
 			"buttons": {
-				"activate": "Activate",
-				"activating": "Activating...",
-				"deactivate": "Use AI Authentication",
-				"deactivating": "Switching...",
-				"edit": "Edit",
-				"delete": "Delete"
+				"activate": "Activate"
 			}
 		},
 		"autoSwitching": {
 			"title": "Automatic Account Switching",
-			"description": "Automatically switch between accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits.",
-			"enableAutoSwitching": "Enable automatic switching",
-			"masterSwitch": "Master switch for all auto-swap features",
-			"proactiveMonitoring": "Proactive Monitoring",
-			"proactiveDescription": "Check usage regularly and swap before hitting limits",
-			"sessionThreshold": "Session usage threshold",
-			"sessionThresholdDescription": "Switch when session usage reaches this level (recommended: 95%)",
-			"weeklyThreshold": "Weekly usage threshold",
-			"weeklyThresholdDescription": "Switch when weekly usage reaches this level (recommended: 99%)",
-			"reactiveRecovery": "Reactive Recovery",
-			"reactiveDescription": "Auto-swap when unexpected rate limit is hit",
-			"autoSwitchOnAuthFailure": "Auto-switch on auth failure",
-			"autoSwitchOnAuthFailureDescription": "Automatically switch to another authenticated account when authentication fails"
+			"description": "Automatically switch between accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits."
 		},
 		"priority": {
-			"title": "Account Priority Order",
-			"active": "Active",
-			"unlimited": "Unlimited",
-			"unavailable": "Unavailable",
-			"oauthSection": "Claude Accounts (cycle through first)",
-			"apiSection": "Fallback Endpoints (when all accounts exhausted)",
-			"status": {
-				"healthy": "Healthy",
-				"moderate": "Moderate",
-				"highUsage": "High usage",
-				"nearLimit": "Near limit",
-				"rateLimited": "Rate limited"
-			}
+			"title": "Account Priority Order"
 		},
 		"priorityOrder": {
-			"title": "Provider priority order",
-			"up": "Move up",
-			"down": "Move down"
-		},
-		"alerts": {
-			"profileCreatedAuthFailed": "Profile created but failed to prepare authentication: {{error}}",
-			"authPrepareFailed": "Failed to prepare authentication: {{error}}",
-			"authStartFailedMessage": "Failed to start authentication. Please try again."
-		},
-		"form": {
-			"name": "Account name",
-			"namePlaceholder": "Account name",
-			"apiKey": "API Key",
-			"apiKeyPlaceholder": "sk-...",
-			"oauthToken": "OAuth Token",
-			"oauthTokenPlaceholder": "OAuth token (if required)",
-			"baseUrl": "Base URL (optional)",
-			"baseUrlPlaceholder": "https://api.example.com"
+			"title": "Provider priority order"
 		}
 	},
 	"debug": {
@@ -1717,7 +1493,6 @@
 			"cursorStyle": "Cursor Style",
 			"cursorStyleDescription": "Choose the appearance of the terminal cursor",
 			"selectStyle": "Select cursor style...",
-			"currentStyle": "Current:",
 			"styleBlock": "Block",
 			"styleBlockDescription": "Full block cursor",
 			"styleUnderline": "Underline",
@@ -1731,12 +1506,9 @@
 			"disabled": "Disabled",
 			"cursorAccentColor": "Cursor Accent Color",
 			"cursorAccentColorDescription": "Choose the color of the terminal cursor",
-			"cursorColorLabel": "Cursor accent color",
-			"cursorColorDescription": "Current color: {{color}}",
 			"pickColor": "Click to pick a color",
 			"resetColor": "Reset to black",
-			"reset": "Reset",
-			"preview": "Preview:"
+			"reset": "Reset"
 		},
 		"performanceConfig": {
 			"title": "Performance Settings",
@@ -1745,18 +1517,12 @@
 			"presetsDescription": "Common scrollback limits for different use cases",
 			"scrollback": "Scrollback Limit",
 			"scrollbackDescription": "Maximum number of lines to keep in terminal history",
-			"scrollbackPresets": "Quick Presets",
 			"presetMinimal": "Minimal",
-			"presetMinimalDescription": "Minimal history (1K lines)",
 			"presetStandard": "Standard",
-			"presetStandardDescription": "Standard history (10K lines)",
 			"presetExtended": "Extended",
-			"presetExtendedDescription": "Extended history (50K lines)",
 			"presetMaximum": "Maximum",
-			"presetMaximumDescription": "Maximum history (100K lines)",
 			"decreaseScrollback": "Decrease scrollback by {{step}}",
 			"increaseScrollback": "Increase scrollback by {{step}}",
-			"lines": "lines",
 			"kValue": "{{value}}K",
 			"scrollbackValue": "{{value}} lines"
 		},
@@ -1808,11 +1574,6 @@
 			"copyFailed": "Failed to copy to clipboard",
 			"fileTooLarge": "Import file too large (max 10KB)",
 			"readError": "Failed to read file"
-		},
-		"slider": {
-			"decrease": "Decrease {{label}} by {{step}}",
-			"increase": "Increase {{label}} by {{step}}",
-			"currentValue": "Current value: {{value}}"
 		}
 	},
 	"agents": {
@@ -1986,7 +1747,6 @@
 		"errorUnknown": "Unknown error",
 		"errorLoadWorkItemsFailed": "Failed to load work items",
 		"errorImportFailed": "Import failed",
-		"errorNoProject": "No project selected",
 		"projectLabel": "Project:",
 		"searchPlaceholder": "Search work items...",
 		"searchingById": "Searching for work item…",
@@ -2003,13 +1763,7 @@
 		"importButton_one": "Import {{count}} item",
 		"importButton_other": "Import {{count}} items",
 		"moreItems": "+{{count}} more item(s)",
-		"sidePanelTitle": "Import from Azure DevOps",
-		"sidePanelDescription": "Drag and drop items into Kanban columns",
 		"dragInstructions": "Select items then drag them to a column",
-		"noWorkItems": "No work items found",
-		"loadingWorkItems": "Loading items...",
-		"connectionError": "Azure DevOps connection error",
-		"configureFirst": "Configure Azure DevOps in project settings",
 		"configureButton": "Configure Azure DevOps",
 		"importConfirmTitle": "Import {{count}} work item(s)",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
@@ -2043,7 +1797,6 @@
 		"repositoryPlaceholder": "Select a repository...",
 		"repositoryLoading": "Loading repositories...",
 		"repositoryError": "Error loading repositories",
-		"repositorySelectManual": "Enter manually",
 		"repositoryRefresh": "Refresh list",
 		"connectionStatusTitle": "Connection Status",
 		"connectionChecking": "Checking...",
@@ -2055,34 +1808,8 @@
 		"importPromptDescription": "Select and import work items from your Azure DevOps backlog to create WorkPilot AI tasks.",
 		"importPromptButton": "Select Work Items to Import",
 		"apiKey": "API Key",
-		"discoverModels": "Discover Models",
 		"discovering": "Discovering...",
-		"discoveryFailed": "Discovery Failed",
-		"discoveryFailedDesc": "Unable to connect to API. Check URL and API key.",
-		"modelsDiscovered": "Models Discovered",
-		"modelsDiscoveredDesc": "{{count}} models have been discovered and added automatically.",
-		"noModelsFound": "No Models Found",
-		"noModelsFoundDesc": "API returned no models. Check response format.",
-		"urlRequired": "URL Required",
-		"urlRequiredDesc": "Please enter your API URL before discovering models.",
-		"manualModels": "Manual Model Management",
-		"modelName": "Model Name",
-		"modelId": "Model ID",
-		"modelTier": "Tier",
-		"tierFlagship": "Flagship",
-		"tierStandard": "Standard",
-		"tierFast": "Fast",
 		"supportsThinking": "Supports Thinking",
-		"addModel": "Add",
-		"availableModels": "Available Models",
-		"noModelsConfigured": "No Models Configured",
-		"addModelsDesc": "Add models manually or use automatic discovery",
-		"modelInfoRequired": "Information Required",
-		"modelInfoRequiredDesc": "Please enter model name and ID.",
-		"modelAdded": "Model Added",
-		"modelAddedDesc": "{{name}} has been added to available models.",
-		"modelRemoved": "Model Removed",
-		"modelRemovedDesc": "Model has been removed from the list.",
 		"integrationTitle": "Azure DevOps Integration",
 		"integrationDescription": "Configure and manage Azure DevOps work item synchronization",
 		"enableDescription": "Enable Azure DevOps integration to sync work items with your backlog"
@@ -2091,9 +1818,6 @@
 		"title": "Auto-switching",
 		"priorityOrder": {
 			"description": "Define the order in which accounts will be used for auto-switching"
-		},
-		"debug": {
-			"accountsFound": "Debug: {{count}} account(s) found"
 		}
 	},
 	"jira": {
@@ -2119,7 +1843,6 @@
 		"testConnection": "Test Connection",
 		"connected": "Connected",
 		"connectionFailed": "Connection failed",
-		"authenticationFailed": "Authentication failed. Verify that your Jira email and API token are valid.",
 		"instance": "Instance",
 		"required": "*",
 		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
@@ -2363,39 +2086,21 @@
 		"title": "Import Jira Issues",
 		"titleWithProject": "Import issues from {{project}}",
 		"description": "Select Jira issues to import into WorkPilot AI",
-		"importSuccess": "{{count}} issue(s) imported successfully",
-		"successTitle": "Import Successful!",
-		"successFailedSuffix": "{{count}} failed.",
 		"errorNotConfigured": "Jira not configured",
 		"errorCheckConnectionFailed": "Connection check failed",
 		"errorUnknown": "Unknown error",
 		"errorLoadIssuesFailed": "Failed to load issues",
-		"errorImportFailed": "Import failed",
-		"errorNoProject": "No project selected",
 		"projectLabel": "Project:",
 		"searchPlaceholder": "Search issues...",
 		"searchingByKey": "Searching for issue…",
-		"filterTypeLabel": "Issue Type",
 		"filterTypeAll": "All Types",
-		"filterStateLabel": "State",
-		"filterStateAll": "All States",
-		"selectionCount": "{{selected}} of {{total}} selected",
 		"emptyTitle": "No issues found",
 		"emptySubtitle": "Try adjusting your filters",
 		"done": "Done",
 		"cancel": "Cancel",
 		"importing": "Importing...",
-		"dropZone": "Drop items here",
-		"dropZoneItems": "{{count}} item(s) to import",
-		"dropToColumn": "Drop to {{column}} column",
 		"moreItems": "+{{count}} more item(s)",
-		"sidePanelTitle": "Import from Jira",
-		"sidePanelDescription": "Drag and drop items into Kanban columns",
-		"dragInstructions": "Select items then drag them to a column",
 		"noIssues": "No issues found",
-		"loadingIssues": "Loading items...",
-		"connectionError": "Jira connection error",
-		"configureFirst": "Configure Jira in project settings",
 		"configureButton": "Configure Jira",
 		"importConfirmTitle": "Import {{count}} issue(s)",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
@@ -2416,17 +2121,9 @@
 		"description": "GitHub Copilot authentication guide",
 		"authentication": {
 			"title": "Authentication",
-			"step1": "Open a terminal and run 'gh auth login'",
-			"step2": "Follow the instructions in the browser that opens",
-			"step3": "Configure the necessary permissions",
-			"installed": "Installed ({{version}})",
-			"notAuthenticated": "Not authenticated",
-			"authenticated": "Authenticated ({{username}})",
-			"authenticatedAs": "Authenticated as {{username}}"
+			"installed": "Installed ({{version}})"
 		},
 		"authenticate": "Authenticate",
-		"authTerminalTitle": "GitHub Copilot Authentication Terminal",
-		"authCloseWarning": "The terminal is authenticating. Are you sure you want to close?",
 		"authTerminal": {
 			"connecting": "Connecting...",
 			"authenticate": "Authenticate: {{profileName}}",
@@ -2436,58 +2133,29 @@
 			"authError": "Authentication Error",
 			"authMethod": {
 				"title": "Authentication Method",
-				"description": "Choose your preferred authentication method for GitHub Copilot",
-				"selectLabel": "Authentication Method",
-				"selectPlaceholder": "Select a method",
-				"terminal": "GitHub CLI Terminal",
-				"token": "Manual Token"
+				"description": "Choose your preferred authentication method for GitHub Copilot"
 			}
 		},
 		"errors": {
-			"authFailed": "Authentication failed",
-			"saveFailed": "Save failed",
-			"removeFailed": "Remove failed",
-			"logoutFailed": "Logout failed",
-			"tokenRequired": "Token required",
-			"tokenRequiredDescription": "Please enter a valid GitHub Copilot token",
 			"unknownError": "Unknown error"
 		},
 		"logout": "Logout",
-		"logoutSuccess": "Logout successful",
-		"logoutSuccessDescription": "You have been logged out from GitHub Copilot",
 		"testSuccess": "Test successful",
 		"testFailed": "Test failed",
 		"testError": "Test error",
-		"tokenSaved": "Token saved",
-		"tokenSavedDescription": "GitHub Copilot token has been saved",
-		"tokenRemoved": "Token removed",
-		"tokenRemovedDescription": "GitHub Copilot token has been removed",
 		"token": {
 			"title": "GitHub Copilot Token",
 			"label": "GitHub Copilot Token for authentication",
-			"placeholder": "ghp_...",
-			"description": "GitHub personal token for Copilot authentication (starts with ghp_, gho_, or ghu_)",
-			"configured": "Token configured and ready to use",
-			"currentStatus": "Current token status",
-			"inputLabel": "GitHub Copilot Token",
-			"inputPlaceholder": "ghp_... or gho_... or ghu_...",
-			"remove": "Remove Token",
-			"save": "Save Token"
+			"description": "GitHub personal token for Copilot authentication (starts with ghp_, gho_, or ghu_)"
 		},
 		"instructions": {
 			"title": "GitHub Copilot Instructions",
 			"description": "GitHub Copilot authentication guide",
 			"authentication": {
-				"title": "Authentication",
-				"step1": "Open a terminal and run 'gh auth login'",
-				"step2": "Follow the instructions in the browser that opens",
-				"step3": "Configure the necessary permissions"
+				"title": "Authentication"
 			},
 			"token": {
-				"title": "GitHub Copilot Token",
-				"step1": "Generate a personal GitHub token from https://github.com/settings/tokens",
-				"step2": "Copy the token (starts with ghp_, gho_, or ghu_)",
-				"step3": "Configure the token in settings"
+				"title": "GitHub Copilot Token"
 			}
 		}
 	},
@@ -2500,25 +2168,11 @@
 		"versionUnknown": "version unknown",
 		"active": "Active",
 		"viewCopilotCliDocs": "View GitHub Copilot CLI Docs",
-		"updateCopilotCli": "Update GitHub Copilot CLI?",
-		"updateDescription": "This will update the GitHub Copilot CLI tool. A new terminal will open in the \"Terminaux Agent\" page to run the update command.",
 		"updateAvailable": "GitHub Copilot CLI Update Available",
 		"copilotCliUpdateAvailable": "Copilot CLI update available",
-		"autoUpdateDescription": "A new version of GitHub Copilot CLI is available. Would you like to open a terminal and update it automatically?",
-		"openTerminalAndUpdate": "Open Terminal & Update",
 		"switchGhCliInstallation": "Switch gh CLI installation?",
 		"switchDescription": "Switching installations will use a different gh binary for Copilot CLI.",
 		"switch": "Switch",
-		"checkingInstallationMethod": "Checking installation method...",
-		"updatingViaNpm": "Updating via npm...",
-		"updatingViaHomebrew": "Updating via Homebrew...",
-		"updatingViaWinget": "Updating via WinGet...",
-		"updatingViaChocolatey": "Updating via Chocolatey...",
-		"updatingViaScoop": "Updating via Scoop...",
-		"installingViaScript": "Installing via script...",
-		"updatingGitHubCli": "Updating GitHub CLI...",
-		"updatingGitHubCopilotCli": "Updating GitHub Copilot CLI...",
-		"manualDownloadRequired": "Manual download required. Please visit https://cli.github.com/",
 		"checkingCopilotCli": "Checking Copilot CLI...",
 		"copilotCliUpToDate": "Copilot CLI is up to date",
 		"copilotCliExtensionNotInstalled": "Copilot CLI extension not installed",
@@ -2539,63 +2193,19 @@
 		"description": "Automatically trigger deployment pipelines after agent creates a PR",
 		"provider": "Provider",
 		"enabled": "Auto-trigger enabled",
-		"triggerOnPr": "Trigger on PR creation",
-		"triggerOnMerge": "Trigger on merge",
-		"recentRuns": "Recent pipeline runs",
-		"triggerNow": "Trigger Now",
-		"noRuns": "No pipeline runs yet",
-		"providers": {
-			"github": "GitHub Actions",
-			"gitlab": "GitLab CI",
-			"azure": "Azure DevOps",
-			"jenkins": "Jenkins"
-		},
-		"runStatus": {
-			"pending": "Pending",
-			"triggered": "Triggered",
-			"running": "Running",
-			"success": "Success",
-			"failed": "Failed"
-		}
+		"recentRuns": "Recent pipeline runs"
 	},
 	"crossLangTranslation": {
 		"title": "Cross-Language Translation",
-		"description": "AI-powered code translation between programming languages",
-		"sourceLang": "Source language",
-		"targetLang": "Target language",
-		"inputCode": "Input code",
-		"outputCode": "Translated code",
-		"translate": "Translate",
-		"cancel": "Cancel",
-		"history": "Translation history",
-		"clearHistory": "Clear history",
-		"preserveComments": "Preserve comments",
-		"generateTests": "Generate tests",
-		"noHistory": "No translations yet",
-		"status": {
-			"pending": "Pending",
-			"complete": "Complete",
-			"failed": "Failed"
-		}
+		"description": "AI-powered code translation between programming languages"
 	},
 	"specApproval": {
 		"title": "Spec Approval Workflow",
 		"description": "Review and approve AI-generated specifications before execution",
-		"pendingSpecs": "Pending approval",
 		"history": "Approval history",
 		"approve": "Approve",
 		"reject": "Reject",
-		"requestChanges": "Request Changes",
-		"amendments": "Amendments (optional)",
-		"feedback": "Feedback",
-		"noPending": "No specs awaiting approval",
-		"specContent": "Spec content",
-		"status": {
-			"pending": "Pending",
-			"approved": "Approved",
-			"rejected": "Rejected",
-			"changes_requested": "Changes requested"
-		}
+		"feedback": "Feedback"
 	},
 	"githubCopilot": {
 		"title": "GitHub Copilot",
@@ -2622,18 +2232,13 @@
 		},
 		"authMethod": {
 			"title": "Authentication method",
-			"description": "Choose between signing in via the GitHub CLI terminal or entering a Personal Access Token directly.",
-			"selectLabel": "Method",
-			"selectPlaceholder": "Select a method",
-			"terminal": "Terminal (gh auth login)",
-			"token": "Personal Access Token (PAT)"
+			"description": "Choose between signing in via the GitHub CLI terminal or entering a Personal Access Token directly."
 		},
 		"token": {
 			"inputLabel": "Personal Access Token",
 			"inputPlaceholder": "ghp_...",
 			"save": "Save token",
 			"remove": "Remove",
-			"currentStatus": "Status:",
 			"configured": "Configured",
 			"useInstead": "Use a Personal Access Token instead",
 			"hide": "Hide",
@@ -2642,16 +2247,10 @@
 		"instructions": {
 			"title": "Instructions",
 			"authentication": {
-				"title": "Authenticate via terminal",
-				"step1": "Click \"Sign in\" to open an integrated terminal.",
-				"step2": "Follow the GitHub CLI prompts to authenticate in your browser.",
-				"step3": "Status will refresh automatically once authentication completes."
+				"title": "Authenticate via terminal"
 			},
 			"token": {
-				"title": "Authenticate via Personal Access Token",
-				"step1": "Generate a PAT at https://github.com/settings/tokens with the required scopes.",
-				"step2": "Paste the token in the field above.",
-				"step3": "Click \"Save token\" to validate it."
+				"title": "Authenticate via Personal Access Token"
 			}
 		},
 		"errors": {
