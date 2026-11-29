@@ -2,8 +2,7 @@
 QA Validation Loop Orchestration
 =================================
 
-Main QA loop that coordinates reviewer and fixer sessions until
-approval or max iterations.
+Main QA loop that coordinates reviewer and fixer sessions until approval or max iterations.
 """
 
 import asyncio
