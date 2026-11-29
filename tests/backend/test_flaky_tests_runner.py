@@ -180,3 +180,16 @@ def test_empty_message_generic_without_known_stack(tmp_path: Path) -> None:
     result = ftr.run_scan(tmp_path, threshold=0.05, min_runs=2)
     assert "No test reports found" in result["summary"]
     assert "Detected stack" not in result["summary"]
+
+
+def test_a_report_with_entity_declarations_is_not_read(tmp_path: Path) -> None:
+    # The report comes from the project's own suite: it is parsed as data,
+    # and a document that declares entities is no report.
+    report = tmp_path / "junit.xml"
+    report.write_text(
+        '<?xml version="1.0"?>\n'
+        '<!DOCTYPE t [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;">]>\n'
+        '<testsuite><testcase classname="c" name="&b;"/></testsuite>\n',
+        encoding="utf-8",
+    )
+    assert ftr._parse_report_file(report, "r") == []

@@ -110,13 +110,6 @@ class NotebookHandler:
 
         return "\n".join(lines)
 
-    def clear_outputs(self, nb: ParsedNotebook) -> ParsedNotebook:
-        """Return a copy of the notebook with all outputs cleared."""
-        for cell in nb.cells:
-            cell.outputs = []
-            cell.execution_count = None
-        return nb
-
     # ------------------------------------------------------------------
     # Analysis checks
     # ------------------------------------------------------------------

@@ -31,6 +31,21 @@ def test_a_spec_kind_is_one_of_the_known_kinds(metadata, expected):
     assert segments.spec_kind(metadata) == expected
 
 
+@pytest.fixture(autouse=True)
+def _no_outer_commit_identity(monkeypatch):
+    """A git hook (pre-commit) exports the outer commit's author and dates,
+    which would win over each test commit's `-c user.email`."""
+    for name in (
+        "GIT_AUTHOR_NAME",
+        "GIT_AUTHOR_EMAIL",
+        "GIT_AUTHOR_DATE",
+        "GIT_COMMITTER_NAME",
+        "GIT_COMMITTER_EMAIL",
+        "GIT_COMMITTER_DATE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 def _commit(repo: Path, email: str, index: int, env: dict | None = None) -> None:
     (repo / f"f{index}.txt").write_text(str(index), encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
@@ -129,7 +144,7 @@ def test_the_files_of_one_window_ago_are_those_of_the_last_commit_before(
 def test_an_unreadable_tree_has_no_file_count(tmp_path, monkeypatch):
     calls: list[list[str]] = []
 
-    def run_git(args, cwd=None, timeout=0):
+    def run_git(args, cwd=None, timeout=0, env=None):
         calls.append(args)
         code = 0 if args[0] == "rev-list" else 128
         return subprocess.CompletedProcess(args, code, stdout="abc123\n", stderr="")

@@ -607,10 +607,6 @@ class TaskLogger:
         """Get all logs."""
         return self._data
 
-    def get_phase_logs(self, phase: LogPhase) -> dict:
-        """Get logs for a specific phase."""
-        return self.storage.get_phase_data(phase.value)
-
     def clear(self) -> None:
         """Clear all logs (useful for testing)."""
         self.storage = LogStorage(self.spec_dir)

@@ -26,6 +26,10 @@ CLAUDE_CODE_OAUTH_TOKEN=
 # lan (a machine of the local network, HTTP) or local (this computer only).
 WORKPILOT_HOSTING=
 
+# The host's interface the published ports listen on (written by
+# configure.py): 127.0.0.1 for a trial on this computer, 0.0.0.0 otherwise.
+WORKPILOT_BIND_ADDRESS=0.0.0.0
+
 # Public base URL of this server (used to build invitation links)
 WORKPILOT_PUBLIC_BASE_URL=https://workpilot.example.com
 

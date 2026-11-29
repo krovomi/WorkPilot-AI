@@ -17,12 +17,10 @@
 		"label": "Couverture cible"
 	},
 	"userStory": {
-		"label": "User Story",
-		"placeholder": "Décrivez la user story ou le scénario..."
+		"label": "User Story"
 	},
 	"targetModule": {
-		"label": "Module cible",
-		"placeholder": "ex: src/auth/login.py"
+		"label": "Module cible"
 	},
 	"actions": {
 		"analyze": "Analyser",
@@ -66,11 +64,6 @@
 		}
 	},
 	"result": {
-		"generatedTests": "Tests générés",
-		"coverageGapsFound": "Gaps de couverture trouvés",
-		"generatedUnitTests": "Tests unitaires générés",
-		"generatedE2ETests": "Tests E2E générés",
-		"generatedTDDTests": "Tests TDD générés",
 		"testFile": "Fichier de test",
 		"coverage": "Couverture",
 		"explanation": "Explication",
@@ -129,8 +122,6 @@
 		"viewCode": "Voir le code",
 		"stageLines_one": "{{count}} ligne",
 		"stageLines_other": "{{count}} lignes",
-		"stageFailed": "échec ici",
-		"stageSkipped": "non atteinte",
 		"noCodeGenerated": "Aucun code n'a été généré."
 	},
 	"failure": {
@@ -380,28 +371,6 @@
 			"done": "Terminée",
 			"error": "Échec",
 			"skipped": "Non atteinte"
-		},
-		"notes": {
-			"analyze": [
-				"Le framework détecté dit au modèle ce qu'est déjà un test ici.",
-				"Le code et vos tests partent au modèle, rien d'autre.",
-				"Chaque fonction sans test est classée : logique métier d'abord."
-			],
-			"unit": [
-				"Le framework et les librairies du projet fixent l'idiome des tests.",
-				"Le code source et vos tests existants partent au modèle.",
-				"Le fichier est rangé selon la structure du projet, jamais à la racine."
-			],
-			"e2e": [
-				"Le langage du projet choisit l'outil E2E : Playwright, Cypress, Dusk…",
-				"Chaque critère devient un scénario Given / When / Then.",
-				"La suite part dans le dossier e2e du projet."
-			],
-			"tdd": [
-				"Le langage choisi décide du framework, lu dans le projet.",
-				"Le modèle écrit les tests, jamais l'implémentation.",
-				"Les tests échouent jusqu'à ce que le code existe."
-			]
 		},
 		"inspector": {
 			"kicker": "3 · Résultat",
