@@ -191,7 +191,7 @@ jobs:
       # ("pytest_asyncio",)`, so every pytest run in this repo loads it and
       # fails at collection without it.
       - name: Install the skills toolchain
-        run: pip install "PyYAML>=6.0" pytest pytest-asyncio
+        run: pip install PyYAML==6.0.4 pytest==9.2.0 pytest-asyncio==1.5.0
 
       # Le mock de runtime BMAD est versionné (_bmad/scripts/resolve_customization.py,
       # ré-inclus par .gitignore) : il satisfait la gate [requires] du build et échoue

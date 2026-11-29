@@ -293,39 +293,6 @@ Target: `{tool_input}`
         self.explanations.append(explanation)
         return explanation
 
-    def explain_pattern(
-        self,
-        pattern_name: str,
-        description: str,
-        when_to_use: str,
-        example_code: str | None = None,
-        diagram: str | None = None,
-    ) -> LearningExplanation | None:
-        """Explain a design pattern being used"""
-        if not self.config.enabled or not self.config.explain_patterns:
-            return None
-
-        explanation_text = f"""**Pattern: {pattern_name}**
-
-{description}
-
-**When to use:**
-{when_to_use}
-"""
-
-        explanation = LearningExplanation(
-            timestamp=datetime.now(),
-            category="pattern",
-            title=pattern_name,
-            explanation=explanation_text,
-            code_snippet=example_code,
-            diagram=diagram,
-            difficulty=self.config.explanation_level,
-        )
-
-        self.explanations.append(explanation)
-        return explanation
-
     def generate_session_summary(self) -> dict[str, Any]:
         """Generate a summary of the learning session"""
         if not self.config.enabled or not self.config.generate_summary:
