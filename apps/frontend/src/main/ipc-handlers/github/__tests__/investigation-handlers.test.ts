@@ -17,9 +17,12 @@ const state = vi.hoisted(() => ({
 	project: undefined as unknown,
 	config: null as { token: string; repo: string } | null,
 	attach: vi.fn(async () => undefined),
+	invalidate: vi.fn(),
 }));
 
-vi.mock("../../../project-store", () => ({ projectStore: { getProject: () => state.project } }));
+vi.mock("../../../project-store", () => ({
+	projectStore: { getProject: () => state.project, invalidateTasksCache: state.invalidate },
+}));
 vi.mock("../../shared/issue-attachments", () => ({ attachGitHubIssueImages: state.attach }));
 vi.mock("../utils", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../utils")>()),
@@ -70,6 +73,7 @@ beforeEach(() => {
 	state.project = { id: "p", path: root, autoBuildPath: ".workpilot", settings: { mainBranch: "develop" } };
 	state.config = { token: "pat-test-0000", repo: "https://github.com/acme/shop" };
 	state.attach.mockClear();
+	state.invalidate.mockReset();
 	send.mockReset();
 	window = { webContents: { send } } as unknown as BrowserWindow;
 	fetchMock.mockReset();
@@ -103,6 +107,8 @@ describe("GITHUB_INVESTIGATE_ISSUE", () => {
 		const metadata = JSON.parse(readFileSync(path.join(specDir, "task_metadata.json"), "utf-8"));
 		expect(metadata).toMatchObject({ githubIssueNumber: 12, category: "bug_fix", baseBranch: "develop" });
 		expect(state.attach).toHaveBeenCalledWith("pat-test-0000", issue.body, 12, specDir);
+		// The board's cache is dropped, so the card shows when the board reloads.
+		expect(state.invalidate.mock.calls).toEqual([["p"]]);
 
 		expect(sent(IPC_CHANNELS.GITHUB_INVESTIGATION_PROGRESS).map(([, s]) => s.phase)).toEqual([
 			"fetching",
