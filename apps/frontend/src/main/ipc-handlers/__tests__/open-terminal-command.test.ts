@@ -72,7 +72,6 @@ vi.mock("../../settings-utils", () => ({
 
 import {
 	escapeAppleScriptString,
-	escapeBashCommand,
 	escapeGitBashCommand,
 	escapePowerShellCommand,
 	openTerminalWithCommand,
@@ -126,11 +125,6 @@ describe("the escapes", () => {
 		);
 	});
 
-	it("neutralise every bash metacharacter, the same for Git Bash and bash", () => {
-		const hostile = 'a\\b"c$d`e;f|g!h';
-		expect(escapeGitBashCommand(hostile)).toBe('a\\\\b\\"c\\$d\\`e\\;f\\|g\\!h');
-		expect(escapeBashCommand(hostile)).toBe(escapeGitBashCommand(hostile));
-	});
 });
 
 describe("spawnDetached", () => {

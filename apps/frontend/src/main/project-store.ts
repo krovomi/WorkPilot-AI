@@ -722,14 +722,6 @@ export class ProjectStore {
 	}
 
 	/**
-	 * Clear all tasks cache entries
-	 * Useful for global refresh scenarios
-	 */
-	clearTasksCache(): void {
-		this.tasksCache.clear();
-	}
-
-	/**
 	 * Load tasks from a specs directory (helper method for main project and worktrees)
 	 */
 	private loadTasksFromSpecsDir(

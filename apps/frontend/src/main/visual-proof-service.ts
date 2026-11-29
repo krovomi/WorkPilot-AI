@@ -315,29 +315,6 @@ export function analyzeDotNetProjects(searchDir: string): DotNetProjectInfo[] {
 	).map(analyzeDotNetProject);
 }
 
-/**
- * Indicates whether a project targets legacy .NET Framework (for example v4.8).
- *
- * The default emulator uses `dotnet run`, which does not work for non-SDK
- * .NET Framework projects. Provider selection uses this to route legacy web
- * apps to IIS Express and desktop apps to the Windows desktop provider.
- */
-export function isLegacyDotNetFramework(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some((project) => project.isLegacy);
-}
-
-export function hasLegacyDotNetDesktopProject(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some(
-		(project) => project.isLegacy && project.isDesktop,
-	);
-}
-
-export function hasLegacyDotNetWebProject(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some(
-		(project) => project.isLegacy && project.isWeb,
-	);
-}
-
 async function getCurrentBranch(worktreePath: string): Promise<string | null> {
 	try {
 		const { stdout } = await execFileAsync(

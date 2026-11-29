@@ -62,19 +62,6 @@ export function contenderId(provider: string, model: string): string {
 	return `${provider}:${model}`;
 }
 
-/** Split a contender id back into its two halves (the model may contain `:`). */
-export function parseContenderId(id: string): {
-	provider: string;
-	model: string;
-} {
-	const separator = id.indexOf(":");
-	if (separator === -1) return { provider: "", model: id };
-	return {
-		provider: id.slice(0, separator),
-		model: id.slice(separator + 1),
-	};
-}
-
 /**
  * Every model of every configured provider, provider order preserved.
  *

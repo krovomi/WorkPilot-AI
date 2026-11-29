@@ -4,7 +4,6 @@ import {
 	type ChangeGraphTranslate,
 	type ChangeNode,
 	describeEdge,
-	describeGraph,
 	describeNode,
 	layerOf,
 	roleOf,
@@ -240,11 +239,6 @@ describe("les phrases", () => {
 		expect(text).toContain("BirthDate");
 	});
 
-	it("rend un récit dans l'ordre des couches", () => {
-		const story = describeGraph(graph, fr);
-		expect(story[0]?.text).toMatch(/^J'ai modifié la classe UserProfile/);
-		expect(story.every((entry) => entry.text.endsWith("."))).toBe(true);
-	});
 });
 
 describe("autres langages", () => {

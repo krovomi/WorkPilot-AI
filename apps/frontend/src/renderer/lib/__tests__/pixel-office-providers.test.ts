@@ -6,9 +6,6 @@ import { describe, expect, it } from "vitest";
 import type { Task, TaskMetadata } from "../../../shared/types/task";
 import {
 	enginePhaseOf,
-	FAMILY_SHIRTS,
-	isProviderFamily,
-	PROVIDER_FAMILIES,
 	phaseFamily,
 	providerFamilyOf,
 	taskProviderFamily,
@@ -50,13 +47,6 @@ describe("providerFamilyOf", () => {
 		expect(providerFamilyOf("  ")).toBeUndefined();
 	});
 
-	it("has a shirt for every family, and knows them", () => {
-		for (const family of PROVIDER_FAMILIES) {
-			expect(FAMILY_SHIRTS[family]).toMatch(/^#[0-9A-F]{6}$/);
-			expect(isProviderFamily(family)).toBe(true);
-		}
-		expect(isProviderFamily("meta")).toBe(false);
-	});
 });
 
 describe("taskProviderFamily", () => {

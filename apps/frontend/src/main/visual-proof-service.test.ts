@@ -17,9 +17,6 @@ import {
 	buildProofComment,
 	buildUiAutomationStepScript,
 	commitAndPushArtifacts,
-	hasLegacyDotNetDesktopProject,
-	hasLegacyDotNetWebProject,
-	isLegacyDotNetFramework,
 	loadVisualProofNavigationPlan,
 	normalizeNavigationPlan,
 	parseGitHubPrUrl,
@@ -28,6 +25,11 @@ import {
 	selectDesktopCaptureSource,
 	visualProofService,
 } from "./visual-proof-service";
+
+const legacyProjects = (dir: string) => analyzeDotNetProjects(dir).filter((p) => p.isLegacy);
+const isLegacyDotNetFramework = (dir: string) => legacyProjects(dir).length > 0;
+const hasLegacyDotNetDesktopProject = (dir: string) => legacyProjects(dir).some((p) => p.isDesktop);
+const hasLegacyDotNetWebProject = (dir: string) => legacyProjects(dir).some((p) => p.isWeb);
 
 describe("parseGitHubPrUrl", () => {
 	it("parses a standard GitHub PR URL", () => {

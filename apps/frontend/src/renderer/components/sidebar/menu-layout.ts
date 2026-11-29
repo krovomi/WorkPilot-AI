@@ -31,15 +31,6 @@ export function arrayMoveById(list: readonly string[], id: string, overId: strin
 	return next;
 }
 
-/** `list` with `id` moved `delta` places, held inside the list's bounds. */
-export function arrayMoveBy(list: readonly string[], id: string, delta: number): string[] {
-	const from = list.indexOf(id);
-	if (from === -1) return [...list];
-	const to = Math.max(0, Math.min(list.length - 1, from + delta));
-	if (to === from) return [...list];
-	return arrayMoveById(list, id, list[to]);
-}
-
 /**
  * The groups as the person arranged them: each page moved to the space they
  * chose (when that space is shown), the spaces in their order, the pages of

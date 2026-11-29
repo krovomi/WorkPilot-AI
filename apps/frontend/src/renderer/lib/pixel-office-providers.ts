@@ -57,11 +57,6 @@ export function providerFamilyOf(
 	return FAMILY_OF[id] ?? "custom";
 }
 
-/** True for a value that names a family (persisted or received data). */
-export function isProviderFamily(value: unknown): value is ProviderFamily {
-	return (PROVIDER_FAMILIES as readonly unknown[]).includes(value);
-}
-
 const NO_PROVIDER = { provider: "", model: "", effort: "medium" } as const;
 const EMPTY_ENGINE: TaskEngine = {
 	spec: NO_PROVIDER,

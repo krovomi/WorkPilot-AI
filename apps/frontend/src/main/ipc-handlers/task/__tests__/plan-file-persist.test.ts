@@ -33,7 +33,6 @@ import {
 	updatePlanSubtasks,
 	updateTaskMetadataField,
 	updateTaskMetadataPrUrl,
-	updateTaskMetadataVisualProof,
 } from "../plan-file-utils";
 
 let base = "";
@@ -257,14 +256,6 @@ describe("task metadata", () => {
 		writeFileSync(meta(), JSON.stringify({ provider: "ollama" }), "utf-8");
 		expect(updateTaskMetadataPrUrl(meta(), "https://example.invalid/pr/2")).toBe(true);
 		expect(read(meta())).toEqual({ provider: "ollama", prUrl: "https://example.invalid/pr/2" });
-	});
-
-	it("sets one field, keeping the others", () => {
-		writeFileSync(path.join(base, "keep.json"), JSON.stringify({ a: 1 }), "utf-8");
-		expect(updateTaskMetadataField(path.join(base, "keep.json"), "cicdRun", { id: 3 })).toBe(true);
-		expect(read(path.join(base, "keep.json"))).toEqual({ a: 1, cicdRun: { id: 3 } });
-		expect(updateTaskMetadataVisualProof(meta(), { status: "passed" } as never)).toBe(true);
-		expect(read(meta())).toEqual({ visualProof: { status: "passed" } });
 	});
 
 	it("answers false for a file it cannot read", () => {

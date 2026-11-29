@@ -8,8 +8,6 @@ import {
 	burndown,
 	cumulativeFlow,
 	cycleTime,
-	dayKey,
-	daysBetween,
 	doneTime,
 	MAX_REPORT_DAYS,
 	notOkEnds,
@@ -42,14 +40,6 @@ function card(id: string, extra: Record<string, unknown> = {}): Task {
 }
 
 const points = (score: number) => ({ smartEstimate: { complexityScore: score } }) as Task["metadata"];
-
-describe("days", () => {
-	it("names local days and counts them, both ends included, at most MAX_REPORT_DAYS", () => {
-		expect(dayKey(nov(3))).toBe("2026-11-03");
-		expect(daysBetween(nov(1), nov(3))).toEqual(["2026-11-01", "2026-11-02", "2026-11-03"]);
-		expect(daysBetween(nov(1), nov(1) + 400 * 86_400_000)).toHaveLength(MAX_REPORT_DAYS);
-	});
-});
 
 describe("doneTime and startTime", () => {
 	it("read the history, and the last change of a card done before it", () => {

@@ -37,6 +37,3 @@ export function validatePhaseEvent(data: unknown): ParseResult {
 	return { success: false, error: result.error };
 }
 
-export function isValidPhasePayload(data: unknown): data is PhaseEventPayload {
-	return PhaseEventSchema.safeParse(data).success;
-}

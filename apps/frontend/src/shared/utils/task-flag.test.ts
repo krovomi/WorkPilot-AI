@@ -1,14 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Task } from "../types/task";
 import {
-	blockedReasons,
 	buildFlagMetadata,
 	buildUnflagMetadata,
-	isTaskFlagged,
 	MAX_FLAG_REASON,
 } from "./task-flag";
-
-const task = (metadata: Task["metadata"]) => ({ metadata }) as Pick<Task, "metadata">;
 
 describe("task flag", () => {
 	it("flags with the date and a trimmed, bounded reason", () => {
@@ -32,19 +27,4 @@ describe("task flag", () => {
 		});
 	});
 
-	it("reads the flag strictly", () => {
-		expect(isTaskFlagged(task({ flagged: true }))).toBe(true);
-		expect(isTaskFlagged(task({ flagged: false }))).toBe(false);
-		expect(isTaskFlagged(task(undefined))).toBe(false);
-	});
-
-	it("says why a task cannot move on", () => {
-		expect(blockedReasons(task(undefined))).toEqual([]);
-		expect(
-			blockedReasons(
-				task({ flagged: true, paused: { enabled: true, paused_at: null } } as Task["metadata"]),
-				2,
-			),
-		).toEqual(["flagged", "paused", "blockers"]);
-	});
 });

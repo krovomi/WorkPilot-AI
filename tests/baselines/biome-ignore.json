@@ -180,7 +180,6 @@
   "apps/frontend/src/renderer/hooks/__tests__/useOllamaModelDownload.test.ts": 1,
   "apps/frontend/src/renderer/lib/__tests__/os-detection.test.ts": 2,
   "apps/frontend/src/renderer/lib/browser-mock.ts": 1,
-  "apps/frontend/src/renderer/lib/session-compaction.test.ts": 1,
   "apps/frontend/src/renderer/main.tsx": 1,
   "apps/frontend/src/renderer/stores/__tests__/download-store.test.ts": 2,
   "apps/frontend/src/renderer/stores/__tests__/natural-language-git-store.test.ts": 1,

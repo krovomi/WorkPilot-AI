@@ -113,18 +113,6 @@ export function findDotnetProjects(projectPath: string): DotnetProject[] {
 	return projects;
 }
 
-/** The project owning `file`: the nearest ancestor directory holding one. */
-export function ownerOf(
-	file: string,
-	projects: DotnetProject[],
-): DotnetProject | undefined {
-	const byDir = new Map<string, DotnetProject>();
-	for (const project of projects) {
-		if (!byDir.has(project.dir)) byDir.set(project.dir, project);
-	}
-	return ownerFrom(file, byDir);
-}
-
 function ownerFrom(
 	file: string,
 	byDir: Map<string, DotnetProject>,

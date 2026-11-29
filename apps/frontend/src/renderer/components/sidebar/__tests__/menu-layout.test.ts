@@ -8,15 +8,12 @@ import { describe, expect, it } from "vitest";
 import type { SidebarView } from "../../Sidebar";
 import {
 	applyMenuLayout,
-	arrayMoveBy,
-	arrayMoveById,
 	hasCustomOrder,
 	mergeOrder,
 	moveGroupBy,
 	moveItemBy,
 	moveItemToGroup,
 	movePinBy,
-	neighbourOf,
 	reorderGroup,
 	reorderItem,
 	reorderPins,
@@ -39,16 +36,6 @@ describe("lists", () => {
 		expect(mergeOrder(["gone", "m", "k"], ["k", "d", "m"])).toEqual(["m", "k", "d"]);
 	});
 
-	it("moves an id to another's place, or by a step held in bounds", () => {
-		expect(arrayMoveById(["a", "b", "c"], "a", "c")).toEqual(["b", "c", "a"]);
-		expect(arrayMoveById(["a", "b"], "a", "x")).toEqual(["a", "b"]);
-		expect(arrayMoveBy(["a", "b", "c"], "c", -1)).toEqual(["a", "c", "b"]);
-		expect(arrayMoveBy(["a", "b"], "a", -1)).toEqual(["a", "b"]);
-		expect(arrayMoveBy(["a", "b"], "x", 1)).toEqual(["a", "b"]);
-		expect(neighbourOf(["a", "b"], "b", -1)).toBe("a");
-		expect(neighbourOf(["a", "b"], "b", 1)).toBeNull();
-		expect(neighbourOf(["a"], "x", 1)).toBeNull();
-	});
 });
 
 describe("applyMenuLayout", () => {

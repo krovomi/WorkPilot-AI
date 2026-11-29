@@ -66,21 +66,6 @@ export function formatAgingDuration(hours: number, t: TFunction): string {
 	});
 }
 
-/** Count tasks at each non-"none" aging level (board-wide flow signal). */
-export function countAgingTasks(
-	tasks: Task[],
-	now: number = Date.now(),
-): { aging: number; stuck: number } {
-	let aging = 0;
-	let stuck = 0;
-	for (const task of tasks) {
-		const level = getTaskAgingLevel(task, now);
-		if (level === "stuck") stuck++;
-		else if (level === "aging") aging++;
-	}
-	return { aging, stuck };
-}
-
 export interface AgingTaskEntry {
 	task: Task;
 	level: Exclude<AgingLevel, "none">;

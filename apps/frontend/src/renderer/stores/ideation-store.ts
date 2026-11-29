@@ -531,38 +531,6 @@ export async function dismissAllIdeasForProject(
 	return result.success;
 }
 
-export async function archiveIdeaForProject(
-	projectId: string,
-	ideaId: string,
-): Promise<boolean> {
-	const store = useIdeationStore.getState();
-	const result = await window.electronAPI.archiveIdea(projectId, ideaId);
-	if (result.success) {
-		store.archiveIdea(ideaId);
-		store.addLog(say("logArchived"));
-	} else {
-		// Refused (a server project changed since it was read): show it as it is.
-		await loadIdeation(projectId);
-	}
-	return result.success;
-}
-
-export async function deleteIdeaForProject(
-	projectId: string,
-	ideaId: string,
-): Promise<boolean> {
-	const store = useIdeationStore.getState();
-	const result = await window.electronAPI.deleteIdea(projectId, ideaId);
-	if (result.success) {
-		store.deleteIdea(ideaId);
-		store.addLog(say("logDeleted"));
-	} else {
-		// Refused (a server project changed since it was read): show it as it is.
-		await loadIdeation(projectId);
-	}
-	return result.success;
-}
-
 export async function deleteMultipleIdeasForProject(
 	projectId: string,
 	ideaIds: string[],
@@ -626,14 +594,6 @@ export function getIdeasByType(
 ): Idea[] {
 	if (!session) return [];
 	return session.ideas.filter((idea) => idea.type === type);
-}
-
-export function getIdeasByStatus(
-	session: IdeationSession | null,
-	status: IdeationStatus,
-): Idea[] {
-	if (!session) return [];
-	return session.ideas.filter((idea) => idea.status === status);
 }
 
 export function getActiveIdeas(session: IdeationSession | null): Idea[] {

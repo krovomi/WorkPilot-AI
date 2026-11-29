@@ -4,7 +4,6 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	findDotnetProjects,
-	ownerOf,
 	selectDotnetSources,
 } from "./dotnet-projects";
 import { walkFiles } from "./source-files";
@@ -158,20 +157,6 @@ describe("selectDotnetSources", () => {
 		const owner = selection.owners.get(selection.files[0]);
 
 		expect(owner?.name).toBe("Rag.Api");
-	});
-
-	it("attributes a file to the nearest project, not the outermost", () => {
-		const root = createSolution({
-			"Host/Host.csproj": WEB_SDK,
-			"Host/Modules/Rag.Admin/Rag.Admin.csproj": WEB_SDK,
-			"Host/Modules/Rag.Admin/AdminController.cs": "",
-		});
-		const nested = path.join(
-			root,
-			"Host/Modules/Rag.Admin/AdminController.cs",
-		);
-
-		expect(ownerOf(nested, findDotnetProjects(root))?.name).toBe("Rag.Admin");
 	});
 
 	it("keeps every file when no project file explains the tree", () => {

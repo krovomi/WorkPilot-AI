@@ -21,8 +21,14 @@ vi.mock("../../claude-profile-manager", () => ({
 	getClaudeProfileManager: () => ({ getSettings: () => claude.settings }),
 }));
 
-import { accountsWithPlan, claudePlanOf, hasClaudeOrganizationPlan } from "../account-plans";
+import { accountsWithPlan, claudePlanOf } from "../account-plans";
 import { AiAccountStore, setAiAccountStoreForTests } from "../ai-accounts";
+
+/** A signed-in Claude account on a Team or Enterprise organization. */
+const hasClaudeOrganizationPlan = () =>
+	accountsWithPlan("anthropic").some(
+		(account) => account.signedIn && (account.plan === "team" || account.plan === "enterprise"),
+	);
 
 let dir: string;
 let store: AiAccountStore;

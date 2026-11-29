@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import {
 	buildPhaseRerunPlanUpdate,
 	downstreamLogPhases,
-	rerunDiscardsWork,
 	startPhaseRerun,
 } from "../plan-rerun-utils";
 
@@ -46,14 +45,6 @@ describe("downstreamLogPhases", () => {
 		]);
 		expect(downstreamLogPhases("coding")).toEqual(["coding", "validation"]);
 		expect(downstreamLogPhases("validation")).toEqual(["validation"]);
-	});
-});
-
-describe("rerunDiscardsWork", () => {
-	it("is true for planning/coding, false for validation", () => {
-		expect(rerunDiscardsWork("planning")).toBe(true);
-		expect(rerunDiscardsWork("coding")).toBe(true);
-		expect(rerunDiscardsWork("validation")).toBe(false);
 	});
 });
 

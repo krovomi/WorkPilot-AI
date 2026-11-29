@@ -35,7 +35,6 @@ import {
 	asTaskStatus,
 	recordStatusChange,
 } from "../../task-status-history";
-import type { VisualProofRun } from "../../../shared/types";
 import { applyPlanEdit, type SubtaskEdit } from "./plan-edit";
 
 // In-memory locks for plan file operations
@@ -603,16 +602,6 @@ export function updateTaskMetadataPrUrl(
 		);
 		return false;
 	}
-}
-
-/**
- * Update task_metadata.json with the latest automated visual proof run.
- */
-export function updateTaskMetadataVisualProof(
-	metadataPath: string,
-	visualProof: VisualProofRun,
-): boolean {
-	return updateTaskMetadataField(metadataPath, "visualProof", visualProof);
 }
 
 /** Sets one field of task_metadata.json, keeping the others. */
