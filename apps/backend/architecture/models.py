@@ -86,24 +86,9 @@ class ImportGraph:
     edges: list[ImportEdge] = field(default_factory=list)
     files_analyzed: int = 0
 
-    def get_edges_from(self, source_file: str) -> list[ImportEdge]:
-        """Get all imports originating from a specific file."""
-        return [e for e in self.edges if e.source_file == source_file]
-
-    def get_edges_to(self, target_module: str) -> list[ImportEdge]:
-        """Get all files importing a specific module."""
-        return [e for e in self.edges if e.target_module == target_module]
-
     def get_all_sources(self) -> set[str]:
         """Get all unique source files."""
         return {e.source_file for e in self.edges}
-
-    def get_adjacency(self) -> dict[str, set[str]]:
-        """Build adjacency list: file -> set of imported modules."""
-        adj: dict[str, set[str]] = {}
-        for edge in self.edges:
-            adj.setdefault(edge.source_file, set()).add(edge.target_module)
-        return adj
 
 
 @dataclass
