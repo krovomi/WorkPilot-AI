@@ -108,8 +108,8 @@ async def default_contestant_runner(
         _finish(contestant)
         return
 
-    # Un fournisseur sans adaptateur agentique (mistral, deepseek, grok, meta,
-    # aws, cursor, custom) est exécuté par le SDK Claude — le bon compromis pour
+    # Un fournisseur sans adaptateur agentique (meta, aws, cursor, custom,
+    # tout fournisseur hors matrice) est exécuté par le SDK Claude — le bon compromis pour
     # un build, puisque la tâche tourne, et le mauvais ici : la victoire serait
     # enregistrée au nom d'un éditeur qui n'a jamais vu le prompt. C'est la
     # règle que le Mode Arena applique déjà avec `require_provider`, et elle
