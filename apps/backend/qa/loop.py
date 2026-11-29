@@ -144,9 +144,8 @@ MAX_CONSECUTIVE_ERRORS = 3  # Stop after 3 consecutive errors without progress
 class DotnetTestRun:
     """What `dotnet test` said, for the QA verdict.
 
-    ``status`` is ``passed`` (every test project ran green), ``failed`` (at
-    least one returned non-zero or timed out) or ``unavailable`` (no test
-    project, no dotnet CLI): only the last one calls for a manual plan.
+    ``status``: ``passed`` (all test projects green), ``failed`` (one non-zero or
+    timed out) or ``unavailable`` (no test project, no dotnet CLI, manual plan).
     """
 
     status: str
