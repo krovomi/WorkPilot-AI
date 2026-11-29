@@ -73,7 +73,7 @@
   "apps/backend/core/copilot_usage.py": {"blind": 3, "silent": 0},
   "apps/backend/core/encoding_repair.py": {"blind": 1, "silent": 0},
   "apps/backend/core/governance/approval_gate.py": {"blind": 2, "silent": 0},
-  "apps/backend/core/io_utils.py": {"blind": 2, "silent": 2},
+  "apps/backend/core/io_utils.py": {"blind": 1, "silent": 1},
   "apps/backend/core/llm_optimization.py": {"blind": 3, "silent": 0},
   "apps/backend/core/mcp_extensions.py": {"blind": 2, "silent": 0},
   "apps/backend/core/mcp_tools.py": {"blind": 2, "silent": 0},

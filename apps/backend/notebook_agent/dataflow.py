@@ -33,6 +33,8 @@ import ast
 import builtins
 import re
 import symtable
+from collections import deque
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
 from .model import NotebookIssue, NotebookIssueType, ParsedNotebook
@@ -262,7 +264,26 @@ class _Immediate(ast.NodeVisitor):
     visit_GeneratorExp = _comprehension
 
 
-def _defined(stmt: ast.stmt) -> list[str]:
+def scope_nodes(root: ast.AST, *, into_classes: bool) -> Iterator[ast.AST]:
+    """The nodes below ``root`` that run when ``root`` runs, breadth first.
+
+    A function or lambda body runs when it is called, never here: the node
+    itself is yielded (its name is bound now), not what it holds. A class body
+    runs now, but the names it binds are the class's, not the notebook's.
+    """
+    queue = deque(ast.iter_child_nodes(root))
+    while queue:
+        node = queue.popleft()
+        yield node
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
+            continue
+        if isinstance(node, ast.ClassDef) and not into_classes:
+            continue
+        queue.extend(ast.iter_child_nodes(node))
+
+
+def _bound_by(stmt: ast.stmt) -> list[str]:
+    """The names ``stmt`` itself binds, not counting the blocks it holds."""
     if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
         return [stmt.name]
     if isinstance(stmt, ast.Assign):
@@ -270,28 +291,42 @@ def _defined(stmt: ast.stmt) -> list[str]:
     if isinstance(stmt, (ast.AnnAssign, ast.AugAssign)):
         return _targets(stmt.target)
     if isinstance(stmt, (ast.For, ast.AsyncFor)):
-        found = _targets(stmt.target)
-    elif isinstance(stmt, (ast.With, ast.AsyncWith)):
-        found = [
+        return _targets(stmt.target)
+    if isinstance(stmt, (ast.With, ast.AsyncWith)):
+        return [
             n
             for item in stmt.items
             if item.optional_vars is not None
             for n in _targets(item.optional_vars)
         ]
-    elif isinstance(stmt, (ast.Import, ast.ImportFrom)):
+    if isinstance(stmt, (ast.Import, ast.ImportFrom)):
         return [(a.asname or a.name.split(".")[0]) for a in stmt.names if a.name != "*"]
-    else:
-        found = []
-    # Names bound inside blocks (if / for / with / try bodies) and walruses.
-    for child in ast.walk(stmt):
-        if child is stmt:
-            continue
-        if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            continue
+    return []
+
+
+def _defined(stmt: ast.stmt) -> list[str]:
+    found = _bound_by(stmt)
+    if isinstance(
+        stmt,
+        (
+            ast.FunctionDef,
+            ast.AsyncFunctionDef,
+            ast.ClassDef,
+            ast.Assign,
+            ast.AnnAssign,
+            ast.AugAssign,
+            ast.Import,
+            ast.ImportFrom,
+        ),
+    ):
+        return found
+    # Names bound inside blocks (if / for / with / try bodies) and walruses;
+    # a function's or a class's own body binds its own names, not these.
+    for child in scope_nodes(stmt, into_classes=False):
         if isinstance(child, ast.NamedExpr):
             found.extend(_targets(child.target))
         elif isinstance(child, ast.stmt):
-            found.extend(_defined(child))
+            found.extend(_bound_by(child))
         elif isinstance(child, ast.ExceptHandler) and child.name:
             found.append(child.name)
     return found
@@ -299,9 +334,9 @@ def _defined(stmt: ast.stmt) -> list[str]:
 
 def _mutated(stmt: ast.stmt) -> list[str]:
     found: list[str] = []
-    for node in ast.walk(stmt):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            continue
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        return found  # its body changes nothing until it is called
+    for node in (stmt, *scope_nodes(stmt, into_classes=True)):
         targets: list[ast.AST] = []
         if isinstance(node, ast.Assign):
             targets = list(node.targets)

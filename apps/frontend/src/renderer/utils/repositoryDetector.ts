@@ -168,9 +168,3 @@ export async function autoDetectAndUpdateProject(project: Project): Promise<{
 	}
 }
 
-/**
- * Check if a project has already been auto-detected
- */
-export function hasBeenAutoDetected(project: Project): boolean {
-	return !!project.settings?.provider;
-}

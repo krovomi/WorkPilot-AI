@@ -1,10 +1,5 @@
-import { spawn } from "node:child_process";
-import * as os from "node:os";
 import type { GitCommit } from "../../shared/types";
-import { getAugmentedEnv } from "../env-utils";
-import { isWindows, requiresShell } from "../platform";
-import { parsePythonCommand } from "../python-detector";
-import { getBestAvailableProfileEnv } from "../rate-limit-detector";
+import { runOneShotLLM } from "../oneshot-llm";
 
 interface VersionSuggestion {
 	version: string;
@@ -12,18 +7,22 @@ interface VersionSuggestion {
 	bumpType: "major" | "minor" | "patch";
 }
 
+/** How long the suggestion may take before the plain patch bump stands. */
+const SUGGESTION_TIMEOUT_MS = 60_000;
+
 /**
- * AI-powered version bump suggester using Claude SDK with haiku model
- * Analyzes commits to intelligently suggest semantic version bumps
+ * AI-powered version bump suggester: the commits, read by the active
+ * provider's model, give the semantic version bump
  */
 export class VersionSuggester {
 	private readonly debugEnabled: boolean;
 
 	constructor(
 		private readonly pythonPath: string,
-		private readonly claudePath: string,
 		private readonly autoBuildSourcePath: string,
 		debugEnabled: boolean,
+		/** The model call; tests stand in for it. */
+		private readonly complete: typeof runOneShotLLM = runOneShotLLM,
 	) {
 		this.debugEnabled = debugEnabled;
 	}
@@ -46,65 +45,29 @@ export class VersionSuggester {
 			currentVersion,
 		});
 
-		// Build prompt for Claude to analyze commits
-		const prompt = this.buildPrompt(commits, currentVersion);
-		const script = this.createAnalysisScript(prompt);
-
-		// Build environment
-		const spawnEnv = this.buildSpawnEnvironment();
-
-		return new Promise((resolve, _reject) => {
-			// Parse Python command to handle space-separated commands like "py -3"
-			const [pythonCommand, pythonBaseArgs] = parsePythonCommand(
-				this.pythonPath,
-			);
-			const childProcess = spawn(
-				pythonCommand,
-				[...pythonBaseArgs, "-c", script],
-				{
-					cwd: this.autoBuildSourcePath,
-					env: spawnEnv,
-				},
-			);
-
-			let output = "";
-			let errorOutput = "";
-
-			childProcess.stdout?.on("data", (data: Buffer) => {
-				output += data.toString("utf-8");
-			});
-
-			childProcess.stderr?.on("data", (data: Buffer) => {
-				errorOutput += data.toString("utf-8");
-			});
-
-			childProcess.on("exit", (code: number | null) => {
-				if (code === 0 && output.trim()) {
-					try {
-						const result = this.parseAIResponse(output.trim(), currentVersion);
-						this.debug("AI suggestion parsed", result);
-						resolve(result);
-					} catch (error) {
-						this.debug("Failed to parse AI response", error);
-						// Fallback to simple bump
-						resolve(this.fallbackSuggestion(currentVersion));
-					}
-				} else {
-					this.debug("AI analysis failed", { code, error: errorOutput });
-					// Fallback to simple bump
-					resolve(this.fallbackSuggestion(currentVersion));
-				}
-			});
-
-			childProcess.on("error", (err: Error) => {
-				this.debug("Process error", err);
-				resolve(this.fallbackSuggestion(currentVersion));
-			});
+		const output = await this.complete({
+			prompt: this.buildPrompt(commits, currentVersion),
+			autoBuildSourcePath: this.autoBuildSourcePath,
+			pythonPath: this.pythonPath,
+			timeoutMs: SUGGESTION_TIMEOUT_MS,
+			debugLabel: "VersionSuggester",
 		});
+		if (!output?.trim()) {
+			this.debug("AI analysis failed");
+			return this.fallbackSuggestion(currentVersion);
+		}
+		try {
+			const result = this.parseAIResponse(output.trim(), currentVersion);
+			this.debug("AI suggestion parsed", result);
+			return result;
+		} catch (error) {
+			this.debug("Failed to parse AI response", error);
+			return this.fallbackSuggestion(currentVersion);
+		}
 	}
 
 	/**
-	 * Build prompt for Claude to analyze commits and suggest version bump
+	 * Build the prompt that asks the model and suggest version bump
 	 */
 	private buildPrompt(commits: GitCommit[], currentVersion: string): string {
 		const commitSummary = commits
@@ -129,54 +92,6 @@ Respond with ONLY a JSON object in this exact format (no markdown, no extra text
   "bumpType": "major|minor|patch",
   "reason": "Brief explanation of the decision"
 }`;
-	}
-
-	/**
-	 * Create Python script to run Claude analysis
-	 *
-	 * On Windows, .cmd/.bat files require shell=True in subprocess.run() because
-	 * they are batch scripts that need cmd.exe to execute, not direct executables.
-	 */
-	private createAnalysisScript(prompt: string): string {
-		// Escape the prompt for Python string literal
-		const escapedPrompt = prompt
-			.replaceAll("\\", String.raw`\\`)
-			.replaceAll('"', String.raw`\\"`)
-			.replaceAll("\n", String.raw`\\n`);
-
-		// Escape the claude path for Python string (handle Windows backslashes)
-		const escapedClaudePath = this.claudePath
-			.replaceAll("\\", String.raw`\\`)
-			.replaceAll('"', String.raw`\\"`);
-
-		// Detect if this is a Windows batch file (.cmd or .bat)
-		// These require shell=True in subprocess.run() because they need cmd.exe to execute
-		const needsShell = requiresShell(this.claudePath);
-
-		return `
-import subprocess
-import sys
-
-# Use haiku model for fast, cost-effective analysis
-prompt = "${escapedPrompt}"
-
-try:
-    # shell=${needsShell ? "True" : "False"} - Windows .cmd files require shell execution
-    result = subprocess.run(
-        ["${escapedClaudePath}", "chat", "--model", "haiku", "--prompt", prompt],
-        capture_output=True,
-        text=True,
-        check=True,
-        shell=${needsShell ? "True" : "False"}
-    )
-    print(result.stdout)
-except subprocess.CalledProcessError as e:
-    print(f"Error: {e.stderr}", file=sys.stderr)
-    sys.exit(1)
-except Exception as e:
-    print(f"Error: {str(e)}", file=sys.stderr)
-    sys.exit(1)
-`;
 	}
 
 	/**
@@ -230,33 +145,5 @@ except Exception as e:
 			reason: "Patch version bump (default)",
 			bumpType: "patch",
 		};
-	}
-
-	/**
-	 * Build spawn environment with proper PATH and auth settings
-	 */
-	private buildSpawnEnvironment(): Record<string, string> {
-		const homeDir = os.homedir();
-
-		// Use getAugmentedEnv() to ensure common tool paths are available
-		// even when app is launched from Finder/Dock
-		const augmentedEnv = getAugmentedEnv();
-
-		// Get best available Claude profile environment (automatically handles rate limits)
-		const profileResult = getBestAvailableProfileEnv();
-		const profileEnv = profileResult.env;
-
-		const spawnEnv: Record<string, string> = {
-			...augmentedEnv,
-			...profileEnv,
-			// Ensure critical env vars are set for claude CLI
-			...(isWindows() ? { USERPROFILE: homeDir } : { HOME: homeDir }),
-			USER: process.env.USER || process.env.USERNAME || "user",
-			PYTHONUNBUFFERED: "1",
-			PYTHONIOENCODING: "utf-8",
-			PYTHONUTF8: "1",
-		};
-
-		return spawnEnv;
 	}
 }

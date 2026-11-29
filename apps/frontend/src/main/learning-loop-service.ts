@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
 
 
@@ -235,9 +236,10 @@ export class LearningLoopService extends EventEmitter {
 		proc: ChildProcess,
 		processor: LearningLoopOutputProcessor,
 	): void {
-		proc.stdout?.on("data", (data: Buffer) => {
-			processor.processStdout(data.toString("utf-8"), this);
-		});
+		const stdoutLines = lineReader((line) => processor.processLine(line, this));
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			processor.processStderr(data.toString("utf-8"));
@@ -248,6 +250,7 @@ export class LearningLoopService extends EventEmitter {
 		proc.on("close", (code) => {
 			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			this.handleProcessCompletion(code, processor);
 		});
 
@@ -313,15 +316,7 @@ class LearningLoopOutputProcessor {
 	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 	completeResult: any = null;
 
-	processStdout(text: string, emitter: LearningLoopService): void {
-		const lines = text.split("\n");
-
-		for (const line of lines) {
-			this.processLine(line, emitter);
-		}
-	}
-
-	private processLine(line: string, emitter: LearningLoopService): void {
+	processLine(line: string, emitter: LearningLoopService): void {
 		if (line.startsWith("LEARNING_LOOP_EVENT:")) {
 			this.handleEvent(line, emitter);
 		} else if (line.trim()) {

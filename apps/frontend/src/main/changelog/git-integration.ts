@@ -206,6 +206,16 @@ export function getDefaultBranch(projectPath: string): string {
 /**
  * Get commits for git-history mode
  */
+/**
+ * A tag or branch name as the backend accepts it (`changelog_generator/options.py`):
+ * never a leading dash, never `..`, so it is read as a revision, not an option.
+ */
+const GIT_REF = /^(?!.*\.\.)(?!.*\/\/)[A-Za-z0-9_][A-Za-z0-9._/@+-]{0,199}$/;
+
+function isGitRef(value: unknown): value is string {
+	return typeof value === "string" && GIT_REF.test(value);
+}
+
 export function getCommits(
 	projectPath: string,
 	options: GitHistoryOptions,
@@ -223,9 +233,12 @@ export function getCommits(
 
 		// Add range/filters based on type
 		switch (options.type) {
-			case "recent":
-				args.push("-n", String(options.count || 25));
+			case "recent": {
+				const count = options.count;
+				const n = typeof count === "number" && Number.isInteger(count) && count > 0 ? count : 25;
+				args.push("-n", String(n));
 				break;
+			}
 			case "since-date":
 				if (options.sinceDate) {
 					args.push(`--since=${options.sinceDate}`);
@@ -234,13 +247,15 @@ export function getCommits(
 			case "tag-range":
 				if (options.fromTag) {
 					const toRef = options.toTag || "HEAD";
-					args.push(`${options.fromTag}..${toRef}`);
+					if (!isGitRef(options.fromTag) || !isGitRef(toRef)) return [];
+					args.push("--end-of-options", `${options.fromTag}..${toRef}`);
 				}
 				break;
 			case "since-version":
 				// Get all commits since the specified version/tag up to HEAD
 				if (options.fromTag) {
-					args.push(`${options.fromTag}..HEAD`);
+					if (!isGitRef(options.fromTag)) return [];
+					args.push("--end-of-options", `${options.fromTag}..HEAD`);
 				}
 				break;
 		}
@@ -269,12 +284,14 @@ export function getBranchDiffCommits(
 	debugEnabled = false,
 ): GitCommit[] {
 	try {
+		if (!isGitRef(options.baseBranch) || !isGitRef(options.compareBranch)) return [];
 		const format = "%h|%H|%s|%an|%ae|%aI";
 		// Get commits in compareBranch that are not in baseBranch
 		const args = [
 			"log",
 			`--pretty=format:${format}`,
 			"--no-merges",
+			"--end-of-options",
 			`${options.baseBranch}..${options.compareBranch}`,
 		];
 

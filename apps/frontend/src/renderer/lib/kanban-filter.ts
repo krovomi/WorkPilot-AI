@@ -6,7 +6,6 @@
  * filters, how to order columns) lives in a single place.
  */
 
-import { TASK_PRIORITY_LABELS } from "../../shared/constants";
 import type {
 	Task,
 	TaskCategory,
@@ -264,7 +263,3 @@ export function compareTasksBySort(a: Task, b: Task, sort: KanbanSort): number {
 	return sort.direction === "asc" ? result : -result;
 }
 
-/** i18n-independent priority label fallback (used only when a key is missing). */
-export function priorityLabelFallback(priority: TaskPriority): string {
-	return TASK_PRIORITY_LABELS[priority] ?? priority;
-}
