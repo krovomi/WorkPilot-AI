@@ -57,14 +57,31 @@ export function normaliseServerUrl(input: string): ServerUrlResult {
 export const DEFAULT_STREAM_PORT = 8765;
 
 /**
+ * The stream address the server advertises, when the phone may use it: `wss`,
+ * or `ws` toward this machine or the local network, the same set as
+ * {@link normaliseServerUrl} accepts in clear.
+ */
+function usableAdvertised(advertised: unknown): string | null {
+	if (typeof advertised !== "string" || !/^wss?:\/\/[^\s]+$/.test(advertised)) return null;
+	let url: URL;
+	try {
+		url = new URL(advertised);
+	} catch {
+		return null;
+	}
+	if (url.username || url.password) return null;
+	if (url.protocol === "ws:" && !isLocalHost(url.hostname)) return null;
+	return advertised.replace(/\/+$/, "");
+}
+
+/**
  * The live stream's base URL: the one the server advertises
- * (`GET /api/board/stream`), else the API's host on the stream's port, `wss`
- * behind `https`. Same rule as the desktop (`server-project-stream.ts`).
+ * (`GET /api/board/stream`) when {@link usableAdvertised} keeps it, else the
+ * API's host on the stream's port, `wss` behind `https`.
  */
 export function streamBase(serverUrl: string, advertised: unknown): string | null {
-	if (typeof advertised === "string" && /^wss?:\/\/[^\s]+$/.test(advertised)) {
-		return advertised.replace(/\/+$/, "");
-	}
+	const named = usableAdvertised(advertised);
+	if (named) return named;
 	try {
 		const api = new URL(serverUrl);
 		if (api.protocol !== "http:" && api.protocol !== "https:") return null;

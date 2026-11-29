@@ -13,12 +13,18 @@ from contextlib import asynccontextmanager
 # SDK-backed endpoint would fail with "Failed to start Claude Code" without
 # this fix.
 # Safe no-op on Linux/macOS where the policy attribute doesn't exist.
-if sys.platform == "win32":
+from foundation.platform import is_windows as _is_windows
+
+
+def _use_the_proactor_loop_on_windows() -> None:
     import asyncio as _asyncio
 
     _policy_cls = getattr(_asyncio, "WindowsProactorEventLoopPolicy", None)
-    if _policy_cls is not None:
+    if _is_windows() and _policy_cls is not None:
         _asyncio.set_event_loop_policy(_policy_cls())
+
+
+_use_the_proactor_loop_on_windows()
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout, force=True)
 
@@ -1951,12 +1957,11 @@ _mount(worktree_recipe_router, "worktree_recipe")
 if __name__ == "__main__":
     import uvicorn
 
-    try:
-        from dotenv import load_dotenv
+    # python-dotenv is a requirement: the API's imports already refuse to run
+    # without it (cli.utils.import_dotenv), so no fallback here.
+    from dotenv import load_dotenv
 
-        load_dotenv()
-    except ImportError:
-        pass
+    load_dotenv()
     port = int(os.getenv("BACKEND_PORT", 9000))
     uvicorn.run(
         "provider_api:app",
