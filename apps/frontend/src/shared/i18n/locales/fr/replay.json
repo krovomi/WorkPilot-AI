@@ -148,6 +148,20 @@
 	"loadingSessions": "Chargement des enregistrements…",
 	"loadingSession": "Chargement de la session…",
 	"viewerTabs": "Vues du replay",
+	"controls": {
+		"stepBackward": "Étape précédente",
+		"play": "Lire",
+		"pause": "Pause",
+		"stepForward": "Étape suivante",
+		"restart": "Revenir à la première étape",
+		"position": "Étape du replay",
+		"speed": "Vitesse de lecture",
+		"enterFullscreen": "Plein écran",
+		"exitFullscreen": "Quitter le plein écran",
+		"closeComparison": "Fermer la comparaison",
+		"removeBreakpoint": "Retirer le point d’arrêt",
+		"stepTokens": "Étape {{index}} : {{tokens}} tokens"
+	},
 	"errors": {
 		"backendUnreachable": "Le backend local de WorkPilot n’a pas répondu. Démarrez-le (ou relancez l’application), puis actualisez."
 	},
