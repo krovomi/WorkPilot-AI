@@ -33,6 +33,8 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from security.child_env import env_without_credentials
+
 logger = logging.getLogger(__name__)
 
 # How long the project's own test suite may run, per contestant. A suite that
@@ -287,8 +289,13 @@ async def run_tests(
 
     # A contestant's suite must not inherit the bounty's own provider
     # selection: a test that reads SELECTED_LLM_PROVIDER would see the judge's
-    # configuration rather than the project's.
-    env = {k: v for k, v in os.environ.items() if k != "SELECTED_LLM_PROVIDER"}
+    # configuration rather than the project's. Nor the credentials the
+    # bounty's agents run with (security/child_env.py).
+    env = {
+        k: v
+        for k, v in env_without_credentials().items()
+        if k != "SELECTED_LLM_PROVIDER"
+    }
 
     try:
         process = await asyncio.create_subprocess_shell(
