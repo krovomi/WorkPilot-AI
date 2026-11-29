@@ -83,11 +83,6 @@ async def clone_project(project_id: str, repo_url: str, default_branch: str) -> 
     return dest
 
 
-async def fetch_project(server_path: str) -> None:
-    """Refresh remote refs for an existing clone."""
-    await _run_git(["fetch", "--all", "--prune"], cwd=Path(server_path), timeout=300)
-
-
 def _make_writable_and_retry(function, path: str, error: BaseException) -> None:
     # Git writes its objects read-only, and Windows refuses to delete a
     # read-only file: lift the flag and try the deletion once more. Any other

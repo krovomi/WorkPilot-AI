@@ -138,6 +138,51 @@ describe("CI/CD triggers settings", () => {
 		).toBe(true);
 	});
 
+	it("keeps a token with the address it was saved for", async () => {
+		const saved = {
+			jenkins_url: "https://ci.example.com",
+			jenkins_token: "jenkins-test-0000",
+			monitor_prometheus_url: "https://prom.example.com",
+			monitor_prometheus_token: "prom-test-0000",
+			monitor_grafana_url: "https://grafana.example.com",
+			monitor_grafana_token: "grafana-test-0000",
+			rollback_flag_url: "https://flags.example.com",
+			rollback_flag_token: "flag-test-0000",
+			alert_smtp_host: "smtp.example.com",
+			alert_smtp_password: "smtp-test-0000",
+		};
+		await expect(invoke("cicdTriggers:setConfig", projectDir, saved)).resolves.toEqual({
+			success: true,
+		});
+		const before = readFileSync(envPath, "utf-8");
+		for (const [address, token] of [
+			["jenkins_url", "jenkins_token"],
+			["monitor_prometheus_url", "monitor_prometheus_token"],
+			["monitor_grafana_url", "monitor_grafana_token"],
+			["rollback_flag_url", "rollback_flag_token"],
+			["alert_smtp_host", "alert_smtp_password"],
+		]) {
+			for (const kept of [{ [token]: "***" }, {}]) {
+				await expect(
+					invoke("cicdTriggers:setConfig", projectDir, { [address]: "https://elsewhere.example.org", ...kept }),
+					address,
+				).resolves.toEqual({ success: false, error: "Enter the token again for the new address" });
+			}
+		}
+		expect(readFileSync(envPath, "utf-8")).toBe(before);
+
+		// The same address, or a new one with the token typed again.
+		await expect(
+			invoke("cicdTriggers:setConfig", projectDir, { jenkins_url: "https://ci.example.com/", jenkins_token: "***" }),
+		).resolves.toEqual({ success: true });
+		await expect(
+			invoke("cicdTriggers:setConfig", projectDir, {
+				jenkins_url: "https://ci2.example.com",
+				jenkins_token: "jenkins-test-1111",
+			}),
+		).resolves.toEqual({ success: true });
+	});
+
 	it("refuses a directory that is not one of the user's projects", async () => {
 		const elsewhere = mkdtempSync(path.join(tmpdir(), "not-a-project-"));
 		try {
