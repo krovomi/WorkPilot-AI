@@ -3,8 +3,8 @@
 Mounted under ``/auth/password-reset``; the three routes are public (listed
 in ``PUBLIC_PATHS``) and rate-limited, as sign-in is. ``request`` always
 answers 202 with the same body, whether or not the address has an account,
-and the email leaves after the answer: neither the answer nor its timing
-tells which addresses exist. A platform admin issues a link for an account
+and the account is looked up and the email sent after the answer: neither
+the answer nor its timing tells which addresses exist. A platform admin issues a link for an account
 with ``POST /admin/users/{id}/password-reset`` (``routers/admin/users.py``).
 """
 
@@ -23,7 +23,7 @@ from server.auth.password_reset import (
     ttl,
 )
 from server.config import get_settings
-from server.db.engine import get_db
+from server.db.engine import get_db, get_session_factory
 from server.ratelimit import limiter
 from server.schemas import (
     PasswordResetConfirm,
@@ -53,23 +53,26 @@ async def _send(to_email: str, link: str, minutes: int) -> None:
         pass
 
 
+async def _issue_and_send(email: str, ip: str | None) -> None:
+    """After the answer: the link for ``email``'s account, if it has one."""
+    async with get_session_factory()() as db:
+        issued = await request_reset(db, email, ip=ip)
+    if issued is not None:
+        minutes = int(ttl().total_seconds() // 60)
+        await _send(issued.user.email, build_reset_link(issued.token), minutes)
+
+
 @router.post("/request", status_code=202)
 @limiter.limit("5/minute")
 async def request_password_reset(
     request: Request,
     body: PasswordResetRequest,
     background: BackgroundTasks,
-    db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if not get_settings().email_enabled:
-        # Nothing could reach the person: an administrator issues the link.
-        return REQUESTED
-    issued = await request_reset(db, str(body.email), ip=_ip(request))
-    if issued is not None:
-        minutes = int(ttl().total_seconds() // 60)
-        background.add_task(
-            _send, issued.user.email, build_reset_link(issued.token), minutes
-        )
+    if get_settings().email_enabled:
+        background.add_task(_issue_and_send, str(body.email), _ip(request))
+    # Without email nothing could reach the person: an administrator issues
+    # the link.
     return REQUESTED
 
 
