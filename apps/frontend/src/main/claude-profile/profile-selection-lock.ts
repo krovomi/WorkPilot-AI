@@ -122,3 +122,9 @@ export function getProfileSelectionLock(): ProfileSelectionLock {
 	return ProfileSelectionLock.getInstance();
 }
 
+/**
+ * Reset the lock (for testing).
+ */
+export function resetProfileSelectionLock(): void {
+	ProfileSelectionLock.getInstance().clear();
+}
