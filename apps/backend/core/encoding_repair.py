@@ -156,18 +156,23 @@ def repair_worktree_changed_files(
         )
         result["base"] = base
 
+        # -z: paths NUL-separated and unquoted. Without it git quotes a
+        # non-ASCII name ("Libell\303\251s.resx"), which names no file, and
+        # the files most likely to carry accents were never repaired.
         diff = subprocess.run(
-            ["git", "diff", "--name-only", base],
+            ["git", "diff", "--name-only", "-z", base],
             cwd=str(worktree),
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="surrogateescape",
             check=False,
         )
         if diff.returncode != 0:
             result["error"] = diff.stderr.strip()
             return result
 
-        for rel in (line for line in diff.stdout.splitlines() if line.strip()):
+        for rel in (path for path in diff.stdout.split("\0") if path):
             fpath = worktree / rel
             if not fpath.is_file():
                 continue
