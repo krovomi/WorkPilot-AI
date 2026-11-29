@@ -56,10 +56,6 @@ const DYNAMIC_FORWARDERS = new Set([
 	// `electronAPI.invoke(channel)` / `.send(channel)`: the renderer's generic
 	// escape hatch, which picks its channel at run time.
 	"preload/api/modules/generic-ipc-api.ts",
-	// `createIpcHandler` / `createIpcListener`: unused today. Whoever calls them
-	// will find their channel reported missing here, and must teach this test to
-	// read that call rather than add the channel to an allowlist.
-	"main/electron-utils.ts",
 	// `guardedIpcMain`: registers on the channel it is given, after checking the
 	// arguments. Each registration on a guarded `ipcMain` (`prIpcMain`,
 	// `mrIpcMain`, or one imported as `ipcMain`) is read where it is made,
