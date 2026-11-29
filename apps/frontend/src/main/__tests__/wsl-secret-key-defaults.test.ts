@@ -77,7 +77,8 @@ describe("the key with its real wiring", () => {
 		const file = path.join(world.userData, WSL_KEY_FILE);
 		// What is on disk is DPAPI's blob, not the key.
 		expect(Buffer.from(readFileSync(file, "utf8"), "base64").subarray(0, 6).toString()).toBe("dpapi:");
-		expect(world.calls[0]).toBe(path.join(world.root, "c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe"));
+		// A WSL path: "/" whatever the OS running the test.
+		expect(world.calls[0]).toBe(`${world.root}/c/Windows/System32/WindowsPowerShell/v1.0/powershell.exe`);
 		const again = await loadWslSecretKey({ create: true });
 		expect(again?.equals(created as Buffer)).toBe(true);
 	});
