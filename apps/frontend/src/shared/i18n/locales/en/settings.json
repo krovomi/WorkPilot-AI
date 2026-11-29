@@ -869,7 +869,8 @@
 			"label": "Preferred Terminal",
 			"description": "WorkPilot AI will open terminal sessions here",
 			"placeholder": "Select terminal...",
-			"customPath": "Custom Terminal Path"
+			"customPath": "Custom Terminal Path",
+			"system": "System Terminal"
 		},
 		"detected": "Detected",
 		"notInstalled": "Not installed",
@@ -883,7 +884,9 @@
 			"label": "YOLO Mode",
 			"description": "Start Claude with --dangerously-skip-permissions flag, bypassing all safety prompts. Use with extreme caution.",
 			"warning": "This mode bypasses Claude's permission system. Only enable if you fully trust the code being executed."
-		}
+		},
+		"detectFailed": "Failed to detect tools",
+		"custom": "Custom..."
 	},
 	"updates": {
 		"title": "Updates",
@@ -1269,6 +1272,11 @@
 			"since": "Counting since {{date}}.",
 			"neverOpenedTitle": "Experimental pages never opened",
 			"allOpened": "Every experimental page has been opened at least once."
+		},
+		"errors": {
+			"loadFailed": "Failed to load debug info",
+			"openLogsFailed": "Failed to open logs folder",
+			"copyFailed": "Failed to copy debug info"
 		}
 	},
 	"projectSettings": {
@@ -2645,8 +2653,6 @@
 		"apiConfig": "API configuration",
 		"apiUrl": "API URL",
 		"apiKey": "API key",
-		"urlRequired": "URL required",
-		"urlRequiredDesc": "Enter the API URL before discovering models.",
 		"discoverModels": "Discover models",
 		"discovering": "Discovering…",
 		"modelsDiscovered": "Models found",
@@ -2672,7 +2678,11 @@
 		"modelRemovedDesc": "The model was removed from the list.",
 		"availableModels": "Available models",
 		"noModelsConfigured": "No model configured",
-		"addModelsDesc": "Discover the endpoint's models or add them by hand."
+		"addModelsDesc": "Discover the endpoint's models or add them by hand.",
+		"saveFailed": "Models not saved",
+		"saveFailedDesc": "The model list could not be saved. Try again.",
+		"removeModel": "Remove {{name}}",
+		"unnamedModel": "Model {{index}}"
 	},
 	"customThemes": {
 		"title": "Custom Themes",

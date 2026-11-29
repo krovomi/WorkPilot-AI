@@ -988,6 +988,11 @@
 			"since": "Compté depuis le {{date}}.",
 			"neverOpenedTitle": "Pages expérimentales jamais ouvertes",
 			"allOpened": "Chaque page expérimentale a été ouverte au moins une fois."
+		},
+		"errors": {
+			"loadFailed": "Échec du chargement des informations de débogage",
+			"openLogsFailed": "Impossible d'ouvrir le dossier des journaux",
+			"copyFailed": "Impossible de copier les informations de débogage"
 		}
 	},
 	"devtools": {
@@ -1012,14 +1017,17 @@
 			"customPath": "Chemin terminal personnalisé",
 			"description": "WorkPilot AI ouvrira les sessions terminal ici",
 			"label": "Terminal préféré",
-			"placeholder": "Sélectionner un terminal..."
+			"placeholder": "Sélectionner un terminal...",
+			"system": "Terminal du système"
 		},
 		"title": "Outils de développement",
 		"yoloMode": {
 			"description": "Démarrer Claude avec le flag --dangerously-skip-permissions, contournant toutes les demandes de sécurité. À utiliser avec précaution.",
 			"label": "Mode YOLO",
 			"warning": "Ce mode contourne le système de permissions de Claude. N'activez que si vous avez entièrement confiance dans le code exécuté."
-		}
+		},
+		"detectFailed": "Impossible de détecter les outils",
+		"custom": "Personnalisé…"
 	},
 	"general": {
 		"agentFramework": "Framework d'agent",
@@ -2645,8 +2653,6 @@
 		"apiConfig": "Configuration de l'API",
 		"apiUrl": "URL de l'API",
 		"apiKey": "Clé API",
-		"urlRequired": "URL requise",
-		"urlRequiredDesc": "Saisissez l'URL de l'API avant de rechercher les modèles.",
 		"discoverModels": "Rechercher les modèles",
 		"discovering": "Recherche…",
 		"modelsDiscovered": "Modèles trouvés",
@@ -2672,7 +2678,11 @@
 		"modelRemovedDesc": "Le modèle a été retiré de la liste.",
 		"availableModels": "Modèles disponibles",
 		"noModelsConfigured": "Aucun modèle configuré",
-		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main."
+		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main.",
+		"saveFailed": "Modèles non enregistrés",
+		"saveFailedDesc": "La liste des modèles n'a pas pu être enregistrée. Réessayez.",
+		"removeModel": "Retirer {{name}}",
+		"unnamedModel": "Modèle {{index}}"
 	},
 	"customThemes": {
 		"title": "Thèmes personnalisés",
