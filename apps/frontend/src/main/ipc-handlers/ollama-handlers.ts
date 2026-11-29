@@ -32,7 +32,7 @@ import {
 	ensureOllamaReady,
 	resolveOllamaBinary,
 } from "../services/ollama-portable";
-import { openTerminalWithCommand } from "./claude-code-handlers";
+import { openTerminalWithCommand } from "./open-terminal-command";
 
 
 /**
