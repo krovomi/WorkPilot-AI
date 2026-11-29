@@ -27,6 +27,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from security.child_env import env_without_credentials
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["GateVerdict", "GateRun", "run_deterministic_gates", "DEFAULT_TIMEOUT"]
@@ -154,6 +156,7 @@ def _execute(
         completed = subprocess.run(
             command,
             cwd=project_dir,
+            env=env_without_credentials(),
             capture_output=True,
             text=True,
             timeout=timeout,

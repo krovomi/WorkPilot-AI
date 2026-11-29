@@ -34,6 +34,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from foundation.platform import is_windows, split_command
+from security.child_env import env_without_credentials
 
 from .detect import Target, free_port
 from .errors import VerifyError, collect_errors
@@ -312,7 +313,8 @@ def _start(
         # what lets Chrome DevTools MCP attach for the trace and the clicks.
         final_command += f" -- --remote-debugging-port={port}"
 
-    env = {**os.environ}
+    # Built, not inherited (security.child_env): the app is the project's code.
+    env = env_without_credentials()
     for key, value in target.env.items():
         env[key] = _fill(value, port)
     for key in target.port_env:
