@@ -37,7 +37,7 @@ import {
 	getToolPath,
 } from "../cli-tool-manager";
 import { getAugmentedEnv } from "../env-utils";
-import { isMacOS, isWindows } from "../platform";
+import { isWindows } from "../platform";
 import { readSettingsFile, writeSettingsFile } from "../settings-utils";
 import { coalesceInFlight } from "../utils/coalesce-in-flight";
 import {
@@ -49,7 +49,6 @@ import {
 import { isSecurePath } from "../utils/windows-paths";
 
 const execFileAsync = promisify(execFile);
-
 
 /**
  * GitHub API release object structure
@@ -259,52 +258,6 @@ const copilotLatest = createLatestVersionSource({
 });
 
 /**
- * Get the install command for Copilot CLI extension
- */
-function getCopilotInstallCommand(isUpdate: boolean): string {
-	if (isUpdate) {
-		return "gh copilot update";
-	}
-	return "gh copilot install";
-}
-
-/**
- * Open a terminal with the given command
- * Simplified version — delegates to the user's default terminal
- */
-async function openTerminalWithCommand(command: string): Promise<void> {
-	return new Promise<void>((resolve, reject) => {
-		try {
-			if (isWindows()) {
-				const cmdExe = process.env.ComSpec || "cmd.exe";
-				spawn(cmdExe, ["/c", "start", "cmd", "/k", command], {
-					detached: true,
-					stdio: "ignore",
-					windowsHide: false,
-				}).unref();
-			} else {
-				// macOS / Linux — try common terminals
-				const terminal = isMacOS() ? "open" : "xterm";
-				if (isMacOS()) {
-					spawn("open", ["-a", "Terminal.app", "--args", "-e", command], {
-						detached: true,
-						stdio: "ignore",
-					}).unref();
-				} else {
-					spawn(terminal, ["-e", command], {
-						detached: true,
-						stdio: "ignore",
-					}).unref();
-				}
-			}
-			resolve();
-		} catch (error) {
-			reject(error);
-		}
-	});
-}
-
-/**
  * Parse username from GitHub CLI auth output
  */
 function parseUsernameFromAuthOutput(output: string): string | undefined {
@@ -490,40 +443,6 @@ export function registerCopilotCliHandlers(): void {
 				};
 			}
 		}),
-	);
-
-	// Install Copilot CLI extension (open terminal with install command)
-	ipcMain.handle(
-		IPC_CHANNELS.COPILOT_CLI_INSTALL,
-		async (): Promise<IPCResult<{ command: string }>> => {
-			try {
-				// Check if copilot is already installed to determine install vs upgrade
-				let isUpdate = false;
-				try {
-					const detectionResult = getToolInfo("copilot");
-					isUpdate = detectionResult.found && !!detectionResult.version;
-				} catch {
-					isUpdate = false;
-				}
-
-				const command = getCopilotInstallCommand(isUpdate);
-				console.warn("[Copilot CLI] Install command:", command);
-				await openTerminalWithCommand(command);
-
-				return {
-					success: true,
-					data: { command },
-				};
-			} catch (error) {
-				const errorMsg =
-					error instanceof Error ? error.message : "Unknown error";
-				console.error("[Copilot CLI] Install failed:", errorMsg, error);
-				return {
-					success: false,
-					error: `Failed to open terminal for installation: ${errorMsg}`,
-				};
-			}
-		},
 	);
 
 	// Silent install/update of Copilot CLI extension — runs `gh copilot install`
@@ -814,31 +733,6 @@ export function registerCopilotCliHandlers(): void {
 				return {
 					success: false,
 					error: `Failed to check Copilot CLI auth: ${errorMsg}`,
-				};
-			}
-		},
-	);
-
-	// Start Copilot CLI authentication (open terminal with gh auth login)
-	ipcMain.handle(
-		IPC_CHANNELS.COPILOT_CLI_START_AUTH,
-		async (): Promise<IPCResult<{ command: string }>> => {
-			try {
-				const command = "gh auth login";
-				console.warn("[Copilot CLI] Starting auth:", command);
-				await openTerminalWithCommand(command);
-
-				return {
-					success: true,
-					data: { command },
-				};
-			} catch (error) {
-				const errorMsg =
-					error instanceof Error ? error.message : "Unknown error";
-				console.error("[Copilot CLI] Start auth failed:", errorMsg, error);
-				return {
-					success: false,
-					error: `Failed to start Copilot CLI authentication: ${errorMsg}`,
 				};
 			}
 		},

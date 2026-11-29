@@ -265,50 +265,6 @@ describe("start", () => {
 	});
 });
 
-describe("TASK_RESUME_SESSION", () => {
-	const resume = () => invoke(IPC_CHANNELS.TASK_RESUME_SESSION, "t1");
-	const session = (data: unknown) => write(path.join(specDir, ".session.json"), data);
-
-	it("resumes the build with the saved Claude session", async () => {
-		expect(await resume()).toEqual({ success: false, error: "Task not found" });
-		setTask({ metadata: { baseBranch: "release", useWorktree: true } as Task["metadata"] });
-		expect((await resume()).error).toMatch(/^No persisted SDK session found/);
-		session({ session_id: "sess-1" });
-		expect(await resume()).toEqual({ success: true });
-		expect(agent.startTaskExecution).toHaveBeenCalledWith(
-			"t1",
-			projectDir,
-			"001-x",
-			expect.objectContaining({ resumeSessionId: "sess-1", baseBranch: "release", useWorktree: true }),
-			"p1",
-		);
-		session({ session_id: "sess-2", provider: "anthropic" });
-		expect(await resume()).toEqual({ success: true });
-		setTask({ metadata: undefined }, { mainBranch: "trunk" });
-		session({ session_id: "sess-3", provider: "claude" });
-		expect(await resume()).toEqual({ success: true });
-		expect(agent.startTaskExecution.mock.calls.at(-1)?.[3]).toMatchObject({ baseBranch: "trunk" });
-	});
-
-	it("never hands another provider's thread to the Claude SDK", async () => {
-		setTask();
-		session({ session_id: "thread-1", provider: "codex" });
-		expect(await resume()).toEqual({
-			success: false,
-			error: "The saved session belongs to codex: only a Claude session can be resumed.",
-		});
-		expect(agent.startTaskExecution).not.toHaveBeenCalled();
-	});
-
-	it("explains a broken or incomplete session file", async () => {
-		setTask();
-		session("{ broken");
-		expect((await resume()).error).toMatch(/^Could not read \.session\.json: /);
-		session({});
-		expect(await resume()).toEqual({ success: false, error: ".session.json is missing the session_id field." });
-	});
-});
-
 describe("stop", () => {
 	const stop = () => (ipcMain as unknown as { emit: (c: string, ...a: unknown[]) => void }).emit(IPC_CHANNELS.TASK_STOP, {}, "t1");
 

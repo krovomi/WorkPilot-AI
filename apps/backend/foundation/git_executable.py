@@ -15,6 +15,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from foundation.platform import is_windows
+
 # Git environment variables that can interfere with worktree operations
 # when set by pre-commit hooks or other git configurations.
 # These must be cleared to prevent cross-worktree contamination.
@@ -68,8 +70,7 @@ def get_git_executable() -> str:
     Returns the path to git executable. On Windows, checks multiple sources:
     1. CLAUDE_CODE_GIT_BASH_PATH env var (set by Electron frontend)
     2. shutil.which (if git is in PATH)
-    3. Common installation locations
-    4. Windows 'where' command
+    3. Common installation locations (Windows)
 
     Caches the result after first successful find.
     """
@@ -97,15 +98,10 @@ def _find_git_executable() -> str:
         return system_path
 
     # 3. Windows-specific: check common installation locations
-    if os.name == "nt":
+    if is_windows():
         windows_path = _check_windows_git_paths()
         if windows_path:
             return windows_path
-
-        # 4. Try shutil.which() again for Windows (cross-platform, no shell needed)
-        fallback_path = _fallback_system_path()
-        if fallback_path:
-            return fallback_path
 
     # Default fallback - let subprocess handle it (may fail)
     return "git"
@@ -153,14 +149,6 @@ def _check_windows_git_paths() -> str | None:
         r"C:\Program Files (x86)\Git\cmd\git.exe",
     ]
     return _find_existing_file(common_paths)
-
-
-def _fallback_system_path() -> str | None:
-    """Fallback check for git in system PATH with file validation."""
-    found_path = shutil.which("git")
-    if found_path and os.path.isfile(found_path):
-        return found_path
-    return None
 
 
 def _find_existing_file(paths: list[str]) -> str | None:

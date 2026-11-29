@@ -8,14 +8,6 @@ import type {
 	MobileSessionPhase,
 } from "../../../shared/types/mobile";
 
-interface MobileStatus {
-	phase: MobileSessionPhase;
-	platform: MobilePlatform | null;
-	deviceId: string | null;
-	output: string;
-	plan: MobilePlan | null;
-}
-
 export interface MobileAPI {
 	/**
 	 * Detect the mobile stack, the available devices and whether each platform
@@ -35,12 +27,6 @@ export interface MobileAPI {
 		projectId: string,
 	) => Promise<{ success: boolean; data?: MobileProfile; error?: string }>;
 
-	/** Re-read the device list; it changes as emulators boot. */
-	refreshMobileDevices: (
-		projectDir: string,
-		platforms?: MobilePlatform[],
-	) => Promise<{ success: boolean; data?: MobilePlan; error?: string }>;
-
 	/** Boot the device if needed, build, install, launch, capture a frame. */
 	launchMobileApp: (
 		projectDir: string,
@@ -56,8 +42,6 @@ export interface MobileAPI {
 
 	/** End the session. The device itself is left booted. */
 	stopMobileSession: () => Promise<{ success: boolean }>;
-
-	getMobileStatus: () => Promise<{ success: boolean; data?: MobileStatus }>;
 
 	onMobilePlan: (callback: (plan: MobilePlan) => void) => () => void;
 	onMobilePhase: (callback: (phase: MobileSessionPhase) => void) => () => void;
@@ -86,9 +70,6 @@ export function createMobileAPI(): MobileAPI {
 		getMobileProfile: (projectId) =>
 			ipcRenderer.invoke(IPC_CHANNELS.MOBILE_PROFILE, { projectId }),
 
-		refreshMobileDevices: (projectDir, platforms) =>
-			ipcRenderer.invoke(IPC_CHANNELS.MOBILE_DEVICES, { projectDir, platforms }),
-
 		launchMobileApp: (projectDir, platform, device) =>
 			ipcRenderer.invoke(IPC_CHANNELS.MOBILE_LAUNCH, { projectDir, platform, device }),
 
@@ -96,8 +77,6 @@ export function createMobileAPI(): MobileAPI {
 			ipcRenderer.invoke(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform, device }),
 
 		stopMobileSession: () => ipcRenderer.invoke(IPC_CHANNELS.MOBILE_STOP),
-
-		getMobileStatus: () => ipcRenderer.invoke(IPC_CHANNELS.MOBILE_STATUS),
 
 		onMobilePlan: (callback) => subscribe(IPC_CHANNELS.MOBILE_PLAN_EVENT, callback),
 		onMobilePhase: (callback) => subscribe(IPC_CHANNELS.MOBILE_PHASE_EVENT, callback),
