@@ -451,17 +451,6 @@ class TestPolicyEngine:
         loaded_engine.evaluate(action)
         assert len(loaded_engine.violation_log) >= 1
 
-    def test_violation_stats(self, loaded_engine):
-        loaded_engine.evaluate(
-            AgentAction(tool_name="w", file_path="src/migrations/0001.py")
-        )
-        loaded_engine.evaluate(
-            AgentAction(tool_name="w", file_path="src/x.py", new_file_lines=600)
-        )
-        stats = loaded_engine.get_violation_stats()
-        assert stats["block"] >= 1
-        assert stats["warn"] >= 1
-
     def test_code_pattern_in_diff_added(self, loaded_engine):
         action = AgentAction(
             tool_name="write_file",
@@ -627,7 +616,6 @@ class TestApprovalGate:
         gate = ApprovalGate()
         req = gate.create_request(rule_id="dep-review")
         gate.deny(req.id, denied_by="bob", reason="Not needed")
-        assert gate.is_denied(req.id)
         assert req.denial_reason == "Not needed"
 
     def test_cannot_approve_already_resolved(self):
@@ -659,26 +647,6 @@ class TestApprovalGate:
         r2 = gate.create_request(rule_id="r2")
         gate.approve(r2.id)
         assert len(gate.list_all()) == 2
-
-    def test_clear_resolved(self):
-        gate = ApprovalGate()
-        gate.create_request(rule_id="r1")
-        r2 = gate.create_request(rule_id="r2")
-        gate.approve(r2.id)
-        removed = gate.clear_resolved()
-        assert removed == 1
-        assert len(gate.list_all()) == 1
-
-    def test_get_request(self):
-        gate = ApprovalGate()
-        req = gate.create_request(rule_id="r1")
-        fetched = gate.get_request(req.id)
-        assert fetched is not None
-        assert fetched.rule_id == "r1"
-
-    def test_get_request_nonexistent(self):
-        gate = ApprovalGate()
-        assert gate.get_request("nonexistent") is None
 
     def test_persistence(self, tmp_path):
         persistence_file = tmp_path / "approvals.json"

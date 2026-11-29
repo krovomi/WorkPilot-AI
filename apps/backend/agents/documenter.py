@@ -849,10 +849,6 @@ class DocumentationAgent:
 
     # -- Query / Stats -------------------------------------------------------
 
-    def get_history(self) -> list[DocGenerationResult]:
-        """Get all generation results."""
-        return list(self._history)
-
     def get_stats(self) -> dict[str, Any]:
         """Get overall documentation statistics."""
         return {

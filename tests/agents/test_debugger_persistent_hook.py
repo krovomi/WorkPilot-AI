@@ -272,17 +272,12 @@ def test_a_frame_for_a_session_nobody_attached_is_kept() -> None:
 
 def test_whether_a_session_exists_and_is_armed(state_file: Path) -> None:
     assert store.session_exists(SESSION) is False
-    assert store.session_is_armed(SESSION) is False
 
     store.attach(SESSION)
     assert store.session_exists(SESSION) is True
-    assert store.session_is_armed(SESSION) is False
-    assert store.session_is_armed("nobody") is False
 
     store.add_breakpoint(SESSION, {"tool": "Bash", "enabled": False})
-    assert store.session_is_armed(SESSION) is False
     store.add_breakpoint(SESSION, {"tool": "Write"})
-    assert store.session_is_armed(SESSION) is True
 
 
 def test_a_live_run_is_listed_until_it_stops() -> None:

@@ -1811,37 +1811,6 @@ def _claude_signed_in() -> bool:
         return False
 
 
-async def run_design_to_code_pipeline(
-    project_path: str,
-    image_data: str,
-    framework: str = "react",
-    design_system_path: str | None = None,
-    source_type: str = "screenshot",
-    figma_file_key: str | None = None,
-    generate_tests: bool = True,
-    custom_instructions: str = "",
-    style: str = "",
-) -> dict[str, Any]:
-    """
-    Convenience function to run the complete design-to-code pipeline.
-
-    Returns a serializable dictionary of the pipeline result.
-    """
-    service = DesignToCodeService(project_path)
-    result = await service.run_pipeline(
-        image_data=image_data,
-        framework=framework,
-        design_system_path=design_system_path,
-        source_type=source_type,
-        figma_file_key=figma_file_key,
-        generate_tests=generate_tests,
-        custom_instructions=custom_instructions,
-        style=style,
-    )
-
-    return serialize_result(result)
-
-
 def serialize_result(result: PipelineResult) -> dict[str, Any]:
     """The pipeline result as the renderer reads it (``DesignToCodeResult``)."""
     spec = result.design_spec

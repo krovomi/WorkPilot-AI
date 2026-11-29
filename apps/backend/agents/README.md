@@ -21,7 +21,6 @@ apps/backend/agents/
 ├── loop_detection.py        # Anti-burnout loop detector for the coder
 ├── debugger.py, debugger_store.py   # Breakpoints, inspection, persisted debug state
 ├── agent_audit.py           # Audit-trail facade for coder / planner / QA
-├── feedback_learning.py     # Collect user feedback on agent outputs
 ├── feature_wiring.py        # Wiring of the model router / cognitive context features
 ├── refactorer.py            # Refactoring with smell detection
 ├── documenter.py            # Documentation generation

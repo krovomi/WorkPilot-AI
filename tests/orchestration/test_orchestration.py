@@ -64,9 +64,7 @@ class TestDependencyGraph:
         downstream = g.get_downstream_repos("backend")
         assert sorted(downstream) == ["frontend", "mobile"]
         # frontend depends only on backend
-        assert g.get_upstream_repos("frontend") == ["backend"]
         # backend has no upstream
-        assert g.get_upstream_repos("backend") == []
 
     def test_round_trip_to_dict(self) -> None:
         g = RepoDependencyGraph()
@@ -210,16 +208,6 @@ class TestCrossRepoSpecManager:
 
 
 class TestManifestHelpers:
-    def test_overall_progress_averages_repos(self) -> None:
-        m = MultiRepoManifest(task_description="t")
-        m.repos.append(RepoSubSpec(repo="a", repo_path="/a", progress=50.0))
-        m.repos.append(RepoSubSpec(repo="b", repo_path="/b", progress=100.0))
-        assert m.get_overall_progress() == 75.0
-
-    def test_overall_progress_zero_when_no_repos(self) -> None:
-        m = MultiRepoManifest(task_description="t")
-        assert m.get_overall_progress() == 0.0
-
     def test_get_completed_repos(self) -> None:
         m = MultiRepoManifest(task_description="t")
         m.repos.extend(

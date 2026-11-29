@@ -146,28 +146,6 @@ class CustomRuleEngine:
 
         return issues
 
-    def save_rules(self, output_path: Path) -> None:
-        """Sauvegarde les règles dans un fichier YAML."""
-        config = {
-            "rules": [
-                {
-                    "id": rule.id,
-                    "name": rule.name,
-                    "description": rule.description,
-                    "category": rule.category.value,
-                    "severity": rule.severity.value,
-                    "pattern": rule.pattern,
-                    "file_patterns": rule.file_patterns,
-                    "suggestion": rule.suggestion,
-                    "enabled": rule.enabled,
-                }
-                for rule in self.rules
-            ]
-        }
-
-        with open(output_path, "w", encoding="utf-8") as f:
-            yaml.dump(config, f, default_flow_style=False, sort_keys=False)
-
     def generate_template(self, output_path: Path) -> None:
         """Génère un fichier template de configuration."""
         template = {

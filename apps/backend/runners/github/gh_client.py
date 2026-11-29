@@ -622,77 +622,6 @@ class GHClient:
         result = await self.run(_get_args(endpoint, **(params or {})))
         return json.loads(result.stdout)
 
-    async def pr_merge(
-        self,
-        pr_number: int,
-        merge_method: str = "squash",
-        commit_title: str | None = None,
-        commit_message: str | None = None,
-    ) -> None:
-        """
-        Merge a pull request.
-
-        Args:
-            pr_number: PR number to merge
-            merge_method: Merge method - "merge", "squash", or "rebase" (default: "squash")
-            commit_title: Custom commit title (optional)
-            commit_message: Custom commit message (optional)
-        """
-        args = ["pr", "merge", str(pr_number), f"--{merge_method}"]
-
-        if commit_title:
-            args.extend(["--subject", commit_title])
-        if commit_message:
-            args = self._body_on_stdin(args)
-        args = self._add_repo_flag(args)
-
-        await self.run(args, input_text=commit_message or None)
-
-    async def pr_comment(self, pr_number: int, body: str) -> None:
-        """
-        Post a comment on a pull request.
-
-        Args:
-            pr_number: PR number
-            body: Comment body
-        """
-        args = self._body_on_stdin(["pr", "comment", str(pr_number)])
-        args = self._add_repo_flag(args)
-        await self.run(args, input_text=body)
-
-    async def pr_get_assignees(self, pr_number: int) -> list[str]:
-        """
-        Get assignees for a pull request.
-
-        Args:
-            pr_number: PR number
-
-        Returns:
-            List of assignee logins
-        """
-        data = await self.pr_get(pr_number, json_fields=["assignees"])
-        assignees = data.get("assignees", [])
-        return [a["login"] for a in assignees]
-
-    async def pr_assign(self, pr_number: int, assignees: list[str]) -> None:
-        """
-        Assign users to a pull request.
-
-        Args:
-            pr_number: PR number
-            assignees: List of GitHub usernames to assign
-        """
-        if not assignees:
-            return
-
-        # Use gh api to add assignees
-        endpoint = f"/repos/{{owner}}/{{repo}}/issues/{pr_number}/assignees"
-        # The API takes an array: one `assignees[]` field per login.
-        args = ["api", endpoint, "-X", "POST"]
-        for login in assignees:
-            args.extend(["-f", f"assignees[]={login}"])
-        await self.run(args)
-
     async def compare_commits(self, base_sha: str, head_sha: str) -> dict[str, Any]:
         """
         Compare two commits to get changes between them.
@@ -981,27 +910,6 @@ class GHClient:
                 "can_approve": False,
                 "error": str(e),
             }
-
-    async def approve_workflow_run(self, run_id: int) -> bool:
-        """
-        Approve a workflow run that's waiting for approval (from a fork).
-
-        Args:
-            run_id: The workflow run ID to approve
-
-        Returns:
-            True if approval succeeded, False otherwise
-        """
-        try:
-            endpoint = f"repos/{{owner}}/{{repo}}/actions/runs/{run_id}/approve"
-            args = ["api", "--method", "POST", endpoint]
-
-            await self.run(args, timeout=30.0)
-            logger.info(f"Approved workflow run {run_id}")
-            return True
-        except (GHCommandError, GHTimeoutError) as e:
-            logger.warning(f"Failed to approve workflow run {run_id}: {e}")
-            return False
 
     async def get_pr_checks_comprehensive(self, pr_number: int) -> dict[str, Any]:
         """

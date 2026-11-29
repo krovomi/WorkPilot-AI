@@ -71,14 +71,3 @@ def test_set_llm_none_clears_attribution(tmp_path: Path) -> None:
     )
     assert "model" not in entry
     assert "provider" not in entry
-
-
-def test_log_with_detail_is_also_stamped(tmp_path: Path) -> None:
-    logger = TaskLogger(tmp_path, emit_markers=False)
-    logger.start_phase(LogPhase.VALIDATION)
-    logger.set_llm("copilot", "claude-opus-4-8")
-    logger.log_with_detail("résumé", "détail complet", print_to_console=False)
-
-    entry = next(e for e in _entries(logger, LogPhase.VALIDATION) if e.get("detail"))
-    assert entry["provider"] == "copilot"
-    assert entry["model"] == "claude-opus-4-8"

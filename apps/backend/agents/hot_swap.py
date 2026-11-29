@@ -107,13 +107,6 @@ def clear_hot_swap_marker(spec_dir: Path) -> None:
         pass
 
 
-def consume_hot_swap_marker(spec_dir: Path) -> HotSwapRequest | None:
-    """Read and delete the marker (single-shot). None if absent/invalid."""
-    req = read_hot_swap_marker(spec_dir)
-    clear_hot_swap_marker(spec_dir)
-    return req
-
-
 def consume_hot_swap_for_phase(spec_dir: Path, phase: str) -> HotSwapRequest | None:
     """Return + delete the marker ONLY if it targets ``phase``; otherwise leave
     it in place (a marker for a different phase must survive until that phase

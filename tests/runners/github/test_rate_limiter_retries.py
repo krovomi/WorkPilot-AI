@@ -14,13 +14,7 @@ import time
 import types
 
 import pytest
-from rate_limiter import (
-    RateLimiter,
-    RateLimitExceeded,
-    TokenBucket,
-    check_rate_limit,
-    rate_limited,
-)
+from rate_limiter import RateLimiter, RateLimitExceeded, TokenBucket, rate_limited
 
 #: The module itself, for the tests that replace its clock.
 rate_limiter_module = sys.modules[RateLimiter.__module__]
@@ -153,7 +147,3 @@ def test_a_plain_function_is_run_in_its_own_event_loop():
 
     assert count_labels(2) == 3
     assert RateLimiter.get_instance().github_requests == 1
-
-
-def test_a_pre_flight_check_for_anything_else_lets_it_through():
-    asyncio.run(check_rate_limit("search"))

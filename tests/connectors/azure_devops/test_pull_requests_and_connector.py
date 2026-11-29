@@ -413,7 +413,6 @@ class TestConnector:
             PROJECT, REPO, "dev", "main", "T", is_draft=False
         )
         assert pr.pull_request_id == 42
-        assert connector.get_repos_client() is connector._repos
 
     def test_work_item_calls_reach_the_wit_client(
         self, connector, mock_wit_client, sample_api_work_item
@@ -431,7 +430,6 @@ class TestConnector:
             connector.update_work_item(PROJECT, 1, {"System.Title": "New"}), WorkItem
         )
         assert isinstance(connector.link_work_items(PROJECT, 1, 2), WorkItem)
-        assert connector.get_work_items_client() is connector._work_items
 
     def test_disconnect(self, connector):
         assert connector.is_connected

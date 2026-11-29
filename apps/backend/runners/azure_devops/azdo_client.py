@@ -232,30 +232,3 @@ class AzDOClient:
 
     def _pseudo_diff(self, files) -> str:
         return "\n".join(self._pseudo_diff_for(f) for f in files)
-
-    def post_pr_comment(self, pr_id: int, content: str) -> bool:
-        """Post a comment thread on a PR."""
-        try:
-            repos = self._get_repos_client()
-            git_client = repos._get_git_client()
-
-            from azure.devops.v7_0.git.models import (
-                Comment,
-                GitPullRequestCommentThread,
-            )
-
-            thread = GitPullRequestCommentThread(
-                comments=[Comment(content=content)],
-                status="active",
-            )
-
-            git_client.create_thread(
-                comment_thread=thread,
-                repository_id=self.repository_id,
-                pull_request_id=pr_id,
-                project=self.project,
-            )
-            return True
-        except Exception as e:
-            safe_print(f"[AzDO] Failed to post comment: {e}")
-            return False

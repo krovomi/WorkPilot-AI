@@ -332,29 +332,6 @@ def test_a_failed_incident_is_retried(project):
     assert orch.get_operations() == [operation]
 
 
-def test_only_an_operation_in_progress_is_cancelled(project):
-    orch = _orch(project)
-    incident = _pending(orch)
-    finished = asyncio.run(orch.trigger_fix(incident.id))
-    running = orch._create_operation(_pending(orch))
-
-    # The finished one keeps the verdict it reached.
-    assert not orch.cancel_operation(finished.id)
-    assert incident.status == HealingStatus.FIXING
-    assert orch.cancel_operation(running.id)
-    assert running.incident.status == HealingStatus.FAILED
-    assert not orch.cancel_operation("no-such-id")
-
-
-def test_an_operation_without_an_incident_is_cancelled(project):
-    orch = _orch(project)
-    orphan = HealingOperation()
-    orch._operations.append(orphan)
-
-    assert orch.cancel_operation(orphan.id)
-    assert orphan.completed_at and not orphan.success
-
-
 def test_a_step_completed_without_detail_keeps_its_own():
     operation = HealingOperation()
     step = operation.add_step("Reading", detail="started from the log")

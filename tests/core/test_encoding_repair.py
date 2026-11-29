@@ -5,17 +5,11 @@ from __future__ import annotations
 from core.encoding_repair import (
     decode_preserving_bom,
     encode_preserving_bom,
-    has_replacement_chars,
     repair_line_from_base,
     repair_text,
 )
 
 FFFD = "�"
-
-
-def test_has_replacement_chars() -> None:
-    assert has_replacement_chars(f"Notes de cr{FFFD}dit")
-    assert not has_replacement_chars("Notes de crédit")
 
 
 def test_repair_line_restores_single_accent() -> None:

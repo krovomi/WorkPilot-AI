@@ -24,25 +24,6 @@ def test_search_posts_the_query_and_returns_the_answer(fake_api):
     }
 
 
-def test_enrich_item_attaches_the_results(fake_api):
-    fake_api.answer("POST", "/search", {"results": ["hit"]})
-
-    item = GrepaiConnector(base_url=fake_api.url).enrich_item({"name": "repo"})
-
-    assert item == {"name": "repo", "grepai": {"results": ["hit"]}}
-    assert fake_api.last("POST", "/search")["json"]["query"] == (
-        "item:{'name': 'repo'}"
-    )
-
-
-def test_enrich_item_leaves_the_item_alone_on_an_error(fake_api):
-    fake_api.answer("POST", "/search", {"detail": "down"}, status=503)
-
-    item = GrepaiConnector(base_url=fake_api.url).enrich_item({"name": "repo"})
-
-    assert item == {"name": "repo"}
-
-
 def test_health(fake_api):
     fake_api.answer("GET", "/health", {"status": "ok"})
 

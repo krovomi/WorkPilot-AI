@@ -136,18 +136,6 @@ class TestQualityBadgeFormatter:
         content = output_path.read_text(encoding="utf-8")
         assert "Code Quality Report" in content
 
-    def test_save_json_report(self, sample_score, temp_project):
-        """Test sauvegarde rapport JSON."""
-        formatter = QualityBadgeFormatter()
-        output_path = temp_project / "report.json"
-
-        formatter.save_json_report(sample_score, output_path)
-
-        assert output_path.exists()
-        content = output_path.read_text(encoding="utf-8")
-        assert '"score"' in content
-        assert '"grade"' in content
-
 
 class TestQualityReviewIntegration:
     """Tests pour QualityReviewIntegration."""
@@ -198,26 +186,6 @@ class TestQualityReviewIntegration:
 
         assert trends["total_prs"] == 0
         assert trends["trend"] == "no_data"
-
-    def test_post_github_comment(self, temp_project, sample_score):
-        """Test génération commentaire GitHub."""
-        integration = QualityReviewIntegration(temp_project)
-        comment = integration.post_github_comment(123, sample_score)
-
-        assert comment["action"] == "post_comment"
-        assert comment["pr_number"] == 123
-        assert "body" in comment
-        assert "badge_url" in comment
-
-    def test_post_azure_thread(self, temp_project, sample_score):
-        """Test génération thread Azure."""
-        integration = QualityReviewIntegration(temp_project)
-        thread = integration.post_azure_thread(456, sample_score)
-
-        assert thread["action"] == "post_thread"
-        assert thread["pr_id"] == 456
-        assert "content" in thread
-        assert "status" in thread
 
 
 if __name__ == "__main__":

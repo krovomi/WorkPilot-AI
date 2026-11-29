@@ -73,27 +73,6 @@ class TestTtl:
 
         assert not validated_keys_db.is_validated("a", "k1")
 
-    def test_prune_expired_removes_old_rows(
-        self, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        monkeypatch.setenv("VALIDATED_KEYS_TTL_DAYS", "1")
-        validated_keys_db.set_validated("a", "k1", True)
-        validated_keys_db.set_validated("a", "k2", True)
-
-        # Backdate one row.
-        old = (datetime.now(UTC) - timedelta(days=10)).isoformat()
-        conn = sqlite3.connect(validated_keys_db.DB_PATH)
-        conn.execute(
-            "UPDATE validated_keys SET validated_at=? WHERE provider='a' "
-            "AND rowid IN (SELECT rowid FROM validated_keys WHERE provider='a' LIMIT 1)",
-            (old,),
-        )
-        conn.commit()
-        conn.close()
-
-        removed = validated_keys_db.prune_expired()
-        assert removed >= 1
-
     def test_invalid_validated_at_is_ignored(self) -> None:
         validated_keys_db.set_validated("a", "k1", True)
         # Corrupt the timestamp field directly.

@@ -23,12 +23,12 @@ def test_a_marker_is_written_read_once_and_gone(tmp_path: Path) -> None:
         tmp_path, "coding", provider="openai", model="gpt-test", effort="turbo"
     )
 
-    req = hot_swap.consume_hot_swap_marker(tmp_path)
+    req = hot_swap.consume_hot_swap_for_phase(tmp_path, "coding")
 
     # An effort outside the list is dropped, the rest is kept.
     assert req == HotSwapRequest("coding", "openai", "gpt-test", None)
     assert not _marker(tmp_path).exists()
-    assert hot_swap.consume_hot_swap_marker(tmp_path) is None
+    assert hot_swap.consume_hot_swap_for_phase(tmp_path, "coding") is None
 
 
 def test_a_marker_for_another_phase_waits_for_it(tmp_path: Path) -> None:

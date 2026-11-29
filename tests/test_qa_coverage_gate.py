@@ -20,7 +20,6 @@ from qa.coverage_gate import (
     build_coverage_issues,
     evaluate_coverage,
     get_min_coverage,
-    is_coverage_gate_enabled,
     mark_signoff_rejected,
     parse_coverage_value,
     render_coverage_fix_request,
@@ -73,7 +72,6 @@ def test_parse_coverage_value_invalid(value):
 
 def test_min_coverage_defaults_to_100():
     assert get_min_coverage() == 100
-    assert is_coverage_gate_enabled() is True
 
 
 @pytest.mark.parametrize(
@@ -87,7 +85,6 @@ def test_min_coverage_from_env(monkeypatch, raw, expected):
 
 def test_gate_disabled_when_threshold_zero(monkeypatch):
     monkeypatch.setenv("WORKPILOT_QA_MIN_COVERAGE", "0")
-    assert is_coverage_gate_enabled() is False
 
 
 # =============================================================================

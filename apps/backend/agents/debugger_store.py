@@ -290,22 +290,6 @@ def session_exists(session_id: str) -> bool:
     return session_id in _load().get("sessions", {})
 
 
-def session_is_armed(session_id: str) -> bool:
-    """True when the session has at least one enabled breakpoint.
-
-    Fast-paths on file absence so the live hook pays a single ``stat`` per tool
-    call on runs where the debugger has never been used.
-    """
-    try:
-        state_path().stat()
-    except OSError:
-        return False
-    session = _session(_load(), session_id)
-    if session is None:
-        return False
-    return any(b.get("enabled", True) for b in session.get("breakpoints") or [])
-
-
 # A finished run nobody set a breakpoint on leaves the picker after this long.
 _IDLE_SESSION_SECONDS = 7 * 24 * 3600
 

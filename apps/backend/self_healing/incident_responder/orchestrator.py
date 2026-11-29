@@ -404,19 +404,6 @@ class IncidentResponderOrchestrator:
         self._save_state()
         return True
 
-    def cancel_operation(self, operation_id: str) -> bool:
-        """Cancel an in-progress healing operation."""
-        for op in self._operations:
-            # A finished operation has nothing left to cancel, and its
-            # incident keeps the verdict it reached.
-            if op.id == operation_id and not op.completed_at:
-                op.finalize(success=False)
-                if op.incident:
-                    op.incident.status = HealingStatus.FAILED
-                self._save_state()
-                return True
-        return False
-
     # ── Dashboard Data ──────────────────────────────────────────
 
     def get_dashboard_data(self) -> dict[str, Any]:

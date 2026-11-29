@@ -175,28 +175,6 @@ class TestFilesystemHelpers:
         for ns, payload in files.items():
             (d / f"{ns}.json").write_text(json.dumps(payload), encoding="utf-8")
 
-    def test_discover_locales(self, tmp_path: Path) -> None:
-        self._write_locale(tmp_path, "en", {"common": {"hello": "Hi"}})
-        self._write_locale(tmp_path, "fr", {"common": {"hello": "Bonjour"}})
-        out = I18nAutoScaler().discover_locale_dir(tmp_path)
-        assert set(out.keys()) == {"en", "fr"}
-        assert out["en"]["common"]["hello"] == "Hi"
-
-    def test_discover_skips_corrupt_files(self, tmp_path: Path) -> None:
-        self._write_locale(tmp_path, "en", {"common": {"hello": "Hi"}})
-        # Drop a broken JSON file in fr
-        (tmp_path / "fr").mkdir()
-        (tmp_path / "fr" / "broken.json").write_text("{ not json", encoding="utf-8")
-        out = I18nAutoScaler().discover_locale_dir(tmp_path)
-        # fr exists with no namespaces (the broken file is silently skipped).
-        assert "fr" in out
-        assert out["fr"] == {}
-
-    def test_discover_rejects_non_directory(self, tmp_path: Path) -> None:
-        ghost = tmp_path / "missing"
-        with pytest.raises(ValueError):
-            I18nAutoScaler().discover_locale_dir(ghost)
-
     # -- the layouts a folder picker can hand over ---------------------
 
     def test_discover_flat_layout(self, tmp_path: Path) -> None:
@@ -274,23 +252,6 @@ class TestFilesystemHelpers:
         found = I18nAutoScaler().discover_locales(tmp_path)
         assert found.locales == {}
         assert found.layout == "none"
-
-    def test_write_skeleton_creates_files(self, tmp_path: Path) -> None:
-        skeleton = {"common": {"hello": "[FR] Hi"}, "errors": {"e": "[FR] err"}}
-        written = I18nAutoScaler().write_skeleton_to_dir(skeleton, tmp_path / "fr")
-        assert len(written) == 2
-        for p in written:
-            assert p.exists()
-            payload = json.loads(p.read_text(encoding="utf-8"))
-            assert payload  # non-empty
-
-    def test_write_skeleton_with_namespace_filter(self, tmp_path: Path) -> None:
-        skeleton = {"common": {"x": "y"}, "errors": {"e": "f"}}
-        written = I18nAutoScaler().write_skeleton_to_dir(
-            skeleton, tmp_path / "fr", namespaces=["common"]
-        )
-        assert len(written) == 1
-        assert written[0].name == "common.json"
 
 
 # ----------------------------------------------------------------------

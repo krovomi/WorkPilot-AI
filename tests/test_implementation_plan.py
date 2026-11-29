@@ -220,18 +220,6 @@ class TestPhase:
 
         assert phase.is_complete() is False
 
-    def test_phase_get_pending_chunks(self):
-        """Gets pending chunks from phase."""
-        chunk1 = Subtask(id="c1", description="Chunk 1", status=SubtaskStatus.COMPLETED)
-        chunk2 = Subtask(id="c2", description="Chunk 2", status=SubtaskStatus.PENDING)
-        chunk3 = Subtask(id="c3", description="Chunk 3", status=SubtaskStatus.PENDING)
-        phase = Phase(phase=1, name="Test", subtasks=[chunk1, chunk2, chunk3])
-
-        pending = phase.get_pending_chunks()
-
-        assert len(pending) == 2
-        assert all(c.status == SubtaskStatus.PENDING for c in pending)
-
     def test_phase_get_progress(self):
         """Gets progress counts from phase."""
         chunk1 = Subtask(id="c1", description="Chunk 1", status=SubtaskStatus.COMPLETED)

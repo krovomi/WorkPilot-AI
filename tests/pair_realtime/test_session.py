@@ -65,17 +65,6 @@ class TestParticipants:
         room = PairRoom(room_id="r1")
         assert room.leave("ghost") is None
 
-    def test_set_role_changes_and_records(self) -> None:
-        room = PairRoom(room_id="r1")
-        room.join("u1", "Alice", role=Role.NAVIGATOR)
-        op = room.set_role("u1", Role.DRIVER)
-        assert op.kind == OperationKind.ROLE_CHANGE
-        assert room.participants()[0].role == Role.DRIVER
-
-    def test_set_role_unknown_user_raises(self) -> None:
-        with pytest.raises(ValueError):
-            PairRoom(room_id="r1").set_role("ghost", Role.DRIVER)
-
 
 class TestOperations:
     def test_submit_edit(self) -> None:

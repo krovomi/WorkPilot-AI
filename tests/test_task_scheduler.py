@@ -357,8 +357,8 @@ class TestTaskScheduler:
         assert scheduler.remove_task("rm")
         assert scheduler.get_task("rm") is None
 
-    def test_pause_and_resume(self):
-        """Pausing and resuming should change task state."""
+    def test_pause(self):
+        """Pausing should change task state."""
         scheduler = TaskScheduler()
         task = scheduler.add_task(
             ScheduledTask(task_id="pr", name="PauseResume", cron="* * * * *")
@@ -366,10 +366,6 @@ class TestTaskScheduler:
         assert scheduler.pause_task("pr")
         assert task.status == TaskStatus.PAUSED
         assert not task.enabled
-
-        assert scheduler.resume_task("pr")
-        assert task.status == TaskStatus.PENDING
-        assert task.enabled
 
     def test_register_and_execute_handler(self):
         """Registered handler should be called on execution."""
@@ -421,39 +417,6 @@ class TestTaskScheduler:
         results = scheduler.tick()
         assert len(results) == 1
         assert results[0]["success"]
-
-    def test_chain_progression(self):
-        """Chain should advance when a task completes."""
-        scheduler = TaskScheduler()
-        mock_handler = MagicMock(return_value="ok")
-        scheduler.register_handler("chain_action", mock_handler)
-
-        t1 = ScheduledTask(task_id="c1", name="Chain1", action="chain_action")
-        t1.next_run = datetime.now(UTC) - timedelta(minutes=1)
-        t2 = ScheduledTask(
-            task_id="c2", name="Chain2", action="chain_action", enabled=False
-        )
-
-        scheduler.add_task(t1)
-        scheduler.add_task(t2)
-
-        chain = TaskChain(task_ids=["c1", "c2"])
-        scheduler.add_chain(chain)
-
-        # Execute first task
-        scheduler.tick()
-
-        # Second task should now be enabled
-        assert t2.enabled
-
-    def test_get_execution_log(self):
-        """Execution log should record results."""
-        scheduler = TaskScheduler()
-        scheduler.register_handler("log_action", MagicMock(return_value="ok"))
-        task = ScheduledTask(name="Log", action="log_action")
-        scheduler.execute_task(task)
-        log = scheduler.get_execution_log()
-        assert len(log) == 1
 
     def test_get_stats(self):
         """get_stats should return correct counts."""

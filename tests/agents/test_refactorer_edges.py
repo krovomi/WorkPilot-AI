@@ -66,13 +66,3 @@ def test_a_smell_without_an_automatic_refactoring_gets_no_proposal(
     assert proposals
     assert all("grade" not in p.description for p in proposals)
     assert agent.propose_refactoring() == []
-
-
-def test_an_executed_proposal_is_kept_in_the_results(tmp_path: Path) -> None:
-    agent = RefactoringAgent()
-    [proposal, *_] = agent.propose_refactoring(file_path=str(_write(tmp_path)))
-
-    result = agent.execute_refactoring(proposal)
-
-    assert result.success
-    assert agent.get_results() == [result]

@@ -483,12 +483,3 @@ class TestRefactoringAgentStats:
         stats = agent.get_stats()
         assert stats["total_executions"] == 1
         assert stats["successful_executions"] == 1
-
-    def test_get_proposals_by_status(self):
-        source = "def long_func():\n" + "    x = 1\n" * 40
-        agent = RefactoringAgent(thresholds={"max_method_lines": 30})
-        proposals = agent.propose_refactoring(source=source)
-        agent.execute_refactoring(proposals[0])
-        agent.get_proposals(status="proposed")
-        completed = agent.get_proposals(status="completed")
-        assert len(completed) == 1

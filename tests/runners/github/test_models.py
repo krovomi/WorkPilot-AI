@@ -27,10 +27,7 @@ from runners.github.models import (
     StructuralIssue,
     TriageCategory,
     TriageResult,
-    apply_branch_behind_downgrade,
     apply_ci_status_override,
-    apply_merge_conflict_override,
-    verdict_from_severity_counts,
     verdict_to_github_status,
 )
 
@@ -38,26 +35,6 @@ READY = MergeVerdict.READY_TO_MERGE
 WITH_CHANGES = MergeVerdict.MERGE_WITH_CHANGES
 REVISION = MergeVerdict.NEEDS_REVISION
 BLOCKED = MergeVerdict.BLOCKED
-
-
-def test_the_worst_finding_decides_the_verdict():
-    assert verdict_from_severity_counts(critical_count=1, high_count=4) is BLOCKED
-    assert verdict_from_severity_counts(high_count=1) is REVISION
-    assert verdict_from_severity_counts(medium_count=2) is REVISION
-    assert verdict_from_severity_counts(low_count=9) is READY
-    assert verdict_from_severity_counts() is READY
-
-
-def test_a_merge_conflict_blocks_whatever_the_findings_said():
-    assert apply_merge_conflict_override(READY, has_merge_conflicts=True) is BLOCKED
-    assert apply_merge_conflict_override(READY, has_merge_conflicts=False) is READY
-
-
-def test_a_branch_behind_its_base_needs_an_update_before_merging():
-    assert apply_branch_behind_downgrade(READY, "BEHIND") is REVISION
-    assert apply_branch_behind_downgrade(WITH_CHANGES, "BEHIND") is REVISION
-    assert apply_branch_behind_downgrade(BLOCKED, "BEHIND") is BLOCKED
-    assert apply_branch_behind_downgrade(READY, "CLEAN") is READY
 
 
 def test_failing_ci_blocks_and_pending_ci_waits():

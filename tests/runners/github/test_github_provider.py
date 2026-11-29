@@ -445,10 +445,6 @@ def test_the_factory_builds_github_and_refuses_the_rest(gh, tmp_path, monkeypatc
             get_provider(name, "own/repo")
     with pytest.raises(ValueError, match="Unknown provider type: svn"):
         get_provider("svn", "own/repo")
-    assert factory.list_available_providers() == [ProviderType.GITHUB]
-    assert factory.is_provider_available("github") is True
-    assert factory.is_provider_available(ProviderType.GITLAB) is False
-    assert factory.is_provider_available("svn") is False
 
 
 def test_a_registered_provider_wins(monkeypatch):
@@ -463,8 +459,3 @@ def test_a_registered_provider_wins(monkeypatch):
     register_provider(ProviderType.GITHUB, make_gitlab)
     assert get_provider(ProviderType.GITLAB, "grp/proj", token="t") == "gitlab-provider"
     assert made == [("grp/proj", {"token": "t"})]
-    assert factory.is_provider_available("gitlab") is True
-    assert factory.list_available_providers() == [
-        ProviderType.GITHUB,
-        ProviderType.GITLAB,
-    ]

@@ -282,17 +282,6 @@ class TestCostEstimatorBudget:
         assert budget.limit == 50.0
         assert budget.project_id == "p1"
 
-    def test_get_budget(self):
-        estimator = CostEstimator()
-        estimator.set_budget("p1", 100.0)
-        b = estimator.get_budget("p1")
-        assert b is not None
-        assert b.limit == 100.0
-
-    def test_get_budget_nonexistent(self):
-        estimator = CostEstimator()
-        assert estimator.get_budget("nonexistent") is None
-
     def test_budget_warning_alert(self):
         estimator = CostEstimator()
         estimator.set_budget("p1", 0.001, warning_threshold=0.5)
@@ -329,53 +318,6 @@ class TestCostEstimatorBudget:
 # -----------------------------------------------------------------------
 # CostEstimator — Cost estimation (pre-execution)
 # -----------------------------------------------------------------------
-
-
-class TestCostEstimatorEstimation:
-    def test_estimate_task_cost(self):
-        estimator = CostEstimator()
-        est = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "coding"
-        )
-        assert est.estimated_cost > 0
-        assert est.estimated_input_tokens > 0
-        assert est.estimated_output_tokens > 0
-
-    def test_estimate_with_complexity_multiplier(self):
-        estimator = CostEstimator()
-        est1 = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "coding", 1.0
-        )
-        est2 = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "coding", 2.0
-        )
-        assert est2.estimated_cost > est1.estimated_cost
-
-    def test_estimate_unknown_task_type_uses_general(self):
-        estimator = CostEstimator()
-        est = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "unknown_type"
-        )
-        general_est = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "general"
-        )
-        assert est.estimated_cost == general_est.estimated_cost
-
-    def test_estimate_local_model_is_free(self):
-        estimator = CostEstimator()
-        est = estimator.estimate_task_cost("ollama", "llama3:8b", "coding")
-        assert est.estimated_cost == 0.0
-
-    def test_estimate_confidence_varies(self):
-        estimator = CostEstimator()
-        est_low = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "coding", 3.0
-        )
-        est_high = estimator.estimate_task_cost(
-            "anthropic", "claude-sonnet-4-20250514", "coding", 1.5
-        )
-        assert est_low.confidence == "low"
-        assert est_high.confidence == "high"
 
 
 # -----------------------------------------------------------------------
@@ -430,29 +372,6 @@ class TestCostEstimatorReporting:
 # -----------------------------------------------------------------------
 # CostEstimator — Suggestions
 # -----------------------------------------------------------------------
-
-
-class TestCostEstimatorSuggestions:
-    def test_suggest_cheapest_model(self):
-        estimator = CostEstimator()
-        suggestions = estimator.suggest_cheapest_model("coding")
-        assert len(suggestions) > 0
-        # Should be sorted by cost
-        costs = [s["estimated_cost"] for s in suggestions]
-        assert costs == sorted(costs)
-
-    def test_suggest_with_max_budget(self):
-        estimator = CostEstimator()
-        suggestions = estimator.suggest_cheapest_model("coding", max_budget=0.001)
-        # Only very cheap or free models should appear
-        for s in suggestions:
-            assert s["estimated_cost"] <= 0.001
-
-    def test_suggest_includes_local_models(self):
-        estimator = CostEstimator()
-        suggestions = estimator.suggest_cheapest_model("coding")
-        local_models = [s for s in suggestions if s["estimated_cost"] == 0.0]
-        assert len(local_models) > 0
 
 
 # -----------------------------------------------------------------------

@@ -547,19 +547,6 @@ def _get_ci_discovery() -> CIDiscovery:
 # =============================================================================
 
 
-def discover_ci(project_dir: Path) -> CIConfig | None:
-    """
-    Convenience function to discover CI configuration.
-
-    Args:
-        project_dir: Path to project root
-
-    Returns:
-        CIConfig if found, None otherwise
-    """
-    return _get_ci_discovery().discover(project_dir)
-
-
 def get_ci_test_commands(project_dir: Path) -> dict[str, str]:
     """
     Get test commands from CI configuration.
@@ -572,17 +559,3 @@ def get_ci_test_commands(project_dir: Path) -> dict[str, str]:
     """
     result = _get_ci_discovery().discover(project_dir)
     return result.test_commands if result else {}
-
-
-def get_ci_system(project_dir: Path) -> str | None:
-    """
-    Get the CI system name if configured.
-
-    Args:
-        project_dir: Path to project root
-
-    Returns:
-        CI system name or None
-    """
-    result = _get_ci_discovery().discover(project_dir)
-    return result.ci_system if result else None

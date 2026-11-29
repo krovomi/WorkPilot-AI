@@ -28,7 +28,6 @@ from __future__ import annotations
 import json
 import logging
 import re
-from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -489,36 +488,6 @@ class I18nAutoScaler:
         except (OSError, json.JSONDecodeError) as e:
             logger.warning("Skipping %s: %s", path, e)
             return None
-
-    def discover_locale_dir(self, locales_dir: Path | str) -> dict[str, dict[str, Any]]:
-        """`discover_locales`, keeping only the locales. See it for the layouts."""
-        return self.discover_locales(locales_dir).locales
-
-    def write_skeleton_to_dir(
-        self,
-        skeleton: dict[str, Any],
-        locale_dir: Path | str,
-        namespaces: Iterable[str] | None = None,
-    ) -> list[Path]:
-        """Write a skeleton dict to disk as ``<locale_dir>/<ns>.json`` files.
-
-        Only writes files for top-level keys present in `namespaces`
-        (default: every top-level key).
-        """
-        target = Path(locale_dir)
-        target.mkdir(parents=True, exist_ok=True)
-        ns_filter = set(namespaces) if namespaces is not None else None
-        written: list[Path] = []
-        for ns, payload in skeleton.items():
-            if ns_filter is not None and ns not in ns_filter:
-                continue
-            path = target / f"{ns}.json"
-            path.write_text(
-                json.dumps(payload, indent=2, ensure_ascii=False),
-                encoding="utf-8",
-            )
-            written.append(path)
-        return written
 
     # ------------------------------------------------------------------
     # All-in-one

@@ -300,17 +300,6 @@ class StreamingAgentWrapper:
             },
         )
 
-    async def emit_test_run(self, test_command: str):
-        """Emit test run event."""
-        if not self._is_active:
-            return
-        await self._send_event(
-            "test_run",
-            {
-                "test_command": test_command,
-            },
-        )
-
     async def emit_test_result(self, success: bool, details: str | None = None):
         """Emit test result event."""
         if not self._is_active:

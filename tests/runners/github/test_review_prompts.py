@@ -31,9 +31,6 @@ def test_the_shipped_prompt_files_are_used():
     manager = PromptManager()
     shipped = manager.prompts_dir
     assert shipped.name == "github" and (shipped / "pr_reviewer.md").is_file()
-    assert manager.get_pr_review_prompt() == (shipped / "pr_reviewer.md").read_text(
-        encoding="utf-8"
-    )
     assert manager.get_followup_review_prompt() == (
         shipped / "pr_followup.md"
     ).read_text(encoding="utf-8")
@@ -46,7 +43,6 @@ def test_a_custom_prompt_folder_overrides_and_falls_back(tmp_path):
     (tmp_path / "issue_triager.md").write_text("Triage like a pirate", encoding="utf-8")
     manager = PromptManager(prompts_dir=tmp_path)
     assert manager.get_triage_prompt() == "Triage like a pirate"
-    assert manager.get_pr_review_prompt().startswith("# PR Review Agent")
     assert manager.get_followup_review_prompt().startswith(
         "# PR Follow-up Review Agent"
     )

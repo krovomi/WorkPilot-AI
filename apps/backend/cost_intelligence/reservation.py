@@ -122,36 +122,6 @@ class ReservationManager:
         with self._lock:
             return self._compute_available(scope_id)
 
-    def total_reserved(self, scope_id: str) -> float:
-        """Get total currently reserved amount for a scope."""
-        return sum(
-            r.reserved_usd
-            for r in self._reservations.values()
-            if r.scope_id == scope_id and r.status == ReservationStatus.ACTIVE
-        )
-
-    def total_spent(self, scope_id: str) -> float:
-        """Get total actual cost from released reservations."""
-        return sum(
-            r.actual_usd
-            for r in self._reservations.values()
-            if r.scope_id == scope_id and r.status == ReservationStatus.RELEASED
-        )
-
-    def get_reservation(self, reservation_id: str) -> BudgetReservation | None:
-        return self._reservations.get(reservation_id)
-
-    def list_active(self, scope_id: str | None = None) -> list[BudgetReservation]:
-        """List active reservations, optionally filtered by scope."""
-        result = [
-            r
-            for r in self._reservations.values()
-            if r.status == ReservationStatus.ACTIVE
-        ]
-        if scope_id:
-            result = [r for r in result if r.scope_id == scope_id]
-        return result
-
     def list_all(self, scope_id: str | None = None) -> list[BudgetReservation]:
         result = list(self._reservations.values())
         if scope_id:

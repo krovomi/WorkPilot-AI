@@ -18,7 +18,6 @@ import os
 import re
 from collections.abc import Iterable
 from dataclasses import dataclass
-from urllib.parse import urlsplit
 
 #: Added by the person, comma separated, to every sandboxed process.
 EXTRA_HOSTS_ENV = "WORKPILOT_SANDBOX_HOSTS"
@@ -125,16 +124,6 @@ def parse_rule(entry: str) -> HostRule | None:
         # `*.com` is not an allowlist.
         return None
     return HostRule(normalized, wildcard, port)
-
-
-def loopback_rule(url: str) -> str | None:
-    """The allowlist entry for a local endpoint URL (``http://127.0.0.1:11434``)."""
-    parsed = urlsplit(url)
-    host = parsed.hostname or ""
-    if not _is_loopback(host):
-        return None
-    port = parsed.port or (443 if parsed.scheme == "https" else 80)
-    return f"{host}:{port}"
 
 
 @dataclass(frozen=True)

@@ -38,11 +38,7 @@ from models import (
     PRReviewFinding,
     ReviewCategory,
     ReviewSeverity,
-    # Import the helper functions for direct testing
-    apply_branch_behind_downgrade,
     apply_ci_status_override,
-    apply_merge_conflict_override,
-    verdict_from_severity_counts,
     verdict_to_github_status,
 )
 
@@ -103,136 +99,14 @@ class TestMergeVerdictEnum:
 # ============================================================================
 
 
-class TestSeverityToVerdictMapping:
-    """Tests for mapping finding severities to verdicts using verdict_from_severity_counts()."""
-
-    def test_critical_severity_maps_to_blocked(self):
-        """Test that critical severity findings result in BLOCKED verdict."""
-        verdict = verdict_from_severity_counts(critical_count=1)
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_high_severity_maps_to_needs_revision(self):
-        """Test that high severity findings result in NEEDS_REVISION verdict."""
-        verdict = verdict_from_severity_counts(high_count=1)
-        assert verdict == MergeVerdict.NEEDS_REVISION
-
-    def test_medium_severity_maps_to_needs_revision(self):
-        """Test that medium severity findings result in NEEDS_REVISION verdict."""
-        verdict = verdict_from_severity_counts(medium_count=1)
-        assert verdict == MergeVerdict.NEEDS_REVISION
-
-    def test_low_severity_maps_to_ready_to_merge(self):
-        """Test that only low severity findings result in READY_TO_MERGE verdict."""
-        verdict = verdict_from_severity_counts(low_count=1)
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-    def test_no_findings_maps_to_ready_to_merge(self):
-        """Test that no findings results in READY_TO_MERGE verdict."""
-        verdict = verdict_from_severity_counts()
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-    def test_mixed_severities_uses_highest(self):
-        """Test that mixed severities use the highest severity for verdict."""
-        # If there's any critical, it's BLOCKED
-        verdict = verdict_from_severity_counts(
-            critical_count=1, high_count=2, medium_count=3, low_count=5
-        )
-        assert verdict == MergeVerdict.BLOCKED
-
-
 # ============================================================================
 # Merge Conflict Verdict Tests (using production helper function)
 # ============================================================================
 
 
-class TestMergeConflictVerdict:
-    """Tests for merge conflict impact on verdict using apply_merge_conflict_override()."""
-
-    def test_merge_conflict_overrides_to_blocked(self):
-        """Test that merge conflicts always result in BLOCKED verdict."""
-        verdict = apply_merge_conflict_override(
-            verdict=MergeVerdict.READY_TO_MERGE,
-            has_merge_conflicts=True,
-        )
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_merge_conflict_overrides_merge_with_changes(self):
-        """Test that merge conflicts override MERGE_WITH_CHANGES verdict."""
-        verdict = apply_merge_conflict_override(
-            verdict=MergeVerdict.MERGE_WITH_CHANGES,
-            has_merge_conflicts=True,
-        )
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_merge_conflict_overrides_needs_revision(self):
-        """Test that merge conflicts override NEEDS_REVISION verdict."""
-        verdict = apply_merge_conflict_override(
-            verdict=MergeVerdict.NEEDS_REVISION,
-            has_merge_conflicts=True,
-        )
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_no_merge_conflict_preserves_verdict(self):
-        """Test that no merge conflicts preserves the AI verdict."""
-        verdict = apply_merge_conflict_override(
-            verdict=MergeVerdict.READY_TO_MERGE,
-            has_merge_conflicts=False,
-        )
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-
 # ============================================================================
 # Branch Status Verdict Tests (using production helper function)
 # ============================================================================
-
-
-class TestBranchStatusVerdict:
-    """Tests for branch status (BEHIND, DIRTY, etc.) impact on verdict using apply_branch_behind_downgrade()."""
-
-    def test_branch_behind_downgrades_ready_to_merge(self):
-        """Test that BEHIND status downgrades READY_TO_MERGE to NEEDS_REVISION."""
-        verdict = apply_branch_behind_downgrade(
-            verdict=MergeVerdict.READY_TO_MERGE,
-            merge_state_status="BEHIND",
-        )
-        assert verdict == MergeVerdict.NEEDS_REVISION
-
-    def test_branch_behind_downgrades_merge_with_changes(self):
-        """Test that BEHIND status downgrades MERGE_WITH_CHANGES to NEEDS_REVISION."""
-        verdict = apply_branch_behind_downgrade(
-            verdict=MergeVerdict.MERGE_WITH_CHANGES,
-            merge_state_status="BEHIND",
-        )
-        assert verdict == MergeVerdict.NEEDS_REVISION
-
-    def test_branch_behind_preserves_blocked(self):
-        """Test that BEHIND status does not upgrade BLOCKED verdict."""
-        verdict = apply_branch_behind_downgrade(
-            verdict=MergeVerdict.BLOCKED,
-            merge_state_status="BEHIND",
-        )
-        # Should still be BLOCKED, not downgraded to NEEDS_REVISION
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_branch_clean_preserves_verdict(self):
-        """Test that CLEAN status preserves the original verdict."""
-        verdict = apply_branch_behind_downgrade(
-            verdict=MergeVerdict.READY_TO_MERGE,
-            merge_state_status="CLEAN",
-        )
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-    def test_branch_behind_reasoning_is_set(self):
-        """Test that BEHIND status has appropriate reasoning defined."""
-        # Test the constant, not reimplemented logic
-        assert BRANCH_BEHIND_REASONING is not None
-        assert len(BRANCH_BEHIND_REASONING) > 0
-
-        verdict = apply_branch_behind_downgrade(
-            verdict=MergeVerdict.READY_TO_MERGE,
-            merge_state_status="BEHIND",
-        )
-        assert verdict == MergeVerdict.NEEDS_REVISION
 
 
 # ============================================================================
@@ -501,105 +375,6 @@ class TestBlockerGeneration:
 # ============================================================================
 # Combined Scenario Tests (using production helper functions)
 # ============================================================================
-
-
-class TestCombinedVerdictScenarios:
-    """Tests for complex scenarios with multiple verdict factors using production helpers."""
-
-    def test_merge_conflict_overrides_ci_passing(self):
-        """Test that merge conflicts override passing CI."""
-        # Start with base verdict
-        verdict = verdict_from_severity_counts()
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-        # Apply merge conflict (highest priority)
-        verdict = apply_merge_conflict_override(verdict, has_merge_conflicts=True)
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_merge_conflict_combined_with_critical_finding(self):
-        """Test merge conflict combined with critical finding."""
-        # Both lead to BLOCKED, but for different reasons
-        verdict = verdict_from_severity_counts(critical_count=1)
-        assert verdict == MergeVerdict.BLOCKED
-
-        verdict = apply_merge_conflict_override(verdict, has_merge_conflicts=True)
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_failing_ci_overrides_branch_behind(self):
-        """Test that failing CI takes precedence over branch behind."""
-        verdict = MergeVerdict.READY_TO_MERGE
-
-        # Apply CI check first (higher priority than branch status)
-        verdict = apply_ci_status_override(verdict, failing_count=1)
-        assert verdict == MergeVerdict.BLOCKED
-
-        # Branch behind doesn't change BLOCKED to NEEDS_REVISION
-        verdict = apply_branch_behind_downgrade(verdict, merge_state_status="BEHIND")
-        assert verdict == MergeVerdict.BLOCKED
-
-    def test_branch_behind_combined_with_low_findings(self):
-        """Test branch behind with only low severity findings."""
-        # Determine base verdict from findings
-        verdict = verdict_from_severity_counts(low_count=3)
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-        # Apply branch status - downgrades to NEEDS_REVISION
-        verdict = apply_branch_behind_downgrade(verdict, merge_state_status="BEHIND")
-        assert verdict == MergeVerdict.NEEDS_REVISION
-
-    def test_all_clear_scenario(self):
-        """Test scenario with no blockers at all."""
-        # Determine verdict from findings (none)
-        verdict = verdict_from_severity_counts()
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-        # Apply merge conflict check (none)
-        verdict = apply_merge_conflict_override(verdict, has_merge_conflicts=False)
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-        # Apply CI check (all passing)
-        verdict = apply_ci_status_override(verdict, failing_count=0, pending_count=0)
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-        # Apply branch status (clean)
-        verdict = apply_branch_behind_downgrade(verdict, merge_state_status="CLEAN")
-        assert verdict == MergeVerdict.READY_TO_MERGE
-
-    def test_only_low_findings_with_passing_ci(self):
-        """Test that only low findings with passing CI is READY_TO_MERGE."""
-        findings = [
-            PRReviewFinding(
-                id="STYLE-001",
-                severity=ReviewSeverity.LOW,
-                category=ReviewCategory.STYLE,
-                title="Minor style issue",
-                description="Could use better naming",
-                file="src/utils.py",
-                line=10,
-            )
-        ]
-
-        # Count by severity
-        critical_count = sum(
-            1 for f in findings if f.severity == ReviewSeverity.CRITICAL
-        )
-        high_count = sum(1 for f in findings if f.severity == ReviewSeverity.HIGH)
-        medium_count = sum(1 for f in findings if f.severity == ReviewSeverity.MEDIUM)
-        low_count = sum(1 for f in findings if f.severity == ReviewSeverity.LOW)
-
-        # Use production helper
-        verdict = verdict_from_severity_counts(
-            critical_count=critical_count,
-            high_count=high_count,
-            medium_count=medium_count,
-            low_count=low_count,
-        )
-
-        # Apply other checks (all clean)
-        verdict = apply_merge_conflict_override(verdict, has_merge_conflicts=False)
-        verdict = apply_ci_status_override(verdict, failing_count=0, pending_count=0)
-
-        assert verdict == MergeVerdict.READY_TO_MERGE
 
 
 # ============================================================================

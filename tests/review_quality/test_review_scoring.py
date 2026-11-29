@@ -130,19 +130,3 @@ def test_hunk_header_without_numbers_starts_at_line_one() -> None:
 
     assert files[0].removed_lines == {1: "gone"}
     assert files[0].added_lines == {1: "new"}
-
-
-def test_llm_findings_without_a_message_are_dropped() -> None:
-    reviewer = AICodeReviewer()
-
-    comments = reviewer._parse_llm_response(
-        "- LINE: 3\n- SEVERITY: banana\n"
-        "- LINE: x\n- CATEGORY: nonsense\n- MESSAGE: second\n- SUGGESTION: do\n"
-        "- LINE: 9\n- SEVERITY: error\n- CATEGORY: security\n- MESSAGE: third\n"
-    )
-
-    assert [(c.line, c.message) for c in comments] == [(0, "second"), (9, "third")]
-    assert comments[0].severity is ReviewSeverity.INFO
-    assert comments[0].category is ReviewCategory.BEST_PRACTICE
-    assert comments[0].suggestion == "do"
-    assert comments[1].severity is ReviewSeverity.ERROR

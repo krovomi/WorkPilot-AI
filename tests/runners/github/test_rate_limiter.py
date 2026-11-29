@@ -23,7 +23,6 @@ from rate_limiter import (
     RateLimiter,
     RateLimitExceeded,
     TokenBucket,
-    check_rate_limit,
     rate_limited,
 )
 
@@ -282,13 +281,6 @@ class TestRateLimiter:
                 model="claude-sonnet-4-5-20250929",
             )
 
-    def test_check_cost_available(self):
-        """Check cost availability."""
-        limiter = RateLimiter.get_instance(cost_limit=10.0)
-        available, msg = limiter.check_cost_available()
-        assert available is True
-        assert "$10" in msg
-
     def test_record_github_error(self):
         """Record GitHub errors."""
         limiter = RateLimiter.get_instance()
@@ -393,44 +385,6 @@ class TestRateLimitedDecorator:
 
         with pytest.raises(CostLimitExceeded):
             await test_func()
-
-
-class TestCheckRateLimit:
-    """Test check_rate_limit helper."""
-
-    def setup_method(self):
-        """Reset singleton before each test."""
-        RateLimiter.reset_instance()
-
-    @pytest.mark.asyncio
-    async def test_check_github_success(self):
-        """Check passes when available."""
-        RateLimiter.get_instance(github_limit=100)
-        await check_rate_limit(operation_type="github")  # Should not raise
-
-    @pytest.mark.asyncio
-    async def test_check_github_failure(self):
-        """Check fails when rate limited."""
-        RateLimiter.get_instance(
-            github_limit=0,  # No tokens
-            github_refill_rate=0.0,
-        )
-        with pytest.raises(RateLimitExceeded):
-            await check_rate_limit(operation_type="github")
-
-    @pytest.mark.asyncio
-    async def test_check_cost_success(self):
-        """Check passes when budget available."""
-        RateLimiter.get_instance(cost_limit=10.0)
-        await check_rate_limit(operation_type="cost")  # Should not raise
-
-    @pytest.mark.asyncio
-    async def test_check_cost_failure(self):
-        """Check fails when budget exceeded."""
-        limiter = RateLimiter.get_instance(cost_limit=0.01)
-        limiter.cost_tracker.total_cost = 10.0  # Manually exceed
-        with pytest.raises(CostLimitExceeded):
-            await check_rate_limit(operation_type="cost")
 
 
 class TestIntegration:

@@ -26,8 +26,6 @@ from analysis.ci_discovery import (
     CIConfig,
     CIDiscovery,
     CIWorkflow,
-    discover_ci,
-    get_ci_system,
     get_ci_test_commands,
 )
 
@@ -585,26 +583,6 @@ jobs:
 class TestConvenienceFunctions:
     """Tests for convenience functions."""
 
-    def test_discover_ci(self, temp_dir):
-        """Test discover_ci function."""
-        workflows = temp_dir / ".github" / "workflows"
-        workflows.mkdir(parents=True)
-        (workflows / "ci.yml").write_text(
-            "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n",
-            encoding="utf-8",
-        )
-
-        result = discover_ci(temp_dir)
-
-        assert result is not None
-        assert isinstance(result, CIConfig)
-
-    def test_discover_ci_no_config(self, temp_dir):
-        """Test discover_ci when no CI config exists."""
-        result = discover_ci(temp_dir)
-
-        assert result is None
-
     def test_get_ci_test_commands(self, temp_dir):
         """Test get_ci_test_commands function."""
         workflows = temp_dir / ".github" / "workflows"
@@ -617,25 +595,6 @@ class TestConvenienceFunctions:
         commands = get_ci_test_commands(temp_dir)
 
         assert isinstance(commands, dict)
-
-    def test_get_ci_system(self, temp_dir):
-        """Test get_ci_system function."""
-        workflows = temp_dir / ".github" / "workflows"
-        workflows.mkdir(parents=True)
-        (workflows / "ci.yml").write_text(
-            "name: CI\non: push\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: npm test\n",
-            encoding="utf-8",
-        )
-
-        system = get_ci_system(temp_dir)
-
-        assert system == "github_actions"
-
-    def test_get_ci_system_not_found(self, temp_dir):
-        """Test get_ci_system when no CI exists."""
-        system = get_ci_system(temp_dir)
-
-        assert system is None
 
 
 # =============================================================================
