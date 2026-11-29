@@ -32,7 +32,6 @@ import {
 	refreshIdeationSession,
 	startIdeationGeneration,
 	stopIdeationGeneration,
-	updateIdeaStatus,
 } from "./ideation";
 import { safeSendToRenderer } from "./utils";
 
@@ -52,9 +51,6 @@ export function registerIdeationHandlers(
 			}
 		}),
 	);
-
-	// Idea operations
-	ipcMain.handle(IPC_CHANNELS.IDEATION_UPDATE_IDEA, updateIdeaStatus);
 
 	ipcMain.handle(IPC_CHANNELS.IDEATION_DISMISS, dismissIdea);
 

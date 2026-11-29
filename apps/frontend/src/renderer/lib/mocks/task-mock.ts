@@ -84,7 +84,6 @@ export const taskMock = {
 
 	// Task archive operations
 	archiveTasks: async () => ({ success: true, data: true }),
-	unarchiveTasks: async () => ({ success: true, data: true }),
 
 	// Task status operations
 	updateTaskStatus: async (
@@ -106,8 +105,6 @@ export const taskMock = {
 	checkTaskRunning: async () => ({ success: true, data: false }),
 
 	resumePausedTask: async () => ({ success: true }),
-
-	resumeTaskSession: async () => ({ success: true }),
 
 	// Image operations
 	loadImageThumbnail: async (
@@ -152,9 +149,6 @@ export const taskMock = {
 		/* noop */
 	},
 	onTaskLogsChanged: () => () => {
-		/* noop */
-	},
-	onTaskLogsStream: () => () => {
 		/* noop */
 	},
 	onMergeProgress: () => () => {

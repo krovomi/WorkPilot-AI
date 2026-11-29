@@ -3,10 +3,10 @@
  *
  * The services of the main process spawn `<python> <backend>/runners/<name>.py
  * …args` and read what it prints. Here `<python>` is node itself and the
- * runner file is a small JS program: it records the argv, cwd and a few env
- * variables it got into `seen.json`, then plays `script.json` (stdout chunks,
- * stderr, exit code, a pause). A real process, so pipes, exit codes and kills
- * behave as they do on every OS of the CI.
+ * runner file is a small JS program: it records the argv, cwd, a few env
+ * variables and the files its arguments name into `seen.json`, then plays
+ * `script.json` (stdout chunks, stderr, exit code, a pause). A real process,
+ * so pipes, exit codes and kills behave as they do on every OS of the CI.
  */
 import {
 	existsSync,
@@ -32,6 +32,8 @@ export interface Seen {
 	argv: string[];
 	cwd: string;
 	env: Record<string, string | undefined>;
+	/** The content of each argument that named a file, read when the runner started. */
+	files: Record<string, string>;
 }
 
 const PROGRAM = `
@@ -43,8 +45,12 @@ const script = fs.existsSync(path.join(dir, "script.json"))
   : {};
 const env = {};
 for (const k of ["STAND_IN_MARK", "PYTHONUTF8", "PYTHONIOENCODING", "PYTHONUNBUFFERED"]) env[k] = process.env[k];
+const files = {};
+for (const arg of process.argv.slice(2)) {
+  try { if (fs.statSync(arg).isFile()) files[arg] = fs.readFileSync(arg, "utf-8"); } catch {}
+}
 fs.writeFileSync(path.join(dir, "seen.json"),
-  JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), env }));
+  JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), env, files }));
 let i = 0;
 const next = () => {
   if (i < (script.out || []).length) { process.stdout.write(script.out[i++]); setTimeout(next, 5); return; }

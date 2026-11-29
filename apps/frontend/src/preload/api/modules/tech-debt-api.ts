@@ -63,14 +63,6 @@ export interface TechDebtAPI {
 		projectPath: string;
 		minScore?: number;
 	}) => Promise<{ result: DebtListResult }>;
-	getDebtTrend: (options: {
-		projectPath: string;
-	}) => Promise<{ result: { trend: DebtTrendPoint[] } }>;
-	generateDebtSpec: (options: {
-		projectPath: string;
-		itemId: string;
-		llmHint?: string;
-	}) => Promise<{ result: { spec_dir: string } }>;
 }
 
 export const createTechDebtAPI = (): TechDebtAPI => ({
@@ -78,14 +70,4 @@ export const createTechDebtAPI = (): TechDebtAPI => ({
 		invokeIpc<{ result: DebtReport }>(IPC_CHANNELS.TECH_DEBT_SCAN, options),
 	listDebtItems: (options) =>
 		invokeIpc<{ result: DebtListResult }>(IPC_CHANNELS.TECH_DEBT_LIST_ITEMS, options),
-	getDebtTrend: (options) =>
-		invokeIpc<{ result: { trend: DebtTrendPoint[] } }>(
-			IPC_CHANNELS.TECH_DEBT_GET_TREND,
-			options,
-		),
-	generateDebtSpec: (options) =>
-		invokeIpc<{ result: { spec_dir: string } }>(
-			IPC_CHANNELS.TECH_DEBT_GENERATE_SPEC,
-			options,
-		),
 });

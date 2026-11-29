@@ -20,11 +20,6 @@ export interface MultiRepoAPI {
 		config: MultiRepoCreateConfig,
 	) => Promise<IPCResult<MultiRepoOrchestration>>;
 
-	getMultiRepoOrchestration: (
-		projectId: string,
-		orchestrationId: string,
-	) => Promise<IPCResult<MultiRepoOrchestration | null>>;
-
 	listMultiRepoOrchestrations: (
 		projectId: string,
 	) => Promise<IPCResult<MultiRepoOrchestration[]>>;
@@ -49,9 +44,6 @@ export interface MultiRepoAPI {
 export const createMultiRepoAPI = (): MultiRepoAPI => ({
 	createMultiRepoOrchestration: (projectId, config) =>
 		invokeIpc(IPC_CHANNELS.MULTI_REPO_CREATE, projectId, config),
-
-	getMultiRepoOrchestration: (projectId, orchestrationId) =>
-		invokeIpc(IPC_CHANNELS.MULTI_REPO_GET, projectId, orchestrationId),
 
 	listMultiRepoOrchestrations: (projectId) =>
 		invokeIpc(IPC_CHANNELS.MULTI_REPO_LIST, projectId),

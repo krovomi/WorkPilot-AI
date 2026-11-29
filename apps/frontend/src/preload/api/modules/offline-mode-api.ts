@@ -86,7 +86,6 @@ export interface OfflineModelCatalog {
 
 export interface OfflineModeAPI {
 	getOfflineStatus: (projectPath: string) => Promise<OfflineStatus>;
-	listOfflineModels: (projectPath: string) => Promise<OfflineStatus>;
 	scanOfflineModels: (
 		projectPath: string,
 		force?: boolean,
@@ -104,8 +103,6 @@ export interface OfflineModeAPI {
 export const createOfflineModeAPI = (): OfflineModeAPI => ({
 	getOfflineStatus: (projectPath) =>
 		invokeIpc(IPC_CHANNELS.OFFLINE_MODE_STATUS, { projectPath }),
-	listOfflineModels: (projectPath) =>
-		invokeIpc(IPC_CHANNELS.OFFLINE_MODE_LIST_MODELS, { projectPath }),
 	scanOfflineModels: (projectPath, force) =>
 		invokeIpc(IPC_CHANNELS.OFFLINE_MODE_SCAN_MODELS, { projectPath, force }),
 	getOfflinePolicy: (projectPath) =>

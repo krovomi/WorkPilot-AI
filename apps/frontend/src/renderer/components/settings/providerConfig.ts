@@ -111,7 +111,7 @@ export const getProviderFields = (t: any): Record<string, ProviderConfig> => ({
 	"azure-openai": {
 		apiKey: "globalAzureApiKey",
 		apiUrl: "globalAzureApiBaseUrl",
-		description: t("sections.accounts.providers.aws"),
+		description: t("sections.accounts.providers.azure"),
 		requiresApiKey: true,
 		placeholder: "Azure API Key...",
 		icon: React.createElement(Server, { className: "w-4 h-4" }),

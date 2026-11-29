@@ -27,7 +27,6 @@ import type {
 	TaskSnapshot,
 	TaskSnapshotRestore,
 	AppliedLessonsState,
-	TaskLogStreamChunk,
 	TaskLogs,
 	TaskMetadata,
 	TaskUpdateResult,
@@ -100,7 +99,6 @@ export interface TaskAPI {
 	) => Promise<IPCResult<TaskRecoveryResult>>;
 	checkTaskRunning: (taskId: string) => Promise<IPCResult<boolean>>;
 	resumePausedTask: (taskId: string) => Promise<IPCResult>;
-	resumeTaskSession: (taskId: string) => Promise<IPCResult>;
 	/**
 	 * Resume a paused task on another engine. `scope` "remaining" (default)
 	 * applies it to the paused phase and every phase after it, "phase" to the
@@ -113,7 +111,6 @@ export interface TaskAPI {
 		effort?: string,
 		scope?: "remaining" | "phase",
 	) => Promise<IPCResult>;
-	resetTaskConversation: (taskId: string) => Promise<IPCResult>;
 	resetTask: (taskId: string) => Promise<IPCResult<Task>>;
 	/** Answer a blocked subtask (done, not needed, retry, reply). */
 	unblockSubtask: (
@@ -181,13 +178,6 @@ export interface TaskAPI {
 		taskId: string,
 	) => Promise<IPCResult<import("../../shared/types").PlanConflictReport>>;
 
-	// CI/CD pipeline loop (« Build rouge ») — provider-agnostic
-	getPipelineStatus: (
-		taskId: string,
-		options?: { refresh?: boolean },
-	) => Promise<
-		IPCResult<import("../../shared/types").TaskPipelineStatus | null>
-	>;
 	fixRedBuild: (taskId: string) => Promise<IPCResult>;
 	onPipelineStatus: (
 		callback: (
@@ -309,10 +299,6 @@ export interface TaskAPI {
 		projectId: string,
 		taskIds: string[],
 		version?: string,
-	) => Promise<IPCResult<boolean>>;
-	unarchiveTasks: (
-		projectId: string,
-		taskIds: string[],
 	) => Promise<IPCResult<boolean>>;
 	createWorktreePR: (
 		taskId: string,
@@ -437,9 +423,6 @@ export interface TaskAPI {
 	unwatchTaskLogs: (specId: string) => Promise<IPCResult>;
 	onTaskLogsChanged: (
 		callback: (specId: string, logs: TaskLogs) => void,
-	) => () => void;
-	onTaskLogsStream: (
-		callback: (specId: string, chunk: TaskLogStreamChunk) => void,
 	) => () => void;
 
 	// Merge Progress Events
@@ -574,9 +557,6 @@ export const createTaskAPI = (): TaskAPI => ({
 	resumePausedTask: (taskId: string): Promise<IPCResult> =>
 		ipcRenderer.invoke(IPC_CHANNELS.TASK_RESUME_PAUSED, taskId),
 
-	resumeTaskSession: (taskId: string): Promise<IPCResult> =>
-		ipcRenderer.invoke(IPC_CHANNELS.TASK_RESUME_SESSION, taskId),
-
 	resumeTaskWithProvider: (
 		taskId: string,
 		providerName: string,
@@ -592,9 +572,6 @@ export const createTaskAPI = (): TaskAPI => ({
 			effort,
 			scope,
 		),
-
-	resetTaskConversation: (taskId: string): Promise<IPCResult> =>
-		ipcRenderer.invoke(IPC_CHANNELS.TASK_RESET_CONVERSATION, taskId),
 
 	resetTask: (taskId: string): Promise<IPCResult<Task>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.TASK_RESET, taskId),
@@ -701,13 +678,6 @@ export const createTaskAPI = (): TaskAPI => ({
 		taskId: string,
 	): Promise<IPCResult<import("../../shared/types").PlanConflictReport>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.TASK_CHECK_PLAN_CONFLICTS, taskId),
-
-	getPipelineStatus: (
-		taskId: string,
-		options?: { refresh?: boolean },
-	): Promise<
-		IPCResult<import("../../shared/types").TaskPipelineStatus | null>
-	> => ipcRenderer.invoke(IPC_CHANNELS.TASK_PIPELINE_STATUS_GET, taskId, options),
 
 	fixRedBuild: (taskId: string): Promise<IPCResult> =>
 		ipcRenderer.invoke(IPC_CHANNELS.TASK_PIPELINE_FIX, taskId),
@@ -905,12 +875,6 @@ export const createTaskAPI = (): TaskAPI => ({
 		version?: string,
 	): Promise<IPCResult<boolean>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.TASK_ARCHIVE, projectId, taskIds, version),
-
-	unarchiveTasks: (
-		projectId: string,
-		taskIds: string[],
-	): Promise<IPCResult<boolean>> =>
-		ipcRenderer.invoke(IPC_CHANNELS.TASK_UNARCHIVE, projectId, taskIds),
 
 	createWorktreePR: (
 		taskId: string,
@@ -1181,22 +1145,6 @@ export const createTaskAPI = (): TaskAPI => ({
 		ipcRenderer.on(IPC_CHANNELS.TASK_LOGS_CHANGED, handler);
 		return () => {
 			ipcRenderer.removeListener(IPC_CHANNELS.TASK_LOGS_CHANGED, handler);
-		};
-	},
-
-	onTaskLogsStream: (
-		callback: (specId: string, chunk: TaskLogStreamChunk) => void,
-	): (() => void) => {
-		const handler = (
-			_event: Electron.IpcRendererEvent,
-			specId: string,
-			chunk: TaskLogStreamChunk,
-		): void => {
-			callback(specId, chunk);
-		};
-		ipcRenderer.on(IPC_CHANNELS.TASK_LOGS_STREAM, handler);
-		return () => {
-			ipcRenderer.removeListener(IPC_CHANNELS.TASK_LOGS_STREAM, handler);
 		};
 	},
 
