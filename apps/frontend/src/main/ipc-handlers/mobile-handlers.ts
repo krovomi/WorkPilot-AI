@@ -1,13 +1,18 @@
 import { type BrowserWindow, ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import type {
-	MobileDevice,
 	MobilePlan,
-	MobilePlatform,
 	MobileSessionPhase,
 } from "../../shared/types/mobile";
+import {
+	knownDevice,
+	mobilePlatforms,
+	rememberDevices,
+} from "../mobile-known-devices";
 import { getMobileProfile } from "../mobile-profile";
 import { mobileService } from "../mobile-service";
+
+const UNKNOWN_DEVICE = "This device is not in the last device list. Refresh the devices and try again.";
 
 /**
  * IPC for building smartphone applications from the Kanban.
@@ -24,7 +29,9 @@ export function registerMobileHandlers(
 		IPC_CHANNELS.MOBILE_DETECT,
 		async (_event, { projectDir }: { projectDir: string }) => {
 			try {
-				return { success: true, data: await mobileService.detect(projectDir) };
+				const plan = await mobileService.detect(projectDir);
+				rememberDevices(plan);
+				return { success: true, data: plan };
 			} catch (error: unknown) {
 				return {
 					success: false,
@@ -55,13 +62,13 @@ export function registerMobileHandlers(
 			{
 				projectDir,
 				platforms,
-			}: { projectDir: string; platforms?: MobilePlatform[] },
+			}: { projectDir: string; platforms?: unknown },
 		) => {
 			try {
-				return {
-					success: true,
-					data: await mobileService.refreshDevices(projectDir, platforms),
-				};
+				const asked = mobilePlatforms(platforms);
+				const plan = await mobileService.refreshDevices(projectDir, asked);
+				rememberDevices(plan, asked);
+				return { success: true, data: plan };
 			} catch (error: unknown) {
 				return {
 					success: false,
@@ -84,10 +91,15 @@ export function registerMobileHandlers(
 				device,
 			}: {
 				projectDir: string;
-				platform: MobilePlatform;
-				device: MobileDevice;
+				platform: unknown;
+				device: unknown;
 			},
 		) => {
+			// The device as the main listed it, on a platform it knows.
+			const known = knownDevice(platform, device);
+			if (!known) {
+				return { success: false, error: UNKNOWN_DEVICE };
+			}
 			if (launchLock) {
 				return {
 					success: false,
@@ -96,7 +108,7 @@ export function registerMobileHandlers(
 			}
 			launchLock = true;
 			try {
-				return await mobileService.launch(projectDir, platform, device);
+				return await mobileService.launch(projectDir, known.platform, known);
 			} catch (error: unknown) {
 				return {
 					success: false,
@@ -112,9 +124,13 @@ export function registerMobileHandlers(
 		IPC_CHANNELS.MOBILE_SCREENSHOT,
 		async (
 			_event,
-			{ platform, device }: { platform: MobilePlatform; device: MobileDevice },
+			{ platform, device }: { platform: unknown; device: unknown },
 		) => {
-			const data = await mobileService.captureScreenshot(platform, device);
+			const known = knownDevice(platform, device);
+			if (!known) {
+				return { success: false, error: UNKNOWN_DEVICE };
+			}
+			const data = await mobileService.captureScreenshot(known.platform, known);
 			return data
 				? { success: true, data }
 				: {
