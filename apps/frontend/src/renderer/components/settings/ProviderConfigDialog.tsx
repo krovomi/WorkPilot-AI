@@ -70,12 +70,15 @@ export function ProviderConfigDialog({
 	const notifySaved = useCallback(
 		(providerName: string, model?: string) => {
 			toast({
-				title: t("sections.accounts.providerConfig.savedTitle", {
-					defaultValue: "Fournisseur enregistré",
-				}),
+				title: t("sections.accounts.providerConfig.savedTitle"),
 				description: model?.trim()
-					? `${providerName} enregistré (modèle : ${model.trim()}) et défini comme fournisseur actif.`
-					: `${providerName} enregistré et défini comme fournisseur actif.`,
+					? t("sections.accounts.providerConfig.savedWithModel", {
+							provider: providerName,
+							model: model.trim(),
+						})
+					: t("sections.accounts.providerConfig.savedDescription", {
+							provider: providerName,
+						}),
 			});
 		},
 		[toast, t],
@@ -459,14 +462,15 @@ export function ProviderConfigDialog({
 					setTestResult({
 						success: true,
 						message: result.profileName
-							? `Authentification OAuth active (${result.profileName})`
-							: "Authentification OAuth active",
+							? t("sections.accounts.providerConfig.claudeAuth.active", {
+									profile: result.profileName,
+								})
+							: t("sections.accounts.providerConfig.claudeAuth.activeNoProfile"),
 					});
 				} else {
 					setTestResult({
 						success: false,
-						message:
-							"Aucune authentification OAuth détectée. Veuillez vous connecter d'abord.",
+						message: t("sections.accounts.providerConfig.claudeAuth.none"),
 					});
 				}
 				return;
@@ -540,7 +544,8 @@ export function ProviderConfigDialog({
 					error instanceof Error
 						? error.message
 						: t("sections.accounts.providerCard.testErrorDescription", {
-								error: "Échec de la connexion. Vérifiez vos paramètres.",
+								providerName: provider.name,
+								error: t("sections.accounts.providerCard.connectionFailed"),
 							}),
 			});
 		} finally {
@@ -635,10 +640,13 @@ export function ProviderConfigDialog({
 					}
 				>
 					<TabsList className="w-full justify-start">
-						<TabsTrigger value="api" className="flex items-center gap-2">
-							<Key className="w-4 h-4" />
-							{t("sections.accounts.form.apiKey")}
-						</TabsTrigger>
+						{/* Copilot has no key: it signs in on its own tab. */}
+						{!supportsGitHubCopilot && (
+							<TabsTrigger value="api" className="flex items-center gap-2">
+								<Key className="w-4 h-4" />
+								{t("sections.accounts.form.apiKey")}
+							</TabsTrigger>
+						)}
 						{supportsOAuth && (
 							<TabsTrigger value="oauth" className="flex items-center gap-2">
 								<Users className="w-4 h-4" />
