@@ -272,3 +272,26 @@ def test_dates_without_a_zone_or_unreadable_age_like_any_other(repo):
         }
     }
     assert store._expired(index) == {"naive-old", "garbled", "empty"}
+
+
+def test_the_tree_is_the_same_through_a_windows_text_pipe(repo):
+    """A text pipe on Windows writes "\\n" as "\\r\\n": no path may end in "\\r"."""
+    from foundation.git_executable import run_git
+
+    def windows_pipe(args, **kwargs):
+        if kwargs.get("input_data"):
+            kwargs["input_data"] = kwargs["input_data"].replace("\n", "\r\n")
+        return run_git(args, **kwargs)
+
+    shots = repo.parent / "shots"
+    store = BranchStore(repo, "origin", "workpilot-captures", git=windows_pipe)
+    result = store.update("001-x-pr1", {"t/a.png": _png(shots / "a.png", (1, 2, 3))})
+
+    assert result.ok, result.reason
+    remote = repo.parent / "remote.git"
+    names = _git(remote, "ls-tree", "-r", "-z", "--name-only", "workpilot-captures")
+    assert set(names.split("\0")) - {""} == {
+        "README.md",
+        "index.json",
+        result.paths["t/a.png"],
+    }

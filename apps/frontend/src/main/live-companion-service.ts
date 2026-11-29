@@ -200,8 +200,10 @@ export class LiveCompanionService extends EventEmitter {
 			});
 			this.watcher = watcher;
 
+			// One spelling on every OS ("src/a.ts"): the same file is one entry,
+			// and the path the page and the backend see is the repository's.
 			const relative = (file: string) =>
-				path.relative(projectDir, path.resolve(projectDir, file));
+				path.relative(projectDir, path.resolve(projectDir, file)).split(path.sep).join("/");
 			watcher.on("change", (file: string) =>
 				this.handleFileChange(projectDir, relative(file), "modified"),
 			);

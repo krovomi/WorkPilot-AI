@@ -184,12 +184,14 @@ class BranchStore:
             env.update(_IDENTITY)
             if self._run(["read-tree", "--empty"], env=env).returncode != 0:
                 raise OSError("write-failed")
+            # NUL-terminated: a text pipe turns "\n" into "\r\n" on Windows, and
+            # git there ignores (exit 0) a path ending in "\r" as invalid.
             info = "".join(
-                f"100644 {sha}\t{path}\n" for path, sha in sorted(files.items())
+                f"100644 {sha}\t{path}\0" for path, sha in sorted(files.items())
             )
             if (
                 self._run(
-                    ["update-index", "--index-info"], env=env, stdin=info
+                    ["update-index", "-z", "--index-info"], env=env, stdin=info
                 ).returncode
                 != 0
             ):
