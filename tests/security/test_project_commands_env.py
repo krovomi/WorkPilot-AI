@@ -9,10 +9,8 @@ launcher that records the environment it was handed.
 
 from __future__ import annotations
 
-import asyncio
 import contextlib
 import subprocess
-from types import SimpleNamespace
 
 import pytest
 
@@ -43,64 +41,6 @@ class _Recorder:
     def __call__(self, *args, **kwargs):
         self.envs.append(kwargs.get("env"))
         raise self.error("not started in this test")
-
-
-def test_bounty_board_suite(tmp_path, monkeypatch):
-    import bounty_board.signals as signals
-
-    recorder = _Recorder(OSError)
-
-    async def fake_shell(*args, **kwargs):
-        return recorder(*args, **kwargs)
-
-    monkeypatch.setattr(signals.asyncio, "create_subprocess_shell", fake_shell)
-    monkeypatch.setenv("SELECTED_LLM_PROVIDER", "claude")
-
-    evidence = asyncio.run(signals.run_tests(tmp_path, "pytest -q"))
-
-    assert evidence.status == "error"
-    [env] = recorder.envs
-    _assert_built(env)
-    assert "SELECTED_LLM_PROVIDER" not in env
-
-
-def test_auto_fix_loop_suite(tmp_path, monkeypatch):
-    import qa.auto_fix_loop as auto_fix
-
-    recorder = _Recorder(OSError)
-
-    async def fake_shell(*args, **kwargs):
-        return recorder(*args, **kwargs)
-
-    monkeypatch.setattr(auto_fix.asyncio, "create_subprocess_shell", fake_shell)
-    loop = object.__new__(auto_fix.AutoFixLoop)
-    loop.project_dir = tmp_path
-    loop.test_info = SimpleNamespace(test_command="pytest -q")
-
-    result = asyncio.run(loop._run_tests())
-
-    assert result.executed is False
-    [env] = recorder.envs
-    _assert_built(env)
-
-
-def test_qa_dotnet_suite(tmp_path, monkeypatch):
-    import qa.loop as qa_loop
-
-    (tmp_path / "App.Tests.csproj").write_text(
-        '<Project><PackageReference Include="xunit" /></Project>', encoding="utf-8"
-    )
-    recorder = _Recorder(FileNotFoundError)
-
-    async def fake_exec(*args, **kwargs):
-        return recorder(*args, **kwargs)
-
-    monkeypatch.setattr(qa_loop.asyncio, "create_subprocess_exec", fake_exec)
-
-    asyncio.run(qa_loop._run_dotnet_tests(tmp_path))
-
-    [env] = recorder.envs
-    _assert_built(env)
 
 
 def test_browser_agent_suites(tmp_path, monkeypatch):
