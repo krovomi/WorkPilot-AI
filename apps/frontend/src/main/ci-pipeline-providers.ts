@@ -95,7 +95,7 @@ async function fetchJson(
 	url: string,
 	headers: Record<string, string>,
 ): Promise<unknown> {
-	const res = await fetch(url, { headers });
+	const res = await fetch(url, { headers, redirect: "error" });
 	if (!res.ok) {
 		throw new Error(`${url.split("?")[0]} returned ${res.status}`);
 	}
@@ -600,7 +600,7 @@ class JenkinsAdapter implements PipelineProviderAdapter {
 		const [branch, number] = String(run.runId).split("#");
 		if (!branch || !number) return [];
 		const url = `${this.branchJobUrl(branch)}/${number}/consoleText`;
-		const res = await fetch(url, { headers: this.headers });
+		const res = await fetch(url, { headers: this.headers, redirect: "error" });
 		if (!res.ok) return [];
 		const text = await res.text();
 		// Keep the most relevant console lines: explicit errors first, else tail.
