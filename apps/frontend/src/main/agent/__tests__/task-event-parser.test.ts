@@ -60,4 +60,9 @@ describe("task-event-parser", () => {
 		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 		expect((result as any)?.config?.description).toBe('A "special" file');
 	});
+
+	it("drops an event whose fields break the protocol", () => {
+		expect(parseTaskEvent('__TASK_EVENT__:{"type": "QA_PASSED", "sequence": -1}')).toBeNull();
+		expect(parseTaskEvent('__TASK_EVENT__:{"type": 42}')).toBeNull();
+	});
 });
