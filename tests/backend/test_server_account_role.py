@@ -105,7 +105,7 @@ async def test_without_a_principal_the_token_role_stands(env) -> None:
 
 
 async def test_a_demoted_administrator_opens_no_channel_of_a_project(env) -> None:
-    from server.authz.ws_channels import authorize_channel, project_channel
+    from server.authz.ws_channels import PROJECT_PREFIX, authorize_channel
     from server.db.engine import get_session_factory
     from server.db.models import Project
 
@@ -124,13 +124,13 @@ async def test_a_demoted_administrator_opens_no_channel_of_a_project(env) -> Non
     claims = {"sub": user_id, "role": "admin"}
     async with get_session_factory()() as db:
         assert await authorize_channel(
-            db, claims, project_channel(project_id), org_hint=env["acme"]
+            db, claims, f"{PROJECT_PREFIX}{project_id}", org_hint=env["acme"]
         )
     await _set_role(user_id, "member")
     async with get_session_factory()() as db:
         assert (
             await authorize_channel(
-                db, claims, project_channel(project_id), org_hint=env["acme"]
+                db, claims, f"{PROJECT_PREFIX}{project_id}", org_hint=env["acme"]
             )
             is None
         )
