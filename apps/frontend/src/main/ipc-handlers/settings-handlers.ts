@@ -82,6 +82,7 @@ import { getBackendUrl } from "./_backend-fetch";
 import { findEnvLineBreak, parseEnvFile } from "./utils";
 import { getCurrentOS } from "../platform";
 import { buildCmdConsoleArgs } from "./task/launch-args";
+import { spawnDetached } from "./open-terminal-command";
 import {
 	BACKEND_PATH_REFUSED,
 	refusedToolPath,
@@ -100,9 +101,12 @@ function getFallbackLanguages(availableLanguages: string[]): string[] {
 }
 
 /**
- * Opens terminal on Linux using available emulators
+ * Opens terminal on Linux using available emulators. The terminal runs on its
+ * own: waiting for it to exit would hold the main process until it is closed.
  */
-function openLinuxTerminal(resolvedPath: string): IPCResult<void> {
+async function openLinuxTerminal(
+	resolvedPath: string,
+): Promise<IPCResult<void>> {
 	const terminals: Array<{ cmd: string; args: string[]; useCwd?: boolean }> = [
 		{ cmd: "gnome-terminal", args: ["--working-directory", resolvedPath] },
 		{ cmd: "konsole", args: ["--workdir", resolvedPath] },
@@ -112,10 +116,7 @@ function openLinuxTerminal(resolvedPath: string): IPCResult<void> {
 
 	for (const { cmd, args, useCwd } of terminals) {
 		try {
-			execFileSync(cmd, args, {
-				stdio: "ignore",
-				...(useCwd ? { cwd: resolvedPath } : {}),
-			});
+			await spawnDetached(cmd, args, useCwd ? { cwd: resolvedPath } : {});
 			return { success: true };
 		} catch {
 			// Continue to next terminal
@@ -132,7 +133,9 @@ function openLinuxTerminal(resolvedPath: string): IPCResult<void> {
 /**
  * Opens terminal based on platform
  */
-function openTerminalForPlatform(resolvedPath: string): IPCResult<void> {
+async function openTerminalForPlatform(
+	resolvedPath: string,
+): Promise<IPCResult<void>> {
 	const platform = getCurrentOS();
 
 	if (platform === "darwin") {
@@ -1301,7 +1304,7 @@ export function registerSettingsHandlers(
 				}
 
 				// Open terminal for the platform
-				return openTerminalForPlatform(validation.data);
+				return await openTerminalForPlatform(validation.data);
 			} catch (error) {
 				const errorMsg =
 					error instanceof Error ? error.message : "Unknown error";
