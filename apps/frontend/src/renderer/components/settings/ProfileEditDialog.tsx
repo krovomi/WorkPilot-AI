@@ -19,6 +19,7 @@ import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { API_PROVIDER_PRESETS } from "../../../shared/constants";
+import type { ApiProviderPreset } from "../../../shared/constants/api-profiles";
 import { useToast } from "../../hooks/use-toast";
 import { isValidApiKey, isValidUrl, maskApiKey } from "../../lib/profile-utils";
 import { useSettingsStore } from "../../stores/settings-store";
@@ -42,6 +43,9 @@ import {
 	SelectValue,
 } from "../ui/select";
 import { ModelSearchableSelect } from "./ModelSearchableSelect";
+
+/** A base URL compared without case or trailing slashes. */
+const normalizeUrl = (url: string) => url.trim().replace(/\/+$/, "").toLowerCase();
 
 interface ProfileEditDialogProps {
 	/** Whether the dialog is open */
@@ -100,11 +104,12 @@ export function ProfileEditDialog({
 
 	// Edit mode without a new key: main keeps the stored one (the renderer only
 	// holds its mask), and only for the URL the profile was saved with.
-	const keepsStoredKey = isEditMode && !isChangingApiKey && !!profile;
+	const keepsStoredKey = !!profile && !isChangingApiKey;
 	const storedKeyUrlChanged =
-		keepsStoredKey &&
-		baseUrl.trim().replace(/\/+$/, "").toLowerCase() !==
-			(profile?.baseUrl ?? "").trim().replace(/\/+$/, "").toLowerCase();
+		keepsStoredKey && normalizeUrl(baseUrl) !== normalizeUrl(profile.baseUrl);
+	// The key the connection test and the model lists use: the stored one stays in main
+	const keyInUse = keepsStoredKey ? profile.apiKey : apiKey;
+	const storedProfileId = keepsStoredKey ? profile.id : undefined;
 
 	// Validation errors
 	const [nameError, setNameError] = useState<string | null>(null);
@@ -142,7 +147,7 @@ export function ProfileEditDialog({
 	// This prevents race conditions if user rapidly clicks edit on different profiles
 	useEffect(() => {
 		if (open) {
-			if (isEditMode && profile) {
+			if (profile) {
 				// Pre-populate form with existing profile data
 				setName(profile.name);
 				setBaseUrl(profile.baseUrl);
@@ -173,11 +178,11 @@ export function ProfileEditDialog({
 			// Clear test result display when dialog closes
 			setShowTestResult(false);
 		}
-	}, [open, isEditMode, profile]);
+	}, [open, profile]);
 
 	const applyPreset = (id: string) => {
-		const preset = API_PROVIDER_PRESETS.find((item) => item.id === id);
-		if (!preset) return;
+		// The list only offers these ids
+		const preset = API_PROVIDER_PRESETS.find((item) => item.id === id) as ApiProviderPreset;
 		setPresetId(id);
 		setBaseUrl(preset.baseUrl);
 		if (!name.trim()) {
@@ -231,31 +236,20 @@ export function ProfileEditDialog({
 
 	// Handle test connection
 	const handleTestConnection = async () => {
-		// Determine API key to use for testing: the stored one stays in main
-		const apiKeyForTest = keepsStoredKey && profile ? profile.apiKey : apiKey;
 		if (storedKeyUrlChanged) {
 			setKeyError(t("settings:apiProfiles.validation.apiKeyForNewUrl"));
 			return;
 		}
 
-		// Basic validation before testing
-		if (!baseUrl.trim()) {
-			setUrlError(t("settings:apiProfiles.validation.baseUrlRequired"));
-			return;
-		}
-		if (!apiKeyForTest.trim()) {
-			setKeyError(t("settings:apiProfiles.validation.apiKeyRequired"));
-			return;
-		}
-
+		// The button is only enabled with a name, a URL and a key (isFormValidForTest)
 		// Create AbortController for this test
 		abortControllerRef.current = new AbortController();
 
 		await testConnection(
 			baseUrl.trim(),
-			apiKeyForTest.trim(),
+			keyInUse.trim(),
 			abortControllerRef.current.signal,
-			keepsStoredKey ? profile?.id : undefined,
+			storedProfileId,
 		);
 	};
 
@@ -272,71 +266,44 @@ export function ProfileEditDialog({
 		return true;
 	};
 
+	// The model overrides filled in, trimmed; none: no overrides
+	const chosenModels = (): APIProfile["models"] => {
+		const entries = Object.entries({
+			default: defaultModel,
+			haiku: haikuModel,
+			sonnet: sonnetModel,
+			opus: opusModel,
+		})
+			.map(([key, value]) => [key, value.trim()] as const)
+			.filter(([, value]) => value !== "");
+		return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+	};
+
 	// Handle save
 	const handleSave = async () => {
 		if (!validateForm()) {
 			return;
 		}
 
-		if (isEditMode && profile) {
-			// Update existing profile
-			const updatedProfile: APIProfile = {
-				...profile,
-				name: name.trim(),
-				baseUrl: baseUrl.trim(),
-				// Only update API key if user is changing it
-				...(isChangingApiKey && { apiKey: apiKey.trim() }),
-				// Update models if provided
-				...(defaultModel || haikuModel || sonnetModel || opusModel
-					? {
-							models: {
-								...(defaultModel && { default: defaultModel.trim() }),
-								...(haikuModel && { haiku: haikuModel.trim() }),
-								...(sonnetModel && { sonnet: sonnetModel.trim() }),
-								...(opusModel && { opus: opusModel.trim() }),
-							},
-						}
-					: { models: undefined }),
-			};
-			const success = await updateProfile(updatedProfile);
-			if (success) {
-				toast({
-					title: t("settings:apiProfiles.toast.update.title"),
-					description: t("settings:apiProfiles.toast.update.description", {
-						name: name.trim(),
-					}),
-				});
-				onOpenChange(false);
-				onSaved?.();
-			}
-		} else {
-			// Create new profile
-			const profileData: ProfileFormData = {
-				name: name.trim(),
-				baseUrl: baseUrl.trim(),
-				apiKey: apiKey.trim(),
-			};
-
-			// Add optional models if provided
-			if (defaultModel || haikuModel || sonnetModel || opusModel) {
-				profileData.models = {};
-				if (defaultModel) profileData.models.default = defaultModel.trim();
-				if (haikuModel) profileData.models.haiku = haikuModel.trim();
-				if (sonnetModel) profileData.models.sonnet = sonnetModel.trim();
-				if (opusModel) profileData.models.opus = opusModel.trim();
-			}
-
-			const success = await saveProfile(profileData);
-			if (success) {
-				toast({
-					title: t("settings:apiProfiles.toast.create.title"),
-					description: t("settings:apiProfiles.toast.create.description", {
-						name: name.trim(),
-					}),
-				});
-				onOpenChange(false);
-				onSaved?.();
-			}
+		const fields = { name: name.trim(), baseUrl: baseUrl.trim(), models: chosenModels() };
+		const mode = profile ? "update" : "create";
+		const success = profile
+			? await updateProfile({
+					...profile,
+					...fields,
+					// Only update API key if user is changing it
+					...(isChangingApiKey && { apiKey: apiKey.trim() }),
+				})
+			: await saveProfile({ ...fields, apiKey: apiKey.trim() } satisfies ProfileFormData);
+		if (success) {
+			toast({
+				title: t(`settings:apiProfiles.toast.${mode}.title`),
+				description: t(`settings:apiProfiles.toast.${mode}.description`, {
+					name: fields.name,
+				}),
+			});
+			onOpenChange(false);
+			onSaved?.();
 		}
 	};
 
@@ -439,7 +406,7 @@ export function ProfileEditDialog({
 								{t("settings:apiProfiles.fields.apiKey")}{" "}
 								<span className="text-destructive">*</span>
 							</Label>
-							{isEditMode && !isChangingApiKey && profile ? (
+							{keepsStoredKey ? (
 								// Edit mode: show masked API key
 								<div className="flex items-center gap-2">
 									<Input
@@ -571,10 +538,8 @@ export function ProfileEditDialog({
 										"settings:apiProfiles.models.defaultPlaceholder",
 									)}
 									baseUrl={baseUrl}
-									apiKey={
-										keepsStoredKey && profile ? profile.apiKey : apiKey
-									}
-									profileId={keepsStoredKey ? profile?.id : undefined}
+									apiKey={keyInUse}
+									profileId={storedProfileId}
 								/>
 							</div>
 
@@ -592,10 +557,8 @@ export function ProfileEditDialog({
 										"settings:apiProfiles.models.haikuPlaceholder",
 									)}
 									baseUrl={baseUrl}
-									apiKey={
-										keepsStoredKey && profile ? profile.apiKey : apiKey
-									}
-									profileId={keepsStoredKey ? profile?.id : undefined}
+									apiKey={keyInUse}
+									profileId={storedProfileId}
 								/>
 							</div>
 
@@ -613,10 +576,8 @@ export function ProfileEditDialog({
 										"settings:apiProfiles.models.sonnetPlaceholder",
 									)}
 									baseUrl={baseUrl}
-									apiKey={
-										keepsStoredKey && profile ? profile.apiKey : apiKey
-									}
-									profileId={keepsStoredKey ? profile?.id : undefined}
+									apiKey={keyInUse}
+									profileId={storedProfileId}
 								/>
 							</div>
 
@@ -632,10 +593,8 @@ export function ProfileEditDialog({
 									onChange={setOpusModel}
 									placeholder={t("settings:apiProfiles.models.opusPlaceholder")}
 									baseUrl={baseUrl}
-									apiKey={
-										keepsStoredKey && profile ? profile.apiKey : apiKey
-									}
-									profileId={keepsStoredKey ? profile?.id : undefined}
+									apiKey={keyInUse}
+									profileId={storedProfileId}
 								/>
 							</div>
 						</div>
