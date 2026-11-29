@@ -111,6 +111,7 @@ const API = {
 	deleteArchitectureVersion: vi.fn(),
 	deleteArchitectureHistory: vi.fn(),
 	runVisualProgramming: vi.fn(),
+	getPathForFile: vi.fn(),
 	saveJsonFile: vi.fn(),
 	selectDirectory: vi.fn(),
 	getDefaultProjectLocation: vi.fn(),
@@ -719,16 +720,34 @@ describe("CanvasPanel — AI runs", () => {
 		pickFile(input, null);
 		expect(API.runVisualProgramming).not.toHaveBeenCalled();
 		const file = new File(["x"], "orders.ts");
-		Object.defineProperty(file, "path", { value: "/src/orders.ts" });
+		API.getPathForFile.mockReturnValue("/src/orders.ts");
 		pickFile(input, file);
 		await waitFor(() =>
 			expect(API.runVisualProgramming).toHaveBeenCalledWith({ action: "code-to-visual", filePath: "/src/orders.ts" }),
 		);
-		pickFile(input, new File(["x"], "plain.ts"));
-		await waitFor(() =>
-			expect(API.runVisualProgramming).toHaveBeenLastCalledWith({ action: "code-to-visual", filePath: "plain.ts" }),
-		);
+		expect(API.getPathForFile).toHaveBeenCalledWith(file);
 	});
+
+	it("never sends a bare file name: a file with no path on disk is refused in the app's language", () => {
+		render(<CanvasPanel />);
+		const input = document.querySelector('input[accept^=".js"]') as HTMLElement;
+		// Electron 32+ leaves `File.path` undefined; the old fallback sent "plain.ts".
+		API.getPathForFile.mockReturnValue("");
+		pickFile(input, new File(["x"], "plain.ts"));
+		expect(API.runVisualProgramming).not.toHaveBeenCalled();
+		expect(lastToast()).toMatchObject({
+			title: "Fichier illisible",
+			description: "Ce fichier n'a pas de chemin sur le disque.",
+		});
+		expect(useVisualToCodeStore.getState().phase).not.toBe("generating");
+	});
+
+	it("offers source files of every supported stack, not only JavaScript and Python", () => {
+		render(<CanvasPanel />);
+		const accept = (document.querySelector('input[accept^=".js"]') as HTMLInputElement).accept.split(",");
+		expect(accept).toEqual(expect.arrayContaining([".cs", ".java", ".kt", ".go", ".rs", ".php", ".swift", ".dart", ".wl", ".py", ".tsx"]));
+	});
+
 
 	it("lays out the diagram a reverse run answered, keeping the model's ids", () => {
 		render(<CanvasPanel />);

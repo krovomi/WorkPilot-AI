@@ -126,6 +126,8 @@
 	"starting": "Starting…",
 	"aiNotAvailable": "AI not available",
 	"aiNotAvailableDesc": "The bridge to the application is missing.",
+	"codeToVisualNoPath": "Unreadable file",
+	"codeToVisualNoPathDesc": "This file has no path on disk.",
 	"unknownError": "Unknown error",
 	"codeToVisualDone": "Diagram generated!",
 	"generatedCodeTitle": "AI-generated code",
