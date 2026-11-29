@@ -20,6 +20,17 @@ from pathlib import Path
 from typing import Any
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is answered as it came, never followed: urllib would copy
+    the request's headers, ``PRIVATE-TOKEN`` included, onto the new address."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
+
+
 @dataclass
 class GitLabConfig:
     """GitLab configuration loaded from project."""
@@ -152,7 +163,7 @@ class GitLabClient:
             )
 
             try:
-                with urllib.request.urlopen(
+                with _OPENER.open(
                     req, timeout=timeout or self.default_timeout
                 ) as response:
                     if response.status == 204:

@@ -15,6 +15,8 @@ import logging
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from security.child_env import env_without_credentials
+
 from .errors import VerifyError, collect_errors
 
 logger = logging.getLogger(__name__)
@@ -104,7 +106,9 @@ def verify_mobile(
             platform, "verified", device=f"{device.name} [{device.id}]"
         )
         if build:
-            ok, output = build_and_run(stack, platform, project)
+            ok, output = build_and_run(
+                stack, platform, project, env=env_without_credentials()
+            )
             if not ok:
                 result.status = "failed"
                 result.errors = collect_errors(
