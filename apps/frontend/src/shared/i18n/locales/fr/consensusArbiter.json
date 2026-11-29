@@ -1,7 +1,6 @@
 {
 	"noData": "Aucun conflit détecté",
 	"title": "Arbitre de Consensus",
-	"consensusScore": "Score de consensus",
 	"disagreements": "Désaccords",
 	"agreements": "Accords",
 	"escalated": "escaladés",

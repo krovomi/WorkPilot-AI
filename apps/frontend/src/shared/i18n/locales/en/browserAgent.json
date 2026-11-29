@@ -26,7 +26,6 @@
 		"ready": "Browser ready",
 		"refresh": "Refresh",
 		"openExternal": "Open in Browser",
-		"useEmulatorUrl": "Use Emulator URL",
 		"capturing": "Capturing...",
 		"errorHint": "Check that the URL is reachable and try again.",
 		"forward": "Forward",
