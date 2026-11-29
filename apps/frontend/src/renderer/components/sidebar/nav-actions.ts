@@ -30,11 +30,6 @@ const DIALOG_OPENERS: Partial<Record<SidebarView, () => void>> = {
 	"arena-mode": openArenaDialog,
 };
 
-/** Whether picking this entry opens a dialog rather than a page. */
-export function opensDialog(view: SidebarView): boolean {
-	return view in DIALOG_OPENERS;
-}
-
 /**
  * Opens what a menu entry stands for: its dialog, or its page through
  * `onViewChange`. The sidebar and the command palette both go through here, so

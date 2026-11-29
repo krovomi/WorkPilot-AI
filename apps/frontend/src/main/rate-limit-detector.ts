@@ -759,13 +759,6 @@ export function ensureCleanProfileEnv(
 }
 
 /**
- * Get the active Claude profile ID
- */
-export function getActiveProfileId(): string {
-	return getClaudeProfileManager().getActiveProfile().id;
-}
-
-/**
  * Information about a rate limit event for the UI
  */
 export interface SDKRateLimitInfo {

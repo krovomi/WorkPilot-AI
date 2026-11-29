@@ -47,16 +47,19 @@ export function CustomProviderConfig() {
 
 	const customModels = settings.customProviderModels || [];
 
-	const handleDiscoverModels = async () => {
-		if (!settings.customProviderUrl) {
-			toast({
-				title: t("customProvider.urlRequired"),
-				description: t("customProvider.urlRequiredDesc"),
-				variant: "destructive",
-			});
-			return;
-		}
+	/** Saves the model list, and says so when the main process refused it. */
+	const saveModels = async (models: ProviderModel[]): Promise<boolean> => {
+		if (await saveSettings({ customProviderModels: models })) return true;
+		toast({
+			title: t("customProvider.saveFailed"),
+			description: t("customProvider.saveFailedDesc"),
+			variant: "destructive",
+		});
+		return false;
+	};
 
+	// The button is disabled without a URL, so a URL is always set here.
+	const handleDiscoverModels = async () => {
 		setIsDiscovering(true);
 		try {
 			// Main calls the provider with the stored key: the renderer only holds its mask
@@ -76,7 +79,7 @@ export function CustomProviderConfig() {
 				data.data.forEach((model: any, index: number) => {
 					discoveredModels.push({
 						value: model.id || `model-${index}`,
-						label: model.id || `Model ${index + 1}`,
+						label: model.id || t("customProvider.unnamedModel", { index: index + 1 }),
 						tier: getTierFromModelName(model.id || ""),
 						supportsThinking:
 							model.id?.toLowerCase().includes("thinking") ||
@@ -90,7 +93,10 @@ export function CustomProviderConfig() {
 				data.forEach((model: any, index: number) => {
 					discoveredModels.push({
 						value: model.id || model.name || `model-${index}`,
-						label: model.name || model.id || `Model ${index + 1}`,
+						label:
+							model.name ||
+							model.id ||
+							t("customProvider.unnamedModel", { index: index + 1 }),
 						tier: getTierFromModelName(model.name || model.id || ""),
 						supportsThinking:
 							(model.name || model.id || "")
@@ -105,7 +111,7 @@ export function CustomProviderConfig() {
 			}
 
 			if (discoveredModels.length > 0) {
-				await saveSettings({ customProviderModels: discoveredModels });
+				if (!(await saveModels(discoveredModels))) return;
 				toast({
 					title: t("customProvider.modelsDiscovered"),
 					description: t("customProvider.modelsDiscoveredDesc", {
@@ -174,8 +180,7 @@ export function CustomProviderConfig() {
 			supportsThinking: newModelSupportsThinking,
 		};
 
-		const updatedModels = [...customModels, newModel];
-		await saveSettings({ customProviderModels: updatedModels });
+		if (!(await saveModels([...customModels, newModel]))) return;
 
 		// Reset form
 		setNewModelName("");
@@ -190,8 +195,9 @@ export function CustomProviderConfig() {
 	};
 
 	const handleRemoveModel = async (modelValue: string) => {
-		const updatedModels = customModels.filter((m) => m.value !== modelValue);
-		await saveSettings({ customProviderModels: updatedModels });
+		if (!(await saveModels(customModels.filter((m) => m.value !== modelValue)))) {
+			return;
+		}
 
 		toast({
 			title: t("customProvider.modelRemoved"),
@@ -401,6 +407,9 @@ export function CustomProviderConfig() {
 											</div>
 											<Button
 												onClick={() => handleRemoveModel(model.value)}
+												aria-label={t("customProvider.removeModel", {
+													name: model.label,
+												})}
 												variant="ghost"
 												size="sm"
 												className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
