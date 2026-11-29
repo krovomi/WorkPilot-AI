@@ -157,6 +157,23 @@ export function resolveInProject(
 }
 
 /**
+ * The directory `target` names inside a registered project or a picked
+ * folder: an existing one, or one still to be created there, whose closest
+ * existing parent (links resolved) is inside. `null` otherwise, including
+ * for an existing path that is not a directory.
+ */
+export function resolveCreatableDirInProject(target: unknown): string | null {
+	if (typeof target !== "string" || !path.isAbsolute(target)) return null;
+	const existing = realpathOrNull(target);
+	if (existing) return resolveInProject(target, "directory");
+	for (const root of [...knownProjectRoots(), ...userChosenPaths]) {
+		const resolved = resolveWritableUnder(root, path.relative(root, path.resolve(target)));
+		if (resolved) return resolved;
+	}
+	return null;
+}
+
+/**
  * The registered project directory `projectPath` names, resolved. A handler
  * that runs something in a project takes it from here, so the renderer can
  * only name a project the user added.

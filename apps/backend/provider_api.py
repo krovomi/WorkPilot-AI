@@ -303,15 +303,11 @@ from server.ratelimit import limiter  # noqa: E402
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# The app's pages never call the API from the browser: the renderer goes
+# through the main process (`local-backend-handlers.ts`), which sends no
+# `Origin`. A page served on a local port (a project's dev server) is not
+# one of the API's; a person who wants one adds it below.
 _ALLOWED_ORIGINS = [
-    "http://localhost",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
     "app://.",  # Electron custom protocol
     "file://",  # Electron file:// protocol
 ]
@@ -347,7 +343,11 @@ app.add_middleware(
     ],
 )
 if not _SERVER_MODE_ACTIVE:  # the local API answers only what is addressed to it
-    app.add_middleware(LoopbackHostOnly, extra_origins=_EXTRA_ORIGINS)
+    app.add_middleware(
+        LoopbackHostOnly,
+        extra_origins=_EXTRA_ORIGINS,
+        allowed_origins=_ALLOWED_ORIGINS,
+    )
 
 
 def _get_anthropic_token() -> str | None:
