@@ -9,6 +9,22 @@ import { createServer } from "node:http";
 import { URL } from "node:url";
 import { handleCopilotOAuthCallback } from "./copilot-oauth";
 
+const HTML_ESCAPES: Record<string, string> = {
+	"&": "&amp;",
+	"<": "&lt;",
+	">": "&gt;",
+	'"': "&quot;",
+	"'": "&#39;",
+};
+
+/** Text placed in the callback pages, as text. */
+function escapeHtml(value: string): string {
+	return value.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c]);
+}
+
+/** The callback server answers this machine only. */
+export const OAUTH_SERVER_HOST = "127.0.0.1";
+
 export interface OAuthCallbackData {
 	code: string;
 	state: string;
@@ -36,7 +52,7 @@ export class OAuthServer {
 					await this.handleRequest(req, res);
 				});
 
-				this.server.listen(this.port, () => {
+				this.server.listen(this.port, OAUTH_SERVER_HOST, () => {
 					resolve();
 				});
 
@@ -267,8 +283,8 @@ export class OAuthServer {
     <div class="container">
       <div class="icon">✅</div>
       <h1>Authentication Successful!</h1>
-      <p><strong>${username}</strong> has been authenticated for GitHub Copilot</p>
-      <p>Profile: <em>${profileName}</em></p>
+      <p><strong>${escapeHtml(username)}</strong> has been authenticated for GitHub Copilot</p>
+      <p>Profile: <em>${escapeHtml(profileName)}</em></p>
       <p class="close-hint">You can now close this window and return to WorkPilot AI</p>
     </div>
   </body>
@@ -340,8 +356,8 @@ export class OAuthServer {
     <div class="container">
       <div class="icon">❌</div>
       <h1>Authentication Failed</h1>
-      <div class="error-type">${errorType}</div>
-      <p>${message}</p>
+      <div class="error-type">${escapeHtml(errorType)}</div>
+      <p>${escapeHtml(message)}</p>
       <p class="close-hint">You can close this window and try again</p>
     </div>
   </body>
@@ -371,7 +387,7 @@ export async function ensureOAuthServerRunning(): Promise<void> {
 
 	// Check if server is already running
 	try {
-		const response = await fetch("http://localhost:3000/oauth/status");
+		const response = await fetch(`http://${OAUTH_SERVER_HOST}:3000/oauth/status`);
 		if (response.ok) {
 			return;
 		}

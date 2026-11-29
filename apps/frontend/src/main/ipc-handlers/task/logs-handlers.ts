@@ -4,7 +4,6 @@ import { type BrowserWindow, ipcMain } from "electron";
 import { getSpecsDir, IPC_CHANNELS } from "../../../shared/constants";
 import type {
 	IPCResult,
-	TaskLogStreamChunk,
 	TaskLogs,
 } from "../../../shared/types";
 import { debugLog, debugWarn } from "../../../shared/utils/debug-logger";
@@ -245,18 +244,4 @@ export function registerTaskLogsHandlers(
 			mainWindow.webContents.send(IPC_CHANNELS.TASK_LOGS_CHANGED, specId, logs);
 		}
 	});
-
-	taskLogService.on(
-		"stream-chunk",
-		(specId: string, chunk: TaskLogStreamChunk) => {
-			const mainWindow = getMainWindow();
-			if (mainWindow) {
-				mainWindow.webContents.send(
-					IPC_CHANNELS.TASK_LOGS_STREAM,
-					specId,
-					chunk,
-				);
-			}
-		},
-	);
 }

@@ -510,18 +510,6 @@ async function fetchLatestVersion(
 
  */
 
-function getInstallVersionCommand(version: string): string {
-	if (isWindows()) {
-		// Windows: kill running Claude processes first, then install specific version
-
-		return `taskkill /IM claude.exe /F 2>nul; claude install --force ${version}`;
-	} else {
-		// macOS/Linux: kill running Claude processes first, then install specific version
-
-		return `pkill -x claude 2>/dev/null; sleep 1; claude install --force ${version}`;
-	}
-}
-
 /**
  * Get the platform-specific install command for Claude Code
  * @param isUpdate - If true, Claude is already installed and we just need to update
@@ -1092,7 +1080,6 @@ export function registerClaudeCodeHandlers(): void {
 
 					isUpdate = detectionResult.found && !!detectionResult.version;
 
-
 					console.warn(
 						"[Claude Code] WinGet path NOT detected, using claude install",
 					);
@@ -1164,50 +1151,6 @@ export function registerClaudeCodeHandlers(): void {
 	);
 
 	// Install a specific version of Claude Code
-
-	ipcMain.handle(
-		IPC_CHANNELS.CLAUDE_CODE_INSTALL_VERSION,
-
-		async (
-			_event,
-			version: string,
-		): Promise<IPCResult<{ command: string; version: string }>> => {
-			try {
-				// Validate version format
-
-				if (!version || typeof version !== "string") {
-					throw new Error("Invalid version specified");
-				}
-
-				// Basic semver validation
-
-				if (!semver.valid(version)) {
-					throw new Error(`Invalid version format: ${version}`);
-				}
-
-				const command = getInstallVersionCommand(version);
-
-				await openTerminalWithCommand(command);
-
-				return {
-					success: true,
-
-					data: { command, version },
-				};
-			} catch (error) {
-				const errorMsg =
-					error instanceof Error ? error.message : "Unknown error";
-
-				console.error("[Claude Code] Install version failed:", errorMsg, error);
-
-				return {
-					success: false,
-
-					error: `Failed to install version: ${errorMsg}`,
-				};
-			}
-		},
-	);
 
 	// Get all Claude CLI installations found on the system
 

@@ -160,20 +160,6 @@ export class MobileService extends EventEmitter {
 		return plan;
 	}
 
-	/** Re-read the device list alone — the answer changes as emulators boot. */
-	async refreshDevices(
-		projectDir: string,
-		platforms?: MobilePlatform[],
-	): Promise<MobilePlan> {
-		const backend = this.resolveBackendPath();
-		if (!backend) {
-			return { success: false, isMobile: false, error: "Backend not found" };
-		}
-		const args = ["--project-dir", projectDir, "--action", "devices"];
-		for (const platform of platforms ?? []) args.push("--platform", platform);
-		return this.runRunner(backend, args);
-	}
-
 	/**
 	 * What the task form's "Mobile platforms" box shows: the app the project
 	 * has, or the frameworks the setup tasks can install. Files only, no

@@ -35,6 +35,8 @@
 		"useProjectDefault": "Use project default ({{branch}})",
 		"baseBranchHelp": "The branch to create the worktree from",
 		"openInIDE": "Open in IDE",
+		"openInIDEFailed": "Could not open the IDE",
+		"openInIDEFailedDescription": "The IDE did not start for this worktree.",
 		"searchPlaceholder": "Search worktrees...",
 		"noResults": "No worktrees found",
 		"deleteTitle": "Delete Worktree?",

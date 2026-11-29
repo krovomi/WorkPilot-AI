@@ -37,10 +37,6 @@ export interface CodePlaygroundAPI {
 		callback: (result: PlaygroundResult) => void,
 	) => () => void;
 
-	/**
-	 * Cancel active playground generation
-	 */
-	cancelCodePlayground: () => void;
 }
 
 export function createCodePlaygroundAPI(): CodePlaygroundAPI {
@@ -92,8 +88,5 @@ export function createCodePlaygroundAPI(): CodePlaygroundAPI {
 			return () => subscription.removeAllListeners();
 		},
 
-		cancelCodePlayground: () => {
-			ipcRenderer.send(IPC_CHANNELS.CODE_PLAYGROUND_CANCEL);
-		},
 	};
 }

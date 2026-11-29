@@ -272,6 +272,19 @@
 		"recommendedAria": "Recommended"
 	},
 	"prReview": {
+		"errors": {
+			"checkConnection": "Could not check the GitHub connection.",
+			"fetchPRs": "Could not load the pull requests.",
+			"loadMore": "Could not load more pull requests.",
+			"checkNewCommits": "Could not check for new commits.",
+			"cancelReview": "Could not cancel the review.",
+			"postReview": "Could not post the review.",
+			"postComment": "Could not post the comment.",
+			"merge": "Could not merge the pull request.",
+			"assign": "Could not assign the pull request.",
+			"reviewCancelled": "Review cancelled.",
+			"reviewStopped": "Review stopped: its process was no longer running."
+		},
 		"reviewing": "Reviewing",
 		"reviewed": "Reviewed",
 		"approved": "Approved",
