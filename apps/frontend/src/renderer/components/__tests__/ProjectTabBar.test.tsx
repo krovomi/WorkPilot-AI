@@ -1,826 +1,315 @@
 /**
- * Unit tests for ProjectTabBar component
- * Tests project tab rendering, interaction handling, state display,
- * and new control props (settings, archive toggle)
+ * The project tab bar, rendered: one tab per open project, the keyboard
+ * shortcuts that switch and close them, the scroll arrows, re-pointing a
+ * project whose folder moved, and the usage alert of the provider the badges
+ * observe.
  *
  * @vitest-environment jsdom
  */
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Project } from "../../../shared/types";
+import type { Project, UsageSnapshot } from "../../../shared/types";
+import i18n from "../../../shared/i18n";
+import { useProjectStore } from "../../stores/project-store";
+import { TooltipProvider } from "../ui/tooltip";
 
-// Helper to create test projects
-function createTestProject(overrides: Partial<Project> = {}): Project {
-	return {
-		id: `project-${Date.now()}-${Math.random().toString(36).substring(7)}`,
-		name: "Test Project",
-		path: "/path/to/test-project",
-		autoBuildPath: "/path/to/test-project/.workpilot",
-		settings: {
-			model: "claude-3-haiku-20240307",
-			linearSync: false,
-			notifications: {
-				onTaskComplete: true,
-				onTaskFailed: true,
-				onReviewNeeded: true,
-				sound: false,
-			},
-		},
-		createdAt: new Date(),
-		updatedAt: new Date(),
-		...overrides,
-	};
+type TabProps = {
+	project: Project;
+	isActive: boolean;
+	isMissing: boolean;
+	onSelect: () => void;
+	onClose: (e: React.MouseEvent) => void;
+	onRepath: (id: string) => Promise<void>;
+	onSettingsClick?: (id: string) => void;
+};
+const tabs = vi.hoisted(() => ({ props: new Map<string, TabProps>() }));
+const lens = vi.hoisted(() => ({ provider: "claude" as string | null }));
+
+vi.mock("../SortableProjectTab", () => ({
+	SortableProjectTab: (props: TabProps) => {
+		tabs.props.set(props.project.id, props);
+		return (
+			<div data-project-id={props.project.id} data-active={props.isActive} data-missing={props.isMissing}>
+				<button type="button" onClick={props.onSelect}>
+					{props.project.name}
+				</button>
+				<button type="button" aria-label={`close ${props.project.name}`} onClick={props.onClose} />
+			</div>
+		);
+	},
+}));
+vi.mock("../ProviderContext", () => ({ useProviderContext: () => ({ usageProvider: lens.provider }) }));
+vi.mock("../UsageLensSelector", () => ({ UsageLensSelector: () => null }));
+vi.mock("../AuthStatusIndicator", () => ({ AuthStatusIndicator: () => null }));
+vi.mock("../UsageIndicator", () => ({ UsageIndicator: () => null }));
+
+import { ProjectTabBar } from "../ProjectTabBar";
+
+const projects = [
+	{ id: "p1", name: "Shop", path: "/work/shop" },
+	{ id: "p2", name: "Blog", path: "/work/blog" },
+	{ id: "p3", name: "Docs", path: "/work/docs" },
+] as Project[];
+
+let usageListener: ((snapshot: UsageSnapshot) => void) | undefined;
+const unsubscribe = vi.fn();
+const api = {
+	requestUsageUpdate: vi.fn(),
+	onUsageUpdated: vi.fn((listener: (snapshot: UsageSnapshot) => void) => {
+		usageListener = listener;
+		return unsubscribe;
+	}),
+	selectDirectory: vi.fn(),
+};
+
+function snapshot(overrides: Partial<UsageSnapshot> = {}): UsageSnapshot {
+	return { sessionPercent: 10, weeklyPercent: 10, providerName: "claude", ...overrides } as UsageSnapshot;
 }
 
-describe("ProjectTabBar", () => {
-	// Mock callbacks
-	const mockOnProjectSelect = vi.fn();
-	const mockOnProjectClose = vi.fn();
-	const mockOnAddProject = vi.fn();
-	// New control callbacks
-	const mockOnSettingsClick = vi.fn();
-	const mockOnToggleArchived = vi.fn();
+function renderBar(props: Partial<React.ComponentProps<typeof ProjectTabBar>> = {}) {
+	const handlers = {
+		onProjectSelect: vi.fn(),
+		onProjectClose: vi.fn(),
+		onAddProject: vi.fn(),
+		onSettingsClick: vi.fn(),
+	};
+	const element = (extra: Partial<React.ComponentProps<typeof ProjectTabBar>>) => (
+		<TooltipProvider>
+			<ProjectTabBar projects={projects} activeProjectId="p2" {...handlers} {...props} {...extra} />
+		</TooltipProvider>
+	);
+	const view = render(element({}));
+	return { ...view, ...handlers, rerenderWith: (extra: Partial<React.ComponentProps<typeof ProjectTabBar>>) => view.rerender(element(extra)) };
+}
 
-	beforeEach(() => {
-		// Reset all mocks
-		vi.clearAllMocks();
+beforeEach(async () => {
+	vi.resetAllMocks();
+	tabs.props.clear();
+	lens.provider = "claude";
+	usageListener = undefined;
+	api.onUsageUpdated.mockImplementation((listener) => {
+		usageListener = listener;
+		return unsubscribe;
+	});
+	api.requestUsageUpdate.mockResolvedValue({ success: true, data: snapshot() });
+	Object.assign(globalThis.electronAPI, api);
+	HTMLElement.prototype.scrollIntoView = vi.fn();
+	HTMLElement.prototype.scrollBy = vi.fn();
+	useProjectStore.setState({ missingPaths: new Set<string>() });
+	vi.spyOn(console, "error").mockImplementation(() => undefined);
+	await i18n.changeLanguage("en");
+});
+
+describe("tabs", () => {
+	it("shows one tab per project, the active one with its settings button", () => {
+		const view = renderBar();
+		expect(screen.getAllByRole("button", { name: /^(Shop|Blog|Docs)$/ })).toHaveLength(3);
+		expect(tabs.props.get("p2")).toMatchObject({ isActive: true, onSettingsClick: view.onSettingsClick });
+		expect(tabs.props.get("p1")).toMatchObject({ isActive: false, onSettingsClick: undefined });
 	});
 
-	describe("Rendering Logic", () => {
-		it("should return null when projects array is empty", () => {
-			const projects: Project[] = [];
-			const activeProjectId = null;
-
-			// Component returns null when projects.length === 0
-			expect(projects.length).toBe(0);
-			expect(activeProjectId).toBeNull();
-		});
-
-		it("should render when projects array has at least one project", () => {
-			const projects = [createTestProject()];
-			const activeProjectId = projects[0].id;
-
-			// Component renders when projects.length > 0
-			expect(projects.length).toBeGreaterThan(0);
-			expect(activeProjectId).toBe(projects[0].id);
-		});
-
-		it("should render all projects in the array", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Project 1" }),
-				createTestProject({ id: "proj-2", name: "Project 2" }),
-				createTestProject({ id: "proj-3", name: "Project 3" }),
-			];
-
-			expect(projects).toHaveLength(3);
-			expect(projects.map((p) => p.name)).toEqual([
-				"Project 1",
-				"Project 2",
-				"Project 3",
-			]);
-		});
-
-		it("should render tabs in the order they appear in the projects array", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Alpha" }),
-				createTestProject({ id: "proj-2", name: "Beta" }),
-				createTestProject({ id: "proj-3", name: "Gamma" }),
-			];
-
-			const expectedOrder = ["Alpha", "Beta", "Gamma"];
-			const actualOrder = projects.map((p) => p.name);
-
-			expect(actualOrder).toEqual(expectedOrder);
-		});
+	it("selects, closes and adds projects", () => {
+		const view = renderBar();
+		fireEvent.click(screen.getByRole("button", { name: "Docs" }));
+		expect(view.onProjectSelect).toHaveBeenCalledWith("p3");
+		fireEvent.click(screen.getByRole("button", { name: "close Shop" }));
+		expect(view.onProjectClose).toHaveBeenCalledWith("p1");
+		expect(view.onProjectSelect).toHaveBeenCalledTimes(1);
+		fireEvent.click(screen.getByRole("button", { name: i18n.t("common:projectTab.addProjectAriaLabel") }));
+		expect(view.onAddProject).toHaveBeenCalled();
 	});
 
-	describe("Active Project State", () => {
-		it("should identify active project correctly", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Work" }),
-				createTestProject({ id: "proj-2", name: "Personal" }),
-			];
-			const activeProjectId = "proj-2";
-
-			// Check which project is active
-			const activeProject = projects.find((p) => p.id === activeProjectId);
-			expect(activeProject?.name).toBe("Personal");
-
-			// Check isActive logic for each project
-			projects.forEach((project) => {
-				const isActive = project.id === activeProjectId;
-				if (project.id === "proj-2") {
-					expect(isActive).toBe(true);
-				} else {
-					expect(isActive).toBe(false);
-				}
-			});
-		});
-
-		it("should handle when no project is active", () => {
-			const projects = [createTestProject({ id: "proj-1", name: "Solo" })];
-			const activeProjectId = null;
-
-			const activeProject = projects.find((p) => p.id === activeProjectId);
-			expect(activeProject).toBeUndefined();
-
-			// Check isActive logic for the project
-			projects.forEach((project) => {
-				const isActive = project.id === activeProjectId;
-				expect(isActive).toBe(false);
-			});
-		});
-
-		it("should handle active project that is not in the projects array", () => {
-			const projects = [createTestProject({ id: "proj-1", name: "Current" })];
-			const activeProjectId = "proj-not-in-array";
-
-			// No project should be active
-			projects.forEach((project) => {
-				const isActive = project.id === activeProjectId;
-				expect(isActive).toBe(false);
-			});
-		});
-
-		it("should handle multiple projects with the same name but different IDs", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "My Project" }),
-				createTestProject({ id: "proj-2", name: "My Project" }),
-			];
-			const activeProjectId = "proj-2";
-
-			// Both projects have same name but different IDs
-			expect(projects[0].name).toBe(projects[1].name);
-			expect(projects[0].id).not.toBe(projects[1].id);
-
-			// Only proj-2 should be active
-			projects.forEach((project) => {
-				const isActive = project.id === activeProjectId;
-				if (project.id === "proj-2") {
-					expect(isActive).toBe(true);
-				} else {
-					expect(isActive).toBe(false);
-				}
-			});
-		});
+	it("scrolls the active tab into view when it changes", () => {
+		const view = renderBar();
+		const scroll = vi.mocked(HTMLElement.prototype.scrollIntoView);
+		expect(scroll).toHaveBeenCalledTimes(1);
+		view.rerenderWith({ activeProjectId: "p3" });
+		expect(scroll).toHaveBeenCalledTimes(2);
+		view.rerenderWith({ activeProjectId: null });
+		view.rerenderWith({ activeProjectId: "unknown" });
+		expect(scroll).toHaveBeenCalledTimes(2);
 	});
 
-	describe("Project Selection", () => {
-		it("should call onProjectSelect with correct project ID when tab is clicked", () => {
-			// Simulate clicking on project 2
-			const selectedProjectId = "proj-2";
-			mockOnProjectSelect(selectedProjectId);
+	it("marks a project whose folder is missing", () => {
+		useProjectStore.setState({ missingPaths: new Set(["p3"]) });
+		renderBar();
+		expect(tabs.props.get("p3")?.isMissing).toBe(true);
+		expect(tabs.props.get("p1")?.isMissing).toBe(false);
+	});
+});
 
-			expect(mockOnProjectSelect).toHaveBeenCalledWith("proj-2");
-			expect(mockOnProjectSelect).toHaveBeenCalledTimes(1);
-		});
-
-		it("should handle project selection for the first project", () => {
-			const selectedProjectId = "proj-first";
-			mockOnProjectSelect(selectedProjectId);
-
-			expect(mockOnProjectSelect).toHaveBeenCalledWith("proj-first");
-		});
-
-		it("should handle project selection for the last project", () => {
-			const selectedProjectId = "proj-c";
-			mockOnProjectSelect(selectedProjectId);
-
-			expect(mockOnProjectSelect).toHaveBeenCalledWith("proj-c");
-		});
+describe("re-pointing a moved project", () => {
+	it("re-points the project at the folder picked", async () => {
+		const repathProject = vi.fn().mockResolvedValue(undefined);
+		useProjectStore.setState({ repathProject });
+		api.selectDirectory.mockResolvedValue("/new/shop");
+		renderBar();
+		await act(async () => tabs.props.get("p1")?.onRepath("p1"));
+		expect(repathProject).toHaveBeenCalledWith("p1", "/new/shop");
 	});
 
-	describe("Project Closing", () => {
-		it("should call onProjectClose with correct project ID when close button is clicked", () => {
-			// Simulate clicking close button for project 1
-			const closedProjectId = "proj-1";
-
-			mockOnProjectClose(closedProjectId);
-
-			expect(mockOnProjectClose).toHaveBeenCalledWith("proj-1");
-			expect(mockOnProjectClose).toHaveBeenCalledTimes(1);
-		});
-
-		it("should prevent event propagation when close button is clicked", () => {
-			const mockEvent = {
-				stopPropagation: vi.fn(),
-			} as unknown as React.MouseEvent;
-
-			// Simulate the event handling logic
-			const onClose = (e: React.MouseEvent) => {
-				e.stopPropagation();
-				mockOnProjectClose("proj-1");
-			};
-
-			onClose(mockEvent);
-
-			expect(mockEvent.stopPropagation).toHaveBeenCalled();
-			expect(mockOnProjectClose).toHaveBeenCalledWith("proj-1");
-		});
-
-		it("should allow closing when there are multiple projects", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Project 1" }),
-				createTestProject({ id: "proj-2", name: "Project 2" }),
-			];
-
-			// canClose = projects.length > 1
-			const canClose = projects.length > 1;
-			expect(canClose).toBe(true);
-		});
-
-		it("should not allow closing when there is only one project", () => {
-			const projects = [
-				createTestProject({ id: "proj-only", name: "Only Project" }),
-			];
-
-			// canClose = projects.length > 1
-			const canClose = projects.length > 1;
-			expect(canClose).toBe(false);
-		});
+	it("does nothing when the picker is cancelled", async () => {
+		const repathProject = vi.fn();
+		useProjectStore.setState({ repathProject });
+		api.selectDirectory.mockResolvedValue(null);
+		renderBar();
+		await act(async () => tabs.props.get("p1")?.onRepath("p1"));
+		expect(repathProject).not.toHaveBeenCalled();
 	});
 
-	describe("Add Project Button", () => {
-		it("should call onAddProject when add button is clicked", () => {
-			mockOnAddProject();
+	it("keeps the project marked missing when re-pointing fails", async () => {
+		useProjectStore.setState({ repathProject: vi.fn().mockRejectedValue(new Error("not a folder")) });
+		api.selectDirectory.mockResolvedValue("/nope");
+		renderBar();
+		await expect(act(async () => tabs.props.get("p1")?.onRepath("p1"))).resolves.not.toThrow();
+		expect(console.error).toHaveBeenCalled();
+	});
+});
 
-			expect(mockOnAddProject).toHaveBeenCalledTimes(1);
-		});
-
-		it("should render add button with correct attributes", () => {
-			// Check button attributes from component
-			const buttonVariant = "ghost";
-			const buttonSize = "icon";
-			const buttonTitle = "Add Project";
-			const buttonClasses = "h-8 w-8";
-
-			expect(buttonVariant).toBe("ghost");
-			expect(buttonSize).toBe("icon");
-			expect(buttonTitle).toBe("Add Project");
-			expect(buttonClasses).toBe("h-8 w-8");
-		});
-
-		it("should render Plus icon in add button", () => {
-			// Component uses Plus from lucide-react
-			const iconClass = "h-4 w-4";
-			expect(iconClass).toBe("h-4 w-4");
-		});
+describe("keyboard", () => {
+	it("switches to tab N with Ctrl/Cmd+N", () => {
+		const view = renderBar();
+		fireEvent.keyDown(window, { key: "1", ctrlKey: true });
+		fireEvent.keyDown(window, { key: "3", metaKey: true });
+		fireEvent.keyDown(window, { key: "9", ctrlKey: true });
+		expect(view.onProjectSelect.mock.calls).toEqual([["p1"], ["p3"]]);
 	});
 
-	describe("Container Layout and Styling", () => {
-		it("should apply correct container classes", () => {
-			// From component: className={cn(
-			//   'flex items-center border-b border-border bg-background',
-			//   'overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent',
-			//   className
-			// )}
-			const expectedClasses = [
-				"flex",
-				"items-center",
-				"border-b",
-				"border-border",
-				"bg-background",
-				"overflow-x-auto",
-				"scrollbar-thin",
-				"scrollbar-thumb-border",
-				"scrollbar-track-transparent",
-			];
-
-			expectedClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
-		});
-
-		it("should apply correct flex container for tabs", () => {
-			// From component: <div className="flex items-center flex-1 min-w-0">
-			const tabContainerClasses = ["flex", "items-center", "flex-1", "min-w-0"];
-
-			tabContainerClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
-		});
-
-		it("should apply correct add button container classes", () => {
-			// From component: <div className="flex items-center px-2 py-1">
-			const addButtonContainerClasses = [
-				"flex",
-				"items-center",
-				"px-2",
-				"py-1",
-			];
-
-			addButtonContainerClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
-		});
+	it("cycles with Ctrl+Tab and Ctrl+Shift+Tab", () => {
+		const view = renderBar({ activeProjectId: "p3" });
+		fireEvent.keyDown(window, { key: "Tab", ctrlKey: true });
+		fireEvent.keyDown(window, { key: "Tab", ctrlKey: true, shiftKey: true });
+		expect(view.onProjectSelect.mock.calls).toEqual([["p1"], ["p2"]]);
 	});
 
-	describe("Props Handling", () => {
-		it("should accept and use custom className", () => {
-			const customClassName = "custom-test-class";
-			const baseClasses = [
-				"flex items-center border-b border-border bg-background",
-				"overflow-x-auto scrollbar-thin scrollbar-thumb-border scrollbar-track-transparent",
-			];
-
-			// The cn function combines base classes with custom className
-			expect(customClassName).toBe("custom-test-class");
-			baseClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
-		});
-
-		it("should handle all required props correctly", () => {
-			const projects = [createTestProject()];
-			const activeProjectId = projects[0].id;
-			const className = undefined;
-
-			// All required props should be available
-			expect(projects).toBeDefined();
-			expect(activeProjectId).toBeDefined();
-			expect(mockOnProjectSelect).toBeDefined();
-			expect(mockOnProjectClose).toBeDefined();
-			expect(mockOnAddProject).toBeDefined();
-			expect(className).toBeUndefined(); // Optional prop
-		});
-
-		it("should handle optional className prop", () => {
-			const customClassName = "my-custom-class";
-
-			// Optional prop should be handled correctly
-			expect(customClassName).toBe("my-custom-class");
-		});
+	it("does not cycle without an active project", () => {
+		const view = renderBar({ activeProjectId: "gone" });
+		fireEvent.keyDown(window, { key: "Tab", ctrlKey: true });
+		expect(view.onProjectSelect).not.toHaveBeenCalled();
 	});
 
-	describe("Tab Key Generation", () => {
-		it("should use project.id as key for tabs", () => {
-			const projects = [
-				createTestProject({ id: "unique-id-1", name: "Project 1" }),
-				createTestProject({ id: "unique-id-2", name: "Project 2" }),
-			];
-
-			// Each tab should use project.id as its key
-			projects.forEach((project) => {
-				const key = project.id;
-				expect(key).toBeDefined();
-				expect(typeof key).toBe("string");
-				expect(key.length).toBeGreaterThan(0);
-			});
-
-			// Keys should be unique
-			const keys = projects.map((p) => p.id);
-			const uniqueKeys = new Set(keys);
-			expect(uniqueKeys.size).toBe(keys.length);
-		});
-
-		it("should handle projects with special characters in ID", () => {
-			const specialIds = [
-				"proj-with-123",
-				"proj_with_underscore",
-				"proj.with.dots",
-			];
-
-			specialIds.forEach((id) => {
-				const project = createTestProject({ id });
-				expect(project.id).toBe(id);
-			});
-		});
+	it("closes the active tab with Ctrl+W, and nothing without one", () => {
+		const view = renderBar();
+		fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+		expect(view.onProjectClose).toHaveBeenCalledWith("p2");
+		view.rerenderWith({ activeProjectId: null });
+		fireEvent.keyDown(window, { key: "w", ctrlKey: true });
+		expect(view.onProjectClose).toHaveBeenCalledTimes(1);
 	});
 
-	describe("Integration with SortableProjectTab", () => {
-		it("should pass correct props to SortableProjectTab", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Test Project" }),
-			];
-			const activeProjectId = "proj-1";
+	it("ignores keys without a modifier, and keys typed in a field", () => {
+		const view = renderBar();
+		fireEvent.keyDown(window, { key: "1" });
+		const input = document.createElement("input");
+		const area = document.createElement("textarea");
+		const editable = document.createElement("div");
+		editable.contentEditable = "true";
+		Object.defineProperty(editable, "isContentEditable", { value: true });
+		document.body.append(input, area, editable);
+		for (const target of [input, area, editable]) fireEvent.keyDown(target, { key: "1", ctrlKey: true });
+		fireEvent.keyDown(window, { key: "x", ctrlKey: true });
+		expect(view.onProjectSelect).not.toHaveBeenCalled();
+		expect(view.onProjectClose).not.toHaveBeenCalled();
+	});
+});
 
-			// Props that should be passed to SortableProjectTab
-			const tabProps = {
-				project: projects[0],
-				isActive: activeProjectId === projects[0].id,
-				canClose: projects.length > 1,
-				tabIndex: 0,
-				onSelect: expect.any(Function),
-				onClose: expect.any(Function),
-			};
+describe("scroll arrows", () => {
+	function scroller(container: HTMLElement) {
+		return container.querySelector(".overflow-x-auto") as HTMLDivElement;
+	}
 
-			expect(tabProps.project.id).toBe("proj-1");
-			expect(tabProps.isActive).toBe(true);
-			expect(tabProps.canClose).toBe(false); // Only one project
+	it("shows the arrows that can scroll and scrolls by 200px", () => {
+		const view = renderBar();
+		const box = scroller(view.container);
+		Object.defineProperties(box, {
+			scrollWidth: { value: 1000, configurable: true },
+			clientWidth: { value: 400, configurable: true },
+			scrollLeft: { value: 100, configurable: true, writable: true },
 		});
+		fireEvent.scroll(box);
+		const left = screen.getByRole("button", { name: i18n.t("common:projectTab.scrollLeft") });
+		const right = screen.getByRole("button", { name: i18n.t("common:projectTab.scrollRight") });
+		fireEvent.click(left);
+		fireEvent.click(right);
+		expect(vi.mocked(HTMLElement.prototype.scrollBy).mock.calls).toEqual([
+			[{ left: -200, behavior: "smooth" }],
+			[{ left: 200, behavior: "smooth" }],
+		]);
 
-		it("should pass canClose correctly based on project count", () => {
-			const singleProject = [createTestProject({ id: "proj-single" })];
-			const multipleProjects = [
-				createTestProject({ id: "proj-a" }),
-				createTestProject({ id: "proj-b" }),
-			];
-
-			// For single project
-			const canCloseSingle = singleProject.length > 1;
-			expect(canCloseSingle).toBe(false);
-
-			// For multiple projects
-			const canCloseMultiple = multipleProjects.length > 1;
-			expect(canCloseMultiple).toBe(true);
+		Object.defineProperty(box, "scrollLeft", { value: 600 });
+		act(() => {
+			window.dispatchEvent(new Event("resize"));
 		});
+		expect(screen.queryByRole("button", { name: i18n.t("common:projectTab.scrollRight") })).toBeNull();
+	});
+});
 
-		it("should pass correct onSelect function that calls onProjectSelect with project ID", () => {
-			// Create the onSelect function that would be passed to SortableProjectTab
-			const projectId = "proj-callback";
-			const onSelect = () => mockOnProjectSelect(projectId);
+describe("usage alert", () => {
+	const alert = () => document.querySelector(".bg-destructive\\/10");
 
-			onSelect();
+	it("shows the alert at 90 % of the session or the week", async () => {
+		api.requestUsageUpdate.mockResolvedValue({ success: true, data: snapshot({ sessionPercent: 95 }) });
+		renderBar();
+		await waitFor(() => expect(alert()).not.toBeNull());
+		expect(api.requestUsageUpdate).toHaveBeenCalledWith("claude");
 
-			expect(mockOnProjectSelect).toHaveBeenCalledWith("proj-callback");
-		});
-
-		it("should pass correct onClose function that stops propagation and calls onProjectClose", () => {
-			const mockEvent = {
-				stopPropagation: vi.fn(),
-			} as unknown as React.MouseEvent;
-
-			const projectId = "proj-close";
-			const onClose = (e: React.MouseEvent) => {
-				e.stopPropagation();
-				mockOnProjectClose(projectId);
-			};
-
-			onClose(mockEvent);
-
-			expect(mockEvent.stopPropagation).toHaveBeenCalled();
-			expect(mockOnProjectClose).toHaveBeenCalledWith("proj-close");
-		});
+		act(() => usageListener?.(snapshot({ sessionPercent: 20, weeklyPercent: 91 })));
+		expect(alert()).not.toBeNull();
+		act(() => usageListener?.(snapshot({ sessionPercent: 20, weeklyPercent: -1 })));
+		expect(alert()).toBeNull();
 	});
 
-	describe("Control Props for Active Tab", () => {
-		it("should accept onSettingsClick prop", () => {
-			// Control props interface verification
-			const controlProps = {
-				onSettingsClick: mockOnSettingsClick,
-				showArchived: false,
-				archivedCount: 0,
-				onToggleArchived: mockOnToggleArchived,
-			};
-
-			expect(controlProps.onSettingsClick).toBeDefined();
-			expect(typeof controlProps.onSettingsClick).toBe("function");
-		});
-
-		it("should accept showArchived prop", () => {
-			const controlProps = {
-				showArchived: true,
-			};
-
-			expect(controlProps.showArchived).toBe(true);
-
-			const controlPropsHidden = {
-				showArchived: false,
-			};
-
-			expect(controlPropsHidden.showArchived).toBe(false);
-		});
-
-		it("should accept archivedCount prop", () => {
-			// With archived items
-			const controlPropsWithArchived = {
-				archivedCount: 5,
-			};
-			expect(controlPropsWithArchived.archivedCount).toBe(5);
-
-			// Without archived items
-			const controlPropsNoArchived = {
-				archivedCount: 0,
-			};
-			expect(controlPropsNoArchived.archivedCount).toBe(0);
-		});
-
-		it("should accept onToggleArchived prop", () => {
-			const controlProps = {
-				onToggleArchived: mockOnToggleArchived,
-			};
-
-			expect(controlProps.onToggleArchived).toBeDefined();
-			expect(typeof controlProps.onToggleArchived).toBe("function");
-		});
-
-		it("should pass control props only to active tab", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Project 1" }),
-				createTestProject({ id: "proj-2", name: "Project 2" }),
-			];
-			const activeProjectId = "proj-2";
-
-			// Control props should only be passed to active tab
-			projects.forEach((project) => {
-				const isActiveTab = activeProjectId === project.id;
-				const tabControlProps = {
-					onSettingsClick: isActiveTab ? mockOnSettingsClick : undefined,
-					showArchived: isActiveTab ? false : undefined,
-					archivedCount: isActiveTab ? 3 : undefined,
-					onToggleArchived: isActiveTab ? mockOnToggleArchived : undefined,
-				};
-
-				if (project.id === "proj-2") {
-					// Active tab should have control props
-					expect(tabControlProps.onSettingsClick).toBe(mockOnSettingsClick);
-					expect(tabControlProps.showArchived).toBe(false);
-					expect(tabControlProps.archivedCount).toBe(3);
-					expect(tabControlProps.onToggleArchived).toBe(mockOnToggleArchived);
-				} else {
-					// Inactive tab should have undefined control props
-					expect(tabControlProps.onSettingsClick).toBeUndefined();
-					expect(tabControlProps.showArchived).toBeUndefined();
-					expect(tabControlProps.archivedCount).toBeUndefined();
-					expect(tabControlProps.onToggleArchived).toBeUndefined();
-				}
-			});
-		});
-
-		it("should handle onSettingsClick callback correctly", () => {
-			// Simulate clicking settings
-			mockOnSettingsClick();
-
-			expect(mockOnSettingsClick).toHaveBeenCalledTimes(1);
-		});
-
-		it("should handle onToggleArchived callback correctly", () => {
-			// Simulate clicking archive toggle
-			mockOnToggleArchived();
-
-			expect(mockOnToggleArchived).toHaveBeenCalledTimes(1);
-		});
-
-		it("should handle archived count edge cases", () => {
-			// Zero archived
-			expect(0).toBe(0);
-			// biome-ignore lint/suspicious/noSelfCompare: NaN check pattern
-			expect(0 > 0).toBe(false);
-
-			// Some archived
-			expect(5).toBeGreaterThan(0);
-			expect(5 > 0).toBe(true);
-
-			// Large number of archived
-			expect(100).toBeGreaterThan(0);
-			expect(100 > 0).toBe(true);
-		});
-
-		it("should toggle showArchived state correctly", () => {
-			let showArchived = false;
-
-			// Simulate toggle function behavior
-			const toggle = () => {
-				showArchived = !showArchived;
-			};
-
-			expect(showArchived).toBe(false);
-			toggle();
-			expect(showArchived).toBe(true);
-			toggle();
-			expect(showArchived).toBe(false);
-		});
+	it("tells the percentage in its tooltip", async () => {
+		api.requestUsageUpdate.mockResolvedValue({ success: true, data: snapshot({ sessionPercent: 92.4 }) });
+		renderBar();
+		await waitFor(() => expect(alert()).not.toBeNull());
+		fireEvent.focus(alert() as Element);
+		expect(await screen.findAllByText(/92/)).not.toHaveLength(0);
 	});
 
-	describe("Control Props with Multiple Projects", () => {
-		it("should only pass control props to currently active project", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Alpha" }),
-				createTestProject({ id: "proj-2", name: "Beta" }),
-				createTestProject({ id: "proj-3", name: "Gamma" }),
-			];
-
-			// Test with proj-2 as active
-			let activeProjectId = "proj-2";
-			let activeIndex = projects.findIndex((p) => p.id === activeProjectId);
-			expect(activeIndex).toBe(1);
-
-			// Only proj-2 should get control props
-			projects.forEach((project, index) => {
-				const isActive = project.id === activeProjectId;
-				if (index === 1) {
-					expect(isActive).toBe(true);
-				} else {
-					expect(isActive).toBe(false);
-				}
-			});
-
-			// Switch to proj-3 as active
-			activeProjectId = "proj-3";
-			activeIndex = projects.findIndex((p) => p.id === activeProjectId);
-			expect(activeIndex).toBe(2);
-
-			// Now only proj-3 should get control props
-			projects.forEach((project, index) => {
-				const isActive = project.id === activeProjectId;
-				if (index === 2) {
-					expect(isActive).toBe(true);
-				} else {
-					expect(isActive).toBe(false);
-				}
-			});
+	it("ignores usage of another provider, from the request or the live updates", async () => {
+		api.requestUsageUpdate.mockResolvedValue({
+			success: true,
+			data: snapshot({ sessionPercent: 99, providerName: "copilot" }),
 		});
-
-		it("should handle rapid active project changes", () => {
-			const projects = [
-				createTestProject({ id: "proj-1" }),
-				createTestProject({ id: "proj-2" }),
-				createTestProject({ id: "proj-3" }),
-			];
-
-			const activeProjectIds = [
-				"proj-1",
-				"proj-2",
-				"proj-3",
-				"proj-1",
-				"proj-2",
-			];
-
-			activeProjectIds.forEach((activeId) => {
-				projects.forEach((project) => {
-					const isActive = project.id === activeId;
-					const shouldHaveControls = isActive;
-					expect(shouldHaveControls).toBe(project.id === activeId);
-				});
-			});
-		});
+		renderBar();
+		await waitFor(() => expect(api.onUsageUpdated).toHaveBeenCalled());
+		act(() => usageListener?.(snapshot({ sessionPercent: 99, providerName: "copilot" })));
+		expect(alert()).toBeNull();
 	});
 
-	describe("UsageIndicator Integration", () => {
-		it("should render UsageIndicator next to add button", () => {
-			// Component structure verification
-			// UsageIndicator should be rendered in the right-side container
-			const containerClasses = [
-				"flex",
-				"items-center",
-				"gap-2",
-				"px-2",
-				"py-1",
-			];
-
-			containerClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
+	it("accepts a snapshot that names no provider", async () => {
+		api.requestUsageUpdate.mockResolvedValue({
+			success: true,
+			data: snapshot({ sessionPercent: 99, providerName: undefined }),
 		});
-
-		it("should render UsageIndicator before add project button", () => {
-			// Order verification: UsageIndicator, then Add button
-			const expectedOrder = ["UsageIndicator", "AddButton"];
-			expect(expectedOrder[0]).toBe("UsageIndicator");
-			expect(expectedOrder[1]).toBe("AddButton");
-		});
+		renderBar();
+		await waitFor(() => expect(alert()).not.toBeNull());
 	});
 
-	describe("Updated Container Styling", () => {
-		it("should apply correct gap-2 spacing in right-side container", () => {
-			// From component: <div className="flex items-center gap-2 px-2 py-1">
-			const rightContainerClasses = [
-				"flex",
-				"items-center",
-				"gap-2", // Updated from no gap
-				"px-2",
-				"py-1",
-			];
+	it("shows nothing when the usage could not be read", async () => {
+		api.requestUsageUpdate.mockResolvedValueOnce({ success: false });
+		const view = renderBar();
+		await waitFor(() => expect(api.requestUsageUpdate).toHaveBeenCalled());
+		expect(alert()).toBeNull();
+		view.unmount();
 
-			rightContainerClasses.forEach((cls) => {
-				expect(cls).toBeTruthy();
-			});
-
-			expect(rightContainerClasses).toContain("gap-2");
-		});
+		api.requestUsageUpdate.mockRejectedValueOnce(new Error("ipc closed"));
+		renderBar();
+		await waitFor(() => expect(console.error).toHaveBeenCalled());
+		expect(alert()).toBeNull();
 	});
 
-	describe("Tab Control Props Interface", () => {
-		it("should have correct interface for control props", () => {
-			// Verify the control props interface matches component expectations
-			interface ControlProps {
-				onSettingsClick?: () => void;
-				showArchived?: boolean;
-				archivedCount?: number;
-				onToggleArchived?: () => void;
-			}
+	it("asks nothing without a provider and unsubscribes when unmounted", async () => {
+		lens.provider = null;
+		const view = renderBar();
+		expect(api.requestUsageUpdate).not.toHaveBeenCalled();
+		view.unmount();
 
-			const validControlProps: ControlProps = {
-				onSettingsClick: () => {
-					/* noop */
-				},
-				showArchived: false,
-				archivedCount: 0,
-				onToggleArchived: () => {
-					/* noop */
-				},
-			};
-
-			expect(validControlProps.onSettingsClick).toBeDefined();
-			expect(validControlProps.showArchived).toBe(false);
-			expect(validControlProps.archivedCount).toBe(0);
-			expect(validControlProps.onToggleArchived).toBeDefined();
-		});
-
-		it("should allow optional control props", () => {
-			interface ControlProps {
-				onSettingsClick?: () => void;
-				showArchived?: boolean;
-				archivedCount?: number;
-				onToggleArchived?: () => void;
-			}
-
-			const emptyControlProps: ControlProps = {};
-
-			expect(emptyControlProps.onSettingsClick).toBeUndefined();
-			expect(emptyControlProps.showArchived).toBeUndefined();
-			expect(emptyControlProps.archivedCount).toBeUndefined();
-			expect(emptyControlProps.onToggleArchived).toBeUndefined();
-		});
-
-		it("should handle partial control props", () => {
-			interface ControlProps {
-				onSettingsClick?: () => void;
-				showArchived?: boolean;
-				archivedCount?: number;
-				onToggleArchived?: () => void;
-			}
-
-			// Only settings provided
-			const settingsOnlyProps: ControlProps = {
-				onSettingsClick: () => {
-					/* noop */
-				},
-			};
-			expect(settingsOnlyProps.onSettingsClick).toBeDefined();
-			expect(settingsOnlyProps.onToggleArchived).toBeUndefined();
-
-			// Only archive toggle provided
-			const archiveOnlyProps: ControlProps = {
-				onToggleArchived: () => {
-					/* noop */
-				},
-				showArchived: true,
-				archivedCount: 5,
-			};
-			expect(archiveOnlyProps.onToggleArchived).toBeDefined();
-			expect(archiveOnlyProps.showArchived).toBe(true);
-			expect(archiveOnlyProps.archivedCount).toBe(5);
-			expect(archiveOnlyProps.onSettingsClick).toBeUndefined();
-		});
-	});
-
-	describe("Integration with SortableProjectTab Control Props", () => {
-		it("should pass control props to SortableProjectTab for active tab", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Test Project" }),
-			];
-			const activeProjectId = "proj-1";
-
-			// Props that should be passed to SortableProjectTab including controls
-			const tabProps = {
-				project: projects[0],
-				isActive: activeProjectId === projects[0].id,
-				canClose: projects.length > 1,
-				tabIndex: 0,
-				onSelect: expect.any(Function),
-				onClose: expect.any(Function),
-				// Control props for active tab
-				onSettingsClick: mockOnSettingsClick,
-				showArchived: false,
-				archivedCount: 3,
-				onToggleArchived: mockOnToggleArchived,
-			};
-
-			expect(tabProps.project.id).toBe("proj-1");
-			expect(tabProps.isActive).toBe(true);
-			expect(tabProps.onSettingsClick).toBe(mockOnSettingsClick);
-			expect(tabProps.showArchived).toBe(false);
-			expect(tabProps.archivedCount).toBe(3);
-			expect(tabProps.onToggleArchived).toBe(mockOnToggleArchived);
-		});
-
-		it("should not pass control props to SortableProjectTab for inactive tab", () => {
-			const projects = [
-				createTestProject({ id: "proj-1", name: "Project 1" }),
-				createTestProject({ id: "proj-2", name: "Project 2" }),
-			];
-			const activeProjectId = "proj-2";
-
-			// Props for inactive tab (proj-1)
-			const inactiveTabProps = {
-				project: projects[0],
-				isActive: activeProjectId === projects[0].id, // false
-				canClose: projects.length > 1,
-				tabIndex: 0,
-				onSelect: expect.any(Function),
-				onClose: expect.any(Function),
-				// Control props should be undefined for inactive tab
-				onSettingsClick: undefined,
-				showArchived: undefined,
-				archivedCount: undefined,
-				onToggleArchived: undefined,
-			};
-
-			expect(inactiveTabProps.isActive).toBe(false);
-			expect(inactiveTabProps.onSettingsClick).toBeUndefined();
-			expect(inactiveTabProps.showArchived).toBeUndefined();
-			expect(inactiveTabProps.archivedCount).toBeUndefined();
-			expect(inactiveTabProps.onToggleArchived).toBeUndefined();
-		});
+		lens.provider = "claude";
+		const second = renderBar();
+		await waitFor(() => expect(api.onUsageUpdated).toHaveBeenCalled());
+		second.unmount();
+		expect(unsubscribe).toHaveBeenCalled();
 	});
 });

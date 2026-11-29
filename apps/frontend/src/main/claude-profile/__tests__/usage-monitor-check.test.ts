@@ -134,7 +134,6 @@ beforeEach(() => {
 		"all-profiles-usage-updated",
 		"proactive-swap-completed",
 		"proactive-swap-failed",
-		"show-swap-notification",
 		"proactive-operations-restarted",
 	]) {
 		monitor.on(name, (value) => events.push([name, value]));
@@ -433,8 +432,8 @@ describe("an authentication failure", () => {
 		expect(world.clearedKeychains).toContain(a.configDir);
 		expect(monitor["authFailedProfiles"].has("a")).toBe(true);
 		expect(world.calls.setActiveProfile).toEqual(["b"]);
-		expect(emitted("show-swap-notification")).toEqual([
-			{ fromProfile: "Account a", toProfile: "Account b", reason: "proactive", limitType: "session" },
+		expect(emitted("proactive-swap-completed")).toMatchObject([
+			{ fromProfile: { id: "a", name: "Account a" }, toProfile: { id: "b", name: "Account b" }, limitType: "session" },
 		]);
 	});
 
@@ -532,7 +531,7 @@ describe("a proactive swap", () => {
 
 		await check();
 
-		expect(emitted("show-swap-notification")[0]).toMatchObject({ limitType: "weekly" });
+		expect(emitted("proactive-swap-completed")[0]).toMatchObject({ limitType: "weekly" });
 	});
 
 	it("does not happen when switching is off", async () => {

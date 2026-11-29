@@ -17,8 +17,12 @@ GitHub) et pour un des trois publics (technique, utilisateurs, marketing).
 
 Tout se passe dans le main (`apps/frontend/src/main/changelog/`) : `git-integration.ts` lit les
 branches, les tags et les commits par `execFileSync` (liste d'arguments), `formatter.ts` construit
-le prompt, `generator.ts` le passe au CLI Claude (`haiku`), `parser.ts` retire le préambule de la
-réponse. Enregistrer ajoute le texte en tête de `CHANGELOG.md` sur la branche d'une carte du
+le prompt, `generator.ts` le donne au provider choisi dans les réglages par le runner d'un seul
+appel (`runOneShotLLM`, `oneshot-llm.ts` → `runners/oneshot_completion_runner.py`), comme les autres
+vues : Ollama, OpenAI, Copilot ou Claude, sans CLI Claude installé ni modèle imposé ; un appel en
+cours s'arrête par un `AbortSignal`, et l'échec affiché est la raison donnée par le provider.
+`version-suggester.ts` lit le saut de version dans les commits par le même chemin (patch si le
+modèle ne répond pas). `parser.ts` retire le préambule de la réponse. Enregistrer ajoute le texte en tête de `CHANGELOG.md` sur la branche d'une carte du
 Kanban en revue, jamais dans le dossier du projet (`changelog-review.ts`,
 [generated-review.md](generated-review.md)) ; l'étape 3 montre la carte et « Créer la PR », puis
 propose une release GitHub et l'archivage des tâches incluses. Les images collées attendent dans

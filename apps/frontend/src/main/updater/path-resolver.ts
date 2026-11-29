@@ -45,13 +45,6 @@ export function getBundledSourcePath(): string {
 }
 
 /**
- * Get the path for storing downloaded updates
- */
-export function getUpdateCachePath(): string {
-	return path.join(app.getPath("userData"), "auto-claude-updates");
-}
-
-/**
  * Get the effective source path (considers override from updates and settings)
  */
 export function getEffectiveSourcePath(): string {
@@ -92,15 +85,3 @@ export function getEffectiveSourcePath(): string {
 	return getBundledSourcePath();
 }
 
-/**
- * Get the path where updates should be installed
- */
-export function getUpdateTargetPath(): string {
-	if (app.isPackaged) {
-		// For packaged apps, store in userData as a source override
-		return path.join(app.getPath("userData"), "backend-source");
-	} else {
-		// In development, update the actual source
-		return getBundledSourcePath();
-	}
-}

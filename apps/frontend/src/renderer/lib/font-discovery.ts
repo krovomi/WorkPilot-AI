@@ -1,8 +1,4 @@
-/**
- * Font discovery utility using the FontFaceSet API (document.fonts).
- * Provides functions to detect available monospace fonts and check font availability.
- */
-import { getOS } from "./os-detection";
+
 
 /**
  * Common monospace font families organized by platform.
@@ -145,53 +141,6 @@ export async function getAvailableMonospaceFonts(
 }
 
 /**
- * Wait for all fonts to be loaded.
- * Uses the document.fonts.ready promise which resolves when all fonts are loaded.
- * @returns Promise<void> Resolves when all fonts are loaded
- */
-export function waitForFontsReady(): Promise<void> {
-	if (typeof document === "undefined" || !document.fonts) {
-		// If API not available, resolve immediately
-		return Promise.resolve();
-	}
-
-	// Cast to Promise<void> since callers typically don't need the FontFaceSet
-	return document.fonts.ready as unknown as Promise<void>;
-}
-
-/**
- * Load a specific font family and wait for it to be ready.
- * Note: This only works for fonts that are already defined in CSS @font-face.
- * To load custom fonts, you need to add them to the document first.
- * @param fontFamily The font family name to wait for
- * @param timeoutMs Optional timeout in milliseconds (default: 5000ms)
- * @returns Promise<boolean> True if font loaded successfully, false if timeout
- */
-export async function waitForFontLoad(
-	fontFamily: string,
-	timeoutMs: number = 5000,
-): Promise<boolean> {
-	if (typeof document === "undefined" || !document.fonts) {
-		return false;
-	}
-
-	try {
-		// Create a timeout promise
-		const timeoutPromise = new Promise<boolean>((resolve) => {
-			setTimeout(() => resolve(false), timeoutMs);
-		});
-
-		// Wait for fonts to be ready
-		await Promise.race([document.fonts.ready, timeoutPromise]);
-
-		// Check if the font is now available
-		return await isFontAvailable(fontFamily);
-	} catch (_error) {
-		return false;
-	}
-}
-
-/**
  * Get a font family string suitable for CSS font-family property.
  * Ensures proper fallback to monospace.
  * @param fontFamilies Array of font family names (ordered by preference)
@@ -217,31 +166,3 @@ export function buildFontFamilyString(...fontFamilies: string[]): string {
 		.join(", ");
 }
 
-/**
- * Suggest a font family chain based on platform and availability.
- * Checks platform-specific fonts first, then falls back to popular monospace fonts.
- * @param platform Optional platform hint ('windows' | 'macos' | 'linux')
- * @returns Promise<string> CSS font-family string with available fonts
- */
-export async function suggestOptimalFontChain(
-	platform?: "windows" | "macos" | "linux",
-): Promise<string> {
-	// Detect platform if not provided using centralized OS detection
-	if (!platform) {
-		const detectedOS = getOS();
-		// Fall back to 'linux' for unknown platforms
-		platform = detectedOS === "unknown" ? "linux" : detectedOS;
-	}
-
-	// Get available fonts for this platform
-	const availableFonts = await getAvailableMonospaceFonts(platform);
-
-	// Prioritize: platform-specific fonts first, then popular fonts
-	const platformFonts = COMMON_MONOSPACE_FONTS[platform];
-	const prioritizedFonts = [
-		...platformFonts.filter((f) => availableFonts.includes(f)),
-		...COMMON_MONOSPACE_FONTS.popular.filter((f) => availableFonts.includes(f)),
-	];
-
-	return buildFontFamilyString(...prioritizedFonts);
-}

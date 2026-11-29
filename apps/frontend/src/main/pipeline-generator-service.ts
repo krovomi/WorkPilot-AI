@@ -3,6 +3,7 @@ import { EventEmitter } from "node:events";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
 
 /** CI/CD platforms the runner writes a pipeline for. */
@@ -163,43 +164,48 @@ export class PipelineGeneratorService extends EventEmitter {
 		let stderrOutput = "";
 		let result: PipelineGeneratorResult | null = null;
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			for (const line of text.split("\n")) {
-				if (line.startsWith("__PIPELINE_GENERATOR_RESULT__:")) {
-					try {
-						result = JSON.parse(
-							line.substring("__PIPELINE_GENERATOR_RESULT__:".length),
-						);
-					} catch {
-						/* ignore */
-					}
-				} else if (line.trim()) {
-					this.emit("stream-chunk", `${line}\n`);
-					// Parse status lines for UI feedback
-					if (line.includes("Analyzing project")) {
-						this.emit("status", "Analyzing project stack...");
-					} else if (line.includes("Generating pipelines")) {
-						this.emit("status", "Generating CI/CD pipelines with AI...");
-					} else if (
-						line.includes("✅") &&
-						line.includes("pipeline generated")
-					) {
-						this.emit("status", line.trim());
-					} else if (line.includes("Saved:")) {
-						this.emit("status", "Saving generated pipelines...");
-					}
+		const stdoutLines = lineReader((line) => {
+			if (line.startsWith("__PIPELINE_GENERATOR_RESULT__:")) {
+				try {
+					result = JSON.parse(
+						line.substring("__PIPELINE_GENERATOR_RESULT__:".length),
+					);
+				} catch {
+					/* ignore */
+				}
+			} else if (line.trim()) {
+				this.emit("stream-chunk", `${line}\n`);
+				// Parse status lines for UI feedback
+				if (line.includes("Analyzing project")) {
+					this.emit("status", "Analyzing project stack...");
+				} else if (line.includes("Generating pipelines")) {
+					this.emit("status", "Generating CI/CD pipelines with AI...");
+				} else if (
+					line.includes("✅") &&
+					line.includes("pipeline generated")
+				) {
+					this.emit("status", line.trim());
+				} else if (line.includes("Saved:")) {
+					this.emit("status", "Saving generated pipelines...");
 				}
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			stderrOutput = (stderrOutput + data.toString("utf-8")).slice(-5000);
 			console.error("[PipelineGenerator]", data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			if (code === 0 && result) {
 				this.emit("complete", result);
 			} else {
@@ -211,6 +217,7 @@ export class PipelineGeneratorService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit("error", `Failed to start pipeline generator: ${err.message}`);
 		});

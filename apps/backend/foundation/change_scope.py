@@ -395,6 +395,22 @@ def _merge_base(project_dir, base_branch: str) -> str | None:
     return None
 
 
+def _renamed_paths(path: str) -> tuple[str, str]:
+    """Both names of a ``--numstat`` rename: ``src/{a.py => b.py}`` or ``a => b``."""
+    if "{" in path and "}" in path:
+        prefix, rest = path.split("{", 1)
+        inner, suffix = rest.split("}", 1)
+        old, _, new = inner.partition(" => ")
+
+        def whole(side: str) -> str:
+            # An empty side (``{ => sub}/x.py``) leaves a doubled or leading slash.
+            return re.sub(r"/{2,}", "/", f"{prefix}{side}{suffix}").lstrip("/")
+
+        return whole(old), whole(new)
+    old, _, new = path.partition(" => ")
+    return old, new
+
+
 def _untracked_lines(project_dir, path: str) -> int:
     try:
         with open(
@@ -471,17 +487,15 @@ def change_scope(project_dir, base_branch: str) -> ChangeScope:
         if len(parts) != 3:
             continue
         added, deleted, path = parts
-        if " => " in path:
-            # A rename: both names count, and binary stats ("-") are not lines.
-            files.extend(p.strip("{} ") for p in path.split(" => "))
-        else:
-            files.append(path)
+        # A rename: both names count, and binary stats ("-") are not lines.
+        names = _renamed_paths(path) if " => " in path else (path,)
+        files.extend(names)
         if added == "-" or deleted == "-":
             # Binary content is never "text only".
-            files.append(path + ".binary")
+            files.extend(name + ".binary" for name in names)
             continue
         lines += int(added) + int(deleted)
-        if not is_text_only_path(path):
+        if not all(is_text_only_path(name) for name in names):
             code_lines += int(added) + int(deleted)
     new_files: list[str] = []
     for path in untracked.stdout.splitlines():

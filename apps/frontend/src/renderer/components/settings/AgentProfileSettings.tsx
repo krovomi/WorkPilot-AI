@@ -68,15 +68,12 @@ const PHASE_KEYS: Array<keyof PhaseModelConfig> = [
 ];
 
 /**
- * Builds per-provider default phase models using the flagship model of the provider.
+ * Builds the default phase models of a provider other than Claude (whose
+ * curated defaults come from its profiles): its flagship model everywhere.
  */
 function buildDefaultPhaseModelsForProvider(
 	provider: string,
 ): PhaseModelConfig {
-	// For Claude/Anthropic keep the curated Claude defaults
-	if (provider === "anthropic" || provider === "claude" || !provider) {
-		return DEFAULT_PHASE_MODELS;
-	}
 	const flagship = getDefaultModelForProvider(provider);
 	return { spec: flagship, planning: flagship, coding: flagship, qa: flagship };
 }
@@ -96,8 +93,7 @@ export function AgentProfileSettings() {
 
 	// Effective provider: context > settings > fallback to 'anthropic'
 	const provider = selectedProvider || settings.selectedProvider || "anthropic";
-	const isClaude =
-		provider === "anthropic" || provider === "claude" || !provider;
+	const isClaude = provider === "anthropic" || provider === "claude";
 
 	const selectedProfileId = settings.selectedAgentProfile || "auto";
 	const [showPhaseConfig, setShowPhaseConfig] = useState(true);
@@ -158,7 +154,7 @@ export function AgentProfileSettings() {
 
 	// Auto-initialize provider defaults when switching to a new provider
 	useEffect(() => {
-		if (!isClaude && !savedProviderModels && provider) {
+		if (!isClaude && !savedProviderModels) {
 			// Initialize with default models for the new provider
 			const defaultModels = buildDefaultPhaseModelsForProvider(provider);
 			const defaultThinking = supportsThinking
@@ -222,8 +218,6 @@ export function AgentProfileSettings() {
 	]);
 
 	const handleSelectProfile = async (profileId: string) => {
-		const profile = DEFAULT_AGENT_PROFILES.find((p) => p.id === profileId);
-		if (!profile) return;
 		await saveSettings({
 			selectedAgentProfile: profileId,
 			customPhaseModels: undefined,
@@ -283,19 +277,11 @@ export function AgentProfileSettings() {
 		}
 	};
 
+	// Profile cards are Claude only: their model is a Claude alias.
 	const getModelLabel = (modelValue: string): string => {
-		if (isClaude) {
-			const model = AVAILABLE_MODELS.find((m) => m.value === modelValue);
-			return model?.label || modelValue;
-		}
-		const model = providerModels.find((m) => m.value === modelValue);
+		const model = AVAILABLE_MODELS.find((m) => m.value === modelValue);
 		return model?.label || modelValue;
 	};
-
-	const getThinkingLabel = (thinkingValue: string): string =>
-		THINKING_LEVELS.some((l) => l.value === thinkingValue)
-			? t(`general.thinkingLevels.${thinkingValue}`)
-			: thinkingValue;
 
 	/**
 	 * Render a single profile card (Claude only)
@@ -354,7 +340,7 @@ export function AgentProfileSettings() {
 								{getModelLabel(profile.model)}
 							</span>
 							<span className="inline-flex items-center rounded bg-muted px-2 py-0.5 text-3xs font-medium text-muted-foreground">
-								{getThinkingLabel(profile.thinkingLevel)}{" "}
+								{t(`general.thinkingLevels.${profile.thinkingLevel}`)}{" "}
 								{t("agentProfile.thinking")}
 							</span>
 						</div>

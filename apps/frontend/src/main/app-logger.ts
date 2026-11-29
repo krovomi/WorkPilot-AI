@@ -125,33 +125,6 @@ export function getModelInfoString(): string {
 	return `[${modelInfo.provider}:${modelInfo.modelLabel}]`;
 }
 
-/**
- * Enhanced logging function that includes model/provider info
- * Export this for other modules to use
- */
-export function logWithModelInfo(
-	level: "debug" | "info" | "warn" | "error",
-	...args: unknown[]
-): void {
-	const modelInfoString = getModelInfoString();
-	const modifiedArgs = [modelInfoString, ...args];
-
-	switch (level) {
-		case "debug":
-			log.debug(...modifiedArgs);
-			break;
-		case "info":
-			log.info(...modifiedArgs);
-			break;
-		case "warn":
-			log.warn(...modifiedArgs);
-			break;
-		case "error":
-			log.error(...modifiedArgs);
-			break;
-	}
-}
-
 // Determine if this is a beta version
 function isBetaVersion(): boolean {
 	try {

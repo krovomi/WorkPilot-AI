@@ -982,4 +982,25 @@ describe("OperationRegistry", () => {
 			expect(updatedOp?.startedAt).toBe(originalStartTime);
 		});
 	});
+
+	describe("Reserved capacity", () => {
+		it("adds up the hourly estimate of each operation running on a profile", () => {
+			const registry = getOperationRegistry();
+			const restart = vi.fn().mockReturnValue(true);
+			registry.registerOperation("a", "task-execution", "p1", "P1", restart);
+			registry.registerOperation("b", "insights", "p1", "P1", restart, {
+				estimatedCapacityPerHour: 7,
+			});
+			registry.registerOperation("c", "pr-review", "p1", "P1", restart, {
+				estimatedCapacityPerHour: 0,
+			});
+			registry.registerOperation("d", "roadmap", "p2", "P2", restart);
+
+			expect(registry.getReservedCapacity("p1")).toBe(5 + 7);
+			expect(registry.getReservedCapacity("p2")).toBe(2);
+			expect(registry.getReservedCapacity("none")).toBe(0);
+			registry.unregisterOperation("a");
+			expect(registry.getReservedCapacity("p1")).toBe(7);
+		});
+	});
 });
