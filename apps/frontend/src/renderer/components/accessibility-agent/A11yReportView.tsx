@@ -228,7 +228,7 @@ function ReportBody({
 									onToggleFix={local ? toggleFix : undefined}
 								/>
 							))}
-					{filter !== "passed" && violations.length === 0 && (
+					{(filter === "passed" ? passed : violations).length === 0 && (
 						<p className="wp-muted text-sm">{t("noMatches")}</p>
 					)}
 				</div>
