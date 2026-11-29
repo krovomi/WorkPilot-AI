@@ -25,6 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from foundation.platform import find_executable
+from security.child_env import env_without_credentials
 from test_generation.libraries import (
     NPM,
     NUGET,
@@ -135,6 +136,9 @@ def _run(command: list[str], cwd: Path) -> InstallStep:
         completed = subprocess.run(  # noqa: S603 — argv list, no shell
             command,
             cwd=str(cwd),
+            # An install runs the packages' own scripts: the environment is
+            # built, not inherited (security.child_env).
+            env=env_without_credentials(),
             capture_output=True,
             text=True,
             timeout=_TIMEOUT_SECONDS,

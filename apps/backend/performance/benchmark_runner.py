@@ -12,6 +12,7 @@ import time
 from pathlib import Path
 
 from foundation.platform import get_python_commands
+from security.child_env import env_without_credentials
 
 from .models import BenchmarkResult
 
@@ -136,6 +137,7 @@ class BenchmarkRunner:
             done = subprocess.run(
                 [executable, *cmd[1:]],
                 cwd=str(self.project_dir),
+                env=env_without_credentials(),
                 capture_output=True,
                 text=True,
                 encoding="utf-8",

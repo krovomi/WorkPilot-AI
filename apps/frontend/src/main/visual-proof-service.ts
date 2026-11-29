@@ -15,7 +15,7 @@ import {
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { BrowserWindow, desktopCapturer } from "electron";
+import { type BrowserWindow, desktopCapturer } from "electron";
 import { getSpecsDir } from "../shared/constants";
 import {
 	escapePowerShellSingleQuoted,
@@ -59,6 +59,7 @@ import {
 	visualProofNavigationService,
 } from "./visual-proof-navigation-service";
 import { navigationTargetOnOrigin } from "./visual-proof-navigation-target";
+import { createProofWindow } from "./visual-proof-window";
 import { copyWalkthrough, normalizePathForMarkdown, proofImageUrl, walkthroughSection } from "./visual-proof-walkthrough";
 
 const execFileAsync = promisify(execFile);
@@ -481,16 +482,7 @@ async function captureWebPage(
 	url: string,
 	outputPath: string,
 ): Promise<{ width: number; height: number }> {
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(url, DEFAULT_VIEWPORT);
 
 	try {
 		await window.loadURL(url);
@@ -623,16 +615,7 @@ async function captureWebFeatureScreenshots(
 		];
 	}
 
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(baseUrl, DEFAULT_VIEWPORT);
 	const screenshots: VisualProofScreenshot[] = [];
 	try {
 		await window.loadURL(baseUrl);
@@ -1244,16 +1227,7 @@ const DOM_CANDIDATE_SCRIPT = `(() => {
 async function collectWebDomCandidates(
 	appUrl: string,
 ): Promise<NavDomCandidate[]> {
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(appUrl, DEFAULT_VIEWPORT);
 	try {
 		await window.loadURL(appUrl);
 		await delay(1500);
