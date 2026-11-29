@@ -120,8 +120,8 @@ class PlaygroundRunner:
         *,
         stdin: str = "",
     ) -> PlaygroundResult:
-        if isinstance(language, str):
-            language = PlaygroundLanguage(language)
+        # A member is a ``str`` too: the constructor takes either.
+        language = PlaygroundLanguage(language)
 
         executable = _resolve_executable(language)
         if executable is None:
@@ -158,21 +158,14 @@ class PlaygroundRunner:
                 text=True,
                 timeout=self.timeout_seconds,
             )
-        except subprocess.TimeoutExpired as exc:
-            elapsed = time.monotonic() - start
-            stdout, stdout_truncated = _cap_output(exc.stdout or "")
-            stderr, stderr_truncated = _cap_output(
-                (exc.stderr or "")
-                + f"\n[playground] killed after {self.timeout_seconds:.1f}s\n"
-            )
-            if owns_cwd:
-                shutil.rmtree(cwd, ignore_errors=True)
+        except subprocess.TimeoutExpired:
+            # What the snippet printed before it was killed is dropped: the
+            # exception holds it as bytes, whatever ``text`` asked for.
             raise PlaygroundTimeout(
                 f"Snippet exceeded {self.timeout_seconds:.1f}s timeout"
             ) from None
         finally:
-            if owns_cwd and cwd.exists():
-                # Only remove if no exception path already cleaned it.
+            if owns_cwd:
                 shutil.rmtree(cwd, ignore_errors=True)
 
         elapsed = time.monotonic() - start
