@@ -445,6 +445,7 @@ export function GitHubIntegration({
 							githubAccountId: envConfig.githubAccountId ?? "",
 						}}
 						onApply={updateEnvConfig}
+						clearFix={{ githubRepo: "" }}
 					/>
 
 					{(envConfig.githubToken || usesAccount) && envConfig.githubRepo && (
