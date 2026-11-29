@@ -156,11 +156,19 @@ export function registerBountyBoardHandlers(): void {
 			const contestantsArg = req.contestants
 				.map((c) => `${c.provider}:${c.model}`)
 				.join(",");
+			// Positional lists, one entry per contestant: an override never
+			// carries the `||` separator, not even by touching it with a `|` of
+			// its own, or every later contestant would get the wrong prompt.
 			const profilesArg = req.contestants
 				.map((c) => c.profileId || "")
 				.join(",");
 			const overridesArg = req.contestants
-				.map((c) => (c.promptOverride || "").replaceAll("||", "|"))
+				.map((c) =>
+					(c.promptOverride || "")
+						.trim()
+						.replace(/\|+/g, "|")
+						.replace(/^\||\|$/g, ""),
+				)
 				.join("||");
 
 			const args = [
@@ -172,10 +180,10 @@ export function registerBountyBoardHandlers(): void {
 				"--contestants",
 				contestantsArg,
 			];
-			if (profilesArg.includes(",")) {
+			if (req.contestants.some((c) => c.profileId)) {
 				args.push("--profiles", profilesArg);
 			}
-			if (overridesArg.includes("|")) {
+			if (req.contestants.some((c) => c.promptOverride)) {
 				args.push("--prompt-overrides", overridesArg);
 			}
 

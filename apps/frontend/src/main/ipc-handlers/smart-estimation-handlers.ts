@@ -40,11 +40,7 @@ export function setupSmartEstimationHandlers() {
 			join(app.getAppPath(), "..", "backend"),
 			join(process.cwd(), "apps", "backend"),
 		];
-		return (
-			candidates.find((p) => existsSync(p)) ??
-			candidates.at(-1) ??
-			candidates[0]
-		);
+		return candidates.find((p) => existsSync(p)) ?? join(process.cwd(), "apps", "backend");
 	};
 
 	// Handle smart estimation request
@@ -97,12 +93,10 @@ export function setupSmartEstimationHandlers() {
 				let result: any = null;
 				let error: string | null = null;
 
-				// Handle stdout events
-				spawnedProcess.stdout?.on("data", (data: Buffer) => {
-					const output = data.toString();
-
-					// Parse smart estimation events
-					const lines = output.split("\n");
+				// A line can arrive in several chunks (a large result does): only
+				// whole lines are read, the rest waits for the next chunk or the end.
+				let pending = "";
+				const readLines = (lines: string[]) => {
 					for (const line of lines) {
 						if (line.startsWith("SMART_ESTIMATION_EVENT:")) {
 							try {
@@ -125,6 +119,11 @@ export function setupSmartEstimationHandlers() {
 							error = line.substring("SMART_ESTIMATION_ERROR:".length);
 						}
 					}
+				};
+				spawnedProcess.stdout?.on("data", (data: Buffer) => {
+					const lines = (pending + data.toString()).split("\n");
+					pending = lines[lines.length - 1];
+					readLines(lines.slice(0, -1));
 				});
 
 				// Handle stderr. Warnings land here too (Python logging writes to
@@ -140,7 +139,8 @@ export function setupSmartEstimationHandlers() {
 
 				// Handle process completion
 				spawnedProcess.on("close", (code: number | null) => {
-					currentProcess = null;
+					if (currentProcess === spawnedProcess) currentProcess = null;
+					readLines([pending]);
 
 					if (code === 0 && result) {
 						event.sender.send(IPC_CHANNELS.SMART_ESTIMATION_COMPLETE, result);
@@ -157,7 +157,7 @@ export function setupSmartEstimationHandlers() {
 
 				// Handle process error
 				spawnedProcess.on("error", (err: Error) => {
-					currentProcess = null;
+					if (currentProcess === spawnedProcess) currentProcess = null;
 					const errorMessage = `Failed to start smart estimation process: ${err.message}`;
 					event.sender.send(IPC_CHANNELS.SMART_ESTIMATION_ERROR, errorMessage);
 					reject(new Error(errorMessage));
@@ -171,10 +171,4 @@ export function setupSmartEstimationHandlers() {
 		killExistingProcess();
 		return true;
 	});
-
-	return () => {
-		killExistingProcess();
-		ipcMain.removeAllListeners("run-smart-estimation");
-		ipcMain.removeAllListeners("cancel-smart-estimation");
-	};
 }

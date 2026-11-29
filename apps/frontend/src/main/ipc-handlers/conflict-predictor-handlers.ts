@@ -38,11 +38,7 @@ export function setupConflictPredictorHandlers() {
 			join(app.getAppPath(), "..", "backend"),
 			join(process.cwd(), "apps", "backend"),
 		];
-		return (
-			candidates.find((p) => existsSync(p)) ??
-			candidates.at(-1) ??
-			candidates[0]
-		);
+		return candidates.find((p) => existsSync(p)) ?? join(process.cwd(), "apps", "backend");
 	};
 
 	// Handle conflict predictor request
@@ -87,11 +83,10 @@ export function setupConflictPredictorHandlers() {
 				let stdoutError: string | null = null;
 				let stderrOutput = "";
 
-				// Handle stdout events
-				spawnedProcess.stdout?.on("data", (data: Buffer) => {
-					const output = data.toString();
-
-					const lines = output.split("\n");
+				// A line can arrive in several chunks (a large result does): only
+				// whole lines are read, the rest waits for the next chunk or the end.
+				let pending = "";
+				const readLines = (lines: string[]) => {
 					for (const line of lines) {
 						if (line.startsWith("CONFLICT_PREDICTOR_EVENT:")) {
 							try {
@@ -114,6 +109,11 @@ export function setupConflictPredictorHandlers() {
 							stdoutError = line.substring("CONFLICT_PREDICTOR_ERROR:".length);
 						}
 					}
+				};
+				spawnedProcess.stdout?.on("data", (data: Buffer) => {
+					const lines = (pending + data.toString()).split("\n");
+					pending = lines[lines.length - 1];
+					readLines(lines.slice(0, -1));
 				});
 
 				// Accumulate stderr for error reporting
@@ -124,7 +124,8 @@ export function setupConflictPredictorHandlers() {
 
 				// Handle process completion
 				spawnedProcess.on("close", (code: number | null) => {
-					currentProcess = null;
+					if (currentProcess === spawnedProcess) currentProcess = null;
+					readLines([pending]);
 
 					if (code === 0 && result) {
 						event.sender.send(IPC_CHANNELS.CONFLICT_PREDICTOR_COMPLETE, result);
@@ -141,7 +142,7 @@ export function setupConflictPredictorHandlers() {
 
 				// Handle process error
 				spawnedProcess.on("error", (err: Error) => {
-					currentProcess = null;
+					if (currentProcess === spawnedProcess) currentProcess = null;
 					const errorMessage = `Failed to start conflict predictor process: ${err.message}`;
 					event.sender.send(IPC_CHANNELS.CONFLICT_PREDICTOR_ERROR, errorMessage);
 					reject(new Error(errorMessage));
@@ -155,10 +156,4 @@ export function setupConflictPredictorHandlers() {
 		killExistingProcess();
 		return true;
 	});
-
-	return () => {
-		killExistingProcess();
-		ipcMain.removeAllListeners("run-conflict-prediction");
-		ipcMain.removeAllListeners("cancel-conflict-prediction");
-	};
 }

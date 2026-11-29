@@ -52,10 +52,6 @@ function validatePath(
 	// Resolve to absolute path
 	const resolvedPath = path.resolve(filePath);
 
-	if (!path.isAbsolute(resolvedPath)) {
-		return { valid: false, error: "Path must be absolute" };
-	}
-
 	// Refuse paths into obviously sensitive locations. Not exhaustive —
 	// real protection lives at the OS permission boundary — but blocks
 	// the most embarrassing trivial reads via this handler.
@@ -180,13 +176,11 @@ export function registerFileHandlers(): void {
 				}
 
 				// Sort: directories first, then alphabetically
-				nodes.sort((a, b) => {
-					if (a.isDirectory && !b.isDirectory) return -1;
-					if (!a.isDirectory && b.isDirectory) return 1;
-					return a.name.localeCompare(b.name, undefined, {
-						sensitivity: "base",
-					});
-				});
+				nodes.sort(
+					(a, b) =>
+						Number(b.isDirectory) - Number(a.isDirectory) ||
+						a.name.localeCompare(b.name, undefined, { sensitivity: "base" }),
+				);
 
 				return { success: true, data: nodes };
 			} catch (error) {
