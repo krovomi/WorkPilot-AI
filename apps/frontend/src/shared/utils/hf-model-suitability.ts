@@ -45,10 +45,19 @@ export function estimateGbFromParams(paramB: number | null): number | null {
 	return Math.round(paramB * 0.6 * 10) / 10;
 }
 
+/** Why a verdict was given: a key the page translates (`modelDiscovery.reasons.*`). */
+export type HfReason =
+	| "embedding"
+	| "tooSmall"
+	| "goodAll"
+	| "okSmall"
+	| "okUnknownSize"
+	| "uncertain";
+
 export function assessHfModel(m: HuggingFaceModelInfo): {
 	verdict: HfVerdict;
 	paramB: number | null;
-	reason: string;
+	reason: HfReason;
 } {
 	const name = m.id;
 	const paramB = parseParamBillions(name);
@@ -57,14 +66,14 @@ export function assessHfModel(m: HuggingFaceModelInfo): {
 		return {
 			verdict: "unsuitable",
 			paramB,
-			reason: "Modèle d'embedding — pas pour l'agentique.",
+			reason: "embedding",
 		};
 	}
 	if (paramB != null && paramB < 3) {
 		return {
 			verdict: "unsuitable",
 			paramB,
-			reason: `Trop petit (${paramB}B) pour piloter des outils.`,
+			reason: "tooSmall",
 		};
 	}
 	const agentic = TOOL_FAMILY_RE.test(name) || AGENTIC_KEYWORD_RE.test(name);
@@ -72,23 +81,19 @@ export function assessHfModel(m: HuggingFaceModelInfo): {
 		return {
 			verdict: "good",
 			paramB,
-			reason: `Assez gros (${paramB} milliards de paramètres) et compatible tool-calling → utilisable pour TOUTES les étapes : planification, codage et validation.`,
+			reason: "goodAll",
 		};
 	}
 	if (agentic) {
 		return {
 			verdict: "ok",
 			paramB,
-			reason:
-				paramB != null
-					? `Compatible tool-calling mais petit (${paramB}B) → ok pour le codage et la validation, mais DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).`
-					: "Réglage agentique détecté, mais taille inconnue — vérifiez la carte du modèle (nombre de paramètres).",
+			reason: paramB != null ? "okSmall" : "okUnknownSize",
 		};
 	}
 	return {
 		verdict: "uncertain",
 		paramB,
-		reason:
-			"Tool-calling non confirmé d'après le nom — ouvrez la carte du modèle et cherchez « tools » / « function calling » dans ses capacités.",
+		reason: "uncertain",
 	};
 }

@@ -1,5 +1,5 @@
 import { FolderOpen, Monitor, RotateCcw, Save, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useToast } from "../../../hooks/use-toast";
 import { getOS } from "../../../lib/os-detection";
@@ -87,29 +87,34 @@ function isValidCustomPreset(value: unknown): value is CustomPreset {
 		return false;
 	}
 
-	// Validate settings values
+	// Validate settings values: a number field must hold a number (a text "1" is not a spacing)
 	const settings = obj.settings as Record<string, unknown>;
+	const number = (key: string, valid: (value: number) => boolean) => {
+		const value = settings[key];
+		return typeof value === "number" && valid(value);
+	};
 	return (
 		isValidFontFamily(settings.fontFamily) &&
-		isValidFontSize(
-			typeof settings.fontSize === "number" ? settings.fontSize : 0,
-		) &&
-		isValidFontWeight(
-			typeof settings.fontWeight === "number" ? settings.fontWeight : 0,
-		) &&
-		isValidLineHeight(
-			typeof settings.lineHeight === "number" ? settings.lineHeight : 0,
-		) &&
-		isValidLetterSpacing(
-			typeof settings.letterSpacing === "number" ? settings.letterSpacing : 0,
-		) &&
-		isValidScrollback(
-			typeof settings.scrollback === "number" ? settings.scrollback : 0,
-		) &&
+		number("fontSize", isValidFontSize) &&
+		number("fontWeight", isValidFontWeight) &&
+		number("lineHeight", isValidLineHeight) &&
+		number("letterSpacing", isValidLetterSpacing) &&
+		number("scrollback", isValidScrollback) &&
 		isValidCursorStyle(settings.cursorStyle as string) &&
 		typeof settings.cursorBlink === "boolean" &&
 		isValidHexColor(settings.cursorAccentColor as string)
 	);
+}
+
+/** The custom presets saved in localStorage, without the entries that are not valid. */
+function loadCustomPresets(): CustomPreset[] {
+	try {
+		const parsed: unknown = JSON.parse(localStorage.getItem(CUSTOM_PRESETS_STORAGE_KEY) ?? "[]");
+		return Array.isArray(parsed) ? parsed.filter(isValidCustomPreset) : [];
+	} catch {
+		// localStorage unavailable or corrupted: start with an empty list
+		return [];
+	}
 }
 
 /**
@@ -134,46 +139,14 @@ export function PresetsPanel({
 		(state) => state.applySettings,
 	);
 
-	// State for custom presets
-	const [customPresets, setCustomPresets] = useState<CustomPreset[]>([]);
+	// Custom presets saved in localStorage, invalid entries left out
+	const [customPresets, setCustomPresets] = useState<CustomPreset[]>(loadCustomPresets);
 
 	// State for new preset name input
 	const [newPresetName, setNewPresetName] = useState("");
 
-	// Track whether initial load from localStorage is complete
-	// This prevents the save effect from clearing localStorage on mount
-	const isLoadedRef = useRef(false);
-
-	// Load custom presets from localStorage on mount
-	useEffect(() => {
-		try {
-			const stored = localStorage.getItem(CUSTOM_PRESETS_STORAGE_KEY);
-			if (stored) {
-				const parsed = JSON.parse(stored);
-				// Validate structure before setting state - filter out invalid entries
-				if (Array.isArray(parsed)) {
-					const validPresets = parsed.filter(isValidCustomPreset);
-					setCustomPresets(validPresets);
-				} else {
-					setCustomPresets([]);
-				}
-			}
-		} catch {
-			// If localStorage is unavailable or corrupted, start with empty list
-			setCustomPresets([]);
-		} finally {
-			// Mark as loaded after initial load completes
-			isLoadedRef.current = true;
-		}
-	}, []);
-
 	// Save custom presets to localStorage whenever they change
-	// Skip the initial save to prevent clearing localStorage before load completes
 	useEffect(() => {
-		// Skip save on mount - only save after initial load is complete
-		if (!isLoadedRef.current) {
-			return;
-		}
 		try {
 			if (customPresets.length > 0) {
 				localStorage.setItem(
@@ -253,18 +226,14 @@ export function PresetsPanel({
 	};
 
 	// Handle deleting a custom preset
-	const handleDeleteCustomPreset = (presetId: string) => {
-		const preset = customPresets.find((p) => p.id === presetId);
-		setCustomPresets((prev) => prev.filter((p) => p.id !== presetId));
-
-		if (preset) {
-			toast({
-				title: t("terminalFonts.presets.deleted", {
-					defaultValue: 'Preset "{{name}}" deleted',
-					name: preset.name,
-				}),
-			});
-		}
+	const handleDeleteCustomPreset = (preset: CustomPreset) => {
+		setCustomPresets((prev) => prev.filter((p) => p.id !== preset.id));
+		toast({
+			title: t("terminalFonts.presets.deleted", {
+				defaultValue: 'Preset "{{name}}" deleted',
+				name: preset.name,
+			}),
+		});
 	};
 
 	// Get current OS name for reset button label
@@ -441,11 +410,7 @@ export function PresetsPanel({
 										</div>
 										<div className="truncate text-2xs text-muted-foreground">
 											{t("settings:terminalFonts.presets.summary", {
-												font:
-													preset.settings.fontFamily[0] ??
-													t("settings:terminalFonts.presets.unknownFont", {
-														defaultValue: "Unknown",
-													}),
+												font: preset.settings.fontFamily[0],
 												size: preset.settings.fontSize,
 												cursor: preset.settings.cursorStyle,
 												defaultValue: "{{font}}, {{size}}px, {{cursor}} cursor",
@@ -473,7 +438,7 @@ export function PresetsPanel({
 										</button>
 										<button
 											type="button"
-											onClick={() => handleDeleteCustomPreset(preset.id)}
+											onClick={() => handleDeleteCustomPreset(preset)}
 											className={cn(
 												"inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 transition-colors",
 												"hover:bg-destructive/10 text-destructive hover:text-destructive",
