@@ -172,7 +172,7 @@ describe("ProjectSettingsContent", () => {
 		expect(keys.length).toBeGreaterThan(40);
 		hook = { ...makeHook(), error: "newer" } as UseProjectSettingsReturn;
 		for (const key of keys) {
-			if (!(key in hook)) (hook as Record<string, unknown>)[key] = `value of ${String(key)}`;
+			if (!(key in hook)) (hook as unknown as Record<string, unknown>)[key] = `value of ${String(key)}`;
 		}
 		rerender(
 			<ProjectSettingsContent project={project} activeSection="general" isOpen onHookReady={onHookReady} />,
