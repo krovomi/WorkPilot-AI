@@ -47,9 +47,6 @@ const STOPWORDS: Readonly<Record<string, readonly string[]>> = {
 
 const ALL_STOPWORDS = new Set(Object.values(STOPWORDS).flat());
 
-/** The languages {@link detectLanguages} can name. */
-export const DETECTABLE_LANGUAGES = Object.keys(STOPWORDS);
-
 /** Lower case, accents removed: « Révisée » and "revisee" are one word. */
 export function foldText(text: string): string {
 	return text.normalize("NFKD").replace(MARKS, "").toLowerCase();
