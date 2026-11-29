@@ -29,6 +29,11 @@ RUNS_FILE = "e2e-account-runs.jsonl"
 SATURATED_FILE = "e2e-saturated-accounts"
 #: What one fake coder session costs, in US dollars.
 SESSION_COST_USD = 0.9
+#: How the run's key is digested, the same in `ai-accounts-settings.e2e.ts`:
+#: a key is only ever written down through a slow, salted key derivation.
+KEY_DIGEST_SALT = b"workpilot-e2e-account-key"
+KEY_DIGEST_ITERATIONS = 100_000
+KEY_DIGEST_BYTES = 8
 #: What OpenAI's Python SDK raises on a spent rate limit, as the agent prints it.
 RATE_LIMIT_ERROR = (
     "Error code: 429 - {'error': {'message': 'Rate limit reached for gpt-e2e "
@@ -38,7 +43,15 @@ RATE_LIMIT_ERROR = (
 
 
 def _key_digest(key: str | None) -> str | None:
-    return hashlib.sha256(key.encode("utf-8")).hexdigest()[:16] if key else None
+    if not key:
+        return None
+    return hashlib.pbkdf2_hmac(
+        "sha256",
+        key.encode("utf-8"),
+        KEY_DIGEST_SALT,
+        KEY_DIGEST_ITERATIONS,
+        dklen=KEY_DIGEST_BYTES,
+    ).hex()
 
 
 def _safety(raw: str | None) -> dict:
