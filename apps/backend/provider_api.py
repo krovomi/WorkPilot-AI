@@ -347,7 +347,11 @@ app.add_middleware(
     ],
 )
 if not _SERVER_MODE_ACTIVE:  # the local API answers only what is addressed to it
-    app.add_middleware(LoopbackHostOnly, extra_origins=_EXTRA_ORIGINS)
+    app.add_middleware(
+        LoopbackHostOnly,
+        extra_origins=_EXTRA_ORIGINS,
+        allowed_origins=_ALLOWED_ORIGINS,
+    )
 
 
 def _get_anthropic_token() -> str | None:
