@@ -186,17 +186,6 @@ export function frontendDebugLog(message: string, ...args: any[]): void {
 }
 
 // biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-export function frontendInfoLog(message: string, ...args: any[]): void {
-	const formattedMessage = formatFrontendLog(message, "INFO");
-	console.info(formattedMessage, ...args);
-}
-
-// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-export function frontendSuccessLog(message: string, ..._args: any[]): void {
-	const _formattedMessage = formatFrontendLog(message, "SUCCESS");
-}
-
-// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 export function frontendWarningLog(message: string, ...args: any[]): void {
 	const formattedMessage = formatFrontendLog(message, "WARNING");
 	console.warn(formattedMessage, ...args);
@@ -224,25 +213,6 @@ export function debugWarn(message: string, ...args: any[]): void {
 // biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 export function debugError(message: string, ...args: any[]): void {
 	frontendErrorLog(message, ...args);
-}
-
-/**
- * Get colored scope string for use in other contexts
- */
-export function getColoredScope(scope: string): string {
-	if (!supportsColor()) {
-		return `[${scope}]`;
-	}
-	const scopeColor = getScopeColor(scope);
-	return `${scopeColor}[${scope}]${COLORS.RESET}`;
-}
-
-/**
- * Clear the scope color mapping (useful for testing)
- */
-export function clearScopeColors(): void {
-	scopeColorMap.clear();
-	scopeColorIndex = 0;
 }
 
 // Export supportsColor for use in other modules
