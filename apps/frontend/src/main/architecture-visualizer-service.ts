@@ -4,6 +4,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
 
 const SENTINEL = "__ARCH_VIZ_RESULT__:";
@@ -343,11 +344,8 @@ export class ArchitectureVisualizerService extends EventEmitter {
 
 		let stderrOutput = "";
 		let result: ArchitectureVisualizerResult | null = null;
-		// A read can end in the middle of a line, and the sentinel line carries
-		// a whole delta record: the tail waits for the rest of its line.
-		let pendingLine = "";
-
-		const readLine = (line: string) => {
+		// The sentinel line carries a whole delta record: read whole lines.
+		const stdoutLines = lineReader((line) => {
 			if (line.startsWith(SENTINEL)) {
 				try {
 					result = JSON.parse(
@@ -361,14 +359,11 @@ export class ArchitectureVisualizerService extends EventEmitter {
 				this.emit("status", line.trim());
 				this.emit("stream-chunk", `${line}\n`);
 			}
-		};
-
-		proc.stdout?.on("data", (data: Buffer) => {
-			const lines = (pendingLine + data.toString("utf-8")).split("\n");
-			// split() always returns at least one item: the unfinished tail.
-			pendingLine = String(lines.pop());
-			for (const line of lines) readLine(line);
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			stderrOutput = (stderrOutput + data.toString("utf-8")).slice(-5000);
@@ -380,7 +375,7 @@ export class ArchitectureVisualizerService extends EventEmitter {
 		proc.on("close", (code) => {
 			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
-			if (pendingLine) readLine(pendingLine);
+			stdoutLines.end();
 			if (!result) {
 				this.emit(
 					"error",
