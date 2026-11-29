@@ -9,8 +9,10 @@
  * instead of a model: no network, no account.
  *
  * What it answers is the spec's: `chat` reads the prompt and returns the
- * text, `embed` turns a text into a vector. Every request is kept, so a spec
- * can check what the app sent to the model.
+ * text, or the tools the model calls (an agent session of the backend then
+ * runs them and asks again, with their results), `embed` turns a text into a
+ * vector. Every request is kept, so a spec can check what the app sent to the
+ * model.
  */
 import { createServer, type IncomingMessage, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -25,10 +27,23 @@ export interface ChatRequest {
 	system: string;
 	/** The user turn: the prompt the app built. */
 	prompt: string;
+	/** The names of the tools the session offers the model. */
+	tools: string[];
+	/** What the tools the model called answered, oldest first (empty on the first turn). */
+	toolResults: string[];
 }
 
-/** A chat answer: the model's text, or an HTTP failure of the server. */
-export type ChatReply = string | { status: number };
+/** A tool the model calls, with its arguments. */
+export interface ToolCall {
+	name: string;
+	arguments: Record<string, unknown>;
+}
+
+/**
+ * A chat answer: the model's text, the tools it calls (with an optional text
+ * before them), or an HTTP failure of the server.
+ */
+export type ChatReply = string | { status: number } | { text?: string; toolCalls: ToolCall[] };
 
 export interface FakeOllama {
 	/** `http://127.0.0.1:<port>`, what the app takes as its Ollama URL. */
@@ -57,12 +72,22 @@ async function body(request: IncomingMessage): Promise<Record<string, unknown>> 
 	}
 }
 
-function messageText(messages: unknown, role: string): string {
-	if (!Array.isArray(messages)) return "";
+function toolNames(tools: unknown): string[] {
+	if (!Array.isArray(tools)) return [];
+	return tools
+		.map((tool) => (tool as { function?: { name?: unknown } } | null)?.function?.name)
+		.filter((name): name is string => typeof name === "string");
+}
+
+function messageTexts(messages: unknown, role: string): string[] {
+	if (!Array.isArray(messages)) return [];
 	return messages
 		.filter((m) => m && typeof m === "object" && (m as { role?: unknown }).role === role)
-		.map((m) => String((m as { content?: unknown }).content ?? ""))
-		.join("\n");
+		.map((m) => String((m as { content?: unknown }).content ?? ""));
+}
+
+function messageText(messages: unknown, role: string): string {
+	return messageTexts(messages, role).join("\n");
 }
 
 export async function startFakeOllama(): Promise<FakeOllama> {
@@ -91,26 +116,38 @@ export async function startFakeOllama(): Promise<FakeOllama> {
 						models: [CHAT_MODEL, EMBED_MODEL].map((name) => ({ name, model: name, size: 1 })),
 					});
 				case "/api/show":
-					return send(200, { capabilities: ["completion"], model_info: {} });
+					return send(200, { capabilities: ["completion", "tools"], model_info: {} });
 				case "/api/chat": {
 					const chat: ChatRequest = {
 						model: String(payload.model ?? ""),
 						system: messageText(payload.messages, "system"),
 						prompt: messageText(payload.messages, "user"),
+						tools: toolNames(payload.tools),
+						toolResults: messageTexts(payload.messages, "tool"),
 					};
 					fake.chats.push(chat);
 					const reply = fake.chat(chat);
-					if (typeof reply !== "string") return send(reply.status, { error: "unavailable" });
-					// One NDJSON object with the whole text, as Ollama ends a stream.
+					if (typeof reply === "object" && "status" in reply) {
+						return send(reply.status, { error: "unavailable" });
+					}
+					const text = typeof reply === "string" ? reply : (reply.text ?? "");
+					const calls = typeof reply === "string" ? [] : reply.toolCalls;
+					// One NDJSON object with the whole answer, as Ollama ends a stream.
 					response.writeHead(200, { "Content-Type": "application/x-ndjson" });
 					response.end(
 						`${JSON.stringify({
 							model: chat.model,
-							message: { role: "assistant", content: reply },
+							message: {
+								role: "assistant",
+								content: text,
+								...(calls.length > 0
+									? { tool_calls: calls.map((call) => ({ function: call })) }
+									: {}),
+							},
 							done: true,
 							done_reason: "stop",
 							prompt_eval_count: Math.ceil(chat.prompt.length / 4),
-							eval_count: Math.ceil(reply.length / 4),
+							eval_count: Math.ceil((text.length + JSON.stringify(calls).length) / 4),
 						})}\n`,
 					);
 					return;
