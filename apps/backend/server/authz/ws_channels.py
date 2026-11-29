@@ -110,7 +110,8 @@ async def authorize_channel(
 
     from server.authz.tenancy import resolve_org_id
 
-    platform_role = claims.get("role", GlobalRole.MEMBER.value)
+    # The account's role as it is now, not the one the token carries.
+    platform_role = user_row.role or GlobalRole.MEMBER.value
     org_id = await resolve_org_id(
         db,
         user_id=subject,
