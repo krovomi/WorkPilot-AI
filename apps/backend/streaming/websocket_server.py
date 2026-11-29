@@ -4,6 +4,7 @@ WebSocket Server for Streaming Development Mode.
 Provides real-time event broadcasting to frontend clients.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -26,6 +27,10 @@ logger = logging.getLogger(__name__)
 WS_CLOSE_UNAUTHORIZED = 4401
 # Close code for a valid token that is not entitled to the channel it asked for.
 WS_CLOSE_FORBIDDEN = 4403
+#: Server mode: how often a person's connection checks again that they may
+#: still read its channel (an account deactivated, a member removed from the
+#: project or the organization), seconds.
+GRANT_RECHECK_SECONDS = 60.0
 
 _TRUTHY = {"1", "true", "yes", "on"}
 
@@ -396,16 +401,52 @@ class StreamingWebSocketServer:
         # be updated by the child method due to Python scoping rules.
         ctx = {"session_id": None}
 
+        watch: asyncio.Task | None = None
         try:
             await self._setup_client_connection(websocket, ctx)
             if ctx.get("session_id") is None:
                 return  # connection was rejected (auth failure)
+            if self._held_by_person(ctx):
+                watch = asyncio.create_task(self._recheck_grant(websocket, ctx))
             await self._handle_client_messages(websocket, ctx)
         except Exception as e:
             logger.error(f"Critical error in _handle_client: {e}")
         finally:
+            if watch is not None:
+                watch.cancel()
             if ctx.get("session_id"):
                 self._cleanup_client(ctx["session_id"], websocket)
+
+    @staticmethod
+    def _held_by_person(ctx: dict) -> bool:
+        """Server mode: the connection is a person's, not the API's or a run's."""
+        claims = ctx.get("claims")
+        subject = str((claims or {}).get("sub") or "")
+        return bool(subject) and not subject.startswith("service:")
+
+    async def _recheck_grant(
+        self, websocket: WebSocketServerProtocol, ctx: dict
+    ) -> None:
+        """Close the connection once its person may no longer read its channel.
+
+        The channel was granted when the connection opened, and a connection
+        lasts for hours: the grant is asked again at each interval, as the
+        REST routes ask on each request, and a refusal ends the connection.
+        """
+        while True:
+            await asyncio.sleep(GRANT_RECHECK_SECONDS)
+            grant = await self._authorize_channel(ctx, ctx["session_id"])
+            if grant is None:
+                logger.warning(
+                    "Closing WS channel %s: %s may no longer read it",
+                    ctx["session_id"],
+                    ctx["claims"].get("sub"),
+                )
+                await websocket.close(
+                    code=WS_CLOSE_FORBIDDEN, reason="channel not allowed"
+                )
+                return
+            ctx["grant"] = grant
 
     @staticmethod
     def _request_headers(websocket) -> Any:
