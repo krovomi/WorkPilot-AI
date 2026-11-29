@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const requests = () =>
-	fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => [
+	(fetchMock.mock.calls as [string, RequestInit][]).map(([url, init]) => [
 		url,
 		init.method ?? "GET",
 		init.body === undefined ? undefined : JSON.parse(init.body as string),
