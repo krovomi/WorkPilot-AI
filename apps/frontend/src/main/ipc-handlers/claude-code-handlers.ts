@@ -1521,7 +1521,10 @@ export function registerClaudeCodeHandlers(): void {
 
 				const result = checkProfileAuthentication(configDir);
 
-				console.warn("[Claude Code] Auth verification result:", result);
+				console.warn(
+					"[Claude Code] Auth verification result:",
+					result.authenticated,
+				);
 
 				// Expand configDir for backup restoration check
 
@@ -1646,15 +1649,12 @@ export function registerClaudeCodeHandlers(): void {
 					}
 				}
 
-				return {
-					success: true,
-
-					data: result,
-				};
+				// The renderer gets the verdict and the account name only.
+				const { authenticated, email } = result;
+				return { success: true, data: { authenticated, email } };
 			} catch (error) {
 				const errorMsg =
 					error instanceof Error ? error.message : "Unknown error";
-
 				console.error(
 					"[Claude Code] Auth verification failed:",
 					errorMsg,
