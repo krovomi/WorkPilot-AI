@@ -11,6 +11,7 @@ import type {
 } from "../services/github-copilot-service";
 import { gitHubCopilotService } from "../services/github-copilot-service";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
+import { maskSecret } from "../utils/masked-secret";
 
 /**
  * Enregistrer tous les handlers IPC pour GitHub Copilot
@@ -83,9 +84,11 @@ export function registerGitHubCopilotHandlers(): void {
 	});
 
 	/**
-	 * Obtenir les variables d'environnement
+	 * Les variables d'environnement telles que le renderer peut les voir : le
+	 * jeton n'y paraît que masqué, sa valeur ne quitte pas le main (règle S6).
 	 */
 	ipcMain.handle(IPC_CHANNELS.GITHUB_COPILOT_GET_ENV, (): Record<string, string> => {
-		return gitHubCopilotService.getEnvironmentVariables();
+		const env = gitHubCopilotService.getEnvironmentVariables();
+		return env.GITHUB_TOKEN ? { ...env, GITHUB_TOKEN: maskSecret(env.GITHUB_TOKEN) } : env;
 	});
 }
