@@ -17,22 +17,10 @@ export function isMobilePlatform(value: unknown): value is MobilePlatform {
 	return PLATFORMS.includes(value as MobilePlatform);
 }
 
-/** The platforms of a request that the main knows, or none asked. */
-export function mobilePlatforms(value: unknown): MobilePlatform[] | undefined {
-	return Array.isArray(value) ? value.filter(isMobilePlatform) : undefined;
-}
-
-/**
- * Keep the devices of a detection or a device list. A list made for some
- * platforms replaces the devices of those platforms only.
- */
-export function rememberDevices(plan: MobilePlan, asked?: MobilePlatform[]): void {
+/** Keep the devices of a detection, in place of the ones listed before. */
+export function rememberDevices(plan: MobilePlan): void {
 	if (!plan.success || !Array.isArray(plan.devices)) return;
-	const replaced = asked?.length ? asked : PLATFORMS;
-	known = [
-		...known.filter((device) => !replaced.includes(device.platform)),
-		...plan.devices.filter((device) => replaced.includes(device.platform)),
-	];
+	known = plan.devices.filter((device) => PLATFORMS.includes(device.platform));
 }
 
 /** The main's copy of the device the renderer names, or null. */

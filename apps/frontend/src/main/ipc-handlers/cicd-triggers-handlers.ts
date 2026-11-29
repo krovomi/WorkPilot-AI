@@ -192,10 +192,10 @@ function withAutoBuildPath(project: Project): Project {
 
 /** The CI/CD tokens and the address each is sent to (see `SecretEndpoint`). */
 export const CICD_SECRET_ENDPOINTS: readonly SecretEndpoint[] = [
-	{ secret: "CICD_JENKINS_TOKEN", endpoint: "CICD_JENKINS_URL" },
-	{ secret: "CICD_MONITOR_PROMETHEUS_TOKEN", endpoint: "CICD_MONITOR_PROMETHEUS_URL" },
-	{ secret: "CICD_MONITOR_GRAFANA_TOKEN", endpoint: "CICD_MONITOR_GRAFANA_URL" },
-	{ secret: "CICD_ROLLBACK_FLAG_TOKEN", endpoint: "CICD_ROLLBACK_FLAG_URL" },
+	{ secret: "CICD_JENKINS_TOKEN", endpoint: "CICD_JENKINS_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_MONITOR_PROMETHEUS_TOKEN", endpoint: "CICD_MONITOR_PROMETHEUS_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_MONITOR_GRAFANA_TOKEN", endpoint: "CICD_MONITOR_GRAFANA_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_ROLLBACK_FLAG_TOKEN", endpoint: "CICD_ROLLBACK_FLAG_URL" }, // pragma: allowlist secret (a key name)
 	{ secret: "CICD_ALERT_SMTP_PASSWORD", endpoint: "CICD_ALERT_SMTP_HOST" }, // pragma: allowlist secret (a key name)
 ];
 

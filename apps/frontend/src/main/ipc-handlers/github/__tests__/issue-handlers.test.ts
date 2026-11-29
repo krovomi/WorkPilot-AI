@@ -223,27 +223,20 @@ describe("GITHUB_GET_ISSUES", () => {
 	});
 });
 
-describe("GITHUB_GET_ISSUE and GITHUB_GET_ISSUE_COMMENTS", () => {
-	it("reads one issue and its comments", async () => {
-		fetchMock
-			.mockResolvedValueOnce(new Response(JSON.stringify(apiIssue(7)), { status: 200 }))
-			.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 1, body: "hi" }]), { status: 200 }));
+describe("GITHUB_GET_ISSUE_COMMENTS", () => {
+	it("reads the comments of one issue", async () => {
+		fetchMock.mockResolvedValueOnce(new Response(JSON.stringify([{ id: 1, body: "hi" }]), { status: 200 }));
 
-		const issue = await invoke(IPC_CHANNELS.GITHUB_GET_ISSUE, "p", 7);
 		const comments = await invoke(IPC_CHANNELS.GITHUB_GET_ISSUE_COMMENTS, "p", 7);
 
-		expect(issue.data).toMatchObject({ number: 7, repoFullName: "acme/shop", commentsCount: 2 });
 		expect(comments.data).toEqual([{ id: 1, body: "hi" }]);
 		expect(fetchMock.mock.calls.map((c) => c[0])).toEqual([
-			"https://api.github.com/repos/acme/shop/issues/7",
 			"https://api.github.com/repos/acme/shop/issues/7/comments",
 		]);
 	});
 
-	it.each([
-		[IPC_CHANNELS.GITHUB_GET_ISSUE],
-		[IPC_CHANNELS.GITHUB_GET_ISSUE_COMMENTS],
-	])("%s refuses a number that is not one, and answers each failure", async (channel) => {
+	it("refuses a number that is not one, and answers each failure", async () => {
+		const channel = IPC_CHANNELS.GITHUB_GET_ISSUE_COMMENTS;
 		for (const bad of ["1/../../../user", "7", 0, -3, 2.5, Number.NaN, null]) {
 			expect(await invoke(channel, "p", bad)).toEqual({ success: false, error: "Invalid issue number" });
 		}

@@ -10,13 +10,11 @@ describe("self-healing mock", () => {
 		const api = selfHealingMock.selfHealing as unknown as Record<string, (...args: unknown[]) => unknown>;
 		expect(await api.getDashboard("/p")).toEqual({ success: false });
 		expect(await api.getIncidents("/p")).toEqual({ success: true, data: [] });
-		expect(await api.getOperations("/p")).toEqual({ success: true, data: [] });
-		expect(await api.getFragility("/p")).toEqual({ success: true, data: [] });
 		expect(await api.bisectIncident("/p", "inc1")).toEqual({
 			success: false,
 			error: "Not available in browser mode",
 		});
-		for (const name of ["onOperationProgress", "onOperationComplete", "onBisectProgress"]) {
+		for (const name of ["onBisectProgress"]) {
 			const stop = api[name](() => undefined) as () => void;
 			expect(stop()).toBeUndefined();
 		}

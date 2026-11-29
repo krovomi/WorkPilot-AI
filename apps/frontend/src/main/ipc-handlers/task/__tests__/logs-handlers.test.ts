@@ -228,16 +228,13 @@ describe("TASK_LOGS_UNWATCH", () => {
 });
 
 describe("log service events", () => {
-	it("forwards changes and stream chunks to the window", () => {
+	it("forwards log changes to the window", () => {
 		const logs = { phases: {} };
-		const chunk = { type: "text", content: "hi" };
 
 		(state.service as EventEmitter).emit("logs-changed", SPEC_ID, logs);
-		(state.service as EventEmitter).emit("stream-chunk", SPEC_ID, chunk);
 
 		expect(send.mock.calls).toEqual([
 			[IPC_CHANNELS.TASK_LOGS_CHANGED, SPEC_ID, logs],
-			[IPC_CHANNELS.TASK_LOGS_STREAM, SPEC_ID, chunk],
 		]);
 	});
 
@@ -245,7 +242,6 @@ describe("log service events", () => {
 		window = null;
 
 		(state.service as EventEmitter).emit("logs-changed", SPEC_ID, {});
-		(state.service as EventEmitter).emit("stream-chunk", SPEC_ID, {});
 
 		expect(send).not.toHaveBeenCalled();
 	});

@@ -10,19 +10,13 @@ import path from "node:path";
 import { registerDictationHandlers } from "./dictation-handlers";
 import { app, type BrowserWindow } from "electron";
 import type { AgentManager } from "../agent";
-import { getClaudeProfileManager } from "../claude-profile-manager";
 import { notificationService } from "../notification-service";
 import { taskStateManager } from "../task-state-manager";
 import type { PythonEnvManager } from "../python-env-manager";
 import type { TerminalManager } from "../terminal-manager";
 import { registerAccessibilityHandlers } from "./accessibility-handlers";
-import {
-	registerAutoRefactorHandlers,
-	setupAutoRefactorEventForwarding,
-} from "./auto-refactor-handlers";
 import { registerAutomationsHandlers } from "./automations-handlers";
 import { getAutoBuildSourcePath } from "./context/utils";
-import { registerQueueRoutingHandlers } from "./queue-routing-handlers";
 import { registerSwarmHandlers } from "./swarm-handlers";
 import { registerAgentDebuggerHandlers } from "./agent-debugger-handlers";
 import { registerAgenteventsHandlers } from "./agent-events-handlers";
@@ -71,9 +65,7 @@ import { registerAgentCliHandlers } from "./agent-cli-handlers";
 import { registerReaHandlers } from "./rea-handlers";
 import { registerTaskPermissionHandlers } from "./task-permission-handlers";
 import { registerCopilotCliHandlers } from "./copilot-cli-handlers";
-import { registerCopilotOAuthHandlers } from "./copilot-oauth-handlers";
 import { registerCostHandlers } from "./cost-handlers";
-import { registerCostPredictorHandlers } from "./cost-predictor-handlers";
 import { registerFormulaMatrixHandlers } from "./formula-matrix-handlers";
 import { registerBenchHandlers } from "./bench-handlers";
 import { registerBoardAskHandlers } from "./board-ask-handlers";
@@ -224,9 +216,7 @@ export { registerContextMeshHandlers } from "./context-mesh-handlers";
 export { registerAgentCliHandlers } from "./agent-cli-handlers";
 export { registerReaHandlers } from "./rea-handlers";
 export { registerCopilotCliHandlers } from "./copilot-cli-handlers";
-export { registerCopilotOAuthHandlers } from "./copilot-oauth-handlers";
 export { registerCostHandlers } from "./cost-handlers";
-export { registerCostPredictorHandlers } from "./cost-predictor-handlers";
 export { registerCredentialHandlers } from "./credential-handlers";
 export { registerCrossLanguageTranslationHandlers } from "./cross-language-translation-handlers";
 export { registerDebugHandlers } from "./debug-handlers";
@@ -448,9 +438,6 @@ export function setupIpcHandlers(
 	// Copilot CLI handlers (version checking, installation, auth)
 	registerCopilotCliHandlers();
 
-	// Copilot OAuth handlers (web-based authentication)
-	registerCopilotOAuthHandlers();
-
 	// MCP server health check handlers
 	registerMcpHandlers();
 
@@ -517,7 +504,7 @@ export function setupIpcHandlers(
 	registerMultiRepoHandlers(getMainWindow);
 
 	// Self-Healing Codebase + Incident Responder handlers
-	registerSelfHealingHandlers(getMainWindow);
+	registerSelfHealingHandlers();
 	registerSelfHealingBisectHandlers(getMainWindow);
 
 	// Browser Agent handlers (built-in browser for testing and visual validation)
@@ -680,9 +667,6 @@ export function setupIpcHandlers(
 	// Governance panel: hours, files and token budget of workpilot.policy.yaml, audit export
 	registerGovernanceHandlers();
 
-	// Cost Predictor handlers (ex-ante spec cost prediction)
-	registerCostPredictorHandlers();
-
 	// Formula Matrix handlers (Provider × LLM × Effort comparator — Formula Lab)
 	registerFormulaMatrixHandlers();
 
@@ -724,10 +708,6 @@ export function setupIpcHandlers(
 	// Offline Mode handlers (Feature 12 — local model routing + confidentiality)
 	registerOfflineModeHandlers();
 
-	// Auto-Refactor handlers (analysis → plan → optional execution)
-	registerAutoRefactorHandlers();
-	setupAutoRefactorEventForwarding(getMainWindow);
-
 	// Swarm handlers (parallel subtask execution in dependency waves)
 	registerSwarmHandlers(
 		() => pythonEnvManager.getPythonPath(),
@@ -737,16 +717,6 @@ export function setupIpcHandlers(
 
 	// Automations: an event (issue labelled, CI red, schedule) creates a card
 	registerAutomationsHandlers(agentManager, getMainWindow);
-
-	// Queue routing handlers (profile swapping on rate limit). The preload
-	// `queue` bridge invokes these five channels; unregistered, every call
-	// rejected with "No handler registered". The profile manager is the lazy
-	// singleton the rest of the app initializes — same instance, later filled.
-	registerQueueRoutingHandlers(
-		agentManager,
-		getMainWindow,
-		getClaudeProfileManager(),
-	);
 
 	debugLog("[IPC] All handler modules registered successfully");
 }

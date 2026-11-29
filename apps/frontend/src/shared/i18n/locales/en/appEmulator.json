@@ -42,6 +42,7 @@
 	"output": {
 		"title": "Server Output",
 		"noOutput": "No output yet",
+		"clearSearch": "Clear the filter",
 		"searchPlaceholder": "Filter logs...",
 		"searchResults": "lines",
 		"noResults": "No lines matching \"{{query}}\""
