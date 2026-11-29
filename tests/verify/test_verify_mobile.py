@@ -42,6 +42,7 @@ class Phone:
         self.devices = list(devices)
         self.booted: list[str] = []
         self.built: list[str] = []
+        self.build_envs: list[dict[str, str]] = []
         self.boot_answer = (True, "")
         self.build_answer = (True, "BUILD SUCCESSFUL")
         self.launch_answer = (True, "")
@@ -64,8 +65,9 @@ class Phone:
             self.booted.append(device.id)
             return self.boot_answer
 
-        def build_and_run(stack, platform, project):
+        def build_and_run(stack, platform, project, *, env):
             self.built.append(platform)
+            self.build_envs.append(env)
             return self.build_answer
 
         def capture_frame(platform, device_id, frame):
@@ -112,6 +114,20 @@ def test_a_booted_emulator_runs_the_app_and_files_its_frame(
     assert result.to_dict()["errors"] == []
     # The frame is filed with the task's captures, for visual QA.
     assert any(p.suffix == ".png" for p in (spec / "captures").rglob("*"))
+
+
+def test_the_build_runs_without_the_backend_credentials(flutter, tmp_path, monkeypatch):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-0000")
+    monkeypatch.setenv("WORKPILOT_SAMPLE_SETTING", "kept")
+    phone = Phone(monkeypatch, [PIXEL])
+    spec = tmp_path / "spec"
+    spec.mkdir()
+
+    verify_mobile(flutter, spec, tmp_path / "verify", ["android"])
+
+    [env] = phone.build_envs
+    assert "ANTHROPIC_API_KEY" not in env
+    assert env["WORKPILOT_SAMPLE_SETTING"] == "kept"
 
 
 def test_a_platform_the_machine_cannot_build_is_blocked_not_retried(

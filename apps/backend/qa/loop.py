@@ -56,6 +56,7 @@ from phase_config import (
     get_phase_provider,
     get_phase_thinking_budget,
 )
+from security.child_env import env_without_credentials
 from security.constants import PROJECT_DIR_ENV_VAR
 from security.qa_scanner import run_qa_security_scan
 from task_logger import (
@@ -181,13 +182,11 @@ async def _run_dotnet_tests(project_dir: Path) -> DotnetTestRun:
         name = str(test_project.relative_to(project_dir))
         print(f"   Running tests in: {name}")
         try:
+            argv = ["dotnet", "test", str(test_project), "-c", "Debug"]
             process = await asyncio.create_subprocess_exec(
-                "dotnet",
-                "test",
-                str(test_project),
-                "-c",
-                "Debug",
+                *argv,
                 cwd=str(project_dir),
+                env=env_without_credentials(),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.STDOUT,
             )
