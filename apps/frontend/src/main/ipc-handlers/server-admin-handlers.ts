@@ -10,8 +10,6 @@ import { ipcMain } from "electron";
 import {
 	adminApi,
 	fetchMyPermissions,
-	getActiveOrgId,
-	setActiveOrg,
 	switchOrg,
 } from "../server-connection";
 import { groupsApi } from "../server-admin-groups";
@@ -40,14 +38,6 @@ export function memberToAdd(
 export function registerServerAdminHandlers(): void {
 	// --- Effective permissions of the signed-in user ------------------------
 	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_MY_PERMISSIONS, async () => fetchMyPermissions());
-	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_ACTIVE_ORG, async () => ({
-		ok: true as const,
-		data: getActiveOrgId(),
-	}));
-	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_SET_ACTIVE_ORG, async (_e, orgId: string | null) => {
-		setActiveOrg(orgId);
-		return { ok: true as const, data: getActiveOrgId() };
-	});
 	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_SWITCH_ORG, async (_e, orgId: string) =>
 		switchOrg(orgId),
 	);
@@ -134,12 +124,7 @@ export function registerServerAdminHandlers(): void {
 			body: { name?: string; is_active?: boolean; disabled_permissions?: string[] },
 		) => adminApi.updateOrg(orgId, body),
 	);
-	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_DELETE_ORG, async (_e, orgId: string) =>
-		adminApi.deleteOrg(orgId),
-	);
 
-	// --- Users and sessions --------------------------------------------------
-	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_LIST_USERS, async () => adminApi.listUsers());
 	ipcMain.handle(IPC_CHANNELS.SERVER_ADMIN_DEACTIVATE_USER, async (_e, userId: string) =>
 		adminApi.deactivateUser(userId),
 	);

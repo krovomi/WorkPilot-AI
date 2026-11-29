@@ -204,7 +204,7 @@ describe("MULTI_REPO_CREATE", () => {
 	});
 });
 
-describe("MULTI_REPO_START / GET", () => {
+describe("MULTI_REPO_START", () => {
 	it("starts an orchestration it knows, by id only", async () => {
 		rememberUserChosenPath(picked);
 		const created = await create([{ localPath: api }, { localPath: picked }], "Start me");
@@ -219,7 +219,6 @@ describe("MULTI_REPO_START / GET", () => {
 				error: "errors.notFound",
 			});
 		}
-		expect((await call(IPC_CHANNELS.MULTI_REPO_GET, "host", "../x")).data).toBeNull();
 		const listed = await call(IPC_CHANNELS.MULTI_REPO_LIST, "host");
 		expect((listed.data as Array<{ id: string }>).map((o) => o.id)).toContain(id);
 	});

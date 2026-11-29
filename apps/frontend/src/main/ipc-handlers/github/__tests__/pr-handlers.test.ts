@@ -313,26 +313,6 @@ describe("saved reviews", () => {
 		await expect(invoke(IPC_CHANNELS.GITHUB_PR_MARK_REVIEW_POSTED, "p1", 7)).resolves.toBe(true);
 	});
 
-	it("deletes the posted review on GitHub and forgets its id", async () => {
-		saveReview(7, { review_id: 55 });
-		route("/pulls/7/reviews/55", {});
-
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "p1", 7)).resolves.toBe(true);
-
-		expect(state.fetches).toEqual([{ endpoint: "/repos/acme/shop/pulls/7/reviews/55", options: { method: "DELETE" } }]);
-		expect(savedReview(7)).not.toHaveProperty("review_id");
-	});
-
-	it("deletes nothing without a posted review or a configuration, and fails when GitHub refuses", async () => {
-		saveReview(7);
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "p1", 7)).resolves.toBe(false);
-		saveReview(7, { review_id: 55 });
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "p1", 7)).resolves.toBe(false);
-		expect(savedReview(7).review_id).toBe(55);
-		state.config = null;
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "p1", 7)).resolves.toBe(false);
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "other", 7)).resolves.toBe(false);
-	});
 });
 
 describe("acting on a PR", () => {
@@ -568,14 +548,12 @@ describe("failures that are not errors", () => {
 		state.post.mockRejectedValue("down");
 		state.actions.prComment.mockRejectedValue("down");
 		state.actions.prMerge.mockRejectedValue("down");
-		route("/pulls/7/reviews/55", "throw-text");
 		route("/issues/7/assignees", "throw-text");
 		route("/pulls/7", "throw-text");
 		route("/actions/runs/1/approve", "throw-text");
 
 		await expect(invoke(IPC_CHANNELS.GITHUB_PR_POST_REVIEW, "p1", 7)).resolves.toBe(false);
 		await expect(invoke(IPC_CHANNELS.GITHUB_PR_POST_COMMENT, "p1", 7, "x")).resolves.toBe(false);
-		await expect(invoke(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, "p1", 7)).resolves.toBe(false);
 		await expect(invoke(IPC_CHANNELS.GITHUB_PR_MERGE, "p1", 7)).resolves.toBe(false);
 		await expect(invoke(IPC_CHANNELS.GITHUB_PR_ASSIGN, "p1", 7, "ana")).resolves.toBe(false);
 		await expect(invoke(IPC_CHANNELS.GITHUB_WORKFLOWS_AWAITING_APPROVAL, "p1", 7)).resolves.toEqual({

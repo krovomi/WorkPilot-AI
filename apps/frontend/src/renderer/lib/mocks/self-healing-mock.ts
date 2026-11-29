@@ -15,23 +15,14 @@ const noListener = () => () => {
 const selfHealing: SelfHealingAPIObject = {
 	getDashboard: async () => ({ success: false }),
 	getIncidents: async () => ({ success: true, data: [] }),
-	getOperations: async () => ({ success: true, data: [] }),
-	getFragility: async () => ({ success: true, data: [] }),
-	cicdEnable: unavailable,
-	cicdDisable: unavailable,
 	cicdConfig: unavailable,
-	productionConnect: unavailable,
-	productionDisconnect: unavailable,
 	productionConfig: unavailable,
 	proactiveScan: unavailable,
 	proactiveConfig: unavailable,
 	triggerFix: unavailable,
-	cancelOperation: unavailable,
 	dismissIncident: unavailable,
 	retryIncident: unavailable,
 	bisectIncident: unavailable,
-	onOperationProgress: noListener,
-	onOperationComplete: noListener,
 	onBisectProgress: noListener,
 };
 

@@ -6,7 +6,6 @@ import type {
 } from "../../shared/types/mobile";
 import {
 	knownDevice,
-	mobilePlatforms,
 	rememberDevices,
 } from "../mobile-known-devices";
 import { getMobileProfile } from "../mobile-profile";
@@ -46,29 +45,6 @@ export function registerMobileHandlers(
 		async (_event, { projectId }: { projectId: unknown }) => {
 			try {
 				return { success: true, data: await getMobileProfile(projectId) };
-			} catch (error: unknown) {
-				return {
-					success: false,
-					error: error instanceof Error ? error.message : String(error),
-				};
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.MOBILE_DEVICES,
-		async (
-			_event,
-			{
-				projectDir,
-				platforms,
-			}: { projectDir: string; platforms?: unknown },
-		) => {
-			try {
-				const asked = mobilePlatforms(platforms);
-				const plan = await mobileService.refreshDevices(projectDir, asked);
-				rememberDevices(plan, asked);
-				return { success: true, data: plan };
 			} catch (error: unknown) {
 				return {
 					success: false,
@@ -146,11 +122,6 @@ export function registerMobileHandlers(
 		mobileService.stop();
 		return { success: true };
 	});
-
-	ipcMain.handle(IPC_CHANNELS.MOBILE_STATUS, async () => ({
-		success: true,
-		data: { ...mobileService.getState(), plan: mobileService.getPlan() },
-	}));
 
 	const sendToRenderer = (channel: string, ...args: unknown[]) => {
 		const mainWindow = getMainWindow();
