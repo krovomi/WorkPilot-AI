@@ -48,14 +48,6 @@ class ChannelGrant:
     can_interact: bool = False
 
 
-def project_channel(project_id: str) -> str:
-    return f"{PROJECT_PREFIX}{project_id}"
-
-
-def run_channel(run_id: str) -> str:
-    return f"{RUN_PREFIX}{run_id}"
-
-
 def _split(channel: str) -> tuple[str, str] | None:
     for prefix in (PROJECT_PREFIX, RUN_PREFIX):
         if channel.startswith(prefix):
@@ -110,7 +102,8 @@ async def authorize_channel(
 
     from server.authz.tenancy import resolve_org_id
 
-    platform_role = claims.get("role", GlobalRole.MEMBER.value)
+    # The account's role as it is now, not the one the token carries.
+    platform_role = user_row.role or GlobalRole.MEMBER.value
     org_id = await resolve_org_id(
         db,
         user_id=subject,
