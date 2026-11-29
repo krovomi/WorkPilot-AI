@@ -28,6 +28,15 @@ async function timeTravelFetch<T = Record<string, unknown>>(
 	return res.json() as Promise<T>;
 }
 
+/** The ids the backend makes (the rule of `replay-handlers.ts`). */
+const ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+/** An id the renderer sent, checked, as one segment of the backend's URL. */
+function id(value: unknown): string {
+	if (typeof value !== "string" || !ID.test(value)) throw new Error("Not an id");
+	return encodeURIComponent(value);
+}
+
 /** The fork fields the backend accepts, as strings; anything else the renderer
  * sends (a provider key, for one) is dropped here rather than forwarded. */
 const FORK_FIELDS = [
@@ -65,7 +74,7 @@ export function registerTimeTravelHandlers(): void {
 		async (_event, sessionId: string) => {
 			try {
 				const result = await timeTravelFetch(
-					`/sessions/${sessionId}/checkpoints/generate`,
+					`/sessions/${id(sessionId)}/checkpoints/generate`,
 					{
 						method: "POST",
 					},
@@ -82,20 +91,7 @@ export function registerTimeTravelHandlers(): void {
 		IPC_CHANNELS.TIME_TRAVEL_GET_CHECKPOINTS,
 		async (_event, sessionId: string) => {
 			try {
-				return await timeTravelFetch(`/sessions/${sessionId}/checkpoints`);
-			} catch (error: unknown) {
-				return { success: false, error: (error as Error).message };
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.TIME_TRAVEL_GET_CHECKPOINT,
-		async (_event, sessionId: string, checkpointId: string) => {
-			try {
-				return await timeTravelFetch(
-					`/sessions/${sessionId}/checkpoints/${checkpointId}`,
-				);
+				return await timeTravelFetch(`/sessions/${id(sessionId)}/checkpoints`);
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
 			}
@@ -112,7 +108,7 @@ export function registerTimeTravelHandlers(): void {
 			description?: string,
 		) => {
 			try {
-				return await timeTravelFetch(`/sessions/${sessionId}/checkpoints`, {
+				return await timeTravelFetch(`/sessions/${id(sessionId)}/checkpoints`, {
 					method: "POST",
 					body: JSON.stringify({
 						step_index: stepIndex,
@@ -131,7 +127,7 @@ export function registerTimeTravelHandlers(): void {
 		async (_event, sessionId: string, checkpointId: string) => {
 			try {
 				return await timeTravelFetch(
-					`/sessions/${sessionId}/checkpoints/${checkpointId}`,
+					`/sessions/${id(sessionId)}/checkpoints/${id(checkpointId)}`,
 					{
 						method: "DELETE",
 					},
@@ -161,7 +157,7 @@ export function registerTimeTravelHandlers(): void {
 			},
 		) => {
 			try {
-				const result = await timeTravelFetch(`/sessions/${sessionId}/fork`, {
+				const result = await timeTravelFetch(`/sessions/${id(sessionId)}/fork`, {
 					method: "POST",
 					body: JSON.stringify(forkBody(forkRequest)),
 				});
@@ -174,21 +170,10 @@ export function registerTimeTravelHandlers(): void {
 	);
 
 	ipcMain.handle(
-		IPC_CHANNELS.TIME_TRAVEL_GET_FORK,
-		async (_event, forkId: string) => {
-			try {
-				return await timeTravelFetch(`/forks/${forkId}`);
-			} catch (error: unknown) {
-				return { success: false, error: (error as Error).message };
-			}
-		},
-	);
-
-	ipcMain.handle(
 		IPC_CHANNELS.TIME_TRAVEL_GET_FORK_CONTEXT,
 		async (_event, forkId: string) => {
 			try {
-				return await timeTravelFetch(`/forks/${forkId}/context`);
+				return await timeTravelFetch(`/forks/${id(forkId)}/context`);
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
 			}
@@ -199,24 +184,8 @@ export function registerTimeTravelHandlers(): void {
 		IPC_CHANNELS.TIME_TRAVEL_LIST_FORKS,
 		async (_event, sessionId?: string) => {
 			try {
-				const query = sessionId ? `?session_id=${sessionId}` : "";
+				const query = sessionId ? `?session_id=${id(sessionId)}` : "";
 				return await timeTravelFetch(`/forks${query}`);
-			} catch (error: unknown) {
-				return { success: false, error: (error as Error).message };
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.TIME_TRAVEL_UPDATE_FORK_STATUS,
-		async (_event, forkId: string, status: string) => {
-			try {
-				return await timeTravelFetch(
-					`/forks/${forkId}/status?status=${status}`,
-					{
-						method: "PATCH",
-					},
-				);
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
 			}
@@ -227,7 +196,7 @@ export function registerTimeTravelHandlers(): void {
 		IPC_CHANNELS.TIME_TRAVEL_DELETE_FORK,
 		async (_event, forkId: string) => {
 			try {
-				return await timeTravelFetch(`/forks/${forkId}`, { method: "DELETE" });
+				return await timeTravelFetch(`/forks/${id(forkId)}`, { method: "DELETE" });
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
 			}
@@ -242,7 +211,7 @@ export function registerTimeTravelHandlers(): void {
 		IPC_CHANNELS.TIME_TRAVEL_SCORE_DECISIONS,
 		async (_event, sessionId: string) => {
 			try {
-				return await timeTravelFetch(`/sessions/${sessionId}/decisions/score`, {
+				return await timeTravelFetch(`/sessions/${id(sessionId)}/decisions/score`, {
 					method: "POST",
 				});
 			} catch (error: unknown) {
@@ -255,7 +224,7 @@ export function registerTimeTravelHandlers(): void {
 		IPC_CHANNELS.TIME_TRAVEL_GET_DECISION_SCORES,
 		async (_event, sessionId: string) => {
 			try {
-				return await timeTravelFetch(`/sessions/${sessionId}/decisions/scores`);
+				return await timeTravelFetch(`/sessions/${id(sessionId)}/decisions/scores`);
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
 			}
@@ -267,7 +236,7 @@ export function registerTimeTravelHandlers(): void {
 		async (_event, sessionId: string) => {
 			try {
 				return await timeTravelFetch(
-					`/sessions/${sessionId}/decisions/heatmap`,
+					`/sessions/${id(sessionId)}/decisions/heatmap`,
 				);
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };

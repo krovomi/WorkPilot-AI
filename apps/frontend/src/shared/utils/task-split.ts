@@ -49,8 +49,6 @@ export const NEVER_SPLIT_KINDS: readonly TaskKind[] = [
 	"spike",
 	"run",
 ];
-export const AUTO_SPLIT_DEFAULT_MAX_LINES =
-	AUTO_SPLIT_DEFAULT_MAX_LINES_BY_KIND.feature;
 export const AUTO_SPLIT_DEFAULT_MAX_FILES = 25;
 /** The ranges the backend accepts; a value outside is ignored there. */
 export const SPLIT_MAX_LINES_RANGE = [50, 20_000] as const;

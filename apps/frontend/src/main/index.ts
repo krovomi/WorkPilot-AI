@@ -97,7 +97,6 @@ import { canUseDictationMicrophone } from "./security/dictation-permission";
 import { initializeCredentialIntegration } from "./services/credential-integration";
 import { selectLinuxPasswordStore } from "./linux-password-store";
 import { ensureOllamaReady } from "./services/ollama-portable";
-import { ensureOAuthServerRunning } from "./oauth-server";
 import { openExternalUrl } from "./open-external";
 import { notificationService } from "./notification-service";
 import { isMacOS, isWindows } from "./platform";
@@ -1365,11 +1364,6 @@ async function main() {
 
 	// Create window
 	createWindow();
-
-	// Start OAuth server for Copilot authentication
-	ensureOAuthServerRunning().catch((error) => {
-		console.warn("[main] Failed to start OAuth server:", error);
-	});
 
 	// Pre-warm CLI tool cache in background (non-blocking)
 	// This ensures CLI detection is done before user needs it

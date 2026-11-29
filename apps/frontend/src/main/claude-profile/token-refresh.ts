@@ -522,15 +522,6 @@ function detectLoginInDefaultConfigDir(
 }
 
 /**
- * Forget the default-store warning for a profile (e.g. after it recovered),
- * so a later occurrence is logged again. Exposed for tests.
- */
-export function resetDefaultStoreLoginWarning(configDir?: string): void {
-	if (configDir) warnedDefaultStoreLogins.delete(configDir);
-	else warnedDefaultStoreLogins.clear();
-}
-
-/**
  * Ensure a valid token is available, refreshing if necessary.
  *
  * This function:
