@@ -418,8 +418,3 @@ class AuditTrail:
         if not root.is_dir():
             return []
         return sorted(p.stem.removesuffix(".audit") for p in root.glob("*.audit.jsonl"))
-
-
-def open_trail(storage_dir: Path | str, name: str = "default") -> AuditTrail:
-    """Convenience constructor."""
-    return AuditTrail(storage_dir=storage_dir, name=name)
