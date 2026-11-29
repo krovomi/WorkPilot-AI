@@ -4,6 +4,13 @@ const INSIGHTS_DIR = ".workpilot/insights";
 const SESSIONS_DIR = "sessions";
 const CURRENT_SESSION_FILE = "current_session.json";
 
+/** A session id as `createNewSession` makes it (`session-<ms>`): a file name, never a path. */
+const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function isSessionId(value: unknown): value is string {
+	return typeof value === "string" && SESSION_ID.test(value);
+}
+
 /**
  * Path utilities for insights service
  * Provides consistent path resolution for sessions and insights data
@@ -27,6 +34,7 @@ export class InsightsPaths {
 	 * Get session file path for a specific session
 	 */
 	getSessionPath(projectPath: string, sessionId: string): string {
+		if (!isSessionId(sessionId)) throw new Error("Invalid session id");
 		return path.join(this.getSessionsDir(projectPath), `${sessionId}.json`);
 	}
 

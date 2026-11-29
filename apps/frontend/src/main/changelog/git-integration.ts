@@ -41,10 +41,12 @@ export function getBranches(
 			// Ignore - might be in detached HEAD
 		}
 
-		// Get all branches (local and remote)
+		// Get all branches (local and remote), by their full ref name: the short
+		// form tells a local "feature/x" from a remote one only by guessing, and
+		// spells the remote's HEAD as a bare "origin".
 		const output = execFileSync(
 			getToolPath("git"),
-			["branch", "-a", "--format=%(refname:short)|%(HEAD)"],
+			["branch", "-a", "--format=%(refname)|%(HEAD)"],
 			{
 				cwd: projectPath,
 				encoding: "utf-8",
@@ -56,27 +58,32 @@ export function getBranches(
 
 		// Handle both Unix (\n) and Windows (\r\n) line endings
 		for (const line of output.split(/\r?\n/)) {
-			const trimmed = line.trim();
-			if (!trimmed) continue;
+			const separator = line.lastIndexOf("|");
+			const ref = line.slice(0, separator);
+			const head = line.slice(separator + 1).trim();
 
-			const [name, head] = trimmed.split("|");
-			if (!name) continue;
+			let name: string;
+			let isRemote: boolean;
+			if (ref.startsWith("refs/heads/")) {
+				name = ref.slice("refs/heads/".length);
+				isRemote = false;
+			} else if (ref.startsWith("refs/remotes/") && !ref.endsWith("/HEAD")) {
+				// "origin/main" is shown as "main", another remote keeps its name
+				name = ref.slice("refs/remotes/".length).replace(/^origin\//, "");
+				isRemote = true;
+			} else {
+				// A detached HEAD, a remote's HEAD pointer, an empty line
+				continue;
+			}
 
-			// Skip HEAD references
-			if (name === "HEAD" || name.includes("HEAD")) continue;
-
-			// Parse remote branches (origin/xxx) and mark as remote
-			const isRemote = name.startsWith("origin/") || name.includes("/");
-			const displayName = isRemote ? name.replace(/^origin\//, "") : name;
-
-			// Skip duplicates (prefer local over remote)
-			if (seenNames.has(displayName) && isRemote) continue;
-			seenNames.add(displayName);
+			// Skip duplicates (prefer local over remote: git lists locals first)
+			if (seenNames.has(name)) continue;
+			seenNames.add(name);
 
 			branches.push({
-				name: displayName,
+				name,
 				isRemote,
-				isCurrent: head === "*" || displayName === currentBranch,
+				isCurrent: head === "*" || name === currentBranch,
 			});
 		}
 
