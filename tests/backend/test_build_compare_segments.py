@@ -129,7 +129,7 @@ def test_the_files_of_one_window_ago_are_those_of_the_last_commit_before(
 def test_an_unreadable_tree_has_no_file_count(tmp_path, monkeypatch):
     calls: list[list[str]] = []
 
-    def run_git(args, cwd=None, timeout=0):
+    def run_git(args, cwd=None, timeout=0, env=None):
         calls.append(args)
         code = 0 if args[0] == "rev-list" else 128
         return subprocess.CompletedProcess(args, code, stdout="abc123\n", stderr="")
