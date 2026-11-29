@@ -261,7 +261,15 @@ class FakeBrowserWindow {
 			const page = this.url;
 			return { toPNG: () => Buffer.from(`PNG ${page}`) };
 		},
+		setWindowOpenHandler: (handler: (details: { url: string }) => unknown) => {
+			this.windowOpenHandler = handler;
+		},
+		on: (event: string, listener: (...args: unknown[]) => void) => {
+			this.listeners.set(event, listener);
+		},
 	};
+	windowOpenHandler: ((details: { url: string }) => unknown) | null = null;
+	readonly listeners = new Map<string, (...args: unknown[]) => void>();
 
 	constructor(readonly options: Record<string, unknown>) {
 		FakeBrowserWindow.opened.push(this);

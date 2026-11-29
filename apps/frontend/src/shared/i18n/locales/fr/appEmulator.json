@@ -27,11 +27,6 @@
 	},
 	"projectInfo": {
 		"title": "Informations du projet",
-		"type": "Type",
-		"framework": "Framework",
-		"port": "Port",
-		"command": "Commande",
-		"url": "URL",
 		"serviceWithPort": "{{name}} :{{port}}",
 		"portValue": "Port {{port}}",
 		"api": "API"
