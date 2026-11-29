@@ -343,24 +343,31 @@ export class ArchitectureVisualizerService extends EventEmitter {
 
 		let stderrOutput = "";
 		let result: ArchitectureVisualizerResult | null = null;
+		// A read can end in the middle of a line, and the sentinel line carries
+		// a whole delta record: the tail waits for the rest of its line.
+		let pendingLine = "";
+
+		const readLine = (line: string) => {
+			if (line.startsWith(SENTINEL)) {
+				try {
+					result = JSON.parse(
+						line.substring(SENTINEL.length),
+					) as ArchitectureVisualizerResult;
+				} catch {
+					/* handled on close: no result means a failed run */
+				}
+			} else if (line.trim()) {
+				// The runner's own lines are already written for a human.
+				this.emit("status", line.trim());
+				this.emit("stream-chunk", `${line}\n`);
+			}
+		};
 
 		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			for (const line of text.split("\n")) {
-				if (line.startsWith(SENTINEL)) {
-					try {
-						result = JSON.parse(
-							line.substring(SENTINEL.length),
-						) as ArchitectureVisualizerResult;
-					} catch {
-						/* handled on close: no result means a failed run */
-					}
-				} else if (line.trim()) {
-					// The runner's own lines are already written for a human.
-					this.emit("status", line.trim());
-					this.emit("stream-chunk", `${line}\n`);
-				}
-			}
+			const lines = (pendingLine + data.toString("utf-8")).split("\n");
+			// split() always returns at least one item: the unfinished tail.
+			pendingLine = String(lines.pop());
+			for (const line of lines) readLine(line);
 		});
 
 		proc.stderr?.on("data", (data: Buffer) => {
@@ -368,8 +375,12 @@ export class ArchitectureVisualizerService extends EventEmitter {
 			console.error("[ArchViz]", data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			if (pendingLine) readLine(pendingLine);
 			if (!result) {
 				this.emit(
 					"error",
@@ -390,6 +401,7 @@ export class ArchitectureVisualizerService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",
