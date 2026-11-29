@@ -48,29 +48,6 @@ export function registerMobileHandlers(
 		},
 	);
 
-	ipcMain.handle(
-		IPC_CHANNELS.MOBILE_DEVICES,
-		async (
-			_event,
-			{
-				projectDir,
-				platforms,
-			}: { projectDir: string; platforms?: MobilePlatform[] },
-		) => {
-			try {
-				return {
-					success: true,
-					data: await mobileService.refreshDevices(projectDir, platforms),
-				};
-			} catch (error: unknown) {
-				return {
-					success: false,
-					error: error instanceof Error ? error.message : String(error),
-				};
-			}
-		},
-	);
-
 	// One launch at a time: two builds writing into the same output directory
 	// race, and the second failure reads like a code error.
 	let launchLock = false;
@@ -130,11 +107,6 @@ export function registerMobileHandlers(
 		mobileService.stop();
 		return { success: true };
 	});
-
-	ipcMain.handle(IPC_CHANNELS.MOBILE_STATUS, async () => ({
-		success: true,
-		data: { ...mobileService.getState(), plan: mobileService.getPlan() },
-	}));
 
 	const sendToRenderer = (channel: string, ...args: unknown[]) => {
 		const mainWindow = getMainWindow();

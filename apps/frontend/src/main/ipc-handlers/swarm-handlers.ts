@@ -21,7 +21,6 @@ import { pythonRunnerEnv } from "../utils/python-runner-env";
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const SWARM_EVENT_PREFIX = "__SWARM_EVENT__:";
-const EXEC_PHASE_PREFIX = "__EXEC_PHASE__:";
 
 // ─── Active process tracking ─────────────────────────────────────────────────
 
@@ -196,14 +195,6 @@ export function registerSwarmHandlers(
 						if (event) {
 							if (win && !win.isDestroyed()) {
 								win.webContents.send(IPC_CHANNELS.SWARM_EVENT, event);
-							}
-							continue;
-						}
-
-						// Forward exec phase events
-						if (line.includes(EXEC_PHASE_PREFIX)) {
-							if (win && !win.isDestroyed()) {
-								win.webContents.send(IPC_CHANNELS.SWARM_LOG, line);
 							}
 						}
 					}

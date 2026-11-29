@@ -160,35 +160,6 @@ export function registerChangelogHandlers(
 		},
 	);
 
-	ipcMain.handle(
-		IPC_CHANNELS.CHANGELOG_LOAD_TASK_SPECS,
-		async (
-			_,
-			projectId: string,
-			taskIds: string[],
-		): Promise<IPCResult<TaskSpecContent[]>> => {
-			const remote = getServerProject(projectId);
-			if (remote) return serverChangelogSpecs(remote, taskIds);
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-
-			const tasks = projectStore.getTasks(projectId);
-
-			// Get specs directory path
-			const specsBaseDir = getSpecsDir(project.autoBuildPath);
-			const specs = await changelogService.loadTaskSpecs(
-				project.path,
-				taskIds,
-				tasks,
-				specsBaseDir,
-			);
-
-			return { success: true, data: specs };
-		},
-	);
-
 	ipcMain.on(
 		IPC_CHANNELS.CHANGELOG_GENERATE,
 		async (_, request: ChangelogGenerationRequest) => {
