@@ -56,13 +56,11 @@
 		"you": "Vous",
 		"ai": "Partenaire IA",
 		"question": "L'IA pose une question",
-		"empty": "Aucun message. Envoyez un message pour vous coordonner avec votre partenaire IA.",
-		"sessionComplete": "Session terminée."
+		"empty": "Aucun message. Envoyez un message pour vous coordonner avec votre partenaire IA."
 	},
 	"devWork": {
 		"scope": "Votre périmètre",
-		"reminder": "Concentrez-vous sur votre périmètre pendant que l'IA gère le sien.",
-		"conflictWarning": "Conflit potentiel"
+		"reminder": "Concentrez-vous sur votre périmètre pendant que l'IA gère le sien."
 	},
 	"conflicts": {
 		"title": "Conflits de périmètre",

@@ -26,7 +26,6 @@ runs once that gate has been passed.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
 import os
@@ -483,11 +482,3 @@ async def run_execute_phase(resolved, ctx):
         detail=f"{state.detail} → {journal.name}",
         output_path=journal if journal.is_file() else None,
     )
-
-
-def procedure_digest(spec_dir: Path) -> str | None:
-    """The sha256 of the procedure on disk, for callers that compare."""
-    path = Path(spec_dir) / "workflow" / "procedure.md"
-    if not path.is_file():
-        return None
-    return hashlib.sha256(path.read_bytes()).hexdigest()

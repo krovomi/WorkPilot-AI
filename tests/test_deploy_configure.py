@@ -6,6 +6,7 @@ Run on real copies of the deploy examples in a temporary folder.
 from __future__ import annotations
 
 import importlib.util
+import re
 import shutil
 import stat
 import sys
@@ -202,3 +203,64 @@ def test_every_secret_the_compose_needs_is_written(deploy_dir):
     )
     assert "${WORKPILOT_PUBLIC_BASE_URL" in override
     assert env["WORKPILOT_PUBLIC_BASE_URL"]
+
+
+@pytest.mark.parametrize(
+    ("hosting", "host", "bind"),
+    [
+        ("local", "", "127.0.0.1"),
+        ("lan", "192.168.1.20", "0.0.0.0"),
+        ("public", "workpilot.example.com", "0.0.0.0"),
+    ],
+)
+def test_the_ports_listen_where_the_hosting_says(deploy_dir, hosting, host, bind):
+    configure_mod.configure(deploy_dir, hosting, host)
+    assert env_of(deploy_dir)["WORKPILOT_BIND_ADDRESS"] == bind
+
+
+PORT_LINE = re.compile(r'^- "(\$\{[A-Z_]+(:-[^}]*)?\}:)?\d+:\d+')
+
+
+def test_every_published_port_takes_the_bind_address():
+    for name in ("docker-compose.yml", "docker-compose.override.example.yml"):
+        text = (DEPLOY / name).read_text(encoding="utf-8")
+        published = [
+            line.strip() for line in text.splitlines() if PORT_LINE.match(line.strip())
+        ]
+        assert published, name
+        assert all("${WORKPILOT_BIND_ADDRESS" in line for line in published), name
+
+
+def test_the_proxy_image_is_pinned_by_digest():
+    text = (DEPLOY / "docker-compose.override.example.yml").read_text(encoding="utf-8")
+    images = [
+        line.split("image:", 1)[1].strip()
+        for line in text.splitlines()
+        if "image:" in line
+    ]
+    assert images and all("@sha256:" in image for image in images)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="POSIX modes")
+def test_the_secrets_never_sit_in_a_file_others_can_read(deploy_dir, monkeypatch):
+    env_file = deploy_dir / ".env.server"
+    env_file.write_text("POSTGRES_PASSWORD=\n", encoding="utf-8")
+    env_file.chmod(0o644)
+    modes: list[int] = []
+    real_write = configure_mod.os.write
+
+    def write(fd, data):
+        modes.append(stat.S_IMODE(configure_mod.os.fstat(fd).st_mode))
+        return real_write(fd, data)
+
+    monkeypatch.setattr(configure_mod.os, "write", write)
+    configure_mod.configure(deploy_dir, "local", "")
+    assert modes == [0o600]
+    assert stat.S_IMODE(env_file.stat().st_mode) == 0o600
+    assert env_of(deploy_dir)["POSTGRES_PASSWORD"]
+
+
+def test_without_fchmod_the_file_is_still_written(deploy_dir, monkeypatch):
+    monkeypatch.delattr(configure_mod.os, "fchmod", raising=False)
+    configure_mod.configure(deploy_dir, "local", "")
+    assert env_of(deploy_dir)["WORKPILOT_HOSTING"] == "local"

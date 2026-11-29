@@ -40,18 +40,6 @@
 		"highRisk": "High Risk",
 		"filesModified": "Files Modified"
 	},
-	"riskLevels": {
-		"low": "Low",
-		"medium": "Medium",
-		"high": "High",
-		"critical": "Critical"
-	},
-	"conflictTypes": {
-		"modification": "Modification",
-		"deletion": "Deletion",
-		"addition": "Addition",
-		"rename": "Rename"
-	},
 	"report": {
 		"title": "Conflict Prediction Analysis Report",
 		"riskAssessment": "Risk Assessment",
@@ -131,12 +119,10 @@
 		},
 		"list": {
 			"title": "Waves",
-			"kicker": "Merge order",
 			"mergeHint": "Merge in this order: the first spec shares the most with the next waves."
 		},
 		"pairs": {
 			"title": "Riskiest pairs",
-			"kicker": "Scores",
 			"shared": "{{count}} shared files",
 			"unknown": "unknown footprint",
 			"together": "may share a wave",
