@@ -81,7 +81,10 @@ function usesLegacySharedDirectory(profile: ClaudeProfile): boolean {
 function migrateProfileToIsolatedDirectory(profile: ClaudeProfile): string {
 	// Generate isolated directory name from profile name
 	const baseName =
-		profile.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "primary";
+		profile.name
+			.toLowerCase()
+			.replace(/[^a-z0-9]+/g, "-")
+			.replace(/^-|-$/g, "") || "primary";
 
 	// Ensure the profiles directory exists
 	if (!existsSync(CLAUDE_PROFILES_DIR)) {

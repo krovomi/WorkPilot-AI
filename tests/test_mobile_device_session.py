@@ -32,6 +32,7 @@ from mobile.launch import (
 from mobile.stacks import ANDROID, IOS, MobileStack, PlatformCommands
 from mobile.toolchain import android_sdk_root, clear_cache, find_tool
 
+BUILD_ENV = {"PATH": "/sdk"}
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
 
 
@@ -403,7 +404,6 @@ class TestTheSession:
         self, tools, tmp_path
     ):
         tools.answer("installDebug", out="x" * 7000)
-
         env = {"PATH": "/sdk", "ANDROID_HOME": "/sdk"}
 
         ok, tail = build_and_run(android_app(), ANDROID, tmp_path, env=env)
@@ -424,7 +424,6 @@ class TestTheSession:
             raise FileNotFoundError("gradlew")
 
         monkeypatch.setattr(launch_module.subprocess, "run", missing)
-
         ok, detail = build_and_run(android_app(), ANDROID, tmp_path, env={})
 
         assert not ok and "gradlew" in detail

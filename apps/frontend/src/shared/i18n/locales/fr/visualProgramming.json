@@ -126,6 +126,8 @@
 	"starting": "Démarrage…",
 	"aiNotAvailable": "IA non disponible",
 	"aiNotAvailableDesc": "Le pont vers l'application est absent.",
+	"codeToVisualNoPath": "Fichier illisible",
+	"codeToVisualNoPathDesc": "Ce fichier n'a pas de chemin sur le disque.",
 	"unknownError": "Erreur inconnue",
 	"codeToVisualDone": "Diagramme généré !",
 	"generatedCodeTitle": "Code généré par IA",

@@ -26,13 +26,6 @@ export const GENERATED_REVIEW_SOURCES = [
 
 export type GeneratedReviewSource = (typeof GENERATED_REVIEW_SOURCES)[number];
 
-export function isGeneratedReviewSource(value: unknown): value is GeneratedReviewSource {
-	return (
-		typeof value === "string" &&
-		(GENERATED_REVIEW_SOURCES as readonly string[]).includes(value)
-	);
-}
-
 /** Where a page's code went: the card, its branch, what the last commit changed. */
 export interface GeneratedReview {
 	/** The Kanban card (its id is its spec id). */

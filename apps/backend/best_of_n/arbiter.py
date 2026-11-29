@@ -116,9 +116,7 @@ def _prompt(
         parts += [
             "",
             f"Patch of {spec_id}:",
-            quote_untrusted(
-                patch or "(no change)", kind="file_content", source=spec_id
-            ),
+            quote_untrusted(patch or "(no change)", kind="diff", source=spec_id),
         ]
     parts += ["", _FORMAT]
     return "\n".join(parts)

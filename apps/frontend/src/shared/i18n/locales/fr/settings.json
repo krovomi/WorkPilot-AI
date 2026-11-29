@@ -213,7 +213,22 @@
 				"cloudDefault": "Modèle cloud",
 				"cloudChosen": "{{id}} est maintenant le modèle cloud de Hugging Face. Choisissez le moteur Hugging Face sur une tâche pour l’essayer, sans rien télécharger.",
 				"cloudNeedsToken": "Ajoutez d’abord un jeton Hugging Face dans la page du provider Hugging Face.",
-				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré."
+				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré.",
+				"verdict": {
+					"good": "Recommandé",
+					"ok": "Trop petit pour planifier",
+					"uncertain": "Tool-calling à vérifier",
+					"unsuitable": "Inadapté"
+				},
+				"reasons": {
+					"embedding": "Modèle d'embedding : pas pour l'agentique.",
+					"tooSmall": "Trop petit ({{params}}B) pour piloter des outils.",
+					"goodAll": "Assez gros ({{params}} milliards de paramètres) et compatible tool-calling : utilisable pour TOUTES les étapes, planification, codage et validation.",
+					"okSmall": "Compatible tool-calling mais petit ({{params}}B) : ok pour le codage et la validation, DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).",
+					"okUnknownSize": "Réglage agentique détecté, mais taille inconnue : vérifiez la carte du modèle (nombre de paramètres).",
+					"uncertain": "Tool-calling non confirmé d'après le nom : ouvrez la carte du modèle et cherchez « tools » ou « function calling » dans ses capacités."
+				},
+				"openCard": "Ouvrir la carte du modèle : {{url}}"
 			},
 			"providers": {
 				"anthropic": "Modèles Anthropic Claude",
@@ -1230,9 +1245,9 @@
 			"apiKeyLink": "Paramètres Linear",
 			"realtimeSync": "Synchronisation en temps réel",
 			"realtimeSyncDescription": "Importer automatiquement les nouvelles tâches créées dans Linear",
-			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans AutoBuild. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
+			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans WorkPilot AI. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
 			"importTasksTitle": "Importer les tâches existantes",
-			"importTasksDescription": "Sélectionnez les issues Linear à importer dans AutoBuild en tant que tâches.",
+			"importTasksDescription": "Sélectionnez les issues Linear à importer dans WorkPilot AI en tant que tâches.",
 			"importTasksButton": "Importer les tâches depuis Linear",
 			"teamId": "ID d'équipe (Optionnel)",
 			"teamIdPlaceholder": "Détecté automatiquement",
@@ -2110,7 +2125,6 @@
 			"title": "Presets rapides",
 			"ubuntu": "Ubuntu Mono 13px, curseur bloc",
 			"ubuntuName": "Terminal Ubuntu",
-			"unknownFont": "Inconnu",
 			"vscode": "Consolas 14px, curseur bloc",
 			"vscodeName": "VS Code"
 		},
@@ -2695,7 +2709,15 @@
 		"create": "Créer le thème",
 		"export": "Exporter",
 		"empty": "Aucun thème personnalisé pour l'instant",
-		"emptyHint": "Créez un thème ou importez-en un pour commencer"
+		"emptyHint": "Créez un thème ou importez-en un pour commencer",
+		"colors": {
+			"bg": "Fond clair",
+			"accent": "Accent clair",
+			"darkBg": "Fond sombre",
+			"darkAccent": "Accent sombre"
+		},
+		"invalidFile": "Ce fichier n'est pas un thème : il lui faut un nom et quatre couleurs #rrggbb (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "Le fichier de thème n'a pas pu être lu. Vérifiez que c'est du JSON valide."
 	},
 	"projectSelector": {
 		"placeholder": "Sélectionner un projet...",
@@ -2716,7 +2738,7 @@
 		"importButton_one": "Importer {{count}} tâche",
 		"importButton_other": "Importer {{count}} tâches",
 		"title": "Importer des tâches Linear",
-		"description": "Sélectionnez les tâches Linear à importer dans AutoBuild",
+		"description": "Sélectionnez les tâches Linear à importer dans WorkPilot AI",
 		"imported_one": "{{count}} tâche importée",
 		"imported_other": "{{count}} tâches importées",
 		"processing": "Les tâches sont en cours de traitement. Suivez leur avancement sur le tableau Kanban.",
