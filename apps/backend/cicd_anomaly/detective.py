@@ -535,9 +535,3 @@ class AnomalyDetective:
                 seen_kinds.add(s.kind.value)
 
         return picked
-
-
-# Convenience helpers for callers who just want a one-shot.
-def scan_log(log: str) -> list[dict]:
-    """One-shot helper: scan one log, return dicts."""
-    return [s.to_dict() for s in AnomalyDetective().scan(log)]
