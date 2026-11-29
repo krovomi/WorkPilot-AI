@@ -24,7 +24,12 @@ import {
 	capturesFromEnv,
 	capturesTemplateLines,
 } from "../task-captures/captures-env";
-import { unmaskSecret } from "../utils/masked-secret";
+import {
+	SECRET_FOR_NEW_ADDRESS,
+	type SecretEndpoint,
+	secretKeptForNewAddress,
+	unmaskSecret,
+} from "../utils/masked-secret";
 import {
 	getClaudeCliInvocation,
 	getClaudeCliInvocationAsync,
@@ -157,6 +162,21 @@ export const PROJECT_ENV_SECRET_FIELDS = [
 	"googleChatWebhookUrl",
 	"notifyWebhookUrl",
 ] as const satisfies readonly (keyof ProjectEnvConfig)[];
+
+/**
+ * The `.workpilot/.env` tokens sent to an address the settings name: kept
+ * behind the mask, a token stays with the address it was saved for.
+ */
+export const PROJECT_SECRET_ENDPOINTS: readonly SecretEndpoint[] = [
+	{
+		secret: GITLAB_ENV_KEYS.TOKEN,
+		endpoint: GITLAB_ENV_KEYS.INSTANCE_URL,
+		defaultEndpoint: "https://gitlab.com",
+	},
+	{ secret: AZURE_DEVOPS_ENV_KEYS.PAT, endpoint: AZURE_DEVOPS_ENV_KEYS.ORG_URL },
+	{ secret: JIRA_ENV_KEYS.API_TOKEN, endpoint: JIRA_ENV_KEYS.INSTANCE_URL },
+	{ secret: CICD_ENV_KEYS.JENKINS_TOKEN, endpoint: CICD_ENV_KEYS.JENKINS_URL },
+];
 
 /** `config` as the renderer may see it: every set secret replaced by the mask. */
 export function maskProjectEnvSecrets(
@@ -1277,6 +1297,16 @@ ${otherLines.join("\n")}
 					await withGlabCliToken(config, await withGhCliToken(config, unmasked)),
 					existingContent,
 				);
+				// A token kept behind the mask is not sent to a new address.
+				if (
+					secretKeptForNewAddress(
+						PROJECT_SECRET_ENDPOINTS,
+						existingContent ? parseEnvFile(existingContent) : {},
+						parseEnvFile(newContent),
+					)
+				) {
+					return { success: false, error: SECRET_FOR_NEW_ADDRESS };
+				}
 
 				// A .env written before initialization has no .gitignore entry yet
 				await ensureProjectEnvIgnored(project.path, autoBuildPath);

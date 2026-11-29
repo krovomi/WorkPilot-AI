@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import Any
 
 from test_generation.stacks import (
-    DEFAULT_UNIT_FRAMEWORK,
     LANGUAGE_BY_EXTENSION,
     detect_framework,
     detect_project_language,
@@ -348,10 +347,6 @@ class ProjectAnalyzer:
                 break
             current = parent
         return None
-
-    def default_framework(self, language: str) -> str:
-        """Return the conventional default test framework for a language."""
-        return DEFAULT_UNIT_FRAMEWORK.get(language, "unknown")
 
 
 # ── Code analyzer ────────────────────────────────────────────────────
