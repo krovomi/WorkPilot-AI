@@ -2709,7 +2709,15 @@
 		"create": "Créer le thème",
 		"export": "Exporter",
 		"empty": "Aucun thème personnalisé pour l'instant",
-		"emptyHint": "Créez un thème ou importez-en un pour commencer"
+		"emptyHint": "Créez un thème ou importez-en un pour commencer",
+		"colors": {
+			"bg": "Fond clair",
+			"accent": "Accent clair",
+			"darkBg": "Fond sombre",
+			"darkAccent": "Accent sombre"
+		},
+		"invalidFile": "Ce fichier n'est pas un thème : il lui faut un nom et quatre couleurs #rrggbb (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "Le fichier de thème n'a pas pu être lu. Vérifiez que c'est du JSON valide."
 	},
 	"projectSelector": {
 		"placeholder": "Sélectionner un projet...",

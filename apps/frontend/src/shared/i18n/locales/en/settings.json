@@ -2709,7 +2709,15 @@
 		"create": "Create Theme",
 		"export": "Export",
 		"empty": "No custom themes yet",
-		"emptyHint": "Create a new theme or import one to get started"
+		"emptyHint": "Create a new theme or import one to get started",
+		"colors": {
+			"bg": "Light background",
+			"accent": "Light accent",
+			"darkBg": "Dark background",
+			"darkAccent": "Dark accent"
+		},
+		"invalidFile": "This file is not a theme: it needs a name and four #rrggbb colours (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "The theme file could not be read. Make sure it is valid JSON."
 	},
 	"projectSelector": {
 		"placeholder": "Select a project...",
