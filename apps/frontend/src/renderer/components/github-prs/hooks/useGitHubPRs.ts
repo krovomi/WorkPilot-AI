@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type {
@@ -228,11 +229,11 @@ export function useGitHubPRs(
 			} else {
 				setIsConnected(false);
 				setRepoFullName(null);
-				setError(connectionResult.error || "Failed to check connection");
+				setError(connectionResult.error || i18n.t("common:prReview.errors.checkConnection"));
 			}
 		} catch (err) {
 			if (currentProjectIdRef.current !== projectId) return;
-			setError(err instanceof Error ? err.message : "Failed to fetch PRs");
+			setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.fetchPRs"));
 			setIsConnected(false);
 		} finally {
 			if (currentProjectIdRef.current === projectId) setIsLoading(false);
@@ -515,7 +516,7 @@ export function useGitHubPRs(
 				requestGeneration === fetchGenerationRef.current
 			) {
 				setError(
-					err instanceof Error ? err.message : "Failed to load more PRs",
+					err instanceof Error ? err.message : i18n.t("common:prReview.errors.loadMore"),
 				);
 			}
 		} finally {
@@ -562,7 +563,7 @@ export function useGitHubPRs(
 				setError(
 					err instanceof Error
 						? err.message
-						: "Failed to check for new commits",
+						: i18n.t("common:prReview.errors.checkNewCommits"),
 				);
 				return { hasNewCommits: false, newCommitCount: 0 };
 			}
@@ -582,15 +583,15 @@ export function useGitHubPRs(
 				// Always update store state to exit the "reviewing" state
 				// Use different messages based on whether the process was found and killed
 				const message = success
-					? "Review cancelled by user"
-					: "Review stopped - process not found";
+					? i18n.t("common:prReview.errors.reviewCancelled")
+					: i18n.t("common:prReview.errors.reviewStopped");
 				usePRReviewStore
 					.getState()
 					.setPRReviewError(projectId, prNumber, message);
 				return success;
 			} catch (err) {
 				setError(
-					err instanceof Error ? err.message : "Failed to cancel review",
+					err instanceof Error ? err.message : i18n.t("common:prReview.errors.cancelReview"),
 				);
 				return false;
 			}
@@ -628,7 +629,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to post review");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.postReview"));
 				return false;
 			}
 		},
@@ -646,7 +647,7 @@ export function useGitHubPRs(
 					body,
 				);
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to post comment");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.postComment"));
 				return false;
 			}
 		},
@@ -672,7 +673,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to merge PR");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.merge"));
 				return false;
 			}
 		},
@@ -695,7 +696,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to assign user");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.assign"));
 				return false;
 			}
 		},

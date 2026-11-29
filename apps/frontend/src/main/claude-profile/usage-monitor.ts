@@ -3610,14 +3610,6 @@ export class UsageMonitor extends EventEmitter {
 			timestamp: new Date(),
 		});
 
-		// Notify UI
-		this.emit("show-swap-notification", {
-			fromProfile: fromProfileName,
-			toProfile: bestAccount.name,
-			reason: "proactive",
-			limitType,
-		});
-
 		// PROACTIVE OPERATION RESTART: Stop and restart all running Claude SDK operations with new profile credentials
 		// This includes autonomous tasks, PR reviews, insights, roadmap, etc.
 		// Claude Agent SDK sessions maintain state independently of auth tokens, so no progress is lost

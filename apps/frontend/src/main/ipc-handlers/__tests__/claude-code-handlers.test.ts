@@ -531,10 +531,13 @@ describe("updating without a terminal", () => {
 		state.child?.emit("close", 1);
 		expect((await pending).error).toBe("Claude install exited with code 1: network down");
 
-		const first = state.child;
+		state.child = null;
 		pending = call(IPC_CHANNELS.CLAUDE_CODE_INSTALL_SILENT);
-		await vi.waitFor(() => expect(state.child).not.toBe(first));
-		state.child?.emit("close", null);
+		const retry = await vi.waitFor(() => {
+			expect(state.child).not.toBeNull();
+			return state.child;
+		});
+		retry?.emit("close", null);
 		expect((await pending).error).toBe("Claude install exited with code null: unknown error");
 	});
 

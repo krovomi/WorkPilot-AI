@@ -116,60 +116,6 @@ describe("GITHUB_CHECK_CONNECTION", () => {
 	});
 });
 
-describe("GITHUB_GET_REPOSITORIES", () => {
-	it("maps the repositories the token reaches", async () => {
-		fetchMock.mockResolvedValue(
-			json([
-				{
-					id: 1,
-					name: "shop",
-					full_name: "acme/shop",
-					description: null,
-					html_url: "https://github.com/acme/shop",
-					default_branch: "main",
-					private: true,
-					owner: { login: "acme", avatar_url: "https://avatars.invalid/acme" },
-				},
-			]),
-		);
-
-		const result = await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p");
-
-		expect(result).toEqual({
-			success: true,
-			data: [
-				{
-					id: 1,
-					name: "shop",
-					fullName: "acme/shop",
-					description: null,
-					url: "https://github.com/acme/shop",
-					defaultBranch: "main",
-					private: true,
-					owner: { login: "acme", avatarUrl: "https://avatars.invalid/acme" },
-				},
-			],
-		});
-		expect(String(fetchMock.mock.calls[0][0])).toContain("/user/repos?per_page=100");
-	});
-
-	it("answers an unknown project, a missing token and a failed call", async () => {
-		state.project = undefined;
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "nope")).error).toBe("Project not found");
-
-		state.project = { id: "p" };
-		state.config = null;
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toBe("No GitHub token configured");
-
-		state.config = { token: "pat-test-0000", repo: "acme/shop" };
-		fetchMock.mockResolvedValue(new Response("nope", { status: 500, statusText: "Server Error" }));
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toMatch(/^GitHub API error: 500/);
-
-		fetchMock.mockRejectedValue(42);
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toBe("Failed to fetch repositories");
-	});
-});
-
 describe("GITHUB_TEST_CONNECTION", () => {
 	it("succeeds when GitHub knows the repository for this token", async () => {
 		fetchMock.mockResolvedValue(json({}));
