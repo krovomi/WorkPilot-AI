@@ -213,11 +213,6 @@ describe("MobileService", () => {
 			expect(p.success).toBe(false);
 			expect(p.error).toMatch(/backend could not be located/);
 			expect(plans).toEqual([p]);
-			expect(await fresh.refreshDevices("/proj")).toEqual({
-				success: false,
-				isMobile: false,
-				error: "Backend not found",
-			});
 			expect(await fresh.profile("/proj")).toEqual({
 				success: false,
 				isMobile: false,
@@ -234,27 +229,9 @@ describe("MobileService", () => {
 			// apps/frontend/src/main → apps/backend, or the cwd's apps/backend.
 			expect(h.calls[0].opts.cwd).toMatch(/backend$/);
 			// The answer is remembered for the next call.
-			await fresh.refreshDevices("/proj");
+			await fresh.profile("/proj");
 			expect(h.calls[1].opts.cwd).toBe(h.calls[0].opts.cwd);
 		});
-	});
-
-	it("refreshes the devices for the platforms asked", async () => {
-		on(isRunner, { stdout: result(plan({ devices: [device()] })) });
-		const p = await service.refreshDevices("/proj", ["android", "ios"]);
-		expect(p.devices).toHaveLength(1);
-		expect(h.calls[0].args.slice(1)).toEqual([
-			"--project-dir",
-			"/proj",
-			"--action",
-			"devices",
-			"--platform",
-			"android",
-			"--platform",
-			"ios",
-		]);
-		await service.refreshDevices("/proj");
-		expect(h.calls[1].args).not.toContain("--platform");
 	});
 
 	it("reads the profile without cancelling a running detection", async () => {

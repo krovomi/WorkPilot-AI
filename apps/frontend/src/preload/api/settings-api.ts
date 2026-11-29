@@ -5,7 +5,6 @@ import type {
 	IPCResult,
 	NeedsYouTestResult,
 	SourceEnvCheckResult,
-	SourceEnvConfig,
 	ToolDetectionResult,
 } from "../../shared/types";
 
@@ -43,8 +42,6 @@ export interface SettingsAPI {
 	// App Info
 	getAppVersion: () => Promise<string>;
 
-	// WorkPilot AI Source Environment
-	getSourceEnv: () => Promise<IPCResult<SourceEnvConfig>>;
 	updateSourceEnv: (config: {
 		claudeOAuthToken?: string;
 		/** A Claude profile whose token main copies (the renderer never holds it) */
@@ -54,7 +51,6 @@ export interface SettingsAPI {
 
 	// Sentry error reporting
 	notifySentryStateChanged: (enabled: boolean) => void;
-	getSentryDsn: () => Promise<string>;
 	getSentryConfig: () => Promise<{
 		dsn: string;
 		tracesSampleRate: number;
@@ -71,7 +67,6 @@ export interface SettingsAPI {
 
 	// LLM Provider operations
 	selectProvider: (provider: string) => Promise<IPCResult<string>>;
-	getSelectedProvider: () => Promise<IPCResult<string | null>>;
 }
 
 export const createSettingsAPI = (): SettingsAPI => ({
@@ -129,10 +124,6 @@ export const createSettingsAPI = (): SettingsAPI => ({
 	getAppVersion: (): Promise<string> =>
 		ipcRenderer.invoke(IPC_CHANNELS.APP_VERSION),
 
-	// WorkPilot AI Source Environment
-	getSourceEnv: (): Promise<IPCResult<SourceEnvConfig>> =>
-		ipcRenderer.invoke(IPC_CHANNELS.AUTOBUILD_SOURCE_ENV_GET),
-
 	updateSourceEnv: (config: {
 		claudeOAuthToken?: string;
 		claudeProfileId?: string;
@@ -145,10 +136,6 @@ export const createSettingsAPI = (): SettingsAPI => ({
 	// Sentry error reporting - notify main process when setting changes
 	notifySentryStateChanged: (enabled: boolean): void =>
 		ipcRenderer.send(IPC_CHANNELS.SENTRY_STATE_CHANGED, enabled),
-
-	// Get Sentry DSN from main process (loaded from environment variable)
-	getSentryDsn: (): Promise<string> =>
-		ipcRenderer.invoke(IPC_CHANNELS.GET_SENTRY_DSN),
 
 	// Get full Sentry config from main process (DSN + sample rates)
 	getSentryConfig: (): Promise<{
@@ -167,6 +154,4 @@ export const createSettingsAPI = (): SettingsAPI => ({
 	selectProvider: (provider: string): Promise<IPCResult<string>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.PROVIDER_SELECT, provider),
 
-	getSelectedProvider: (): Promise<IPCResult<string | null>> =>
-		ipcRenderer.invoke(IPC_CHANNELS.PROVIDER_GET_SELECTED),
 });

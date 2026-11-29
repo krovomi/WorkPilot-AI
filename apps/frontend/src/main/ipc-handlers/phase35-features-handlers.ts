@@ -107,31 +107,12 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 		});
 	});
 
-	// === #3.11 Agent Health ===
-	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_RECORD, async (_e, run: Record<string, unknown>) =>
-		backendFetch("/api/agent-health/record", { method: "POST", body: JSON.stringify(run) }),
-	);
-	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_RECORD_BATCH, async (_e, { runs }: { runs: unknown[] }) =>
-		backendFetch("/api/agent-health/record-batch", { method: "POST", body: JSON.stringify({ runs }) }),
-	);
-	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_SCORE, async (_e, { agentName }: { agentName: string }) =>
-		backendFetch(`/api/agent-health/score/${encodeURIComponent(agentName)}`),
-	);
-	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_SCORES, async () =>
-		backendFetch("/api/agent-health/scores"),
-	);
 	// The project's tasks are read by the backend; the path is checked by the IPC path policy
 	// (projectPath key) here and by validated_dir there.
 	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_PROJECT, async (_e, { projectPath }: { projectPath: string }) =>
 		backendFetch("/api/agent-health/project", {
 			method: "POST",
 			body: JSON.stringify({ project_path: projectPath }),
-		}),
-	);
-	ipcMain.handle(IPC_CHANNELS.AGENT_HEALTH_RESET, async (_e, { agentName }: { agentName?: string }) =>
-		backendFetch("/api/agent-health/reset", {
-			method: "POST",
-			body: JSON.stringify({ agent_name: agentName ?? null }),
 		}),
 	);
 
@@ -226,12 +207,6 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 				}),
 			}),
 	);
-	ipcMain.handle(IPC_CHANNELS.LICENSE_GOV_CLASSIFY, async (_e, { license }: { license: string }) =>
-		backendFetch("/api/license-governance/classify", {
-			method: "POST",
-			body: JSON.stringify({ license }),
-		}),
-	);
 
 	// === #3.9 Architecture Drift ===
 	ipcMain.handle(IPC_CHANNELS.ARCH_DRIFT_SCAN, async (_e, { projectPath }: { projectPath: string }) =>
@@ -285,49 +260,6 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 			),
 	);
 
-	// === #3.12 i18n Scaler ===
-	ipcMain.handle(
-		IPC_CHANNELS.I18N_SCALER_DIFF,
-		async (
-			_e,
-			{
-				source,
-				target,
-				sourceLocale,
-				targetLocale,
-			}: { source: unknown; target: unknown; sourceLocale?: string; targetLocale?: string },
-		) =>
-			backendFetch("/api/i18n-scaler/diff", {
-				method: "POST",
-				body: JSON.stringify({
-					source,
-					target,
-					source_locale: sourceLocale ?? "en",
-					target_locale: targetLocale ?? "fr",
-				}),
-			}),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.I18N_SCALER_SKELETON,
-		async (
-			_e,
-			{
-				source,
-				targetLocale,
-				existingTarget,
-				strategy,
-			}: { source: unknown; targetLocale: string; existingTarget?: unknown; strategy?: string },
-		) =>
-			backendFetch("/api/i18n-scaler/skeleton", {
-				method: "POST",
-				body: JSON.stringify({
-					source,
-					target_locale: targetLocale,
-					existing_target: existingTarget ?? null,
-					placeholder_strategy: strategy ?? null,
-				}),
-			}),
-	);
 	ipcMain.handle(
 		IPC_CHANNELS.I18N_SCALER_REPORT_FROM_DIR,
 		async (
@@ -452,67 +384,6 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 		},
 	);
 
-	// === #3.3 Audit Trail ===
-	ipcMain.handle(
-		IPC_CHANNELS.AUDIT_TRAIL_APPEND,
-		async (
-			_e,
-			input: {
-				storageDir: string;
-				trailName?: string;
-				kind: string;
-				actor: string;
-				correlationId: string;
-				summary?: string;
-				payload?: Record<string, unknown>;
-			},
-		) =>
-			backendFetch("/api/audit-trail/append", {
-				method: "POST",
-				body: JSON.stringify({
-					storage_dir: input.storageDir,
-					trail_name: input.trailName ?? "default",
-					kind: input.kind,
-					actor: input.actor,
-					correlation_id: input.correlationId,
-					summary: input.summary ?? "",
-					payload: input.payload ?? null,
-				}),
-			}),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.AUDIT_TRAIL_APPEND_DECISION,
-		async (
-			_e,
-			input: {
-				storageDir: string;
-				trailName?: string;
-				actor: string;
-				correlationId: string;
-				decisionId: string;
-				title: string;
-				chosenOption: string;
-				rejectedOptions?: string[];
-				rationale?: string;
-				riskScore?: number;
-			},
-		) =>
-			backendFetch("/api/audit-trail/append-decision", {
-				method: "POST",
-				body: JSON.stringify({
-					storage_dir: input.storageDir,
-					trail_name: input.trailName ?? "default",
-					actor: input.actor,
-					correlation_id: input.correlationId,
-					decision_id: input.decisionId,
-					title: input.title,
-					chosen_option: input.chosenOption,
-					rejected_options: input.rejectedOptions ?? null,
-					rationale: input.rationale ?? "",
-					risk_score: input.riskScore ?? 0,
-				}),
-			}),
-	);
 	ipcMain.handle(
 		IPC_CHANNELS.AUDIT_TRAIL_EVENTS,
 		async (
@@ -566,10 +437,6 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 			return backendFetch(`/api/audit-trail/verify?${params.toString()}`);
 		},
 	);
-	ipcMain.handle(IPC_CHANNELS.AUDIT_TRAIL_LIST, async (_e, { storageDir }: { storageDir: string }) => {
-		const params = new URLSearchParams({ storage_dir: storageDir });
-		return backendFetch(`/api/audit-trail/trails?${params.toString()}`);
-	});
 
 	// === #3.5 Pair Realtime ===
 	ipcMain.handle(IPC_CHANNELS.PAIR_RT_CREATE_ROOM, async (_e, { roomId }: { roomId: string }) =>
@@ -578,12 +445,8 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 			body: JSON.stringify({ room_id: roomId }),
 		}),
 	);
-	ipcMain.handle(IPC_CHANNELS.PAIR_RT_LIST_ROOMS, async () => backendFetch("/api/pair-realtime/rooms"));
 	ipcMain.handle(IPC_CHANNELS.PAIR_RT_GET_ROOM, async (_e, { roomId }: { roomId: string }) =>
 		backendFetch(`/api/pair-realtime/rooms/${encodeURIComponent(roomId)}`),
-	);
-	ipcMain.handle(IPC_CHANNELS.PAIR_RT_CLOSE_ROOM, async (_e, { roomId }: { roomId: string }) =>
-		backendFetch(`/api/pair-realtime/rooms/${encodeURIComponent(roomId)}`, { method: "DELETE" }),
 	);
 	ipcMain.handle(
 		IPC_CHANNELS.PAIR_RT_JOIN,
@@ -637,66 +500,6 @@ export function registerPhase35FeatureHandlers(getMainWindow: () => BrowserWindo
 				method: "POST",
 				body: JSON.stringify({ actor, file_path: filePath, line, column }),
 			}),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.PAIR_RT_EDIT,
-		async (
-			_e,
-			{
-				roomId,
-				actor,
-				filePath,
-				startLine,
-				endLine,
-				newText,
-			}: {
-				roomId: string;
-				actor: string;
-				filePath: string;
-				startLine: number;
-				endLine: number;
-				newText: string;
-			},
-		) =>
-			backendFetch(`/api/pair-realtime/rooms/${encodeURIComponent(roomId)}/edit`, {
-				method: "POST",
-				body: JSON.stringify({
-					actor,
-					file_path: filePath,
-					start_line: startLine,
-					end_line: endLine,
-					new_text: newText,
-				}),
-			}),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.PAIR_RT_SUGGESTION,
-		async (
-			_e,
-			{
-				roomId,
-				actor,
-				filePath,
-				suggestion,
-				rationale,
-			}: { roomId: string; actor: string; filePath: string; suggestion: string; rationale?: string },
-		) =>
-			backendFetch(`/api/pair-realtime/rooms/${encodeURIComponent(roomId)}/suggestion`, {
-				method: "POST",
-				body: JSON.stringify({
-					actor,
-					file_path: filePath,
-					suggestion,
-					rationale: rationale ?? "",
-				}),
-			}),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.PAIR_RT_OPS,
-		async (_e, { roomId, sinceSequence }: { roomId: string; sinceSequence?: number }) =>
-			backendFetch(
-				`/api/pair-realtime/rooms/${encodeURIComponent(roomId)}/ops?since_sequence=${sinceSequence ?? 0}`,
-			),
 	);
 
 	// SSE subscribe / unsubscribe
