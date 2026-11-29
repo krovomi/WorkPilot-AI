@@ -78,6 +78,7 @@ SERVER_ONLY_ENV: frozenset[str] = frozenset(
         "WORKPILOT_WS_ALLOWED_ORIGINS",
         # Where the server is hosted (deploy/configure.py): the deploy's.
         "WORKPILOT_HOSTING",
+        "WORKPILOT_BIND_ADDRESS",
         # The PostgreSQL password of deploy/docker-compose.yml, which reaches
         # the API through the same env file.
         "POSTGRES_PASSWORD",

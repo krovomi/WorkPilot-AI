@@ -40,18 +40,6 @@
 		"highRisk": "Haut risque",
 		"filesModified": "Fichiers modifiés"
 	},
-	"riskLevels": {
-		"low": "Faible",
-		"medium": "Moyen",
-		"high": "Élevé",
-		"critical": "Critique"
-	},
-	"conflictTypes": {
-		"modification": "Modification",
-		"deletion": "Suppression",
-		"addition": "Ajout",
-		"rename": "Renommage"
-	},
 	"errors": {
 		"noProject": "Veuillez sélectionner un projet",
 		"generic": "Une erreur est survenue lors de l'analyse"
@@ -111,12 +99,10 @@
 		},
 		"list": {
 			"title": "Vagues",
-			"kicker": "Ordre de merge",
 			"mergeHint": "Fusionner dans cet ordre : la première spec est celle qui partage le plus avec les vagues suivantes."
 		},
 		"pairs": {
 			"title": "Paires les plus risquées",
-			"kicker": "Scores",
 			"shared": "{{count}} fichiers communs",
 			"unknown": "empreinte inconnue",
 			"together": "peuvent partager une vague",

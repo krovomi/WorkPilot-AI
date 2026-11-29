@@ -243,12 +243,16 @@ export class LearningLoopService extends EventEmitter {
 			processor.processStderr(data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.handleProcessCompletion(code, processor);
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",
