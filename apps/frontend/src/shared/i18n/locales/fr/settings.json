@@ -22,7 +22,8 @@
 				"testError": "Échec du test",
 				"testErrorDescription": "Le fournisseur {{providerName}} a échoué : {{error}}",
 				"testSuccess": "Test réussi",
-				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement"
+				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement",
+				"connectionFailed": "Échec de la connexion. Vérifiez vos paramètres."
 			},
 			"providerConfig": {
 				"title": "Configuration",
@@ -88,6 +89,13 @@
 					"terminalStep1": "Appuyez sur Entrée : {{command}}",
 					"terminalStep2": "Suivez les étapes de connexion du CLI",
 					"terminalStep3": "Fermez ce terminal une fois connecté"
+				},
+				"savedDescription": "{{provider}} enregistré et défini comme fournisseur actif.",
+				"savedWithModel": "{{provider}} enregistré (modèle : {{model}}) et défini comme fournisseur actif.",
+				"claudeAuth": {
+					"active": "Authentification OAuth active ({{profile}})",
+					"activeNoProfile": "Authentification OAuth active",
+					"none": "Aucune authentification OAuth détectée. Veuillez vous connecter d'abord."
 				}
 			},
 			"localModels": {
@@ -226,7 +234,8 @@
 				"opencode": "Agent de code open source, piloté via le CLI opencode",
 				"antigravity": "Agent de code de Google, piloté via le CLI agy",
 				"pi": "Agent de code minimaliste, piloté via le CLI pi",
-				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP"
+				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP",
+				"azure": "Modèles Azure OpenAI sur votre point de terminaison Azure"
 			},
 			"title": "Comptes",
 			"gatewayCatalog": {
@@ -1134,7 +1143,9 @@
 		"sourceUserConfig": "Configuration utilisateur",
 		"sourceVenv": "Environnement virtuel",
 		"thinkingLevel": "Niveau de réflexion",
-		"detecting": "Détection..."
+		"detecting": "Détection...",
+		"saveFailed": "Échec de l'enregistrement des paramètres",
+		"saveUnknownError": "Erreur inconnue"
 	},
 	"instructions": {
 		"authTerminal": {
@@ -2220,10 +2231,8 @@
 			"inputPlaceholder": "ghp_...",
 			"save": "Enregistrer le token",
 			"remove": "Supprimer",
-			"configured": "Configuré",
 			"useInstead": "Utiliser un Personal Access Token à la place",
-			"hide": "Masquer",
-			"description": "Un Personal Access Token GitHub avec accès à Copilot."
+			"hide": "Masquer"
 		},
 		"instructions": {
 			"title": "Instructions",

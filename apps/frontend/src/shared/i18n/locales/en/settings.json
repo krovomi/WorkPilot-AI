@@ -104,6 +104,13 @@
 					"terminalStep1": "Press Enter to run {{command}}",
 					"terminalStep2": "Follow the CLI's sign-in steps",
 					"terminalStep3": "Close this terminal once signed in"
+				},
+				"savedDescription": "{{provider}} saved and set as the active provider.",
+				"savedWithModel": "{{provider}} saved (model: {{model}}) and set as the active provider.",
+				"claudeAuth": {
+					"active": "OAuth authentication active ({{profile}})",
+					"activeNoProfile": "OAuth authentication active",
+					"none": "No OAuth authentication found. Sign in first."
 				}
 			},
 			"providerCard": {
@@ -113,7 +120,8 @@
 				"testSuccessDescription": "The {{providerName}} provider is working correctly",
 				"testError": "Test failed",
 				"testErrorDescription": "The {{providerName}} provider failed: {{error}}",
-				"deleteConfirm": "Are you sure you want to delete this provider configuration?"
+				"deleteConfirm": "Are you sure you want to delete this provider configuration?",
+				"connectionFailed": "Connection failed. Check your settings."
 			},
 			"providers": {
 				"meta": "Official Meta AI models",
@@ -134,7 +142,8 @@
 				"opencode": "Open-source coding agent, driven through the opencode CLI",
 				"antigravity": "Google's coding agent, driven through the agy CLI",
 				"pi": "Minimal coding agent, driven through the pi CLI",
-				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol"
+				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol",
+				"azure": "Azure OpenAI models on your Azure endpoint"
 			},
 			"localModels": {
 				"title": "Locally installed models",
@@ -819,7 +828,9 @@
 		"autoClaudePathPlaceholder": "workpilot-ai (default)",
 		"autoNameTerminals": "Automatically name terminals",
 		"autoNameTerminalsDescription": "Use AI to generate descriptive names for terminal tabs based on their activity",
-		"detecting": "Detecting..."
+		"detecting": "Detecting...",
+		"saveFailed": "Failed to save settings",
+		"saveUnknownError": "Unknown error"
 	},
 	"theme": {
 		"title": "Appearance",
@@ -2239,10 +2250,8 @@
 			"inputPlaceholder": "ghp_...",
 			"save": "Save token",
 			"remove": "Remove",
-			"configured": "Configured",
 			"useInstead": "Use a Personal Access Token instead",
-			"hide": "Hide",
-			"description": "A GitHub Personal Access Token with Copilot access."
+			"hide": "Hide"
 		},
 		"instructions": {
 			"title": "Instructions",
