@@ -279,3 +279,52 @@ def test_a_commit_without_a_git_identity_says_how_to_fix_it(
         if line.startswith(ERROR)
     )
     assert "user.name and user.email" in error
+
+
+def test_a_commit_since_an_unknown_commit_is_refused(temp_git_repo: Path) -> None:
+    base = _branch(temp_git_repo)
+    _run(temp_git_repo, "--action", "create", "--spec", "006-u", "--base-branch", base)
+
+    code, payload, error = _run(
+        temp_git_repo,
+        "--action",
+        "commit",
+        "--spec",
+        "006-u",
+        "--since",
+        "0" * 40,
+    )
+
+    assert code == 1
+    assert payload is None
+    assert error == "Unknown commit " + "0" * 40
+
+
+def _load_runner():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("review_worktree_in_process", RUNNER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_changed_files_are_none_when_git_cannot_diff(tmp_path: Path) -> None:
+    runner = _load_runner()
+
+    class Manager:
+        def get_worktree_path(self, spec):
+            return tmp_path
+
+    assert runner._changed_files(Manager(), "007-x", "HEAD~1") == []
+
+
+def test_a_refused_commit_with_an_identity_is_named_plainly(
+    temp_git_repo: Path, monkeypatch
+) -> None:
+    runner = _load_runner()
+    for name, value in _git_env(temp_git_repo.parent).items():
+        monkeypatch.setenv(name, value)
+    assert runner._commit_failure(temp_git_repo) == (
+        "git commit failed in the card's worktree"
+    )

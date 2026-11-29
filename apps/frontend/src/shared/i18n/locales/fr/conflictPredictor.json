@@ -40,17 +40,25 @@
 		"highRisk": "Haut risque",
 		"filesModified": "Fichiers modifiés"
 	},
-	"riskLevels": {
-		"low": "Faible",
-		"medium": "Moyen",
-		"high": "Élevé",
-		"critical": "Critique"
-	},
-	"conflictTypes": {
-		"modification": "Modification",
-		"deletion": "Suppression",
-		"addition": "Ajout",
-		"rename": "Renommage"
+	"report": {
+		"title": "Rapport d'analyse des conflits",
+		"riskAssessment": "Évaluation du risque",
+		"totalWorktrees": "Worktrees au total",
+		"activeWorktrees": "Worktrees actifs",
+		"conflictsDetected": "Conflits détectés",
+		"critical": "Critiques",
+		"high": "Élevés",
+		"medium": "Moyens",
+		"conflicts": "Conflits",
+		"worktreesPair": "Worktrees",
+		"versus": "{{first}} contre {{second}}",
+		"description": "Description",
+		"resolution": "Résolution",
+		"noConflicts": "Aucun conflit détecté : développement en parallèle sans risque",
+		"recommendations": "Recommandations",
+		"safeMergeOrder": "Ordre de fusion sûr",
+		"highRiskAreas": "Zones à haut risque",
+		"copyFailed": "Le rapport n'a pas pu être copié dans le presse-papiers."
 	},
 	"errors": {
 		"noProject": "Veuillez sélectionner un projet",
@@ -111,12 +119,10 @@
 		},
 		"list": {
 			"title": "Vagues",
-			"kicker": "Ordre de merge",
 			"mergeHint": "Fusionner dans cet ordre : la première spec est celle qui partage le plus avec les vagues suivantes."
 		},
 		"pairs": {
 			"title": "Paires les plus risquées",
-			"kicker": "Scores",
 			"shared": "{{count}} fichiers communs",
 			"unknown": "empreinte inconnue",
 			"together": "peuvent partager une vague",

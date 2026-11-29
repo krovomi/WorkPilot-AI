@@ -220,3 +220,60 @@ def test_the_page_effort_reaches_the_completion(runner, monkeypatch, capsys, tmp
     )
 
     assert seen["kwargs"]["thinking_level"] == "none"
+
+
+def _error_code(runner, out):
+    (error_line,) = lines_with(out, runner.ERROR_MARKER)
+    return json.loads(error_line)["code"]
+
+
+def test_an_empty_rewrite_is_no_answer(runner, monkeypatch, capsys, tmp_path):
+    empty = "<optimized_prompt>\n</optimized_prompt>\n<changes>\n- none\n</changes>"
+    assert runner.parse_response(empty) is None
+    code, out, _ = drive(
+        runner,
+        monkeypatch,
+        capsys,
+        ["--project-dir", str(tmp_path), "--prompt", "fais un endpoint"],
+        chunks=[empty],
+    )
+    assert code == 1
+    assert _error_code(runner, out) == "empty_response"
+
+
+def test_an_unreadable_or_empty_prompt_is_refused(
+    runner, monkeypatch, capsys, tmp_path
+):
+    code, out, seen = drive(
+        runner,
+        monkeypatch,
+        capsys,
+        ["--project-dir", str(tmp_path), "--prompt-file", str(tmp_path / "absent.txt")],
+    )
+    assert code == 1
+    assert _error_code(runner, out) == "invalid_input"
+    assert seen == {}
+
+    code, out, seen = drive(
+        runner, monkeypatch, capsys, ["--project-dir", str(tmp_path), "--prompt", "   "]
+    )
+    assert code == 1
+    assert _error_code(runner, out) == "empty_prompt"
+    assert seen == {}
+
+
+def test_an_exception_is_a_provider_error(runner, monkeypatch, capsys, tmp_path):
+    async def broken(prompt, **kwargs):
+        raise ConnectionError("no network")
+
+    fake = types.ModuleType("core.oneshot")
+    fake.oneshot_completion = broken
+    monkeypatch.setitem(sys.modules, "core.oneshot", fake)
+    code = runner.main(["--project-dir", str(tmp_path), "--prompt", "x"])
+    out = capsys.readouterr().out
+    assert code == 1
+    (error_line,) = lines_with(out, runner.ERROR_MARKER)
+    assert json.loads(error_line) == {
+        "message": "ConnectionError: no network",
+        "code": "provider_error",
+    }
