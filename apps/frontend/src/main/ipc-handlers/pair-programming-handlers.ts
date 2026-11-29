@@ -274,18 +274,19 @@ export function registerPairProgrammingHandlers(
 			});
 
 			proc.on("close", (code) => {
-				const active = activeSessions.get(projectId);
-				if (active) {
-					active.session.status = code === 0 ? "completed" : "error";
-					active.session.updatedAt = new Date().toISOString();
+				// A session stopped or replaced has already told the window; its
+				// late exit must not end the session that took its place.
+				if (activeSessions.get(projectId) === activeSession) {
+					activeSession.session.status = code === 0 ? "completed" : "error";
+					activeSession.session.updatedAt = new Date().toISOString();
+					safeSendToRenderer(
+						getMainWindow,
+						IPC_CHANNELS.PAIR_PROGRAMMING_STATUS,
+						projectId,
+						code === 0 ? "completed" : "error",
+						"",
+					);
 				}
-				safeSendToRenderer(
-					getMainWindow,
-					IPC_CHANNELS.PAIR_PROGRAMMING_STATUS,
-					projectId,
-					code === 0 ? "completed" : "error",
-					"",
-				);
 				// Stopped, finished or failed: what the AI wrote goes to review.
 				void settleReview(activeSession, projectId, getMainWindow);
 			});

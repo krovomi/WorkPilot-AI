@@ -77,16 +77,6 @@ function isValidImplementationPlan(plan: ImplementationPlan): boolean {
 }
 
 /**
- * Log debug information about why a plan validation failed
- */
-function logInvalidPlanDetails(
-	_taskId: string,
-	_plan: ImplementationPlan,
-): void {
-	// noop
-}
-
-/**
  * True when the task was cooperatively paused by the user (TASK_PAUSE wrote
  * `plan.paused.enabled`).
  *
@@ -210,8 +200,6 @@ function restampXStateStatusIfNeeded(
 				);
 			}
 		}
-	} else if (currentXState && !planWithStatus.xstateState && !hasValidPhases) {
-		// noop
 	}
 }
 
@@ -598,8 +586,6 @@ export function registerAgenteventsHandlers(
 				const mainPlanPath = getPlanPath(project, task);
 				if (existsSync(mainPlanPath)) {
 					persistPlanPhaseSync(mainPlanPath, progress.phase, project.id);
-				} else {
-					// noop
 				}
 
 				// Also persist to worktree if task has one
@@ -616,8 +602,6 @@ export function registerAgenteventsHandlers(
 						persistPlanPhaseSync(worktreePlanPath, progress.phase, project.id);
 					}
 				}
-			} else if (xstateInTerminalState && progress.phase) {
-				// noop
 			}
 
 			// Skip sending execution-progress to renderer when XState has settled.
@@ -654,8 +638,6 @@ export function registerAgenteventsHandlers(
 				plan,
 				project?.id,
 			);
-		} else {
-			logInvalidPlanDetails(taskId, plan);
 		}
 
 		// Re-stamp XState status fields if the backend overwrote the plan file without them
