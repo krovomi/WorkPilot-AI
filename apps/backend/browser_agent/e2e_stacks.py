@@ -20,6 +20,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from foundation.platform import is_windows
+from security.child_env import env_without_credentials
 
 from .models import TestInfo, TestResult
 
@@ -129,6 +130,7 @@ def run_kind(root: Path, kind_type: str, tests: list[TestInfo]) -> list[TestResu
             proc = subprocess.run(
                 command,
                 cwd=str(root),
+                env=env_without_credentials(),
                 capture_output=True,
                 text=True,
                 timeout=TIMEOUT_S,
