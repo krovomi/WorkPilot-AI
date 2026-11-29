@@ -365,10 +365,11 @@ export function registerEnvHandlers(
 		) {
 			existingVars.GITHUB_TOKEN = config.githubToken;
 		}
-		if (
-			config.githubRepo !== undefined &&
-			(config.githubRepo || !existingVars.GITHUB_REPO)
-		) {
+		// The repository is no secret and an empty one is a choice: the settings
+		// page clears a repository that is not the project's own (one copied
+		// from another project into a project with no remote). The token keeps
+		// the guard above: the renderer holds only its mask.
+		if (config.githubRepo !== undefined) {
 			existingVars.GITHUB_REPO = config.githubRepo;
 		}
 		if (config.githubAutoSync !== undefined) {

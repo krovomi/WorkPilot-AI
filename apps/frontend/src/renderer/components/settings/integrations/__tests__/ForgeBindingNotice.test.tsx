@@ -69,6 +69,37 @@ describe("ForgeBindingNotice", () => {
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
+	it("flags a repository saved in a project with no remote, and clears it on click", async () => {
+		answer({ status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] });
+		const onApply = vi.fn();
+
+		render(
+			<ForgeBindingNotice
+				projectId="p1"
+				forge="github"
+				current={{ githubRepo: "krovomi/WorkPilot-AI" }}
+				onApply={onApply}
+				clearFix={{ githubRepo: "" }}
+			/>,
+		);
+
+		expect(
+			await screen.findByText("This project points at krovomi/WorkPilot-AI, but it has no git remote"),
+		).toBeTruthy();
+		expect(screen.getByTestId("forge-binding-no-remote-github")).toBeTruthy();
+		await userEvent.click(screen.getByRole("button", { name: "Clear the repository" }));
+		expect(onApply).toHaveBeenCalledWith({ githubRepo: "" });
+	});
+
+	it("only says so when the page offers no way to clear it", async () => {
+		answer({ status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] });
+
+		render(<ForgeBindingNotice projectId="p1" forge="github" current={{}} onApply={vi.fn()} />);
+
+		expect(await screen.findByTestId("forge-binding-no-remote-github")).toBeTruthy();
+		expect(screen.queryByRole("button")).toBeNull();
+	});
+
 	it("offers to save the detected repository when nothing is saved", async () => {
 		answer({
 			status: "detected",

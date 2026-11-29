@@ -3120,6 +3120,9 @@
 		"mismatchTitle": "This project points at {{saved}}, which is not one of its remotes",
 		"mismatchDescription": "The repository may come from another project. Use the repository of this project's own remote:",
 		"mismatchNoRemote": "None of this project's remotes is on this forge: this repository probably belongs to another project. Check it, or turn this integration off for this project.",
+		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
+		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
+		"clearSaved": "Clear the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"

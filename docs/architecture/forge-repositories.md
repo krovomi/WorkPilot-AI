@@ -38,6 +38,18 @@ tire le dépôt de chaque forge, l'hôte comparé en entier comme dans
   propose les dépôts des remotes ; sans remote sur cette forge, elle dit que le
   dépôt appartient sans doute à un autre projet. Rien n'est réécrit sans la
   personne : un fork peut suivre un amont qu'il n'a pas en remote.
+- **Un dépôt enregistré dans un projet sans aucun remote** (`noRemote`) : c'est
+  le cas trouvé sur disque (un projet local gardant `GITHUB_REPO` d'un autre
+  projet). Il était classé `unverified` et rien ne le signalait ; la page de
+  réglages GitHub le dit et propose de l'effacer, et `ENV_UPDATE` enregistre
+  désormais un `githubRepo` vide (le dépôt n'est pas un secret, seul le jeton
+  garde la protection contre une valeur vide, le renderer n'en tenant que le
+  masque). `unverified` ne reste que pour un identifiant GitLab numérique.
+- **La page Pull Requests** reçoit le même contrôle avec la vérification de
+  connexion (`repoBinding` de `GITHUB_CHECK_CONNECTION`, calculé par
+  `getGitHubRepoBinding` de `github/utils.ts`) et affiche `RepoBindingWarning`
+  au-dessus de la liste pour `noRemote` et `mismatch`, avec un lien vers les
+  réglages GitHub du projet.
 - Le contrôle porte sur les valeurs affichées par la page, enregistrées ou
   non : le renderer n'envoie que l'id du projet et ces six champs (chaînes
   bornées, comparées, jamais écrites par le handler).

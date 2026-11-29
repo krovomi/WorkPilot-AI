@@ -62,6 +62,7 @@ vi.mock("../server-relay", () => ({
 import type { Project } from "../../../../shared/types";
 import {
 	getGitHubConfig,
+	getGitHubRepoBinding,
 	getGitHubTokenForSubprocess,
 	githubFetch,
 	isRepoFullName,
@@ -162,6 +163,42 @@ describe("getGitHubConfig", () => {
 		state.remotes = "origin\thttps://gitlab.com/me/shop.git (fetch)\n";
 		writeEnv("GITHUB_TOKEN=pat-test-0000\n");
 		expect(getGitHubConfig(project)).toBeNull();
+	});
+});
+
+describe("getGitHubRepoBinding", () => {
+	it("reports another project's repository in a project with no git remote", () => {
+		// The Dotnet project: a git checkout with no remote, holding WorkPilot's repository.
+		state.remotes = "";
+		writeEnv("GITHUB_TOKEN=pat-test-0000\nGITHUB_REPO=https://github.com/krovomi/WorkPilot-AI.git\n");
+
+		expect(getGitHubRepoBinding(project)).toEqual({
+			status: "noRemote",
+			saved: "krovomi/WorkPilot-AI",
+			candidates: [],
+		});
+	});
+
+	it("matches the project's own remote, and offers it when another repository is saved", () => {
+		state.remotes = "origin\tgit@github.com:me/shop.git (fetch)\n";
+		writeEnv("GITHUB_REPO=me/shop\n");
+		expect(getGitHubRepoBinding(project)?.status).toBe("matched");
+
+		writeEnv("GITHUB_REPO=acme/other\n");
+		expect(getGitHubRepoBinding(project)).toMatchObject({
+			status: "mismatch",
+			candidates: [{ label: "me/shop" }],
+		});
+	});
+
+	it("reads no file for a project not initialized, and nothing for a server project", () => {
+		state.remotes = "origin\thttps://github.com/me/shop.git (fetch)\n";
+		expect(getGitHubRepoBinding({ ...project, autoBuildPath: "" } as Project)?.status).toBe(
+			"detected",
+		);
+
+		const remote = { ...project, remote: { serverUrl: "https://s.invalid" } } as unknown as Project;
+		expect(getGitHubRepoBinding(remote)).toBeNull();
 	});
 });
 
