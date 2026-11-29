@@ -16,7 +16,6 @@ import {
 	getSessionDirPath,
 	getSessionFilePath,
 	migrateSession,
-	sessionExists,
 } from "../session-utils";
 
 let root: string;
@@ -78,7 +77,7 @@ describe("migrateSession", () => {
 			targetProfile: target,
 			filesCopied: 2,
 		});
-		expect(sessionExists(target, CWD, SID)).toBe(true);
+		expect(existsSync(getSessionFilePath(target, CWD, SID))).toBe(true);
 		const copied = path.join(target, "projects", "-work-my-app", SID, "tool-results", "r1.txt");
 		expect(readFileSync(copied, "utf-8")).toBe("out");
 	});
@@ -103,7 +102,7 @@ describe("migrateSession", () => {
 		const result = migrateSession(source, target, CWD, SID);
 		expect(result.success).toBe(false);
 		expect(result.error).toContain("Source session file not found");
-		expect(sessionExists(target, CWD, SID)).toBe(false);
+		expect(existsSync(getSessionFilePath(target, CWD, SID))).toBe(false);
 	});
 
 	it("reports a copy that fails for another reason", () => {
