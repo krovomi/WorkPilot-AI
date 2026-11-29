@@ -31,6 +31,9 @@ function setTTY(value: boolean | undefined): void {
 // The colour codes under test, built from the escape character's code.
 const COLOUR_CODE = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 const plain = (line: string) => line.replace(COLOUR_CODE, "");
+// The escape character is built, not written in the pattern: the colour codes under test.
+const ANSI_COLOUR = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
+const plain = (line: string) => line.replace(ANSI_COLOUR, "");
 
 beforeEach(() => {
 	lines = [];
