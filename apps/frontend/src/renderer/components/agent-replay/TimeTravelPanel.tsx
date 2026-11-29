@@ -99,7 +99,10 @@ export const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 	return (
 		<div className="space-y-4">
 			{error && (
-				<div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+				<div
+					role="alert"
+					className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm"
+				>
 					{error}
 				</div>
 			)}
@@ -181,6 +184,7 @@ export const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 														onClick={() =>
 															deleteCheckpoint(sessionId, checkpoint.id)
 														}
+														aria-label={t("replay:deleteCheckpoint")}
 													>
 														<Trash2 className="h-3.5 w-3.5" />
 													</Button>
@@ -323,6 +327,7 @@ export const TimeTravelPanel: React.FC<TimeTravelPanelProps> = ({
 										variant="ghost"
 										size="sm"
 										onClick={() => deleteFork(fork.fork_id)}
+										aria-label={t("replay:deleteFork")}
 									>
 										<Trash2 className="h-3.5 w-3.5" />
 									</Button>
