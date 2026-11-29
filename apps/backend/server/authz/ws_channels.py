@@ -48,14 +48,6 @@ class ChannelGrant:
     can_interact: bool = False
 
 
-def project_channel(project_id: str) -> str:
-    return f"{PROJECT_PREFIX}{project_id}"
-
-
-def run_channel(run_id: str) -> str:
-    return f"{RUN_PREFIX}{run_id}"
-
-
 def _split(channel: str) -> tuple[str, str] | None:
     for prefix in (PROJECT_PREFIX, RUN_PREFIX):
         if channel.startswith(prefix):
