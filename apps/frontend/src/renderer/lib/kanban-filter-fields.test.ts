@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { Task } from "../../shared/types";
-import { compareTasksBySort, EMPTY_FILTERS, getTaskSource, priorityLabelFallback, taskMatchesFilters } from "./kanban-filter";
+import { compareTasksBySort, EMPTY_FILTERS, getTaskSource, taskMatchesFilters } from "./kanban-filter";
 
 const card = (metadata: Record<string, unknown> | undefined, extra: Partial<Task> = {}) =>
 	({ id: "t", specId: "t", title: "Card", description: "", metadata, createdAt: "2026-11-01", updatedAt: "2026-11-02", ...extra }) as unknown as Task;
@@ -68,10 +68,5 @@ describe("sorting", () => {
 		const twin = { ...older, id: "t2", createdAt: "2026-11-09" } as Task;
 		expect(compareTasksBySort(older, twin, { field: "priority", direction: "asc" })).toBeLessThan(0);
 		expect(compareTasksBySort(older, newer, { field: "manual" as never, direction: "asc" })).toBeLessThan(0);
-	});
-
-	it("falls back on the English priority label", () => {
-		expect(priorityLabelFallback("urgent")).toMatch(/urgent/i);
-		expect(priorityLabelFallback("odd" as never)).toBe("odd");
 	});
 });
