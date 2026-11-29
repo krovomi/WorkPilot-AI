@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,9 +7,13 @@ import { record } from "./stand-in-runner";
 
 const h = vi.hoisted(() => ({
 	llm: vi.fn(async (_options: OneShotLLMOptions): Promise<string | null> => null),
+	project: "",
 }));
 
 vi.mock("../oneshot-llm", () => ({ runOneShotLLM: h.llm }));
+vi.mock("../project-store", () => ({
+	projectStore: { getProjects: () => [{ id: "p1", path: h.project }] },
+}));
 
 import {
 	VisualProgrammingService,
@@ -136,7 +140,8 @@ describe("VisualProgrammingService", () => {
 		let file: string;
 
 		beforeEach(() => {
-			dir = mkdtempSync(path.join(tmpdir(), "wp-visual-prog-"));
+			dir = realpathSync(mkdtempSync(path.join(tmpdir(), "wp-visual-prog-")));
+			h.project = dir;
 			file = path.join(dir, "service.py");
 			writeFileSync(file, `import os\n${"#".repeat(9000)}`, "utf-8");
 		});
@@ -184,11 +189,11 @@ describe("VisualProgrammingService", () => {
 			await service.run({ action: "code-to-visual" });
 			expect(seen.at(-1)).toEqual(["error", "filePath is required for code-to-visual"]);
 			await service.run({ action: "code-to-visual", filePath: path.join(dir, "gone.py") });
-			expect(seen.at(-1)?.[1]).toMatch(/^File not found: /);
+			expect(seen.at(-1)).toEqual(["error", "File not found in an open project."]);
 			const folder = path.join(dir, "folder");
 			mkdirSync(folder);
 			await service.run({ action: "code-to-visual", filePath: folder });
-			expect(seen.at(-1)?.[1]).toMatch(/^Cannot read file: /);
+			expect(seen.at(-1)).toEqual(["error", "File not found in an open project."]);
 			expect(h.llm).not.toHaveBeenCalled();
 		});
 	});
