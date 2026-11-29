@@ -229,8 +229,9 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     # core, the skills emitter and the learning loop.
     "subagents": {"mobile", "project", "skills_registry"},
     # Test generation, the generator included; its model call goes through
-    # the agent_runtime port.
-    "test_generation": {"agent_runtime", "foundation", "project"},
+    # the agent_runtime port; a package install gets security's child
+    # environment.
+    "test_generation": {"agent_runtime", "foundation", "project", "security"},
     # The QA loop's architecture gate; its reviewer's prompt is built here,
     # with the project's rules quoted as data (security.untrusted, rule S2).
     "architecture": {

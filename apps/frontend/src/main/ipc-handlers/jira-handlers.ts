@@ -15,6 +15,7 @@ import { readProjectEnv } from "../project-env-file";
 import { projectStore } from "../project-store";
 import { downloadJiraImageAttachments } from "./shared/jira-attachments";
 import { envWithoutCredentials } from "../utils/child-env";
+import { SECRET_FOR_NEW_ADDRESS, sameEndpoint } from "../utils/masked-secret";
 import { getEffectiveSourcePath } from "../updater/path-resolver";
 import { connectorsRoot } from "../utils/connectors-path";
 
@@ -416,10 +417,20 @@ except Exception as e:
 			const project = input?.projectId
 				? projectStore.getProject(input.projectId)
 				: undefined;
+			const stored = project ? getJiraConfig(project) : null;
+			// The stored token only goes to the instance it was saved for.
+			if (
+				!typed &&
+				stored?.apiToken &&
+				stored.instanceUrl &&
+				!sameEndpoint(String(input?.instanceUrl ?? ""), stored.instanceUrl)
+			) {
+				return { success: false, error: SECRET_FOR_NEW_ADDRESS };
+			}
 			const config = {
 				instanceUrl: input?.instanceUrl,
 				email: input?.email,
-				apiToken: typed || (project ? getJiraConfig(project).apiToken : null),
+				apiToken: typed || (stored?.apiToken ?? null),
 			};
 			if (!config.instanceUrl || !config.email || !config.apiToken) {
 				return {
