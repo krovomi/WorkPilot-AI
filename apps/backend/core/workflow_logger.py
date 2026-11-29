@@ -331,55 +331,6 @@ class WorkflowLogger:
         )
         self._log_event(event)
 
-    def log_orchestrator_start(
-        self, component_name: str, action: str, metadata: dict[str, Any] | None = None
-    ):
-        """Log orchestrator execution start."""
-        trace_id = self._generate_trace_id(component_name, action)
-        self.active_traces[trace_id] = time.time()
-
-        event = WorkflowEvent(
-            timestamp=datetime.now().isoformat(),
-            workflow_type=WorkflowType.ORCHESTRATOR,
-            component_name=component_name,
-            action=action,
-            status=WorkflowStatus.START,
-            metadata=metadata,
-            trace_id=trace_id,
-        )
-        self._log_event(event)
-        return trace_id
-
-    def log_orchestrator_end(
-        self,
-        component_name: str,
-        action: str,
-        status: str,
-        metadata: dict[str, Any] | None = None,
-        trace_id: str | None = None,
-    ):
-        """Log orchestrator execution end."""
-        duration_ms = None
-        if trace_id and trace_id in self.active_traces:
-            duration_ms = int((time.time() - self.active_traces[trace_id]) * 1000)
-            del self.active_traces[trace_id]
-
-        workflow_status = (
-            WorkflowStatus.END if status == "success" else WorkflowStatus.ERROR
-        )
-
-        event = WorkflowEvent(
-            timestamp=datetime.now().isoformat(),
-            workflow_type=WorkflowType.ORCHESTRATOR,
-            component_name=component_name,
-            action=action,
-            status=workflow_status,
-            duration_ms=duration_ms,
-            metadata=metadata,
-            trace_id=trace_id,
-        )
-        self._log_event(event)
-
     def log_error(
         self,
         component_name: str,
