@@ -28,7 +28,7 @@ import {
 	type EnsureProgress,
 	ensureOllamaReady,
 } from "../services/ollama-portable";
-import { openTerminalWithCommand } from "./claude-code-handlers";
+import { openTerminalWithCommand } from "./open-terminal-command";
 
 /**
  * A model download running in the main process.
