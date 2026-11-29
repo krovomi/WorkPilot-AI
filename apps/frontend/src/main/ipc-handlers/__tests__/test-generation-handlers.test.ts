@@ -26,7 +26,7 @@ vi.mock("../../test-generation-service", async () => {
 		generateE2ETests: vi.fn(),
 		generateTDDTests: vi.fn(),
 		cancel: vi.fn(),
-	}) as typeof h.service;
+	}) as unknown as typeof h.service;
 	return { testGenerationService: h.service };
 });
 

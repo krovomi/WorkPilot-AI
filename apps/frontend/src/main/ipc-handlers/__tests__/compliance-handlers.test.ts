@@ -166,16 +166,16 @@ describe("listing, loading and configuring", () => {
 		await expect(call(C.COMPLIANCE_CONFIG, { ...shop, config: { frameworks: ["../x"] } })).rejects.toThrow(
 			"Not a compliance configuration",
 		);
-		let seen: { file: string; text: string } | null = null;
+		const seen = { file: "", text: "" };
 		h.runCompliance.mockImplementationOnce(async (_root: string, args: string[]) => {
-			seen = { file: args[1], text: readFileSync(args[1], "utf-8") };
+			Object.assign(seen, { file: args[1], text: readFileSync(args[1], "utf-8") });
 			return { result: Promise.resolve({ saved: true }), child: { kill: vi.fn() } };
 		});
 		await expect(
 			call(C.COMPLIANCE_CONFIG, { ...shop, config: { frameworks: ["gdpr"], monthly: true, other: "x" } }),
 		).resolves.toEqual({ saved: true });
-		expect(JSON.parse(seen?.text ?? "")).toEqual({ frameworks: ["gdpr"], monthly: true });
-		expect(existsSync(seen?.file ?? "")).toBe(false);
+		expect(JSON.parse(seen.text)).toEqual({ frameworks: ["gdpr"], monthly: true });
+		expect(existsSync(seen.file)).toBe(false);
 	});
 });
 

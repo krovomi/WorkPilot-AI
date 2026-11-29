@@ -145,7 +145,8 @@ export function readAcpDeclaration(
  * one of a closed list and its arguments are WorkPilot's own.
  */
 export async function probeAcpAgent(tool: unknown): Promise<AcpAgentDeclaration> {
-	if (!isAgentCliTool(tool) || !ACP_AGENT_ARGS[tool]) {
+	const args = isAgentCliTool(tool) ? ACP_AGENT_ARGS[tool] : undefined;
+	if (!isAgentCliTool(tool) || !args) {
 		return { tool: "gemini-cli", error: "failed" };
 	}
 	const env = getAugmentedEnv();
@@ -159,7 +160,7 @@ export async function probeAcpAgent(tool: unknown): Promise<AcpAgentDeclaration>
 	return new Promise<AcpAgentDeclaration>((resolve) => {
 		let settled = false;
 		let buffer = "";
-		const child = spawn(executable, [...(ACP_AGENT_ARGS[tool] ?? [])], {
+		const child = spawn(executable, [...args], {
 			env,
 			stdio: ["pipe", "pipe", "ignore"],
 			windowsHide: true,

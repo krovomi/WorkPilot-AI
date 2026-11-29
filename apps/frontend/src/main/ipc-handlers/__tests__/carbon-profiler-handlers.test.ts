@@ -137,16 +137,16 @@ describe("carbonProfiler:config", () => {
 	});
 
 	it("hands checked settings to the runner in a temporary file it removes afterwards", async () => {
-		let seen: { file: string; text: string } | null = null;
+		const seen = { file: "", text: "" };
 		h.runCarbon.mockImplementationOnce(async (_root: string, args: string[]) => {
-			seen = { file: args[1], text: readFileSync(args[1], "utf-8") };
+			Object.assign(seen, { file: args[1], text: readFileSync(args[1], "utf-8") });
 			return { result: Promise.resolve({ saved: true }), child: { kill: vi.fn() } };
 		});
 		await expect(call(C.CARBON_PROFILER_CONFIG, { ...shop, config: { region: "FR", extra: 1 } })).resolves.toEqual({
 			saved: true,
 		});
-		expect(JSON.parse(seen?.text ?? "")).toEqual({ region: "FR" });
-		expect(existsSync(seen?.file ?? "")).toBe(false);
+		expect(JSON.parse(seen.text)).toEqual({ region: "FR" });
+		expect(existsSync(seen.file)).toBe(false);
 	});
 });
 

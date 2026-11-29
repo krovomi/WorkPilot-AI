@@ -12,7 +12,7 @@ const h = vi.hoisted(() => ({
 	handlers: new Map<string, Handler>(),
 	app: { isPackaged: false, getAppPath: () => "/app/frontend" },
 	spawn: vi.fn(),
-	exists: (_p: string) => false,
+	exists: (_p: string): boolean => false,
 }));
 vi.mock("electron", () => ({
 	app: h.app,

@@ -12,6 +12,7 @@ import { projectStore } from "../project-store";
 import { parsePythonCommand } from "../python-detector";
 import { getConfiguredPythonPath } from "../python-env-manager";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
+import { lineReader } from "../utils/line-reader";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
 interface ConflictPredictorRequest {
@@ -82,11 +83,8 @@ export function setupConflictPredictorHandlers() {
 				let stdoutError: string | null = null;
 				let stderrOutput = "";
 
-				// A line can arrive in several chunks (a large result does): only
-				// whole lines are read, the rest waits for the next chunk or the end.
-				let pending = "";
-				const readLines = (lines: string[]) => {
-					for (const line of lines) {
+				// A line can arrive in several chunks (a large result does).
+				const lines = lineReader((line) => {
 						if (line.startsWith("CONFLICT_PREDICTOR_EVENT:")) {
 							try {
 								const eventData = JSON.parse(
@@ -107,13 +105,8 @@ export function setupConflictPredictorHandlers() {
 						} else if (line.startsWith("CONFLICT_PREDICTOR_ERROR:")) {
 							stdoutError = line.substring("CONFLICT_PREDICTOR_ERROR:".length);
 						}
-					}
-				};
-				spawnedProcess.stdout?.on("data", (data: Buffer) => {
-					const lines = (pending + data.toString()).split("\n");
-					pending = lines[lines.length - 1];
-					readLines(lines.slice(0, -1));
 				});
+				spawnedProcess.stdout?.on("data", (data: Buffer) => lines.push(data.toString()));
 
 				// Accumulate stderr for error reporting
 				spawnedProcess.stderr?.on("data", (data: Buffer) => {
@@ -124,7 +117,7 @@ export function setupConflictPredictorHandlers() {
 				// Handle process completion
 				spawnedProcess.on("close", (code: number | null) => {
 					if (currentProcess === spawnedProcess) currentProcess = null;
-					readLines([pending]);
+					lines.end();
 
 					if (code === 0 && result) {
 						event.sender.send(IPC_CHANNELS.CONFLICT_PREDICTOR_COMPLETE, result);

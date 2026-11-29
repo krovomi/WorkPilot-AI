@@ -12,6 +12,7 @@ import { projectStore } from "../project-store";
 import { parsePythonCommand } from "../python-detector";
 import { getConfiguredPythonPath } from "../python-env-manager";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
+import { lineReader } from "../utils/line-reader";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
 interface SmartEstimationRequest {
@@ -92,11 +93,8 @@ export function setupSmartEstimationHandlers() {
 				let result: any = null;
 				let error: string | null = null;
 
-				// A line can arrive in several chunks (a large result does): only
-				// whole lines are read, the rest waits for the next chunk or the end.
-				let pending = "";
-				const readLines = (lines: string[]) => {
-					for (const line of lines) {
+				// A line can arrive in several chunks (a large result does).
+				const lines = lineReader((line) => {
 						if (line.startsWith("SMART_ESTIMATION_EVENT:")) {
 							try {
 								const eventData = JSON.parse(
@@ -117,13 +115,8 @@ export function setupSmartEstimationHandlers() {
 						} else if (line.startsWith("SMART_ESTIMATION_ERROR:")) {
 							error = line.substring("SMART_ESTIMATION_ERROR:".length);
 						}
-					}
-				};
-				spawnedProcess.stdout?.on("data", (data: Buffer) => {
-					const lines = (pending + data.toString()).split("\n");
-					pending = lines[lines.length - 1];
-					readLines(lines.slice(0, -1));
 				});
+				spawnedProcess.stdout?.on("data", (data: Buffer) => lines.push(data.toString()));
 
 				// Handle stderr. Warnings land here too (Python logging writes to
 				// stderr), so it is kept as context for a failed exit rather than
@@ -139,7 +132,7 @@ export function setupSmartEstimationHandlers() {
 				// Handle process completion
 				spawnedProcess.on("close", (code: number | null) => {
 					if (currentProcess === spawnedProcess) currentProcess = null;
-					readLines([pending]);
+					lines.end();
 
 					if (code === 0 && result) {
 						event.sender.send(IPC_CHANNELS.SMART_ESTIMATION_COMPLETE, result);
