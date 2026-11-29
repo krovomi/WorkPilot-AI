@@ -94,34 +94,3 @@ class OnboardingAssistant:
             progress.notes[step.value] = notes
 
         return True
-
-    async def generate_onboarding_checklist(
-        self, experience_level: str = "intermediate"
-    ) -> list[dict[str, Any]]:
-        """Generate a personalized onboarding checklist"""
-        checklist = [
-            {
-                "step": OnboardingStep.WELCOME.value,
-                "title": "Welcome to the Team",
-                "tasks": [
-                    "Meet the team",
-                    "Get access to tools",
-                    "Read project overview",
-                ],
-            },
-            {
-                "step": OnboardingStep.PROJECT_OVERVIEW.value,
-                "title": "Understand the Project",
-                "tasks": [
-                    "Read architecture docs",
-                    "Explore codebase",
-                    "Review tech stack",
-                ],
-            },
-            {
-                "step": OnboardingStep.SETUP_ENVIRONMENT.value,
-                "title": "Setup Development Environment",
-                "tasks": ["Install dependencies", "Configure IDE", "Run tests"],
-            },
-        ]
-        return checklist
