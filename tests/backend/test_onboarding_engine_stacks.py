@@ -43,7 +43,7 @@ def test_python_poetry_project(tmp_path: Path) -> None:
             "Makefile": "build:\n\tgo build\nsetup:\n\tpip install\nlint:\n\truff\nX := 1\n"
             + "".join(f"t{i}:\n\techo\n" for i in range(6)),
             ".env.example": "KEY=\n",
-            ".github/PULL_REQUEST_TEMPLATE.md": "## What\n",
+            ".github/pull_request_template.md": "## What\n",
         },
     )
     guide = OnboardingEngine().generate(root)

@@ -254,11 +254,8 @@ class SpecNumberLock:
             return 0
 
         max_num = 0
+        # The glob only matches three digits first: the number always parses.
         for folder in specs_dir.glob("[0-9][0-9][0-9]-*"):
-            try:
-                num = int(folder.name[:3])
-                max_num = max(max_num, num)
-            except ValueError:
-                pass
+            max_num = max(max_num, int(folder.name[:3]))
 
         return max_num
