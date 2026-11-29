@@ -448,3 +448,129 @@ describe("construction history", () => {
 		).resolves.toBe(false);
 	});
 });
+
+describe("documents and history, edge cases", () => {
+	it("makes ids from the safe alphabet when randomUUID is missing", async () => {
+		const module = await import("../visual-to-code-store");
+		const spy = vi.spyOn(globalThis.crypto, "randomUUID").mockReturnValue(undefined as never);
+		expect(module.newArchitectureId()).toMatch(/^arch-[A-Za-z0-9_-]+$/);
+		spy.mockRestore();
+	});
+
+	it("reopens the first saved document when the active one is gone", async () => {
+		localStorage.setItem(
+			"visual-to-code-canvas",
+			JSON.stringify({
+				state: {
+					architectures: [{ id: "a1", name: "Web", nodes: [], edges: [], diagramType: "architecture" }],
+					activeArchitectureId: "deleted",
+				},
+				version: 2,
+			}),
+		);
+		const store = await load();
+		expect(store.getState().activeArchitectureId).toBe("a1");
+		expect(store.getState().architectures.map((a) => a.name)).toEqual(["Web"]);
+	});
+
+	it("keeps a payload written by a newer version as it is", async () => {
+		localStorage.setItem(
+			"visual-to-code-canvas",
+			JSON.stringify({
+				state: {
+					architectures: [{ id: "n1", name: "Newer", nodes: [], edges: [], diagramType: "mockup" }],
+					activeArchitectureId: "n1",
+				},
+				version: 3,
+			}),
+		);
+		const store = await load();
+		expect(store.getState().architectures.map((a) => [a.id, a.diagramType])).toEqual([["n1", "mockup"]]);
+	});
+
+	it("copies nothing for an unknown document, and clears a finished run", async () => {
+		const store = await load();
+		expect(store.getState().duplicateArchitecture("nope")).toBeNull();
+		store.getState().startRun("generate-code" as never);
+		store.getState().clearRun();
+		expect(store.getState()).toMatchObject({ phase: "idle", runningAction: null, selectedFile: 0 });
+	});
+
+	it("does nothing without the history bridge", async () => {
+		const module = await import("../visual-to-code-store");
+		Object.defineProperty(globalThis, "electronAPI", { value: {}, writable: true, configurable: true });
+		await module.loadHistory("a");
+		await expect(module.captureVersion("a", {} as never)).resolves.toBe(false);
+		await expect(module.restoreVersion("a", "v")).resolves.toBe(false);
+		await module.labelVersion("a", "v", "x");
+		await module.deleteVersion("a", "v");
+		expect(module.useVisualToCodeStore.getState().historyLoading).toBe(false);
+	});
+
+	it("says why the timeline could not be read", async () => {
+		const module = await import("../visual-to-code-store");
+		const store = module.useVisualToCodeStore;
+		const id = store.getState().architectures[0].id;
+		historyApi.list.mockResolvedValueOnce({ success: false, error: "corrupt" } as never);
+		await module.loadHistory(id);
+		expect(store.getState()).toMatchObject({ versions: [], historyError: "corrupt" });
+		historyApi.list.mockResolvedValueOnce({ success: false } as never);
+		await module.loadHistory(id);
+		expect(store.getState().historyError).toBe("unknown");
+		historyApi.list.mockRejectedValueOnce(new Error("bridge down"));
+		await module.loadHistory(id);
+		expect(store.getState()).toMatchObject({ historyLoading: false, historyError: "bridge down" });
+		historyApi.list.mockRejectedValueOnce("plain");
+		await module.loadHistory(id);
+		expect(store.getState().historyError).toBe("plain");
+	});
+
+	it("records, names and deletes steps of the open document only", async () => {
+		const module = await import("../visual-to-code-store");
+		const store = module.useVisualToCodeStore;
+		const id = store.getState().architectures[0].id;
+		historyApi.append.mockResolvedValueOnce({ success: false } as never);
+		await expect(module.captureVersion(id, {} as never)).resolves.toBe(false);
+		historyApi.append.mockResolvedValueOnce({ success: true, data: [{ id: "v1" }] } as never);
+		await expect(module.captureVersion(id, {} as never)).resolves.toBe(true);
+		expect(store.getState().versions).toEqual([{ id: "v1" }]);
+		historyApi.append.mockResolvedValueOnce({ success: true } as never);
+		await module.captureVersion(id, {} as never);
+		expect(store.getState().versions).toEqual([]);
+		historyApi.append.mockResolvedValueOnce({ success: true, data: [{ id: "other" }] } as never);
+		await expect(module.captureVersion("closed-doc", {} as never)).resolves.toBe(true);
+		expect(store.getState().versions).toEqual([]);
+
+		historyApi.label.mockResolvedValueOnce({ success: true, data: [{ id: "v1", label: "MVP" }] } as never);
+		await module.labelVersion(id, "v1", "MVP");
+		expect(store.getState().versions).toEqual([{ id: "v1", label: "MVP" }]);
+		historyApi.label.mockResolvedValueOnce({ success: true } as never);
+		await module.labelVersion(id, "v1", null);
+		expect(store.getState().versions).toEqual([]);
+		historyApi.label.mockResolvedValueOnce({ success: false } as never);
+		await module.labelVersion(id, "v1", "x");
+
+		store.setState({ versions: [{ id: "v1" }] as never });
+		historyApi.deleteVersion.mockResolvedValueOnce({ success: true, data: [] } as never);
+		await module.deleteVersion(id, "v1");
+		expect(store.getState().versions).toEqual([]);
+		historyApi.deleteVersion.mockResolvedValueOnce({ success: true } as never);
+		await module.deleteVersion(id, "v1");
+		historyApi.deleteVersion.mockResolvedValueOnce({ success: true, data: [{ id: "z" }] } as never);
+		await module.deleteVersion("closed-doc", "v1");
+		expect(store.getState().versions).toEqual([]);
+	});
+
+	it("restores with the defaults a version left out, and survives a throw", async () => {
+		const module = await import("../visual-to-code-store");
+		historyApi.get.mockResolvedValueOnce({ success: true, data: { id: "v1" } } as never);
+		await expect(module.restoreVersion("a", "v1")).resolves.toBe(true);
+		expect(module.useVisualToCodeStore.getState().pendingRestore).toMatchObject({
+			nodes: [],
+			edges: [],
+			diagramType: "architecture",
+		});
+		historyApi.get.mockRejectedValueOnce(new Error("bridge down"));
+		await expect(module.restoreVersion("a", "v2")).resolves.toBe(false);
+	});
+});

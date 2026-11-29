@@ -533,8 +533,11 @@ describe("updating without a terminal", () => {
 
 		state.child = null;
 		pending = call(IPC_CHANNELS.CLAUDE_CODE_INSTALL_SILENT);
-		await vi.waitFor(() => expect(state.child).not.toBeNull());
-		state.child?.emit("close", null);
+		const retry = await vi.waitFor(() => {
+			expect(state.child).not.toBeNull();
+			return state.child;
+		});
+		retry?.emit("close", null);
 		expect((await pending).error).toBe("Claude install exited with code null: unknown error");
 	});
 
