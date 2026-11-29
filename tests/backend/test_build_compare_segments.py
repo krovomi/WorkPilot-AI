@@ -31,6 +31,21 @@ def test_a_spec_kind_is_one_of_the_known_kinds(metadata, expected):
     assert segments.spec_kind(metadata) == expected
 
 
+@pytest.fixture(autouse=True)
+def _no_outer_commit_identity(monkeypatch):
+    """A git hook (pre-commit) exports the outer commit's author and dates,
+    which would win over each test commit's `-c user.email`."""
+    for name in (
+        "GIT_AUTHOR_NAME",
+        "GIT_AUTHOR_EMAIL",
+        "GIT_AUTHOR_DATE",
+        "GIT_COMMITTER_NAME",
+        "GIT_COMMITTER_EMAIL",
+        "GIT_COMMITTER_DATE",
+    ):
+        monkeypatch.delenv(name, raising=False)
+
+
 def _commit(repo: Path, email: str, index: int, env: dict | None = None) -> None:
     (repo / f"f{index}.txt").write_text(str(index), encoding="utf-8")
     subprocess.run(["git", "-C", str(repo), "add", "."], check=True)
