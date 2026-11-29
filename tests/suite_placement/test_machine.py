@@ -173,3 +173,44 @@ def test_a_process_that_vanishes_while_counted_is_skipped(monkeypatch):
         machine_module.psutil, "process_iter", lambda _attrs: [Vanishing(), Odd()]
     )
     assert machine_module.count_builds() == 0
+
+
+def _fake_processes(monkeypatch, backend: Path, rows):
+    class Fake:
+        def __init__(self, pid, ppid, python, spec):
+            run = str(backend / "run.py")
+            self.info = {
+                "pid": pid,
+                "ppid": ppid,
+                "cmdline": [python, run, "--spec", spec],
+            }
+
+    monkeypatch.setattr(machine_module, "_own_lineage", set)
+    monkeypatch.setattr(machine_module, "_BACKEND_DIR", backend.resolve())
+    monkeypatch.setattr(
+        machine_module.psutil,
+        "process_iter",
+        lambda _attrs: [Fake(*row) for row in rows],
+    )
+
+
+def test_a_venv_launcher_and_the_interpreter_it_starts_are_one_build(
+    tmp_path, monkeypatch
+):
+    # Windows: .venv/Scripts/python.exe starts the base python with the same
+    # arguments (seen on CI: two processes for one `run.py --spec 002`).
+    _fake_processes(
+        monkeypatch,
+        tmp_path,
+        [(10, 1, "venv-python", "002"), (11, 10, "base-python", "002")],
+    )
+    assert machine_module.count_builds() == 1
+
+
+def test_two_builds_are_two_even_when_one_started_the_other(tmp_path, monkeypatch):
+    _fake_processes(
+        monkeypatch,
+        tmp_path,
+        [(10, 1, "python", "002"), (11, 10, "python", "003"), (12, 1, "python", "004")],
+    )
+    assert machine_module.count_builds() == 3

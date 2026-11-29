@@ -55,16 +55,23 @@ def _is_build(cmdline: list[str]) -> bool:
 def count_builds() -> int:
     """This install's builds running now, the current one not counted."""
     mine = _own_lineage()
-    count = 0
-    for process in psutil.process_iter(["pid", "cmdline"]):
+    builds: dict[int, tuple[object, tuple[str, ...]]] = {}
+    for process in psutil.process_iter(["pid", "ppid", "cmdline"]):
         try:
-            if process.info["pid"] in mine:
+            pid = process.info["pid"]
+            cmdline = process.info.get("cmdline") or []
+            if pid in mine or not _is_build(cmdline):
                 continue
-            if _is_build(process.info.get("cmdline") or []):
-                count += 1
+            builds[pid] = (process.info.get("ppid"), tuple(cmdline[1:]))
         except (psutil.Error, TypeError):
             continue
-    return count
+    # A venv's python.exe on Windows is a launcher: it starts the base
+    # interpreter as its child with the same arguments, one build seen twice.
+    return sum(
+        1
+        for parent, args in builds.values()
+        if not (parent in builds and builds[parent][1] == args)
+    )
 
 
 def _number(text: str) -> float | None:
