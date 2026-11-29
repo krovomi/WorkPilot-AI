@@ -23,6 +23,7 @@ from core.agent_client import (
     _normalize_local_base_url,
     _resolve_local_base_url,
 )
+from core.agent_clients.local import _tools_can_act
 
 
 class TestExtractTextToolCalls:
@@ -467,6 +468,55 @@ class TestNextNoToolAction:
             )
             == "give_up"
         )
+
+    def test_an_answer_without_tools_ends_a_session_that_can_only_read(self):
+        # An Insights chat: asked a question, the model answers it. Nudging it
+        # to "act itself" asked it again, and the chat showed two answers.
+        assert (
+            _next_no_tool_action(
+                any_tool_called=False,
+                tools_offered=True,
+                has_content=True,
+                waiting_for_human=False,
+                nudge_sent=False,
+                turn=0,
+                max_turns=50,
+                tools_can_act=False,
+            )
+            == "end"
+        )
+
+    def test_a_read_only_session_waiting_for_a_human_is_still_nudged(self):
+        assert (
+            _next_no_tool_action(
+                any_tool_called=False,
+                tools_offered=True,
+                has_content=True,
+                waiting_for_human=True,
+                nudge_sent=False,
+                turn=0,
+                max_turns=50,
+                tools_can_act=False,
+            )
+            == "nudge"
+        )
+
+
+class TestToolsCanAct:
+    @staticmethod
+    def offered(*names: str) -> list[dict]:
+        return [{"type": "function", "function": {"name": name}} for name in names]
+
+    def test_the_read_tools_alone_cannot_act(self):
+        tools = self.offered("read_file", "list_files", "search_files", "find_files")
+        assert _tools_can_act(tools) is False
+
+    @pytest.mark.parametrize("acting", ["write_file", "run_command", "Write", "mcp__x"])
+    def test_any_other_tool_can_act(self, acting):
+        assert _tools_can_act(self.offered("read_file", acting)) is True
+
+    def test_a_tool_without_a_name_counts_as_one_that_acts(self):
+        assert _tools_can_act([{"type": "function"}]) is True
 
 
 class TestLooksLikeWaitingForHuman:
