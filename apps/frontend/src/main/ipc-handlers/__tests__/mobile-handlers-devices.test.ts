@@ -14,7 +14,6 @@ type Handler = (event: unknown, ...args: unknown[]) => Promise<unknown>;
 const state = vi.hoisted(() => ({
 	handlers: new Map<string, Handler>(),
 	plan: null as MobilePlan | null,
-	devices: null as MobilePlan | null,
 }));
 
 vi.mock("electron", () => ({
@@ -27,7 +26,6 @@ vi.mock("../../mobile-profile", () => ({ getMobileProfile: vi.fn() }));
 
 const service = vi.hoisted(() => ({
 	detect: vi.fn(async () => state.plan),
-	refreshDevices: vi.fn(async () => state.devices),
 	launch: vi.fn(async () => ({ success: true })),
 	captureScreenshot: vi.fn(async () => "data:image/png;base64,AA"),
 	stop: vi.fn(),
@@ -73,7 +71,6 @@ beforeEach(() => {
 	forgetDevices();
 	vi.clearAllMocks();
 	state.plan = { success: true, isMobile: true, devices: [pixel, iphone] };
-	state.devices = null;
 });
 
 describe("mobile launch and capture", () => {
@@ -113,26 +110,4 @@ describe("mobile launch and capture", () => {
 		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "android", device: pixel })).success).toBe(false);
 	});
 
-	it("refreshes the devices of the platforms asked only, and drops unknown ones", async () => {
-		await call(IPC_CHANNELS.MOBILE_DETECT, { projectDir: "/p" });
-		const booted = device({ id: "emulator-5554", isBooted: true });
-		state.devices = { success: true, isMobile: true, devices: [booted, device({ id: "x", platform: "ios" })] };
-
-		await call(IPC_CHANNELS.MOBILE_DEVICES, { projectDir: "/p", platforms: ["android", "windows"] });
-
-		expect(service.refreshDevices).toHaveBeenCalledWith("/p", ["android"]);
-		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "android", device: pixel })).success).toBe(false);
-		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "android", device: booted })).success).toBe(true);
-		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "ios", device: iphone })).success).toBe(true);
-		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "ios", device: { id: "x" } })).success).toBe(false);
-	});
-
-	it("lists every platform when none is asked", async () => {
-		state.devices = { success: true, isMobile: true, devices: [pixel] };
-
-		await call(IPC_CHANNELS.MOBILE_DEVICES, { projectDir: "/p" });
-
-		expect(service.refreshDevices).toHaveBeenCalledWith("/p", undefined);
-		expect((await call(IPC_CHANNELS.MOBILE_SCREENSHOT, { platform: "android", device: pixel })).success).toBe(true);
-	});
 });

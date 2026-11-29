@@ -14,7 +14,6 @@ import { getConfiguredPythonPath } from "../python-env-manager";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
-
 interface ConflictPredictorRequest {
 	projectId: string;
 }
@@ -150,10 +149,4 @@ export function setupConflictPredictorHandlers() {
 			});
 		},
 	);
-
-	// Handle process cancellation
-	ipcMain.handle(IPC_CHANNELS.CANCEL_CONFLICT_PREDICTION, () => {
-		killExistingProcess();
-		return true;
-	});
 }

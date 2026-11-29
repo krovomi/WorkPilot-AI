@@ -14,7 +14,6 @@ import { getConfiguredPythonPath } from "../python-env-manager";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
-
 interface SmartEstimationRequest {
 	projectId: string;
 	taskDescription: string;
@@ -165,10 +164,4 @@ export function setupSmartEstimationHandlers() {
 			});
 		},
 	);
-
-	// Handle process cancellation
-	ipcMain.handle(IPC_CHANNELS.CANCEL_SMART_ESTIMATION, () => {
-		killExistingProcess();
-		return true;
-	});
 }

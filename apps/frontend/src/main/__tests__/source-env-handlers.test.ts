@@ -113,7 +113,6 @@ async function register() {
 	return {
 		update: (config: unknown) =>
 			call(IPC_CHANNELS.AUTOBUILD_SOURCE_ENV_UPDATE, config),
-		get: () => call(IPC_CHANNELS.AUTOBUILD_SOURCE_ENV_GET),
 		getSettings: () => call(IPC_CHANNELS.SETTINGS_GET),
 		saveSettings: (settings: unknown) =>
 			call(IPC_CHANNELS.SETTINGS_SAVE, settings),
@@ -153,7 +152,7 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 		});
 
 		it("writes the token encrypted, 0600, and reads it back decrypted", async () => {
-			const { update, get, check, status } = await register();
+			const { update, check, status } = await register();
 			const envFile = path.join(env.userData, "backend", ".env");
 
 			expect(await update({ claudeOAuthToken: TOKEN })).toEqual({
@@ -167,14 +166,10 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 			if (!isWindows) expect(statSync(envFile).mode & 0o777).toBe(0o600);
 			expect(status().secretsAtRisk).toBe(false);
 
-			const read = await get();
-			expect(read.data).toMatchObject({
-				hasClaudeToken: true,
-				envExists: true,
-			});
+			const read = await check();
+			expect(read.data).toMatchObject({ hasToken: true });
 			// The renderer learns that a token is set, never the token (S6)
 			expect(JSON.stringify(read)).not.toContain(TOKEN);
-			expect((await check()).data).toMatchObject({ hasToken: true });
 		});
 
 		it("hands the saved token, decrypted, to the backend's subprocesses", async () => {
@@ -191,15 +186,6 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 			});
 		});
 
-		it("never hands the renderer ciphertext it cannot decrypt", async () => {
-			const { update, get } = await register();
-			await update({ claudeOAuthToken: TOKEN });
-			fake.state.failDecrypt = true;
-
-			const read = await get();
-			expect(read.data).toMatchObject({ hasClaudeToken: false });
-			expect(read.data?.claudeOAuthToken).toBeUndefined();
-		});
 	});
 
 	describe("from source: the file is the backend's .env, which Python loads", () => {
@@ -208,7 +194,7 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 		});
 
 		it("keeps the token readable by Python, 0600, and names its key to the UI", async () => {
-			const { update, get, status } = await register();
+			const { update, check, status } = await register();
 			const envFile = path.join(backendDir, ".env");
 
 			expect(await update({ claudeOAuthToken: TOKEN })).toEqual({
@@ -221,8 +207,8 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 				secretsAtRisk: true,
 				readableSecretKeys: ["CLAUDE_CODE_OAUTH_TOKEN"],
 			});
-			const read = await get();
-			expect(read.data).toMatchObject({ hasClaudeToken: true });
+			const read = await check();
+			expect(read.data).toMatchObject({ hasToken: true });
 			expect(JSON.stringify(read)).not.toContain(TOKEN);
 		});
 	});
@@ -230,12 +216,12 @@ describe("AUTOBUILD_SOURCE_ENV handlers", () => {
 	it("copies a Claude profile's token, named by id, without the renderer holding it", async () => {
 		env.dev = false;
 		claudeProfiles.set("work", { id: "work", oauthToken: TOKEN });
-		const { update, get } = await register();
+		const { update, check } = await register();
 
 		expect(await update({ claudeProfileId: "work" })).toEqual({
 			success: true,
 		});
-		expect((await get()).data).toMatchObject({ hasClaudeToken: true });
+		expect((await check()).data).toMatchObject({ hasToken: true });
 
 		expect(await update({ claudeProfileId: "unknown" })).toMatchObject({
 			success: false,

@@ -368,7 +368,4 @@ export function initializeUsageMonitorForwarding(mainWindow: BrowserWindow): voi
 			mainWindow.webContents.send(IPC_CHANNELS.ALL_PROFILES_USAGE_UPDATED, withPlans);
 		});
 	});
-	monitor.on("show-swap-notification", (notification: unknown) => {
-		mainWindow.webContents.send(IPC_CHANNELS.PROACTIVE_SWAP_NOTIFICATION, notification);
-	});
 }

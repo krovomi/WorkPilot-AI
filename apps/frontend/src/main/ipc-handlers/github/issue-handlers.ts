@@ -282,62 +282,6 @@ export function registerGetIssues(): void {
 }
 
 /**
- * Get a single issue by number
- */
-export function registerGetIssue(): void {
-	ipcMain.handle(
-		IPC_CHANNELS.GITHUB_GET_ISSUE,
-		async (
-			_,
-			projectId: string,
-			issueNumberValue: unknown,
-		): Promise<IPCResult<GitHubIssue>> => {
-			const issueNumber = issueNumberArg(issueNumberValue);
-			if (issueNumber === null) {
-				return { success: false, error: "Invalid issue number" };
-			}
-			const project = featureProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-
-			const config = getGitHubConfig(project);
-			if (!config) {
-				return {
-					success: false,
-					error: "No GitHub token or repository configured",
-				};
-			}
-
-			try {
-				const normalizedRepo = normalizeRepoReference(config.repo);
-				if (!isRepoFullName(normalizedRepo)) {
-					return {
-						success: false,
-						error: "Invalid repository format. Use owner/repo or GitHub URL.",
-					};
-				}
-
-				const issue = (await githubFetch(
-					config.token,
-					`/repos/${normalizedRepo}/issues/${issueNumber}`,
-				)) as GitHubAPIIssue;
-
-				const result = transformIssue(issue, normalizedRepo);
-
-				return { success: true, data: result };
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error ? error.message : "Failed to fetch issue",
-				};
-			}
-		},
-	);
-}
-
-/**
  * Get comments for a specific issue
  */
 export function registerGetIssueComments(): void {
@@ -398,6 +342,5 @@ export function registerGetIssueComments(): void {
  */
 export function registerIssueHandlers(): void {
 	registerGetIssues();
-	registerGetIssue();
 	registerGetIssueComments();
 }
