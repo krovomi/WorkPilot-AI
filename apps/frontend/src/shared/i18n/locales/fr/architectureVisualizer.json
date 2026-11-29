@@ -20,9 +20,7 @@
 	},
 	"readiness": {
 		"heading": "Archify ne peut pas s'exécuter ici",
-		"body": "Le moteur de rendu de cette page a besoin de ce qui suit avant de pouvoir produire un diagramme.",
-		"nodeName": "Node.js",
-		"runtimeName": "Moteur de rendu"
+		"body": "Le moteur de rendu de cette page a besoin de ce qui suit avant de pouvoir produire un diagramme."
 	},
 	"empty": {
 		"title": "Pas encore de carte d'architecture",
