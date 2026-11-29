@@ -32,16 +32,12 @@ export function PerformanceConfigPanel({
 }: PerformanceConfigPanelProps) {
 	const { t } = useTranslation("settings");
 
-	// Format scrollback value for display (e.g., 10000 -> "10K")
-	const formatScrollback = (value: number): string => {
-		if (value >= 1000) {
-			return t("terminalFonts.performanceConfig.kValue", {
-				defaultValue: "{{value}}K",
-				value: value / 1000,
-			});
-		}
-		return value.toString();
-	};
+	// Format scrollback value for display (e.g., 10000 -> "10K"); the store keeps it at 1K or more
+	const formatScrollback = (value: number): string =>
+		t("terminalFonts.performanceConfig.kValue", {
+			defaultValue: "{{value}}K",
+			value: value / 1000,
+		});
 
 	// Preset scrollback values with labels (defined inside component to access t())
 	const scrollbackPresets = [
@@ -77,7 +73,6 @@ export function PerformanceConfigPanel({
 
 	// Handle scrollback change
 	const handleScrollbackChange = (value: number) => {
-		if (Number.isNaN(value)) return;
 		const clampedValue = Math.max(
 			SCROLLBACK_MIN,
 			Math.min(SCROLLBACK_MAX, value),
