@@ -78,9 +78,6 @@ msrest>=0.7.1           # Required by azure-devops SDK
 # Pulled in by msrest through requests-oauthlib. Floor set by hand because
 # 4.0.0 carries CVE-2026-49272 and nothing above it asks for the fix.
 oauthlib>=4.0.1
-# Pulled in by email-validator. Floor set by hand for the same reason as
-# oauthlib: 2.9.0 carries CVE-2026-128089 and nothing above it asks for the fix.
-dnspython>=2.9.2
 
 # Hardened XML parsing. WorkPilot reads coverage.xml and JUnit XML out of
 # whichever repository it is building, so those files are attacker-controlled

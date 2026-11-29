@@ -10,8 +10,6 @@
 		"settings": "Project settings",
 		"showArchived": "Show archived",
 		"hideArchived": "Hide archived",
-		"showArchivedTasks": "Show archived tasks",
-		"hideArchivedTasks": "Hide archived tasks",
 		"closeTab": "Close tab",
 		"closeTabAriaLabel": "Close tab (removes project from app)",
 		"addProjectAriaLabel": "Add project",
@@ -35,7 +33,6 @@
 		"opensInNewWindow": "opens in new window",
 		"visitExternalLink": "Visit {{name}} (opens in new window)",
 		"upgradeSubscriptionAriaLabel": "Upgrade subscription (opens in new window)",
-		"learnMoreAriaLabel": "Learn more (opens in new window)",
 		"toggleFolder": "Toggle {{name}} folder",
 		"expandFolder": "Expand {{name}} folder",
 		"collapseFolder": "Collapse {{name}} folder",
@@ -57,15 +54,12 @@
 		"regenerateIdeasAriaLabel": "Regenerate ideas",
 		"dismissAriaLabel": "Dismiss",
 		"browseFilesAriaLabel": "Browse files",
-		"renameAriaLabel": "Rename",
-		"deleteAriaLabel": "Delete",
 		"refreshAriaLabel": "Refresh",
 		"expandAriaLabel": "Expand",
 		"collapseAriaLabel": "Collapse",
 		"selectIdeaAriaLabel": "Select idea: {{title}}",
 		"convertToTaskAriaLabel": "Convert to task",
 		"goToTaskAriaLabel": "Go to task",
-		"reAuthenticateProfileAriaLabel": "Re-authenticate profile",
 		"hideTokenEntryAriaLabel": "Hide token entry",
 		"enterTokenManuallyAriaLabel": "Enter token manually",
 		"renameProfileAriaLabel": "Rename profile",
@@ -176,7 +170,6 @@
 		"selected": "{{count}} selected",
 		"selectAll": "Select All",
 		"clearSelection": "Clear Selection",
-		"deleteSelected": "Delete Selected",
 		"selectedOfTotal": "{{selected}} of {{total}} selected",
 		"tasksCount_one": "{{count}} task",
 		"tasksCount_other": "{{count}} tasks"
@@ -236,9 +229,6 @@
 			"claude": "Claude"
 		},
 		"toast": {
-			"authenticating": "Authenticating \"{{profileName}}\"",
-			"checkTerminal": "Check the Agent Terminals section in the sidebar to complete OAuth login.",
-			"authStartFailed": "Failed to start authentication",
 			"addProfileFailed": "Failed to add profile",
 			"tryAgain": "Please try again.",
 			"autoSwitchFailed": "Failed to save the auto-switch setting",
@@ -293,12 +283,9 @@
 		"posted": "Posted",
 		"notReviewed": "Not Reviewed",
 		"allStatuses": "All statuses",
-		"allContributors": "All contributors",
 		"searchPlaceholder": "Search PRs...",
 		"contributors": "Contributors",
-		"contributorsSelected": "Contributors ({{count}})",
 		"status": "Status",
-		"filters": "Filters",
 		"clearFilters": "Clear",
 		"clearSearch": "Clear search",
 		"searchContributors": "Search contributors...",
@@ -326,7 +313,6 @@
 		"analysisComplete": "Analysis Complete ({{count}} findings)",
 		"findingsPostedToGitHub": "Findings Posted to GitHub",
 		"newCommits": "{{count}} New Commits",
-		"newCommit": "{{count}} New Commit",
 		"runFollowup": "Run Follow-up",
 		"aiReviewInProgress": "AI Review in Progress",
 		"waitingForChanges": "Waiting for Changes",
@@ -344,7 +330,6 @@
 			"changed": "changed",
 			"unchanged": "unchanged"
 		},
-		"filesChanged": "{{count}} files changed",
 		"clickToViewFiles": "Click to view changed files",
 		"loadingFiles": "Loading files...",
 		"noFilesAvailable": "File list not available",
@@ -423,7 +408,6 @@
 		"branchUpdated": "Branch updated",
 		"branchUpdateFailed": "Failed to update branch",
 		"allPRsLoaded": "All PRs loaded",
-		"maxPRsShown": "Showing first 100 PRs",
 		"loadMore": "Load More",
 		"loadingMore": "Loading...",
 		"workflowsAwaitingApproval_one": "{{count}} Workflow Awaiting Approval",
@@ -718,21 +702,8 @@
 		"accountSwitchFailed": "Could not switch: {{error}}"
 	},
 	"oauth": {
-		"enterCode": "Manual Code Entry (Fallback)",
-		"enterCodeDescription": "This dialog is only needed if the browser didn't redirect automatically. If authentication already completed in your browser, you can close this dialog.",
-		"fallbackNote": "Only use this if you see a \"Paste this into Claude Code\" page in your browser.",
-		"step1": "Complete the authorization in your browser",
-		"step2": "If you see a code page, copy the code shown",
-		"step3": "Paste the code below and click Submit",
-		"codeLabel": "Authorization Code",
-		"codePlaceholder": "Paste your code here (only if needed)...",
-		"codeHint": "The code is a long string shown only if automatic redirect failed",
 		"submit": "Submit",
 		"submitting": "Submitting...",
-		"codeSubmitted": "Code Submitted",
-		"codeSubmittedDescription": "Authentication should complete shortly. Check the terminal for confirmation.",
-		"codeSubmitFailed": "Failed to Submit Code",
-		"codeSubmitFailedDescription": "Please try again or copy the code manually to the terminal.",
 		"authenticateTitle": "Authenticate with Claude",
 		"authenticateDescription": "WorkPilot AI requires Claude AI authentication for AI-powered features like Roadmap generation, Task automation, and Ideation.",
 		"authenticateTerminalInfo": "This will open a terminal with Claude CLI where you can authenticate. Your credentials are stored securely and are valid for 1 year.",
@@ -826,12 +797,6 @@
 		"footer": "The account will be available once you complete authentication."
 	},
 	"roadmapGeneration": {
-		"progress": "Progress",
-		"elapsed": "Elapsed: {{time}}",
-		"stillWorking": "Still working...",
-		"stopping": "Stopping...",
-		"stop": "Stop",
-		"stopTooltip": "Stop generation",
 		"phases": {
 			"analyzing": {
 				"label": "Analyzing",
@@ -886,10 +851,6 @@
 		}
 	},
 	"roadmapProgress": {
-		"elapsedTime": "Elapsed",
-		"lastActivity": "Last activity",
-		"staleWarning": "No activity for a while",
-		"staleWarningTooltip": "This task has had no activity for {{minutes}} minutes",
 		"phases": {
 			"analyzing": {
 				"label": "Analyzing",
@@ -955,10 +916,7 @@
 	"update": "Update",
 	"install": "Install",
 	"common": {
-		"noProjectSelected": "No project selected",
-		"injectionGuardComingSoon": "Injection Guard - Coming Soon",
-		"envSnapshotComingSoon": "Environment Snapshots - Coming Soon",
-		"offlineModeComingSoon": "Offline Mode - Coming Soon"
+		"noProjectSelected": "No project selected"
 	},
 	"noProject": {
 		"greeting": "Welcome to WorkPilot AI!",
@@ -992,7 +950,6 @@
 			"database": "Database",
 			"cloud": "Cloud",
 			"security": "Security",
-			"analytics": "Analytics",
 			"ai": "AI & ML",
 			"testing": "Browser & testing",
 			"web": "Web search"
@@ -1320,9 +1277,6 @@
 		"loadingAria": "Loading terminals...",
 		"defaultTitle": "Terminal"
 	},
-	"agnosticUsage": {
-		"genericError": "An error occurred"
-	},
 	"pluginMarketplace": {
 		"title": "Plugin Marketplace",
 		"subtitle": "Ready-made skills for your agents: install one and it lands in the project's .agents/skills (and .claude/skills), usable as a / command in the Kanban and by Codex, Claude Code and pi.",
@@ -1363,8 +1317,6 @@
 		"sdk": {
 			"title": "Plugin SDK",
 			"description": "Build and publish your own plugins to extend WorkPilot AI. The SDK supports agents, integrations, spec templates, themes, and custom prompts.",
-			"readDocs": "Read the Docs",
-			"viewExamples": "View Examples",
 			"gettingStarted": "Getting Started",
 			"gettingStartedDesc": "Install the WorkPilot Plugin SDK and scaffold your first plugin in minutes.",
 			"pluginStructure": "Plugin Structure",
@@ -1775,7 +1727,6 @@
 		"noIssues": "No issues found",
 		"loadFailed": "Could not load the issues",
 		"loadMoreFailed": "Could not load more issues",
-		"importFailed": "Could not create tasks from the issues",
 		"createCardFailed": "Failed to create the card",
 		"unknownError": "Unknown error",
 		"selectIssue": "Select an issue to view details",

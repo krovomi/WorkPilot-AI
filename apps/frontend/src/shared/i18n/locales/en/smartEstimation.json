@@ -23,7 +23,6 @@
 	"result": {
 		"complexityScore": "Complexity Score",
 		"analysisProgress": "Analysis Progress",
-		"estimatedDuration": "Est. Duration",
 		"qaIterations": "Est. QA Iterations",
 		"iterations": "iterations",
 		"estimatedCost": "Est. Cost",
