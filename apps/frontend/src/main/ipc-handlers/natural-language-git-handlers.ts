@@ -34,11 +34,6 @@ export function setupNaturalLanguageGitHandlers(): void {
 		},
 	);
 
-	// Cancel natural language Git command
-	ipcMain.handle(IPC_CHANNELS.CANCEL_NATURAL_LANGUAGE_GIT, () => {
-		return naturalLanguageGitService.cancel();
-	});
-
 	// Forward service events to renderer
 	naturalLanguageGitService.on("status", (status: string) => {
 		const windows = BrowserWindow.getAllWindows();

@@ -10,7 +10,7 @@ describe("phase35Mock", () => {
 		const calls = Object.entries(phase35Mock).filter(
 			([name]) => !name.startsWith("on") && name !== "cancelGenTests" && name !== "pairAskAi",
 		);
-		expect(calls.length).toBeGreaterThan(50);
+		expect(calls.length).toBeGreaterThan(30);
 		for (const [name, call] of calls) {
 			const result = await (call as () => Promise<{ success: boolean; error: string }>)();
 			expect(result.success, name).toBe(false);

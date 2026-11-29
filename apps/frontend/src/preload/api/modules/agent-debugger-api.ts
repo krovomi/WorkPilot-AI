@@ -54,9 +54,6 @@ export interface AgentDebuggerAPI {
 	) => Promise<{ breakpoints: BreakpointSpec[]; frames: DebugFrameDTO[] }>;
 	attachDebugger: (sessionId: string) => Promise<{ ok: boolean }>;
 	detachDebugger: (sessionId: string) => Promise<{ ok: boolean }>;
-	listBreakpoints: (
-		sessionId: string,
-	) => Promise<{ breakpoints: BreakpointSpec[] }>;
 	setBreakpoint: (
 		sessionId: string,
 		breakpoint: BreakpointSpec,
@@ -65,9 +62,6 @@ export interface AgentDebuggerAPI {
 		sessionId: string,
 		id: string,
 	) => Promise<{ ok: boolean }>;
-	listDebugFrames: (
-		sessionId: string,
-	) => Promise<{ frames: DebugFrameDTO[] }>;
 	resumeFrame: (
 		sessionId: string,
 		frameId: string,
@@ -87,14 +81,10 @@ export const createAgentDebuggerAPI = (): AgentDebuggerAPI => ({
 		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_ATTACH, { sessionId }),
 	detachDebugger: (sessionId) =>
 		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_DETACH, { sessionId }),
-	listBreakpoints: (sessionId) =>
-		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_LIST_BREAKPOINTS, { sessionId }),
 	setBreakpoint: (sessionId, breakpoint) =>
 		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_SET_BREAKPOINT, { sessionId, breakpoint }),
 	removeBreakpoint: (sessionId, id) =>
 		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_REMOVE_BREAKPOINT, { sessionId, id }),
-	listDebugFrames: (sessionId) =>
-		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_LIST_FRAMES, { sessionId }),
 	resumeFrame: (sessionId, frameId, action, options) =>
 		invokeIpc(IPC_CHANNELS.AGENT_DEBUGGER_RESUME, {
 			sessionId,
