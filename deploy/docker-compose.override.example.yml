@@ -15,17 +15,20 @@
 
 services:
   api:
+    # WORKPILOT_BIND_ADDRESS (.env.server, written by configure.py):
+    # 127.0.0.1 for a trial on this computer, every interface otherwise.
     ports: !override
-      - "80:80"         # ACME challenge, redirect to HTTPS
-      - "443:443"
-      - "443:443/udp"   # HTTP/3
+      - "${WORKPILOT_BIND_ADDRESS:-0.0.0.0}:80:80"         # ACME challenge, redirect to HTTPS
+      - "${WORKPILOT_BIND_ADDRESS:-0.0.0.0}:443:443"
+      - "${WORKPILOT_BIND_ADDRESS:-0.0.0.0}:443:443/udp"   # HTTP/3
     # SSH key and known_hosts the server clones, fetches and pushes with
     # (owned by uid 10001, the image's `workpilot` user):
     # volumes:
     #   - ./git-ssh:/home/workpilot/.ssh:ro
 
   proxy:
-    image: caddy:2-alpine
+    # Pinned by digest, as the server image's base is.
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
     restart: unless-stopped
     depends_on:
       - api
