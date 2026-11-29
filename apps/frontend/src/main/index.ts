@@ -101,6 +101,7 @@ import { ensureOAuthServerRunning } from "./oauth-server";
 import { openExternalUrl } from "./open-external";
 import { notificationService } from "./notification-service";
 import { isMacOS, isWindows } from "./platform";
+import { STREAM_ORIGINS_ENV, streamAllowedOrigins } from "./utils/stream-origins";
 import {
 	getProjectEnvPath,
 	migrateProjectEnvSecrets,
@@ -823,7 +824,13 @@ async function launchStreamingServer() {
 			cwd: backendDir,
 			stdio: "pipe",
 			detached: false,
-			env: { ...process.env },
+			env: {
+				...process.env,
+				[STREAM_ORIGINS_ENV]: streamAllowedOrigins(
+					process.env,
+					is.dev ? process.env.ELECTRON_RENDERER_URL : undefined,
+				),
+			},
 		},
 	);
 

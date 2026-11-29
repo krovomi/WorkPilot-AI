@@ -437,6 +437,23 @@ def _run(cmd: list[str], *, check: bool = True, env: dict | None = None) -> str:
     return done.stdout
 
 
+#: What the conflict resolver needs from the job's environment to reach the
+#: model; the job's GitHub tokens are not among it.
+_RESOLVER_CREDENTIALS = frozenset({"CLAUDE_CODE_OAUTH_TOKEN", "ANTHROPIC_API_KEY"})
+_CREDENTIAL = re.compile(r"(^|_)(TOKEN|SECRET|PASSWORD|API_?KEY|PAT)(_|$)", re.I)
+
+
+def resolver_env(base: dict[str, str] | None = None) -> dict[str, str]:
+    """The environment Claude Code resolves a conflict in: the job's, without
+    any credential but the model's."""
+    source = dict(os.environ if base is None else base)
+    return {
+        k: v
+        for k, v in source.items()
+        if k in _RESOLVER_CREDENTIALS or not _CREDENTIAL.search(k)
+    }
+
+
 def git(*args: str, check: bool = True) -> str:
     return _run(["git", *args], check=check)
 
@@ -694,7 +711,9 @@ class Autopilot:
         if model:
             cmd += ["--model", model]
         try:
-            subprocess.run(cmd, cwd=ROOT, timeout=25 * 60, check=False)
+            subprocess.run(
+                cmd, cwd=ROOT, timeout=25 * 60, check=False, env=resolver_env()
+            )
         except subprocess.TimeoutExpired:
             return False
         return not any(

@@ -630,3 +630,50 @@ def test_this_repository_has_no_cross_review_step():
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load((ROOT / "workpilot.policy.yaml").read_text(encoding="utf-8"))
     assert data["approvals"] == {"require_review": False}
+
+
+# -- the conflict resolver's environment --------------------------------------
+
+
+def test_the_resolver_gets_the_models_credential_and_no_github_token(
+    monkeypatch, tmp_path
+):
+    seen: list[dict] = []
+
+    def fake_run(cmd, **kwargs):
+        seen.append(kwargs.get("env"))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    for name in ("PAT_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "WIKI_PUSH_TOKEN"):
+        monkeypatch.setenv(name, "sk-test-0000")  # pragma: allowlist secret
+    monkeypatch.setenv(
+        "CLAUDE_CODE_OAUTH_TOKEN", "sk-test-0000"
+    )  # pragma: allowlist secret
+    monkeypatch.setenv("STACK_AUTOPILOT_MODEL", "")
+    monkeypatch.setenv("WORKPILOT_PROBE", "kept")
+    monkeypatch.setattr(sa.subprocess, "run", fake_run)
+    monkeypatch.setattr(sa, "ROOT", tmp_path)
+    pilot = sa.Autopilot(object(), "develop", can_push=True, claude=True)
+
+    assert pilot.resolve_with_claude(_pr(7), "develop", ["a.txt"])
+
+    env = seen[0]
+    assert env is not None
+    assert {"PAT_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "WIKI_PUSH_TOKEN"}.isdisjoint(env)
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] and env["WORKPILOT_PROBE"] == "kept"
+
+
+def test_resolver_env_keeps_the_job_but_its_credentials():
+    env = sa.resolver_env(
+        {
+            "PATH": "/usr/bin",
+            "ANTHROPIC_API_KEY": "x",
+            "DB_PASSWORD": "x",
+            "GITHUB_REPOSITORY": "o/r",
+        }
+    )
+    assert env == {
+        "PATH": "/usr/bin",
+        "ANTHROPIC_API_KEY": "x",
+        "GITHUB_REPOSITORY": "o/r",
+    }
