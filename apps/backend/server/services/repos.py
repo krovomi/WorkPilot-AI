@@ -33,10 +33,13 @@ def project_clone_path(project_id: str) -> Path:
 async def _run_git(
     args: list[str], cwd: Path | None = None, timeout: float = 600
 ) -> str:
+    from server.services.clone_git import hardened_env
+
     proc = await asyncio.create_subprocess_exec(
         "git",
         *args,
         cwd=str(cwd) if cwd else None,
+        env=hardened_env(),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE,
     )
@@ -84,7 +87,14 @@ async def clone_project(project_id: str, repo_url: str, default_branch: str) -> 
 
 
 async def fetch_project(server_path: str) -> None:
-    """Refresh remote refs for an existing clone."""
+    """Refresh remote refs for an existing clone, whose git settings its runs
+    wrote: held to a clone's first (``services/clone_git.py``)."""
+    from server.services.clone_git import CloneGitRefused, check_clone_git
+
+    try:
+        check_clone_git(Path(server_path))
+    except CloneGitRefused as exc:
+        raise RepoError(f"git fetch refused: {exc}") from exc
     await _run_git(["fetch", "--all", "--prune"], cwd=Path(server_path), timeout=300)
 
 
