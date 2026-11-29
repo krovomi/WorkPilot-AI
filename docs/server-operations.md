@@ -70,7 +70,7 @@ Le script :
 - crée `.env.server` (droits `600`) à partir de `server-env.example` et génère les trois secrets
   au premier passage, **jamais ensuite** : relancé pour changer d'hébergement, il garde les
   secrets et toutes vos lignes, et ne remplace que `WORKPILOT_HOSTING`,
-  `WORKPILOT_PUBLIC_BASE_URL` et `WORKPILOT_PUBLIC_STREAM_URL` ;
+  `WORKPILOT_PUBLIC_BASE_URL`, `WORKPILOT_PUBLIC_STREAM_URL` et `WORKPILOT_BIND_ADDRESS` ;
 - copie `Caddyfile.example` et `docker-compose.override.example.yml` s'il n'en existe pas de
   copie : le proxy est là dans les trois cas, car c'est lui qui rend le flux en direct joignable
   ([pourquoi](#pourquoi-le-proxy-partage-le-réseau-du-conteneur-api)). Une adresse en `http://`
@@ -317,6 +317,7 @@ Le bloc `environment:` du compose l'emporte sur `.env.server` pour `WORKPILOT_SE
 | `WORKPILOT_MAX_CONCURRENT_RUNS` | `3` | Plafond du serveur, runs et jobs ensemble : au-delà, ils attendent leur tour (`queued`). Plafond par organisation : onglet Quotas. |
 | `WORKPILOT_WS_URL` | `ws://127.0.0.1:8765` | Où l'API et les runs publient les événements du flux. Toujours la boucle locale. |
 | `WORKPILOT_HOSTING` | — | `public`, `lan` ou `local`, écrit par `configure.py` avec les deux adresses ci-dessous. Le serveur ne la lit pas : elle dit à qui relit `.env.server` quel choix ces adresses suivent. |
+| `WORKPILOT_BIND_ADDRESS` | `0.0.0.0` | L'interface de la machine où le compose publie ses ports. `configure.py` écrit `127.0.0.1` pour `local` (rien n'est joignable depuis le réseau), `0.0.0.0` sinon. |
 | `WORKPILOT_PUBLIC_BASE_URL` | — | L'adresse publique, sans `/` final : base des liens d'invitation (sans elle, le lien est relatif) et site du Caddyfile d'exemple. |
 | `WORKPILOT_PUBLIC_STREAM_URL` | — | L'adresse du flux donnée à l'app (`ws://` ou `wss://` seulement, toute autre valeur est ignorée). Sans elle, l'hôte de l'API sur le port 8765. Derrière le proxy d'exemple : `wss://<même hôte>`. |
 | `WORKPILOT_PUSH_ENABLED` | `false` | Notifications de l'app mobile (un run que vous avez lancé a réussi ou échoué) par le service push d'Expo (`exp.host`), qui les passe à Apple et Google : le nom du projet, le numéro de la carte, la phase et son résultat, jamais le texte d'une carte. Sans elle, rien ne sort du serveur. |
