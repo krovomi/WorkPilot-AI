@@ -255,10 +255,6 @@ class FileAnalysis:
             total_lines_changed=data.get("total_lines_changed", 0),
         )
 
-    def get_changes_at_location(self, location: str) -> list[SemanticChange]:
-        """Get all changes at a specific location."""
-        return [c for c in self.changes if c.location == location]
-
     @property
     def is_additive_only(self) -> bool:
         """Check if all changes are purely additive."""

@@ -67,6 +67,20 @@ class TestReading:
 
 
 class TestFailures:
+    def test_a_redirect_is_reported_not_followed(self, client, gitlab):
+        gitlab.answer(
+            "GET",
+            "/api/v4/user",
+            gitlab.Answer(302, {}, headers={"Location": gitlab.url + "/elsewhere"}),
+        )
+
+        with pytest.raises(GitLabAPIError) as raised:
+            client.get_current_user()
+
+        assert raised.value.status == 302
+        # The token went to the instance once, and nowhere else.
+        assert [r.path for r in gitlab.requests] == ["/api/v4/user"]
+
     def test_a_refusal_carries_gitlabs_status_and_message(self, client, gitlab):
         gitlab.answer(
             "GET",

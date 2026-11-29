@@ -1,7 +1,7 @@
 """GrepaiConnector and its HTTP client against a local grepai stand-in.
 
-``scripts/quality_cli.py`` searches code through ``GrepaiConnector``; grepai
-itself is a separate server, so a real HTTP server answers for it here.
+``GrepaiConnector`` searches code through grepai, a separate server, so a
+real HTTP server answers for it here.
 """
 
 from __future__ import annotations
