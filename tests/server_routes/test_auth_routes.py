@@ -82,6 +82,38 @@ async def test_logins_are_limited_per_address(world):
     assert codes[10] == 429
 
 
+async def test_refreshes_are_limited_per_address(world):
+    codes = [
+        (
+            await world.client.post(
+                "/auth/refresh", json={"refresh_token": "never-issued"}
+            )
+        ).status_code
+        for _ in range(31)
+    ]
+    assert codes[:30] == [401] * 30
+    assert codes[30] == 429
+
+
+async def test_password_changes_are_limited_per_address(world):
+    codes = [
+        (
+            await world.call(
+                "contributor_a",
+                "POST",
+                "/auth/password",
+                json={
+                    "current_password": "not-the-current-one",
+                    "new_password": "a-new-and-long-password",
+                },
+            )
+        ).status_code
+        for _ in range(6)
+    ]
+    assert codes[:5] == [400] * 5
+    assert codes[5] == 429
+
+
 async def test_a_refresh_token_turns_once_and_its_replay_ends_every_session(world):
     password = await world.give_password("contributor_a")
     first = (await login(world, "contributor_a", password)).json()
@@ -607,6 +639,13 @@ class TestEntraSignIn:
         answer = await self.exchange(world, self.id_token(entra, kid="unknown"))
         assert answer.status_code == 401
         assert answer.json()["detail"] == "Invalid Entra id_token: PyJWKClientError"
+
+    async def test_exchanges_are_limited_per_address(self, world, entra):
+        codes = [
+            (await self.exchange(world, "not-a-token")).status_code for _ in range(11)
+        ]
+        assert codes[:10] == [401] * 10
+        assert codes[10] == 429
 
     async def test_a_deactivated_account_cannot_sign_in(self, world, entra):
         await self.exchange(world, self.id_token(entra))

@@ -56,6 +56,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 export function ConflictPredictorDialog() {
 	const { t } = useTranslation(["conflictPredictor", "common", "navigation"]);
 	const [copied, setCopied] = useState(false);
+	const [copyFailed, setCopyFailed] = useState(false);
 	const streamOutputRef = useRef<HTMLPreElement>(null);
 
 	const {
@@ -71,12 +72,12 @@ export function ConflictPredictorDialog() {
 
 	const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
 
-	// Auto-scroll streaming output
+	// Auto-scroll streaming output as it grows
 	useEffect(() => {
-		if (streamOutputRef.current) {
+		if (streamingOutput && streamOutputRef.current) {
 			streamOutputRef.current.scrollTop = streamOutputRef.current.scrollHeight;
 		}
-	}, []);
+	}, [streamingOutput]);
 
 	const handleAnalyze = useCallback(() => {
 		if (!selectedProjectId) return;
@@ -166,30 +167,32 @@ export function ConflictPredictorDialog() {
 	}
 
 	const generateReportText = (result: ConflictPredictionResult) => {
-		let report = "# Conflict Prediction Analysis Report\n\n";
-		report += `**Risk Assessment:** ${result.summary.risk_assessment}\n\n`;
-		report += `**Total Worktrees:** ${result.total_worktrees}\n`;
-		report += `**Active Worktrees:** ${result.active_worktrees.join(", ")}\n\n`;
+		const r = (key: string, options?: Record<string, unknown>) =>
+			t(`conflictPredictor:report.${key}`, options);
+		let report = `# ${r("title")}\n\n`;
+		report += `**${r("riskAssessment")}:** ${result.summary.risk_assessment}\n\n`;
+		report += `**${r("totalWorktrees")}:** ${result.total_worktrees}\n`;
+		report += `**${r("activeWorktrees")}:** ${result.active_worktrees.join(", ")}\n\n`;
 
 		if (result.summary.total_conflicts > 0) {
-			report += `**Conflicts Detected:** ${result.summary.total_conflicts}\n`;
-			report += `- Critical: ${result.summary.critical_conflicts}\n`;
-			report += `- High: ${result.summary.high_conflicts}\n`;
-			report += `- Medium: ${result.summary.medium_conflicts}\n\n`;
-			report += "## Conflicts\n\n";
+			report += `**${r("conflictsDetected")}:** ${result.summary.total_conflicts}\n`;
+			report += `- ${r("critical")}: ${result.summary.critical_conflicts}\n`;
+			report += `- ${r("high")}: ${result.summary.high_conflicts}\n`;
+			report += `- ${r("medium")}: ${result.summary.medium_conflicts}\n\n`;
+			report += `## ${r("conflicts")}\n\n`;
 
 			result.conflicts_detected.forEach((conflict: Conflict, index: number) => {
 				report += `### ${index + 1}. ${conflict.risk_level.toUpperCase()} - ${conflict.file_path}\n`;
-				report += `**Worktrees:** ${conflict.worktree1} vs ${conflict.worktree2}\n`;
-				report += `**Description:** ${conflict.description}\n`;
-				report += `**Resolution:** ${conflict.resolution_strategy}\n\n`;
+				report += `**${r("worktreesPair")}:** ${r("versus", { first: conflict.worktree1, second: conflict.worktree2 })}\n`;
+				report += `**${r("description")}:** ${conflict.description}\n`;
+				report += `**${r("resolution")}:** ${conflict.resolution_strategy}\n\n`;
 			});
 		} else {
-			report += "**✅ No conflicts detected - Safe for parallel development**\n\n";
+			report += `**✅ ${r("noConflicts")}**\n\n`;
 		}
 
 		if (result.recommendations.length > 0) {
-			report += "## Recommendations\n\n";
+			report += `## ${r("recommendations")}\n\n`;
 			result.recommendations.forEach((rec: string, index: number) => {
 				report += `${index + 1}. ${rec}\n`;
 			});
@@ -197,7 +200,7 @@ export function ConflictPredictorDialog() {
 		}
 
 		if (result.safe_merge_order.length > 1) {
-			report += "## Safe Merge Order\n\n";
+			report += `## ${r("safeMergeOrder")}\n\n`;
 			result.safe_merge_order.forEach((worktree: string, index: number) => {
 				report += `${index + 1}. ${worktree}\n`;
 			});
@@ -205,7 +208,7 @@ export function ConflictPredictorDialog() {
 		}
 
 		if (result.high_risk_areas.length > 0) {
-			report += "## High Risk Areas\n\n";
+			report += `## ${r("highRiskAreas")}\n\n`;
 			result.high_risk_areas.forEach((area: string) => {
 				report += `- ${area}\n`;
 			});
@@ -218,7 +221,13 @@ export function ConflictPredictorDialog() {
 		if (!result) return;
 
 		const reportText = generateReportText(result);
-		await navigator.clipboard.writeText(reportText);
+		try {
+			await navigator.clipboard.writeText(reportText);
+		} catch {
+			setCopyFailed(true);
+			return;
+		}
+		setCopyFailed(false);
 		setCopied(true);
 		setTimeout(() => setCopied(false), 2000);
 		// biome-ignore lint/correctness/useExhaustiveDependencies: intentional dependency omission
@@ -550,6 +559,12 @@ export function ConflictPredictorDialog() {
 								</div>
 							</TabsContent>
 						</Tabs>
+					)}
+
+					{copyFailed && (
+						<Notice tone="red" icon={AlertTriangle} role="alert">
+							{t("conflictPredictor:report.copyFailed")}
+						</Notice>
 					)}
 
 					{/* Error */}

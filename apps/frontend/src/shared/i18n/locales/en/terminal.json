@@ -10,8 +10,7 @@
 		"resumeAllSessions": "Resume All"
 	},
 	"auth": {
-		"terminalTitle": "Auth: {{profileName}}",
-		"maxTerminalsReached": "Cannot open auth terminal: maximum terminals reached. Close a terminal first."
+		"terminalTitle": "Auth: {{profileName}}"
 	},
 	"worktree": {
 		"create": "Worktree",
@@ -36,8 +35,8 @@
 		"useProjectDefault": "Use project default ({{branch}})",
 		"baseBranchHelp": "The branch to create the worktree from",
 		"openInIDE": "Open in IDE",
-		"maxReached": "Maximum of 12 terminal worktrees reached",
-		"alreadyExists": "A worktree with this name already exists",
+		"openInIDEFailed": "Could not open the IDE",
+		"openInIDEFailedDescription": "The IDE did not start for this worktree.",
 		"searchPlaceholder": "Search worktrees...",
 		"noResults": "No worktrees found",
 		"deleteTitle": "Delete Worktree?",

@@ -24,7 +24,6 @@ export interface SmartEstimationAPI {
 		projectId: string,
 		taskDescription: string,
 	) => Promise<SmartEstimationResult>;
-	cancelSmartEstimation: () => Promise<boolean>;
 	/** Keep the person's own complexity score in the repository's calibration. */
 	adjustSmartEstimate: (
 		request: CalibrationAdjustRequest,
@@ -45,8 +44,6 @@ export interface SmartEstimationAPI {
 export const createSmartEstimationAPI = (): SmartEstimationAPI => ({
 	runSmartEstimation: (projectId: string, taskDescription: string) =>
 		invokeIpc(IPC_CHANNELS.RUN_SMART_ESTIMATION, { projectId, taskDescription }),
-
-	cancelSmartEstimation: () => invokeIpc(IPC_CHANNELS.CANCEL_SMART_ESTIMATION),
 
 	adjustSmartEstimate: (request) =>
 		invokeIpc(IPC_CHANNELS.SMART_ESTIMATION_ADJUST, request),

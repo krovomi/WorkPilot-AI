@@ -20,7 +20,6 @@ export interface NaturalLanguageGitAPI {
 	executeNaturalLanguageGit: (
 		request: NaturalLanguageGitRequest,
 	) => Promise<void>;
-	cancelNaturalLanguageGit: () => Promise<boolean>;
 	onNaturalLanguageGitStatus: (
 		callback: (status: string) => void,
 	) => () => void;
@@ -159,7 +158,6 @@ function removeCompleteListener(
 export const createNaturalLanguageGitAPI = (): NaturalLanguageGitAPI => ({
 	executeNaturalLanguageGit: (request: NaturalLanguageGitRequest) =>
 		invokeIpc(IPC_CHANNELS.EXECUTE_NATURAL_LANGUAGE_GIT, request),
-	cancelNaturalLanguageGit: () => invokeIpc(IPC_CHANNELS.CANCEL_NATURAL_LANGUAGE_GIT),
 	onNaturalLanguageGitStatus: (callback: (status: string) => void) =>
 		registerStatusListener(callback),
 	onNaturalLanguageGitStreamChunk: (callback: (chunk: string) => void) =>

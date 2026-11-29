@@ -27,11 +27,6 @@
 	},
 	"projectInfo": {
 		"title": "Project Info",
-		"type": "Type",
-		"framework": "Framework",
-		"port": "Port",
-		"command": "Command",
-		"url": "URL",
 		"serviceWithPort": "{{name}} :{{port}}",
 		"portValue": "Port {{port}}",
 		"api": "API"
@@ -47,6 +42,7 @@
 	"output": {
 		"title": "Server Output",
 		"noOutput": "No output yet",
+		"clearSearch": "Clear the filter",
 		"searchPlaceholder": "Filter logs...",
 		"searchResults": "lines",
 		"noResults": "No lines matching \"{{query}}\""

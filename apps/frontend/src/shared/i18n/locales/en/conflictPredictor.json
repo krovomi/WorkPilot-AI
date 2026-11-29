@@ -40,17 +40,25 @@
 		"highRisk": "High Risk",
 		"filesModified": "Files Modified"
 	},
-	"riskLevels": {
-		"low": "Low",
-		"medium": "Medium",
+	"report": {
+		"title": "Conflict Prediction Analysis Report",
+		"riskAssessment": "Risk Assessment",
+		"totalWorktrees": "Total Worktrees",
+		"activeWorktrees": "Active Worktrees",
+		"conflictsDetected": "Conflicts Detected",
+		"critical": "Critical",
 		"high": "High",
-		"critical": "Critical"
-	},
-	"conflictTypes": {
-		"modification": "Modification",
-		"deletion": "Deletion",
-		"addition": "Addition",
-		"rename": "Rename"
+		"medium": "Medium",
+		"conflicts": "Conflicts",
+		"worktreesPair": "Worktrees",
+		"versus": "{{first}} vs {{second}}",
+		"description": "Description",
+		"resolution": "Resolution",
+		"noConflicts": "No conflicts detected - Safe for parallel development",
+		"recommendations": "Recommendations",
+		"safeMergeOrder": "Safe Merge Order",
+		"highRiskAreas": "High Risk Areas",
+		"copyFailed": "The report could not be copied to the clipboard."
 	},
 	"errors": {
 		"noProject": "Please select a project",
@@ -111,12 +119,10 @@
 		},
 		"list": {
 			"title": "Waves",
-			"kicker": "Merge order",
 			"mergeHint": "Merge in this order: the first spec shares the most with the next waves."
 		},
 		"pairs": {
 			"title": "Riskiest pairs",
-			"kicker": "Scores",
 			"shared": "{{count}} shared files",
 			"unknown": "unknown footprint",
 			"together": "may share a wave",

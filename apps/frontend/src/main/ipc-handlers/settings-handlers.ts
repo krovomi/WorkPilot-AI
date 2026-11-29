@@ -18,7 +18,6 @@ import path from "node:path";
 import { is } from "@electron-toolkit/utils";
 import { app, dialog, ipcMain, session } from "electron";
 
-
 import type { BrowserWindow } from "electron";
 import {
 	DEFAULT_AGENT_PROFILES,
@@ -32,7 +31,6 @@ import type {
 	AppSettings,
 	IPCResult,
 	SourceEnvCheckResult,
-	SourceEnvConfig,
 } from "../../shared/types";
 import type { AgentManager } from "../agent";
 import { appEmulatorService } from "../app-emulator-service";
@@ -54,7 +52,6 @@ import {
 import { credentialManager } from "../services/credential-manager";
 import { openExternalUrl, toHostPath } from "../open-external";
 import {
-	decryptSecret,
 	prepareSecrets,
 	secretFieldValues,
 } from "../secret-storage";
@@ -88,7 +85,6 @@ import {
 	refusesBackendPath,
 	TOOL_PATH_REFUSED,
 } from "../security/tool-path-policy";
-
 
 /**
  * Get fallback spell check languages when preferred languages are not available
@@ -622,32 +618,6 @@ export function registerSettingsHandlers(
 		},
 	);
 
-	ipcMain.handle(
-		IPC_CHANNELS.PROVIDER_GET_SELECTED,
-		async (): Promise<IPCResult<string | null>> => {
-			try {
-				const result = await makeBackendRequest<{ selected: string | null }>(
-					`${getBackendUrl()}/providers/selected`,
-				);
-
-				if (result.success && result.data) {
-					return { success: true, data: result.data.selected };
-				} else {
-					console.error(
-						"[IPC:PROVIDER_GET_SELECTED] Failed to get selected provider:",
-						result.error,
-					);
-					return { success: false, error: result.error };
-				}
-			} catch (error) {
-				console.error("[IPC:PROVIDER_GET_SELECTED] Unexpected error:", error);
-				return {
-					success: false,
-					error: error instanceof Error ? error.message : "Unexpected error",
-				};
-			}
-		},
-	);
 	// ============================================
 	// Settings Operations
 	// ============================================
@@ -1316,66 +1286,6 @@ export function registerSettingsHandlers(
 	// ============================================
 	// WorkPilot AI Source Environment Operations
 	// ============================================
-
-	ipcMain.handle(
-		IPC_CHANNELS.AUTOBUILD_SOURCE_ENV_GET,
-		async (): Promise<IPCResult<SourceEnvConfig>> => {
-			try {
-				const { sourcePath, envPath } = getSourceEnvPath();
-
-				// Load global settings to check for global token fallback
-				const savedSettings = readSettingsFile();
-				const globalSettings = { ...DEFAULT_APP_SETTINGS, ...savedSettings };
-
-				if (!sourcePath) {
-					// Even without source path, check global token
-					const globalToken = globalSettings.globalClaudeOAuthToken;
-					return {
-						success: true,
-						data: {
-							hasClaudeToken: !!globalToken && globalToken.length > 0,
-							envExists: false,
-						},
-					};
-				}
-
-				const envExists = envPath ? existsSync(envPath) : false;
-				let hasClaudeToken = false;
-
-				// First, check source .env file
-				if (envExists && envPath) {
-					const content = readFileSync(envPath, "utf-8");
-					const stored = parseEnvFile(content)[SOURCE_ENV_TOKEN_KEY];
-					// Undefined while the keyring cannot decrypt it: the global token stands in
-					const token = stored ? decryptSecret(stored) : undefined;
-					hasClaudeToken = !!token && token.length > 0;
-				}
-
-				// Fallback to global settings if no token in source .env
-				if (!hasClaudeToken && globalSettings.globalClaudeOAuthToken) {
-					hasClaudeToken = true;
-				}
-
-				return {
-					success: true,
-					// Whether a token is set, never the token itself (S6)
-					data: {
-						hasClaudeToken,
-						sourcePath,
-						envExists,
-					},
-				};
-			} catch (error) {
-				// Log the error for debugging in production
-				console.error("[AUTOBUILD_SOURCE_ENV_GET] Error:", error);
-				return {
-					success: false,
-					error:
-						error instanceof Error ? error.message : "Failed to get source env",
-				};
-			}
-		},
-	);
 
 	ipcMain.handle(
 		IPC_CHANNELS.AUTOBUILD_SOURCE_ENV_UPDATE,

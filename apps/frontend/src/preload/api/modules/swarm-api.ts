@@ -42,7 +42,6 @@ export interface SwarmAPI {
 	status: () => Promise<SwarmStatus | null>;
 
 	onEvent: (callback: (event: SwarmEvent) => void) => () => void;
-	onLog: (callback: (line: string) => void) => () => void;
 }
 
 export const createSwarmAPI = (): SwarmAPI => ({
@@ -66,6 +65,4 @@ export const createSwarmAPI = (): SwarmAPI => ({
 			callback(payload),
 		),
 
-	onLog: (callback) =>
-		createIpcListener<[string]>(IPC_CHANNELS.SWARM_LOG, (payload) => callback(payload)),
 });
