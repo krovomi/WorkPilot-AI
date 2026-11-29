@@ -263,9 +263,3 @@ export function getVelocityTracker(): VelocityTracker {
 	return VelocityTracker.getInstance();
 }
 
-/**
- * Reset the tracker (for testing).
- */
-export function resetVelocityTracker(): void {
-	VelocityTracker.getInstance().clear();
-}
