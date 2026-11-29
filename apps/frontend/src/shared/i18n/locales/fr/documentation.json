@@ -87,19 +87,10 @@
 	},
 	"agent": {
 		"phase": {
-			"idle": "Prêt",
-			"analyzing": "Analyse de la couverture documentaire…",
-			"generating": "Génération de la documentation…",
-			"updating": "Mise à jour de la documentation périmée…",
-			"complete": "Terminé",
-			"error": "Erreur"
+			"idle": "Prêt"
 		},
 		"docType": {
-			"readme": "README",
-			"api": "Documentation d'API",
-			"contribution": "Guide de contribution",
-			"docstrings": "Docstrings / JSDoc",
-			"diagrams": "Diagrammes de séquence"
+			"api": "Documentation d'API"
 		}
 	}
 }
