@@ -260,7 +260,22 @@
 				"cloudDefault": "Cloud model",
 				"cloudChosen": "{{id}} is now the Hugging Face cloud model. Pick the Hugging Face engine on a task to try it, nothing to download.",
 				"cloudNeedsToken": "Add a Hugging Face token on the Hugging Face provider page first.",
-				"cloudSaveFailed": "The cloud model could not be saved."
+				"cloudSaveFailed": "The cloud model could not be saved.",
+				"verdict": {
+					"good": "Recommended",
+					"ok": "Too small to plan",
+					"uncertain": "Tool-calling to verify",
+					"unsuitable": "Unsuitable"
+				},
+				"reasons": {
+					"embedding": "Embedding model: not for agentic work.",
+					"tooSmall": "Too small ({{params}}B) to drive tools.",
+					"goodAll": "Large enough ({{params}} billion parameters) and tool-calling capable: usable for EVERY phase, planning, coding and QA.",
+					"okSmall": "Tool-calling capable but small ({{params}}B): fine for coding and QA, NOT advised for planning (too small to write a valid plan).",
+					"okUnknownSize": "Agentic tuning found, but the size is unknown: check the model card (number of parameters).",
+					"uncertain": "Tool-calling not confirmed from the name: open the model card and look for \"tools\" or \"function calling\" in its capabilities."
+				},
+				"openCard": "Open the model card: {{url}}"
 			},
 			"gatewayCatalog": {
 				"title": "Models of {{name}}",

@@ -213,7 +213,22 @@
 				"cloudDefault": "Modèle cloud",
 				"cloudChosen": "{{id}} est maintenant le modèle cloud de Hugging Face. Choisissez le moteur Hugging Face sur une tâche pour l’essayer, sans rien télécharger.",
 				"cloudNeedsToken": "Ajoutez d’abord un jeton Hugging Face dans la page du provider Hugging Face.",
-				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré."
+				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré.",
+				"verdict": {
+					"good": "Recommandé",
+					"ok": "Trop petit pour planifier",
+					"uncertain": "Tool-calling à vérifier",
+					"unsuitable": "Inadapté"
+				},
+				"reasons": {
+					"embedding": "Modèle d'embedding : pas pour l'agentique.",
+					"tooSmall": "Trop petit ({{params}}B) pour piloter des outils.",
+					"goodAll": "Assez gros ({{params}} milliards de paramètres) et compatible tool-calling : utilisable pour TOUTES les étapes, planification, codage et validation.",
+					"okSmall": "Compatible tool-calling mais petit ({{params}}B) : ok pour le codage et la validation, DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).",
+					"okUnknownSize": "Réglage agentique détecté, mais taille inconnue : vérifiez la carte du modèle (nombre de paramètres).",
+					"uncertain": "Tool-calling non confirmé d'après le nom : ouvrez la carte du modèle et cherchez « tools » ou « function calling » dans ses capacités."
+				},
+				"openCard": "Ouvrir la carte du modèle : {{url}}"
 			},
 			"providers": {
 				"anthropic": "Modèles Anthropic Claude",
