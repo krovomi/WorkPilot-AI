@@ -6,7 +6,7 @@
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { APIProfile } from "../../types/profile";
-import { providerRegistry } from "../providerRegistry";
+import { type Provider, providerRegistry } from "../providerRegistry";
 
 const profile = (name: string, baseUrl = ""): APIProfile =>
 	({ id: name, name, baseUrl, apiKey: "", createdAt: 0, updatedAt: 0 }) as unknown as APIProfile;
@@ -93,7 +93,7 @@ describe("API-key providers", () => {
 describe("an OAuth provider added at run time", () => {
 	it("is not signed in, having no sign-in the registry knows", async () => {
 		providerRegistry.addProvider({
-			...(providerRegistry.getProvider("custom") as never),
+			...(providerRegistry.getProvider("custom") as Provider),
 			name: "sso-only",
 			requiresApiKey: false,
 			requiresOAuth: true,

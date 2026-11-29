@@ -65,7 +65,7 @@ describe("sorting", () => {
 	});
 
 	it("breaks ties, and an unknown field, by creation date", () => {
-		const twin = { ...older, id: "t2", createdAt: "2026-11-09" } as Task;
+		const twin = { ...older, id: "t2", createdAt: "2026-11-09" } as unknown as Task;
 		expect(compareTasksBySort(older, twin, { field: "priority", direction: "asc" })).toBeLessThan(0);
 		expect(compareTasksBySort(older, newer, { field: "manual" as never, direction: "asc" })).toBeLessThan(0);
 	});
