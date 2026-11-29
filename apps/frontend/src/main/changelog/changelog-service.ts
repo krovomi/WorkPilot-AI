@@ -20,7 +20,6 @@ import type {
 	Task,
 	TaskSpecContent,
 } from "../../shared/types";
-import { getToolInfo } from "../cli-tool-manager";
 import { resolveWritableUnder } from "../security/renderer-path";
 import { getValidatedPythonPath } from "../python-detector";
 import { getConfiguredPythonPath } from "../python-env-manager";
@@ -42,12 +41,10 @@ import { VersionSuggester } from "./version-suggester";
  * Delegates to specialized modules for specific concerns
  *
  * Note: this class is instantiated as a module-level singleton, so its
- * construction must stay I/O-free. In particular the Claude CLI path is resolved
- * lazily (and authoritatively) by ensurePrerequisites() right before a changelog
- * is generated — never eagerly. A synchronous getToolPath("claude") at import
- * time would spawn `claude --version` on the Electron main process before the
- * window is shown and before the async tool-cache pre-warm runs; on Windows that
- * cold, antivirus-scanned spawn intermittently freezes launch ("Ne répond pas").
+ * construction must stay I/O-free: the backend is looked up by
+ * ensurePrerequisites() right before a changelog is generated, never at import
+ * time. The model call goes through the backend's one-shot runner, so the
+ * changelog is written by the provider the person chose, not by a CLI of its own.
  */
 export class ChangelogService extends EventEmitter {
 	// Python path will be configured by pythonEnvManager after venv is ready
@@ -152,29 +149,15 @@ export class ChangelogService extends EventEmitter {
 	}
 
 	/**
-	 * Ensure prerequisites are met for changelog generation
-	 * Validates auto-build source path and Claude CLI availability
-	 * Returns the resolved Claude CLI path to ensure we use the freshly validated path
+	 * The backend the changelog's model call runs from (its one-shot runner
+	 * routes to the active provider, whichever it is)
 	 */
-	private ensurePrerequisites(): {
-		autoBuildSource: string;
-		claudePath: string;
-	} {
+	private ensurePrerequisites(): string {
 		const autoBuildSource = this.getAutoBuildSourcePath();
 		if (!autoBuildSource) {
 			throw new Error("Auto-build source path not found");
 		}
-
-		const claudeInfo = getToolInfo("claude");
-		if (!claudeInfo.found || !claudeInfo.path) {
-			// Use claudeInfo.message directly to avoid redundant text
-			throw new Error(
-				claudeInfo.message ||
-					"Claude CLI not found. Install from https://claude.ai/download",
-			);
-		}
-
-		return { autoBuildSource, claudePath: claudeInfo.path };
+		return autoBuildSource;
 	}
 
 	/**
@@ -182,15 +165,9 @@ export class ChangelogService extends EventEmitter {
 	 */
 	private getGenerator(): ChangelogGenerator {
 		if (!this.generator) {
-			const { autoBuildSource, claudePath } = this.ensurePrerequisites();
-
-			const autoBuildEnv = this.loadAutoBuildEnv();
-
 			this.generator = new ChangelogGenerator(
 				this.pythonPath,
-				claudePath,
-				autoBuildSource,
-				autoBuildEnv,
+				this.ensurePrerequisites(),
 				this.isDebugEnabled(),
 			);
 
@@ -220,12 +197,9 @@ export class ChangelogService extends EventEmitter {
 	 */
 	private getVersionSuggester(): VersionSuggester {
 		if (!this.versionSuggester) {
-			const { autoBuildSource, claudePath } = this.ensurePrerequisites();
-
 			this.versionSuggester = new VersionSuggester(
 				this.pythonPath,
-				claudePath,
-				autoBuildSource,
+				this.ensurePrerequisites(),
 				this.isDebugEnabled(),
 			);
 		}
