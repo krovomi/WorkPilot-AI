@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .dataflow import CellFlow, Dataflow, cell_language
+from .dataflow import CellFlow, Dataflow, cell_language, scope_nodes
 from .model import CellType, NotebookIssue, NotebookIssueType, ParsedNotebook
 
 __all__ = [
@@ -156,11 +156,12 @@ def _function_name(nb: ParsedNotebook, index: int, taken: set[str]) -> str:
 def _refusal(tree: ast.Module, flow: CellFlow, others: set[str]) -> str:
     if flow.star_import:
         return "the cell has a star import"
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)):
-            continue
-        if isinstance(node, (ast.Global, ast.Nonlocal)):
-            return "the cell declares global or nonlocal names"
+    # Anywhere, a function's body included: once extracted, `global` names
+    # the functions module's globals, not the notebook's.
+    if any(isinstance(n, (ast.Global, ast.Nonlocal)) for n in ast.walk(tree)):
+        return "the cell declares global or nonlocal names"
+    # Only what runs at top level: an `async def` awaits when it is called.
+    for node in scope_nodes(tree, into_classes=True):
         if isinstance(node, (ast.Await, ast.AsyncFor, ast.AsyncWith)):
             return "the cell awaits at top level"
     for stmt in tree.body:
