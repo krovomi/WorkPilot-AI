@@ -2252,8 +2252,6 @@
 			}
 		},
 		"errors": {
-			"tokenRequired": "Token requis",
-			"tokenRequiredDescription": "Veuillez saisir un Personal Access Token.",
 			"saveFailed": "Échec de l'enregistrement",
 			"removeFailed": "Échec de la suppression",
 			"authFailed": "Échec de l'authentification",

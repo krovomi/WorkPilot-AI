@@ -2271,8 +2271,6 @@
 			}
 		},
 		"errors": {
-			"tokenRequired": "Token required",
-			"tokenRequiredDescription": "Please enter a Personal Access Token.",
 			"saveFailed": "Save failed",
 			"removeFailed": "Removal failed",
 			"authFailed": "Authentication failed",
