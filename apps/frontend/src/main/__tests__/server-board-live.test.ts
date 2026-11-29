@@ -72,6 +72,37 @@ describe("where the stream is", () => {
 		expect(streamBase("not a url", null)).toBeNull();
 	});
 
+	it("takes a plain ws address only toward this machine or the local network", async () => {
+		const { streamBase } = await import("../server-board-live");
+		expect(streamBase("http://192.168.1.4:9000", "ws://192.168.1.4:8765")).toBe(
+			"ws://192.168.1.4:8765",
+		);
+		expect(streamBase("http://localhost:9000", "ws://localhost:8765/")).toBe("ws://localhost:8765");
+		expect(streamBase("https://wp.example", "ws://stream.wp.example")).toBe(
+			"wss://wp.example:8765",
+		);
+		expect(streamBase("https://wp.example", "ws://8.8.8.8:8765")).toBe("wss://wp.example:8765");
+	});
+
+	it("ignores a named address it cannot read or that carries credentials", async () => {
+		const { streamBase } = await import("../server-board-live");
+		expect(streamBase("https://wp.example", "wss://[bad")).toBe("wss://wp.example:8765");
+		expect(streamBase("https://wp.example", "wss://u:p@live.wp.example")).toBe(
+			"wss://wp.example:8765",
+		);
+		expect(streamBase("https://wp.example", 42)).toBe("wss://wp.example:8765");
+	});
+
+	it("counts this machine and the local network as local, and nothing else", async () => {
+		const { isLocalHost } = await import("../server-project-stream");
+		for (const host of ["localhost", "[::1]", "printer.local", "build-box", "10.0.2.2", "172.20.0.1", "169.254.1.1", "127.0.0.1"]) {
+			expect(isLocalHost(host)).toBe(true);
+		}
+		for (const host of ["wp.example", "10.example.com", "8.8.8.8", "172.32.0.1", "1234"]) {
+			expect(isLocalHost(host)).toBe(false);
+		}
+	});
+
 	it("tells a card change from anything else", async () => {
 		const { isBoardChange } = await import("../server-board-live");
 		expect(isBoardChange(JSON.stringify({ event_type: "spec_updated" }))).toBe(true);

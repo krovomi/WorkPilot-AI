@@ -70,7 +70,7 @@ vi.mock("../../../env-utils", () => ({
 }));
 vi.mock("../../../open-external", () => ({ openExternalUrl: state.openExternal }));
 vi.mock("../../../platform", () => ({ getCurrentOS: () => state.os }));
-vi.mock("../../claude-code-handlers", () => ({
+vi.mock("../../open-terminal-command", () => ({
 	openTerminalWithCommand: state.openTerminal,
 }));
 

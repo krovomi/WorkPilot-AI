@@ -41,22 +41,32 @@ function parseSwarmEvent(line: string): Record<string, unknown> | null {
 	}
 }
 
+/** Time a swarm gets to stop after SIGTERM before it is killed. */
+export const SWARM_FORCE_KILL_MS = 5000;
+
 function killSwarmProcess(): void {
-	if (activeSwarmProcess) {
-		try {
-			activeSwarmProcess.kill("SIGTERM");
-			// Give it 5s then force kill
-			setTimeout(() => {
-				if (activeSwarmProcess && !activeSwarmProcess.killed) {
-					activeSwarmProcess.kill("SIGKILL");
-				}
-			}, 5000);
-		} catch {
-			// already dead
-		}
-		activeSwarmProcess = null;
-		activeSwarmProjectId = null;
+	const proc = activeSwarmProcess;
+	if (!proc) return;
+	activeSwarmProcess = null;
+	activeSwarmProjectId = null;
+	try {
+		proc.kill("SIGTERM");
+		setTimeout(() => {
+			// Still running: neither an exit code nor a signal came back.
+			if (proc.exitCode === null && proc.signalCode === null) {
+				proc.kill("SIGKILL");
+			}
+		}, SWARM_FORCE_KILL_MS);
+	} catch {
+		// already dead
 	}
+}
+
+/** Forget the running swarm only if it is still this process. */
+function releaseSwarmProcess(proc: ChildProcess): void {
+	if (activeSwarmProcess !== proc) return;
+	activeSwarmProcess = null;
+	activeSwarmProjectId = null;
 }
 
 // ─── Registration ────────────────────────────────────────────────────────────
@@ -216,8 +226,7 @@ export function registerSwarmHandlers(
 
 				proc.on("close", (code) => {
 					appLog.info(`[Swarm] Process exited with code ${code}`);
-					activeSwarmProcess = null;
-					activeSwarmProjectId = null;
+					releaseSwarmProcess(proc);
 
 					if (win && !win.isDestroyed()) {
 						win.webContents.send(IPC_CHANNELS.SWARM_EVENT, {
@@ -231,8 +240,7 @@ export function registerSwarmHandlers(
 
 				proc.on("error", (err) => {
 					appLog.error(`[Swarm] Process error: ${err.message}`);
-					activeSwarmProcess = null;
-					activeSwarmProjectId = null;
+					releaseSwarmProcess(proc);
 
 					if (win && !win.isDestroyed()) {
 						win.webContents.send(IPC_CHANNELS.SWARM_EVENT, {

@@ -115,6 +115,10 @@ describe("saving the token", () => {
 		const copilot = await service();
 		await expect(copilot.setToken(MASKED_SECRET)).rejects.toThrow(/Invalid GitHub token/);
 		await expect(copilot.setToken("not-a-token")).rejects.toThrow(/Invalid GitHub token/);
+		// The renderer is not trusted (rule S6): a value that is no string is refused too.
+		await expect(copilot.setToken(42 as unknown as string)).rejects.toThrow(
+			/Invalid GitHub token/,
+		);
 		expect(copilot.getConfig().token).toBeUndefined();
 	});
 
