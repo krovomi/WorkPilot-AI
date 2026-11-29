@@ -3,6 +3,7 @@
 	"dialogTitle": "Live Streaming Session",
 	"dialogDescription": "Watch the AI agent code in real-time",
 	"status": {
+		"runningCommand": "Running a command…",
 		"live": "LIVE",
 		"offline": "OFFLINE",
 		"connecting": "CONNECTING...",
@@ -24,6 +25,7 @@
 		"tests": "Tests:"
 	},
 	"codeView": {
+		"terminalOutput": "Terminal output",
 		"noFile": "No file selected",
 		"waitingForChanges": "// Waiting for code changes..."
 	},

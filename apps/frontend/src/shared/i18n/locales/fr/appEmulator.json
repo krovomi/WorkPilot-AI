@@ -47,6 +47,7 @@
 	"output": {
 		"title": "Sortie du serveur",
 		"noOutput": "Aucune sortie pour le moment",
+		"clearSearch": "Effacer le filtre",
 		"searchPlaceholder": "Filtrer les logs...",
 		"searchResults": "lignes",
 		"noResults": "Aucune ligne correspondant à \"{{query}}\""

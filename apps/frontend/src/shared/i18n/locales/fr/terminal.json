@@ -36,6 +36,8 @@
 		"useProjectDefault": "Utiliser la valeur par defaut du projet ({{branch}})",
 		"baseBranchHelp": "La branche a partir de laquelle creer l'arbre de travail",
 		"openInIDE": "Ouvrir dans IDE",
+		"openInIDEFailed": "Impossible d'ouvrir l'IDE",
+		"openInIDEFailedDescription": "L'IDE n'a pas démarré pour ce worktree.",
 		"maxReached": "Maximum de 12 terminaux d'arbres de travail atteint",
 		"alreadyExists": "Un arbre de travail avec ce nom existe deja",
 		"searchPlaceholder": "Rechercher des arbres de travail...",

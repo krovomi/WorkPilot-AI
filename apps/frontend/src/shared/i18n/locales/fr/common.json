@@ -282,6 +282,19 @@
 		"recommendedAria": "Recommandé"
 	},
 	"prReview": {
+		"errors": {
+			"checkConnection": "Impossible de vérifier la connexion à GitHub.",
+			"fetchPRs": "Impossible de charger les pull requests.",
+			"loadMore": "Impossible de charger plus de pull requests.",
+			"checkNewCommits": "Impossible de vérifier les nouveaux commits.",
+			"cancelReview": "Impossible d'annuler la revue.",
+			"postReview": "Impossible de publier la revue.",
+			"postComment": "Impossible de publier le commentaire.",
+			"merge": "Impossible de fusionner la pull request.",
+			"assign": "Impossible d'assigner la pull request.",
+			"reviewCancelled": "Revue annulée.",
+			"reviewStopped": "Revue arrêtée : son processus ne tournait plus."
+		},
 		"reviewing": "Révision en cours",
 		"reviewed": "Révisé",
 		"approved": "Approuvé",

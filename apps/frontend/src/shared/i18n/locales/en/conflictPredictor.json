@@ -52,6 +52,26 @@
 		"addition": "Addition",
 		"rename": "Rename"
 	},
+	"report": {
+		"title": "Conflict Prediction Analysis Report",
+		"riskAssessment": "Risk Assessment",
+		"totalWorktrees": "Total Worktrees",
+		"activeWorktrees": "Active Worktrees",
+		"conflictsDetected": "Conflicts Detected",
+		"critical": "Critical",
+		"high": "High",
+		"medium": "Medium",
+		"conflicts": "Conflicts",
+		"worktreesPair": "Worktrees",
+		"versus": "{{first}} vs {{second}}",
+		"description": "Description",
+		"resolution": "Resolution",
+		"noConflicts": "No conflicts detected - Safe for parallel development",
+		"recommendations": "Recommendations",
+		"safeMergeOrder": "Safe Merge Order",
+		"highRiskAreas": "High Risk Areas",
+		"copyFailed": "The report could not be copied to the clipboard."
+	},
 	"errors": {
 		"noProject": "Please select a project",
 		"generic": "An error occurred during analysis"
