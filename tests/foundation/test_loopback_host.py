@@ -196,7 +196,11 @@ def test_the_local_api_refuses_a_page_of_another_origin():
 
     refused = client.post("/api/hooks/stats", headers={"origin": "https://example.com"})
     blind = client.get("/api/hooks/stats", headers={"sec-fetch-site": "cross-site"})
+    # A project's dev server on a local port is not one of the API's pages.
+    dev_page = client.get(
+        "/api/hooks/stats", headers={"origin": "http://localhost:5173"}
+    )
     answered = client.get("/api/hooks/stats")
 
-    assert (refused.status_code, blind.status_code) == (403, 403)
+    assert {refused.status_code, blind.status_code, dev_page.status_code} == {403}
     assert answered.status_code not in (403, 421)
