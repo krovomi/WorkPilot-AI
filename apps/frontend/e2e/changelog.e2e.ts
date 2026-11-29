@@ -11,9 +11,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import path from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 import { openBoard, openPage } from "./app-pages";
-import { answerNextFolderPicker, type IsolatedApp, launchIsolatedApp, makeGitProject } from "./app-harness";
+import { type IsolatedApp, launchIsolatedApp, makeGitProject } from "./app-harness";
 import { type FakeOllama, startFakeOllama } from "./fake-backend/fake-ollama";
-import { enterLocalMode } from "./local-project";
+import { enterLocalMode, openInitializedProject } from "./local-project";
 
 test.describe.configure({ mode: "serial" });
 
@@ -61,10 +61,7 @@ test.beforeAll(async () => {
 	projectDir = makeGitProject(ctx.root, "demo-shop");
 	for (const card of CARDS) seedDoneCard(card);
 	// Already initialized, as the backend leaves a project whose cards are done.
-	await answerNextFolderPicker(ctx.app, projectDir);
-	await ctx.page.getByRole("button", { name: /Open existing project/ }).first().click();
-	await ctx.page.getByRole("button", { name: "Open existing project folder" }).click();
-	await expect(ctx.page.getByRole("button", { name: /^New Task$/ })).toBeEnabled({ timeout: 30_000 });
+	await openInitializedProject(ctx, projectDir);
 	await openPage(ctx.page, "planning", "changelog");
 });
 

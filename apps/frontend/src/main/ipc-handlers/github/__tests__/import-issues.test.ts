@@ -20,7 +20,10 @@ const state = vi.hoisted(() => ({
 	createSpec: vi.fn(),
 	attach: vi.fn(async () => undefined),
 	startSpecCreation: vi.fn(),
+	invalidate: vi.fn(),
 }));
+
+vi.mock("../../../project-store", () => ({ projectStore: { invalidateTasksCache: state.invalidate } }));
 
 vi.mock("../../server-feature-files", () => ({
 	featureProject: (id: string) => (id === "p1" ? state.project : undefined),
@@ -66,6 +69,7 @@ beforeEach(() => {
 	state.createSpec.mockReset();
 	state.attach.mockClear();
 	state.startSpecCreation.mockReset();
+	state.invalidate.mockReset();
 	state.createSpec.mockImplementation(async (_project: unknown, number: number) => ({
 		specId: `00${number}-issue`,
 		specDir: `/repo/.workpilot/specs/00${number}-issue`,
@@ -117,6 +121,8 @@ describe("importing issues of a local project", () => {
 			"/repo/.workpilot/specs/003-issue",
 			{ issue: 3 },
 		);
+		// The board's cache is dropped once, so the new cards show at once.
+		expect(state.invalidate.mock.calls).toEqual([["p1"]]);
 	});
 
 	it("refuses what is not an issue number before any request, and goes on with the others", async () => {
@@ -145,6 +151,7 @@ describe("importing issues of a local project", () => {
 
 	it("imports nothing from a list that is not one", async () => {
 		await expect(invoke("p1", "3")).resolves.toMatchObject({ data: { imported: 0, failed: 0 } });
+		expect(state.invalidate).not.toHaveBeenCalled();
 	});
 
 	it("fails without a project or a GitHub configuration", async () => {
