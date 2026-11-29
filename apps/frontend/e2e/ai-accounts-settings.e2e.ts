@@ -13,7 +13,7 @@
  * spend and its budget, the usage popover, and the switches every agent
  * process receives (code mode, the microVM sandbox), in English then French.
  */
-import { createHash } from "node:crypto";
+import { pbkdf2Sync } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
@@ -81,9 +81,9 @@ function idOf(name: AccountName): string {
 	return id;
 }
 
-/** The digest the fake build writes of the key it received. */
+/** The digest the fake build writes of the key it received (`fake_accounts._key_digest`). */
 function keyDigest(name: AccountName): string {
-	return createHash("sha256").update(ACCOUNTS[name].key, "utf8").digest("hex").slice(0, 16);
+	return pbkdf2Sync(ACCOUNTS[name].key, "workpilot-e2e-account-key", 100_000, 8, "sha256").toString("hex");
 }
 
 function specDirs(): string[] {
