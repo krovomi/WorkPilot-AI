@@ -20,6 +20,21 @@ export type ColorTheme =
 	| "neo"
 	| "forest";
 
+/** A colour theme the person made or imported (Settings, Theme): four `#rrggbb` colours over the default theme. */
+export interface CustomTheme {
+	id: string;
+	name: string;
+	description: string;
+	author: string;
+	colors: {
+		bg: string;
+		accent: string;
+		darkBg: string;
+		darkAccent: string;
+	};
+	createdAt: string;
+}
+
 // Developer tools preferences - IDE and terminal selection
 // Comprehensive list based on Stack Overflow Developer Survey 2024, JetBrains Survey, and market research
 export type SupportedIDE =
@@ -305,6 +320,10 @@ export interface AppSettings {
 	expressLane?: boolean;
 	theme: "light" | "dark" | "system";
 	colorTheme?: ColorTheme;
+	/** The person's own colour themes; stay on this computer (not sent to the server). */
+	customThemes?: CustomTheme[];
+	/** The custom theme in use, over `colorTheme`; null or absent: the built-in one. */
+	customThemeId?: string | null;
 	defaultModel: string;
 	agentFramework: string;
 	pythonPath?: string;

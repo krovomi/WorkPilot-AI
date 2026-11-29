@@ -257,3 +257,20 @@ cartes ; la phrase entre deux étapes est du texte en italique sans cadre,
 modifiable, gardé dans `localStorage` (`design-import-notes`). C'est la
 demande qui a lancé la refonte : avec un cadre, les phrases se lisaient comme
 des blocs.
+
+## Du code vers le schéma : le fichier choisi
+
+« Code → Visuel » envoie au main le **chemin** du fichier choisi dans le
+sélecteur, et le main ne le lit que dans un projet ouvert (`resolveInProject`,
+règle S6). Le chemin venait de `File.path`, qu'Electron a retiré en version 32 :
+le renderer retombait sur `file.name`, un nom nu que le main ne trouvait jamais,
+et l'analyse s'arrêtait à chaque fois sur « File not found in an open project ».
+
+| Où | Quoi |
+|---|---|
+| `preload/api/file-api.ts` (`getPathForFile`) | `webUtils.getPathForFile`, l'API qu'Electron donne à la place ; `""` quand le fichier n'a pas de chemin |
+| `renderer/lib/local-file-path.ts` (`localFilePath`) | le chemin, ou `null` ; jamais le nom du fichier à la place |
+| `renderer/lib/source-file-types.ts` | les extensions du sélecteur, pour toutes les piles prises en charge |
+
+Un fichier sans chemin sur le disque s'arrête dans le renderer avec un message
+traduit ; un fichier hors des projets ouverts reste refusé par le main.

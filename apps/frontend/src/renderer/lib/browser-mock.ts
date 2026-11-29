@@ -135,6 +135,7 @@ const browserMockAPI: Partial<ElectronAPI> = {
 	},
 	// File Explorer Operations (browser fallback: no filesystem access)
 	searchProjectFiles: async () => ({ success: true, data: [] }),
+	getPathForFile: () => "",
 
 	// Context Operations
 	...contextMock,
