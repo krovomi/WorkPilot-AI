@@ -229,3 +229,45 @@ class TestOutOfTheAgentsReach:
         assert validate_security_config_writes("git add *")[0]
         assert not validate_security_config_writes("rm HUMAN*")[0]
         assert protected_config_target("*.md", glob=True) == "*.md"
+
+
+# ---------------------------------------------------------------------------
+# When the disk does not cooperate
+# ---------------------------------------------------------------------------
+
+
+def test_a_copy_whose_path_cannot_be_resolved_is_still_used(tmp_path, monkeypatch):
+    from foundation import human_input
+
+    def unresolvable(self, *args, **kwargs):
+        raise RuntimeError("symlink loop")
+
+    monkeypatch.setattr(human_input.Path, "resolve", unresolvable)
+    assert human_input._copies((tmp_path, tmp_path, None)) == [tmp_path]
+
+
+def test_an_unreadable_copy_counts_as_empty(tmp_path):
+    from foundation import human_input
+
+    (tmp_path / human_input.HUMAN_INPUT_FILE).write_bytes(b"\xff\xfe not utf-8")
+    assert human_input.read_human_input(tmp_path) == ""
+
+
+def test_a_copy_that_cannot_be_written_or_archived_is_skipped(tmp_path, monkeypatch):
+    from foundation import human_input
+
+    good, bad = tmp_path / "good", tmp_path / "bad"
+    human_input.write_human_input("stop and add tests", good, bad)
+    real_replace = human_input.Path.replace
+
+    def replace(self, target):
+        if self.parent == bad:
+            raise PermissionError("read-only")
+        return real_replace(self, target)
+
+    monkeypatch.setattr(human_input.Path, "replace", replace)
+
+    assert human_input.write_human_input("again", bad) == []
+    archived = human_input.archive_human_input("stop and add tests", good, bad)
+    assert [p.parent for p in archived] == [good]
+    assert (bad / human_input.HUMAN_INPUT_FILE).exists()
