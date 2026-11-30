@@ -25,7 +25,7 @@ metadata:
     - opencode
   workpilot:
     pack: hermes
-    version: 0.3.0
+    version: 0.3.1
     content_sha256: e3525cc7b9481a470741581c5121d255fafe3c608fbcd960266802cc46ff9dd9
 ---
 
