@@ -80,7 +80,9 @@ export function registerServerAuthHandlers(
 	ipcMain.handle(
 		IPC_CHANNELS.SERVER_AUTH_LOGIN_LOCAL,
 		async (_e, serverUrl: string, email: string, password: string) => {
-			setMode("server", serverUrl);
+			if (!setMode("server", serverUrl)) {
+				return { ok: false, error: "Invalid server URL" };
+			}
 			const result = await loginLocal(email, password);
 			notifyRenderer();
 			return result;
@@ -104,7 +106,9 @@ export function registerServerAuthHandlers(
 			displayName: string,
 			password: string,
 		) => {
-			setMode("server", serverUrl);
+			if (!setMode("server", serverUrl)) {
+				return { ok: false, error: "Invalid server URL" };
+			}
 			const result = await acceptInvite(token, displayName, password);
 			notifyRenderer();
 			return result;
