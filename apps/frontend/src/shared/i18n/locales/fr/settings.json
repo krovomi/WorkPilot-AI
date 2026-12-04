@@ -1336,7 +1336,8 @@
 			}
 		},
 		"triggerMemoryConflict": "Quand la synchronisation d'un coéquipier apporte une mémoire qui en contredit une autre",
-		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail)."
+		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail).",
+		"webhookUrl": "URL du webhook ({{channel}})"
 	},
 	"cicd": {
 		"title": "Pipeline CI/CD",

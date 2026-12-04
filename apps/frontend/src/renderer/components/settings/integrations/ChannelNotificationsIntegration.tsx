@@ -109,9 +109,10 @@ function ChannelRow({
 
 	const enabled = Boolean(envConfig[def.enabledField]);
 	const webhookUrl = String(envConfig[def.urlField] ?? "");
+	const name = t(`settings:channelNotifications.channels.${def.key}.name`);
 
+	// The button is disabled while the URL is empty.
 	const handleTest = async () => {
-		if (!webhookUrl) return;
 		setTestStatus("testing");
 		try {
 			// Through the main process: it holds the stored URL (this field only
@@ -137,7 +138,7 @@ function ChannelRow({
 					{def.icon}
 					<div>
 						<Label className="font-medium text-foreground">
-							{t(`settings:channelNotifications.channels.${def.key}.name`)}
+							{name}
 						</Label>
 						<p className="text-xs text-muted-foreground mt-0.5">
 							{t(`settings:channelNotifications.channels.${def.key}.hint`)}
@@ -145,6 +146,7 @@ function ChannelRow({
 					</div>
 				</div>
 				<Switch
+					aria-label={name}
 					data-guide={GUIDE_ANCHORS.notifications.enable(def.key)}
 					checked={enabled}
 					onCheckedChange={(checked) =>
@@ -159,6 +161,7 @@ function ChannelRow({
 					<div className="relative">
 						<Input
 							id={`${def.key}-webhook`}
+							aria-label={t("settings:channelNotifications.webhookUrl", { channel: name })}
 							data-guide={GUIDE_ANCHORS.notifications.webhook(def.key)}
 							type={showUrl ? "text" : "password"}
 							value={webhookUrl}
@@ -171,6 +174,11 @@ function ChannelRow({
 						<button
 							type="button"
 							onClick={() => setShowUrl(!showUrl)}
+							aria-label={t(
+								showUrl
+									? "common:accessibility.hideSecretAriaLabel"
+									: "common:accessibility.showSecretAriaLabel",
+							)}
 							className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
 						>
 							{showUrl ? (
