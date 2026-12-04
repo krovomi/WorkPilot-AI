@@ -152,6 +152,8 @@ def _detect_node(project_dir: Path, profile: StackProfile) -> None:
             data = json.loads(read_manifest(candidate) or "{}")
         except json.JSONDecodeError:
             continue
+        if not isinstance(data, dict):
+            continue
         for key in ("dependencies", "devDependencies"):
             value = data.get(key)
             if isinstance(value, dict):

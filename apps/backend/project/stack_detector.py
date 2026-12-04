@@ -253,7 +253,8 @@ class StackDetector:
                         if "apiVersion:" in content and "kind:" in content:
                             self.stack.infrastructure.append("kubernetes")
                             break
-                except OSError:
+                except (OSError, UnicodeDecodeError):
+                    # A file that is not text says nothing about Kubernetes.
                     pass
 
         # Helm
