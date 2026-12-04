@@ -6,6 +6,7 @@
  */
 
 import { isWindows } from "../platform";
+import { quotePowerShellSingle } from "./powershell-quote";
 import type { WindowsShellType } from "../types/terminal";
 
 // Re-export for convenience
@@ -69,11 +70,13 @@ export function buildCdCommand(
 		// On Windows, use cd /d to change drives and directories simultaneously.
 		// For values inside double quotes, use escapeForWindowsDoubleQuote() because
 		// caret is literal inside double quotes in cmd.exe (only double quotes need escaping).
+		// PowerShell has no `cd /d` (Set-Location reads "/d" as the path and
+		// refuses the real one) and no `&&` in 5.1: a literal path, then `;`.
+		if (shellType === "powershell") {
+			return `Set-Location -LiteralPath ${quotePowerShellSingle(path.replace(/[\r\n]/g, ""))}; `;
+		}
 		const escaped = escapeForWindowsDoubleQuote(path);
-		// PowerShell 5.1 doesn't support '&&' - use ';' instead
-		// cmd.exe uses '&&' for conditional execution
-		const separator = shellType === "powershell" ? "; " : " && ";
-		return `cd /d "${escaped}"${separator}`;
+		return `cd /d "${escaped}" && `;
 	}
 
 	return `cd ${escapeShellPath(path)} && `;
