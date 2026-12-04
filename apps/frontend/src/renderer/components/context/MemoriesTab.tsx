@@ -276,7 +276,11 @@ export function MemoriesTab({
 							onChange={(e) => setLocalSearchQuery(e.target.value)}
 							onKeyDown={handleSearchKeyDown}
 						/>
-						<Button onClick={handleSearch} disabled={searchLoading}>
+						<Button
+							onClick={handleSearch}
+							disabled={searchLoading}
+							aria-label={t("context:memories.search")}
+						>
 							<Search
 								className={cn("h-4 w-4", searchLoading && "animate-pulse")}
 							/>
