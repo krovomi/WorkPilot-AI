@@ -10,6 +10,7 @@ import type {
 import { MODEL_ID_MAP } from "../shared/constants";
 import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 /**
  * Result of code playground generation
@@ -99,7 +100,7 @@ export class CodePlaygroundService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}

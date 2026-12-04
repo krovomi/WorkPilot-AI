@@ -35,7 +35,8 @@ const { spawnMock, reviewRun, openReviewRunMock } = vi.hoisted(() => {
 // A plain factory, not `importOriginal` + spread: the spread quietly leaves the
 // real `spawn` in place, and the tests then shell out to a real interpreter.
 vi.mock("node:child_process", () => {
-	const mod = { spawn: (...args: unknown[]) => spawnMock(...args) };
+	// execFile is only read when the platform helpers load, never called here.
+	const mod = { spawn: (...args: unknown[]) => spawnMock(...args), execFile: () => undefined };
 	return { ...mod, default: mod };
 });
 vi.mock("../ipc-handlers/github/utils/runner-env", () => ({

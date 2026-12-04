@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { killProcessGracefully } from "./platform";
 import type {
 	PromptOptimizerAgentType,
 	PromptOptimizerError,
@@ -136,7 +137,7 @@ export class PromptOptimizerService extends EventEmitter {
 		const proc = this.activeProcess;
 		if (!proc) return false;
 		this.activeProcess = null;
-		proc.kill();
+		killProcessGracefully(proc);
 		return true;
 	}
 
