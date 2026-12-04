@@ -26,7 +26,7 @@ sur GitHub, avec Claude, sur un plan Team ou Enterprise.
 |---|---|---|
 | N0 `auto` | montée de version (manifestes, lockfiles et texte seulement), documentation seule | fusion dès que la CI est verte |
 | N1 `review` | tout autre changement de code dans une seule couche, sous les limites | fusion quand la CI est verte **et** que la revue croisée est d'accord (`require_review`) |
-| N2 `human` | `feat`, changement cassant, plus de couches, de fichiers ou de lignes que les limites, migration, contrat public (OpenAPI, protobuf, GraphQL), score de confiance sous la limite, montée majeure, montée qui touche la CI | une personne valide |
+| N2 `human` | `feat`, changement cassant, plus de couches, de fichiers ou de lignes que les limites, migration, contrat public (OpenAPI, protobuf, GraphQL), score de confiance sous la limite, montée majeure, montée qui touche la CI, tests de code sensible (`sensitive_tests`) | une personne valide |
 | N3 `locked` | chemins sensibles (secrets, auth, crypto, données personnelles, paiement), fichiers de politique et d'instructions d'agent, `files.requires_review`, fichiers de CI hors montée de version, section invalide | une personne valide ; rien ne l'abaisse |
 
 Le niveau le plus strict atteint par un seul fichier ou un seul fait l'emporte. Une CI rouge ou une
@@ -47,12 +47,19 @@ attendre (`wait`).
   sa zone de code (`apps/backend`, `src/Shop.Api`, `lib`) ; le texte, la doc, la CI, les tests et
   les manifestes ne sont pas une zone ;
 - **fichiers et lignes** : `git diff --numstat -M` de la base de fusion à la tête, état committé
-  seulement ; une référence git étrange ou un git qui échoue donne une erreur, jamais un niveau ;
+  seulement ; une référence git étrange ou un git qui échoue donne une erreur, jamais un niveau. Les
+  tests (`is_test_path` : `tests/`, `__tests__/`, `test_x.py`, `x.test.ts`, `FooTests.cs`,
+  `x_test.go`…, selon `foundation`) ne comptent pas dans la taille : ils ne changent pas ce que fait
+  le produit, et la CI doit quand même passer dessus ;
 - **CI, revue, confiance** : passés par l'appelant (états de la forge, verdict de
   `cross_review`, score de `agent_safety`). Un fait inconnu ne satisfait aucune comparaison.
 
 Les chemins sensibles et protégés sont comparés en minuscules : `Auth/`, `auth/` et `AUTH/` sont le
-même dossier sous Windows et macOS.
+même dossier sous Windows et macOS. Un chemin sensible qui n'est qu'un test
+(`__tests__/credential-utils.test.ts`) donne N2 (`sensitive_tests`) et non N3 ; avec le code
+sensible lui-même dans la même PR, elle reste N3. Pourquoi : la semaine d'observation (rejeu des 60
+dernières PR du dépôt, décembre 2026) mettait la plupart des PR de tests en N2 pour leur taille, et
+en N3 pour un nom de fichier de test.
 
 ## La politique
 

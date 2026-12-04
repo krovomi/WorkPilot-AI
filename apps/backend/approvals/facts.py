@@ -142,6 +142,22 @@ def is_ci_file(path: str) -> bool:
     return matches_any(path, _CI_GLOBS)
 
 
+def is_test_path(path: str) -> bool:
+    """A test by its stack's naming convention, or inside a test directory.
+
+    ``test_x.py``, ``x.test.ts``, ``FooTests.cs``, ``x_test.go``, or any file
+    under ``tests/``, ``__tests__/``, ``spec/``... (``foundation`` decides, for
+    every stack). A test does not change what the product does: it is not
+    counted in the size of a change, and a sensitive one is N2, not N3.
+    """
+    from foundation.test_conventions import is_test_dir
+    from foundation.touched_tests import is_test_file
+
+    normalised = path.replace("\\", "/")
+    parts = normalised.split("/")
+    return is_test_file(normalised) or any(is_test_dir(p) for p in parts[:-1])
+
+
 def title_type(title: str, kind: str | None = None) -> tuple[str, bool]:
     """The conventional type of ``title`` and whether it is breaking.
 
@@ -360,6 +376,7 @@ __all__ = [
     "code_areas",
     "is_ci_file",
     "is_dependency_file",
+    "is_test_path",
     "matches_any",
     "title_type",
 ]
