@@ -13,6 +13,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -73,7 +74,8 @@ export interface StandInBackend {
 
 /** A temp backend whose `runners/` holds stand-ins for each runner name. */
 export function standInBackend(...runnerNames: string[]): StandInBackend {
-	const dir = mkdtempSync(path.join(tmpdir(), "wp-stand-in-"));
+	// Resolved: a run reads its cwd resolved (/private/var/… for /var/… on macOS).
+	const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "wp-stand-in-")));
 	const runners = path.join(dir, "runners");
 	mkdirSync(runners);
 	for (const name of runnerNames) {

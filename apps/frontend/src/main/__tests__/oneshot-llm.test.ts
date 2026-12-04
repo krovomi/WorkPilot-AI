@@ -3,6 +3,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -81,7 +82,8 @@ describe("runOneShotLLM", () => {
 	let backend: string;
 
 	beforeEach(() => {
-		backend = mkdtempSync(path.join(tmpdir(), "wp-oneshot-test-"));
+		// Resolved: the runner reads its cwd resolved (/private/var/… for /var/… on macOS).
+		backend = realpathSync(mkdtempSync(path.join(tmpdir(), "wp-oneshot-test-")));
 		mkdirSync(path.join(backend, "runners"));
 		writeFileSync(path.join(backend, "runners", "spec_runner.py"), "", "utf-8");
 		writeFileSync(
