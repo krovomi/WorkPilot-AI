@@ -279,11 +279,9 @@ export function ContextGauge({ task }: { task: Task }) {
 	// A request the backend never confirmed must not lock the buttons forever.
 	useEffect(() => {
 		if (!pending) return;
-		const timer = setTimeout(() => {
-			if (useContextUsageStore.getState().pending[task.id] === pending) {
-				setPending(task.id, null);
-			}
-		}, PENDING_TIMEOUT_MS);
+		// A change of the pending action re-runs this effect and drops the timer,
+		// so the one that fires is always for the request still pending.
+		const timer = setTimeout(() => setPending(task.id, null), PENDING_TIMEOUT_MS);
 		return () => clearTimeout(timer);
 	}, [pending, task.id, setPending]);
 

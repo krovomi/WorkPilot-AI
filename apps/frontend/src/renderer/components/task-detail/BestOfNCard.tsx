@@ -126,9 +126,9 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 	const canStart = editable && !open && (task.status === "backlog" || task.status === "queue");
 	if (!open && !canStart && !state) return null;
 
-	const start = async () => {
-		if (!engines) return;
-		const ok = await call(() => globalThis.electronAPI.startBestOfN(task.id, engines));
+	// Only the form calls these, and the form only exists while `engines` is set.
+	const start = async (variants: EngineTrio[]) => {
+		const ok = await call(() => globalThis.electronAPI.startBestOfN(task.id, variants));
 		if (ok) setEngines(null);
 	};
 
@@ -190,7 +190,7 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 					className="mt-3 space-y-3"
 					onSubmit={(event) => {
 						event.preventDefault();
-						void start();
+						void start(engines);
 					}}
 				>
 					{engines.map((engine, index) => (
@@ -203,7 +203,7 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 							<EngineTrioPicker
 								value={engine}
 								onChange={(trio) =>
-									setEngines((prev) => prev?.map((e, i) => (i === index ? trio : e)) ?? prev)
+									setEngines((prev) => (prev as EngineTrio[]).map((e, i) => (i === index ? trio : e)))
 								}
 								providers={providers}
 								idPrefix={`bon-${task.id}-${index}`}
@@ -217,7 +217,7 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 									variant="ghost"
 									aria-label={t("tasks:bestOfN.removeVariant")}
 									disabled={busy}
-									onClick={() => setEngines((prev) => prev?.filter((_, i) => i !== index) ?? prev)}
+									onClick={() => setEngines((prev) => (prev as EngineTrio[]).filter((_, i) => i !== index))}
 								>
 									<X className="h-4 w-4" />
 								</Button>
@@ -232,7 +232,7 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 							size="sm"
 							variant="ghost"
 							disabled={busy || engines.length >= MAX_VARIANTS}
-							onClick={() => setEngines((prev) => (prev ? [...prev, { ...seed }] : prev))}
+							onClick={() => setEngines((prev) => [...(prev as EngineTrio[]), { ...seed }])}
 						>
 							<Plus className="mr-1 h-3.5 w-3.5" />
 							{t("tasks:bestOfN.addVariant")}
@@ -399,7 +399,8 @@ export function BestOfNCard({ task, editable = true }: BestOfNCardProps) {
 							disabled={busy}
 							onClick={(event) => {
 								event.preventDefault();
-								if (confirm) void adopt(confirm);
+								// The dialog is open only while a variant is chosen.
+								void adopt(confirm as BestOfNScore);
 							}}
 						>
 							{t("tasks:bestOfN.adopt")}
