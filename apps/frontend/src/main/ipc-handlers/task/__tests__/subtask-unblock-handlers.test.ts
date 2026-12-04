@@ -12,12 +12,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
 	dirs: { main: "", worktree: "" },
 	found: true,
+	control: true,
 	start: vi.fn(async () => true),
 	invalidate: vi.fn(),
 	serverUnblock: vi.fn(async () => ({ success: true, data: { restarted: true } })),
 }));
 
 vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
+const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }));
 vi.mock("../shared", () => ({
 	findTaskAndProject: () =>
 		state.found ? { task: { id: "t1", specId: "001-x" }, project: { id: "p1", path: "/p" } } : {},
@@ -45,14 +47,12 @@ vi.mock("../execution-utils", async () => {
 	};
 });
 vi.mock("../execution-handlers", () => ({
-	getTaskControl: () => ({ start: state.start }),
+	getTaskControl: () => (state.control ? { start: state.start } : null),
 }));
 vi.mock("../../../project-store", () => ({
 	projectStore: { invalidateTasksCache: state.invalidate },
 }));
-vi.mock("../../../app-logger", () => ({
-	appLog: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
-}));
+vi.mock("../../../app-logger", () => ({ appLog: log }));
 vi.mock("../../../server-board-actions", () => ({
 	findServerCard: (id: unknown) =>
 		id === "server:p-1:001-a" ? { project: { id: "p-1" }, cardId: "001-a" } : null,
@@ -61,7 +61,8 @@ vi.mock("../../../server-board-review", () => ({
 	unblockServerSubtask: state.serverUnblock,
 }));
 
-import { unblockSubtask } from "../subtask-unblock-handlers";
+import { ipcMain } from "electron";
+import { registerSubtaskUnblockHandlers, unblockSubtask } from "../subtask-unblock-handlers";
 
 let root = "";
 const notRunning = () => false;
@@ -94,6 +95,7 @@ beforeEach(() => {
 		writeFileSync(path.join(dir, "implementation_plan.json"), JSON.stringify(plan()), "utf-8");
 	}
 	state.found = true;
+	state.control = true;
 	state.start.mockClear();
 	state.invalidate.mockClear();
 	state.serverUnblock.mockClear();
@@ -187,5 +189,57 @@ describe("unblockSubtask", () => {
 			"answer",
 			"Use the staging account",
 		);
+	});
+
+	it.each([
+		["an empty file", ""],
+		["a cut file", "{ cut"],
+		["a file that is not an object", "null"],
+	])("refuses a plan that is %s, and writes nothing", async (_, content) => {
+		writeFileSync(path.join(state.dirs.main, "implementation_plan.json"), content, "utf-8");
+		expect(await unblockSubtask(notRunning, "t1", "subtask-2", "complete", null)).toEqual({
+			success: false,
+			error: "plan_unreadable",
+		});
+		expect(read(state.dirs.worktree).phases[0].subtasks[1].status).toBe("blocked");
+		expect(state.invalidate).not.toHaveBeenCalled();
+	});
+
+	it("answers plan_unreadable when the plan cannot be read at all, and leaves a bad copy as it was", async () => {
+		const mainPlan = path.join(state.dirs.main, "implementation_plan.json");
+		rmSync(mainPlan);
+		mkdirSync(mainPlan);
+		expect(await unblockSubtask(notRunning, "t1", "subtask-2", "complete", undefined)).toEqual({
+			success: false,
+			error: "plan_unreadable",
+		});
+		expect(log.error).toHaveBeenCalledWith("[UNBLOCK_SUBTASK] Could not write the plan:", expect.any(Error));
+
+		rmSync(mainPlan, { recursive: true });
+		writeFileSync(mainPlan, JSON.stringify(plan()), "utf-8");
+		const copy = path.join(state.dirs.worktree, "implementation_plan.json");
+		rmSync(copy);
+		mkdirSync(copy);
+		expect((await unblockSubtask(notRunning, "t1", "subtask-2", "complete", undefined)).success).toBe(true);
+		expect(log.warn).toHaveBeenCalledWith(expect.stringContaining(`Plan copy left as it was (${copy})`));
+	});
+
+	it("says it did not restart when the build cannot be started from here", async () => {
+		state.control = false;
+		expect(await unblockSubtask(notRunning, "t1", "subtask-2", "retry", undefined)).toEqual({
+			success: true,
+			data: { restarted: false },
+		});
+	});
+
+	it("registers the channel, asking the agent manager whether the task runs", async () => {
+		const isRunning = vi.fn(() => true);
+		registerSubtaskUnblockHandlers({ agentManager: { isRunning } } as never);
+		const [, handler] = vi.mocked(ipcMain.handle).mock.calls[0];
+		expect(await handler({} as never, "t1", "subtask-2", "retry", undefined)).toEqual({
+			success: false,
+			error: "task_running",
+		});
+		expect(isRunning).toHaveBeenCalledWith("t1");
 	});
 });

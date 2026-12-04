@@ -117,12 +117,47 @@ describe("goal handlers", () => {
 		const read = readGoal([state.dirs.main]);
 		expect(read.goal).toBeNull();
 		expect(read.error).toBeTruthy();
+		writeFileSync(path.join(state.dirs.main, GOAL_FILE), JSON.stringify({ command: "" }));
+		expect(readGoal([state.dirs.main])).toEqual({ goal: null, error: sanitizeGoal({ command: "" }).error });
+	});
+
+	it("removes nothing where there is no goal", async () => {
+		expect(await call(IPC_CHANNELS.TASK_GOAL_SET, "t1", null)).toEqual({ success: true, data: { goal: null } });
 	});
 
 	it("refuses an unknown task and a task id that is not a string", async () => {
 		expect((await call(IPC_CHANNELS.TASK_GOAL_GET, { id: "t1" })).success).toBe(false);
+		expect(await call(IPC_CHANNELS.TASK_GOAL_SET, "", { command: "x" })).toEqual({
+			success: false,
+			error: "taskId is required",
+		});
 		state.found = false;
 		expect((await call(IPC_CHANNELS.TASK_GOAL_SET, "t1", { command: "x" })).success).toBe(false);
+		expect(await call(IPC_CHANNELS.TASK_GOAL_GET, "t1")).toEqual({ success: false, error: "Task not found" });
+	});
+
+	it("reads no goal when no copy has one, and the next copy when the first has none", async () => {
+		expect(await call(IPC_CHANNELS.TASK_GOAL_GET, "t1")).toEqual({ success: true, data: { goal: null } });
+		writeFileSync(path.join(state.dirs.worktree as string, GOAL_FILE), JSON.stringify({ command: "make check" }));
+		expect(readGoal([state.dirs.main, state.dirs.worktree as string])).toEqual({ goal: { command: "make check" } });
+	});
+
+	it("refuses a task without any spec directory", async () => {
+		rmSync(state.dirs.main, { recursive: true });
+		rmSync(state.dirs.worktree as string, { recursive: true });
+		expect(await call(IPC_CHANNELS.TASK_GOAL_SET, "t1", { command: "x" })).toEqual({
+			success: false,
+			error: "The task has no spec directory",
+		});
+	});
+
+	it("names the copy it could not update, after writing the others", async () => {
+		mkdirSync(path.join(state.dirs.main, `${GOAL_FILE}.${process.pid}.tmp`));
+		expect(await call(IPC_CHANNELS.TASK_GOAL_SET, "t1", { command: "x" })).toEqual({
+			success: false,
+			error: `Could not update the goal in ${state.dirs.main}`,
+		});
+		expect(existsSync(path.join(state.dirs.worktree as string, GOAL_FILE))).toBe(true);
 	});
 });
 
@@ -141,6 +176,10 @@ describe("sanitizeGoal", () => {
 		[{ command: "x", protected: "tests" }],
 		[{ command: "x", protected: ["/etc"] }],
 		[{ command: "x", protected: ["C:/repo"] }],
+		[{ command: "x", protected: ["  "] }],
+		[{ command: "x", protected: [7] }],
+		[{ command: "x", protected: ["a".repeat(600)] }],
+		[{ command: "x", protected: ["a\0b"] }],
 	])("refuses %j", (raw) => {
 		expect(sanitizeGoal(raw).error).toBeTruthy();
 	});

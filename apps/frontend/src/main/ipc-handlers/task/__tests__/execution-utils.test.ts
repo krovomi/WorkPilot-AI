@@ -200,7 +200,7 @@ describe("ensureTaskEngine", () => {
 		const other = path.join(base, "elsewhere");
 		mkdirSync(other);
 		writeFileSync(path.join(other, "task_metadata.json"), "{}", "utf-8");
-		// A copy whose file is empty is skipped, a broken one is reported.
+		// The folder the run uses, here a copy whose file is empty: skipped.
 		const empty = path.join(base, "project", ".workpilot", "specs", "001-x-empty");
 		mkdirSync(empty);
 		writeFileSync(path.join(empty, "task_metadata.json"), "", "utf-8");
@@ -210,7 +210,8 @@ describe("ensureTaskEngine", () => {
 			metadata: { provider: "ollama", model: "claude-sonnet-4-5-20250929" },
 		} as Partial<Task>);
 		const warn = silenceWarn();
-		expect(ensureTaskEngine(t, project(), dir)).toBe(true);
+		expect(ensureTaskEngine(t, project(), empty)).toBe(true);
+		expect(readFileSync(path.join(empty, "task_metadata.json"), "utf-8")).toBe("");
 
 		expect(t.metadata?.engineLocked).toBe(true);
 		expect(t.metadata?.phaseProviders).toEqual({

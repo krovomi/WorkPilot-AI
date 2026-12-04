@@ -5,11 +5,13 @@
  * Real git in a temp directory: what counts as changed is git's answer.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
+	collectRangeFiles,
+	collectUncommittedFiles,
 	collectWorktreeDiffFiles,
 	parseDiffSections,
 } from "../worktree-diff-files";
@@ -171,6 +173,55 @@ describe("collectWorktreeDiffFiles", () => {
 		});
 
 		expect(files.map((f) => f.path)).toEqual(["pushed.txt"]);
+	});
+});
+
+describe("untracked files", () => {
+	it("lists an empty file without a patch, and a dangling link as added", () => {
+		writeFileSync(path.join(repo, "empty.txt"), "", "utf-8");
+		symlinkSync(path.join(repo, "gone.txt"), path.join(repo, "dangling.txt"));
+
+		const files = collectWorktreeDiffFiles("git", repo, localRefs);
+
+		expect(files).toEqual([
+			{ path: "dangling.txt", status: "added", additions: 0, deletions: 0 },
+			{ path: "empty.txt", status: "added", additions: 0, deletions: 0 },
+		]);
+	});
+
+	it("reads the last line of a file without a final newline", () => {
+		writeFileSync(path.join(repo, "flat.txt"), "a\nb", "utf-8");
+		const [file] = collectWorktreeDiffFiles("git", repo, localRefs);
+		expect(file).toMatchObject({ path: "flat.txt", additions: 2 });
+		expect(file.patch).toContain("@@ -0,0 +1,2 @@\n+a\n+b");
+	});
+});
+
+describe("collectUncommittedFiles and collectRangeFiles", () => {
+	it("lists what no commit holds yet, and hides nothing by default", () => {
+		writeFileSync(path.join(repo, "README.md"), "hello again\n", "utf-8");
+		writeFileSync(path.join(repo, "new.txt"), "new\n", "utf-8");
+		expect(collectUncommittedFiles("git", repo).map((f) => [f.path, f.status])).toEqual([
+			["README.md", "modified"],
+			["new.txt", "added"],
+		]);
+		expect(collectUncommittedFiles("git", repo, (p) => p === "README.md").map((f) => f.path)).toEqual(["new.txt"]);
+	});
+
+	it("names a renamed file by its new path, and a deleted one", () => {
+		const before = git(["rev-parse", "HEAD"]).trim();
+		git(["mv", "README.md", "GUIDE.md"]);
+		git(["commit", "-q", "-m", "rename"]);
+		expect(collectRangeFiles("git", repo, before, "HEAD")).toEqual([
+			expect.objectContaining({ path: "GUIDE.md", status: "renamed", additions: 0, deletions: 0 }),
+		]);
+		expect(collectRangeFiles("git", repo, before, "HEAD", () => true)).toEqual([]);
+		const renamed = git(["rev-parse", "HEAD"]).trim();
+		git(["rm", "-q", "GUIDE.md"]);
+		git(["commit", "-q", "-m", "drop"]);
+		expect(collectRangeFiles("git", repo, renamed, "HEAD").map((f) => [f.path, f.status, f.deletions])).toEqual([
+			["GUIDE.md", "deleted", 1],
+		]);
 	});
 });
 

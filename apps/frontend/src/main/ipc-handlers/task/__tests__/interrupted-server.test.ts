@@ -123,6 +123,11 @@ describe("the rows offered", () => {
 			interruptedAt: null,
 			nextSubtask: null,
 		});
+		// Only control characters: no text, the card's id stands in.
+		expect(toInterruptedTask(row({ title: "\u0001\u007f ", interrupted_at: 42 }))).toMatchObject({
+			title: "001-passkey",
+			interruptedAt: null,
+		});
 	});
 
 	it("are none in local mode, signed out, or when the server cannot answer", async () => {

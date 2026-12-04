@@ -183,6 +183,17 @@ describe("TASK_LOGS_WATCH", () => {
 		expect(state.service.startWatching).not.toHaveBeenCalled();
 	});
 
+	it("answers an unknown project", async () => {
+		state.project = undefined;
+		const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+		const result = await invoke(IPC_CHANNELS.TASK_LOGS_WATCH, "nope", SPEC_ID);
+
+		expect(result).toEqual({ success: false, error: "Project not found" });
+		expect(state.service.startWatching).not.toHaveBeenCalled();
+		errors.mockRestore();
+	});
+
 	it("does not watch a spec that is not there", async () => {
 		const result = await invoke(IPC_CHANNELS.TASK_LOGS_WATCH, "p3", "004-missing");
 
