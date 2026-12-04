@@ -6,12 +6,13 @@
 import { execFile } from "node:child_process";
 import { access } from "node:fs/promises";
 import { promisify } from "node:util";
-import type { Project } from "../../../shared/types";
+import type { ForgeBinding, Project } from "../../../shared/types";
 import { getToolPath } from "../../cli-tool-manager";
 import { getAugmentedEnv } from "../../env-utils";
 import { withForgeAccounts } from "../../forge/forge-credentials";
 import {
 	detectedGitLabProject,
+	gitlabBinding,
 	listGitRemotes,
 } from "../../forge/project-forge-binding";
 import {
@@ -172,6 +173,31 @@ export async function getGitLabConfig(
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The GitLab project saved for a local project, checked against the
+ * project's own remotes on the instance (`forge/project-forge-binding.ts`):
+ * says when the project `getGitLabConfig` reads is not the project's own,
+ * saved while the project has no remote at all or naming none of its
+ * remotes. Null for a server project, whose GitLab project is the server's.
+ */
+export async function getGitLabProjectBinding(
+	project: Project,
+): Promise<ForgeBinding | null> {
+	if (project.remote) return null;
+	const envPath = getProjectEnvPath(project);
+	// Reading never throws: an absent or unreadable file names no project.
+	const vars = withForgeAccounts(envPath ? await readProjectEnvFileAsync(envPath) : {});
+	const instanceUrl =
+		parseInstanceUrl(vars[GITLAB_ENV_KEYS.INSTANCE_URL] || DEFAULT_GITLAB_URL) ??
+		DEFAULT_GITLAB_URL;
+	const saved = sanitizeProjectRef(vars[GITLAB_ENV_KEYS.PROJECT]);
+	return gitlabBinding(
+		saved ? normalizeProjectReference(saved, instanceUrl) : "",
+		new URL(instanceUrl).hostname.toLowerCase(),
+		listGitRemotes(project.path),
+	);
 }
 
 /**

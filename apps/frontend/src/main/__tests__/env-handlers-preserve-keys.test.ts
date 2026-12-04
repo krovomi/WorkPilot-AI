@@ -203,6 +203,19 @@ describe("ENV_UPDATE", () => {
 			expect((await get()).data?.githubRepo).toBeUndefined();
 		});
 
+		it("clears the GitLab project when asked, and keeps it when not named", async () => {
+			writeFileSync(envPath, "GITLAB_PROJECT=acme/shop\n");
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("GITLAB_PROJECT=acme/shop");
+
+			const result = await update({ gitlabProject: "" });
+
+			expect(result.success).toBe(true);
+			expect(envLines().filter((line) => line.startsWith("GITLAB_PROJECT="))).toEqual([]);
+			expect((await get()).data?.gitlabProject).toBeUndefined();
+		});
+
 		it("persists the rtk, ui-ux-pro-max and Chrome DevTools switches it writes", async () => {
 			writeFileSync(envPath, "RTK_ENABLED=true\n");
 

@@ -657,6 +657,7 @@ export function GitLabIntegration({
 							gitlabAccountId: envConfig.gitlabAccountId ?? "",
 						}}
 						onApply={updateEnvConfig}
+						clearFix={{ gitlabProject: "" }}
 					/>
 
 					{(envConfig.gitlabToken || usesAccount) && envConfig.gitlabProject && (

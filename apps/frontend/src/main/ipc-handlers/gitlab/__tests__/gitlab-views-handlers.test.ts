@@ -8,7 +8,7 @@
  * a task. Arguments of the wrong shape never reach a handler.
  */
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ipcMain } from "electron";
@@ -185,6 +185,20 @@ describe("the connection check", () => {
 			issueCount: 12,
 		});
 		expect(state.fetches.map((f) => f.endpoint)).toEqual([API, `${API}/issues?state=opened&per_page=1`]);
+	});
+
+	it("says when the GitLab project is not the project's own", async () => {
+		// A project with no git remote holding another project's GitLab project.
+		mkdirSync(path.join(dir, ".workpilot"), { recursive: true });
+		writeFileSync(path.join(dir, ".workpilot", ".env"), "GITLAB_PROJECT=acme/shop\n");
+		state.answer = () => ({ path_with_namespace: "acme/shop" });
+		const result = (await invoke(IPC_CHANNELS.GITLAB_CHECK_CONNECTION, "local")) as {
+			data: Record<string, unknown>;
+		};
+		expect(result.data).toMatchObject({
+			connected: true,
+			repoBinding: { status: "noRemote", saved: "acme/shop" },
+		});
 	});
 
 	it("says why it is not connected", async () => {

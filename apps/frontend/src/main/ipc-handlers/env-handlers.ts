@@ -394,10 +394,9 @@ export function registerEnvHandlers(
 		) {
 			existingVars[GITLAB_ENV_KEYS.INSTANCE_URL] = config.gitlabInstanceUrl;
 		}
-		if (
-			config.gitlabProject !== undefined &&
-			(config.gitlabProject || !existingVars[GITLAB_ENV_KEYS.PROJECT])
-		) {
+		// Like the GitHub repository: no secret, and an empty one is the
+		// settings page clearing a GitLab project that is not the project's own.
+		if (config.gitlabProject !== undefined) {
 			existingVars[GITLAB_ENV_KEYS.PROJECT] = config.gitlabProject;
 		}
 		if (config.gitlabAutoSync !== undefined) {

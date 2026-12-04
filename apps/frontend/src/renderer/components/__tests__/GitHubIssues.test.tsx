@@ -252,6 +252,41 @@ describe("GitHubIssues", () => {
 		expect(screen.getByText("Select an issue to view details")).toBeInTheDocument();
 	});
 
+	it("says when the repository listed is not the project's own", async () => {
+		// A project with no git remote holding another project's repository.
+		const onOpenSettings = vi.fn();
+		api.checkGitHubConnection.mockResolvedValue({
+			success: true,
+			data: {
+				connected: true,
+				repoFullName: "krovomi/WorkPilot-AI",
+				repoBinding: { status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] },
+			},
+		});
+		renderView({ onOpenSettings });
+
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"krovomi/WorkPilot-AI may not be this project's repository",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Check in the settings" }));
+		expect(onOpenSettings).toHaveBeenCalled();
+	});
+
+	it("warns of nothing for the project's own repository", async () => {
+		api.checkGitHubConnection.mockResolvedValue({
+			success: true,
+			data: {
+				connected: true,
+				repoFullName: "acme/app",
+				repoBinding: { status: "matched", saved: "acme/app", candidates: [] },
+			},
+		});
+		renderView();
+
+		expect(await screen.findByText("Crash on save")).toBeInTheDocument();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
 	it("shows an issue with what it holds", async () => {
 		renderView();
 		await userEvent.click(await screen.findByText("Crash on save"));

@@ -152,7 +152,7 @@ describe("GitHubPRs", () => {
 			},
 		});
 		rerender(<GitHubPRs />);
-		expect(screen.getByTestId("pr-repo-binding-mismatch")).toHaveTextContent(
+		expect(screen.getByTestId("forge-repo-binding-mismatch")).toHaveTextContent(
 			"acme/other is not one of this project's remotes",
 		);
 		expect(screen.queryByRole("button", { name: "Check in the settings" })).toBeNull();

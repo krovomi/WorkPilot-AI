@@ -1,7 +1,8 @@
 /**
- * Whether a project reaches its GitLab project: its path, description and
- * open issue count, or why not. A failure is an answer (`connected: false`),
- * not an error, so the view can say it.
+ * Whether a project reaches its GitLab project: its path, description, open
+ * issue count and whether it is the project's own (its git remotes), or why
+ * not. A failure is an answer (`connected: false`), not an error, so the view
+ * can say it.
  */
 
 import { ipcMain } from "electron";
@@ -9,7 +10,13 @@ import { IPC_CHANNELS } from "../../../shared/constants";
 import type { GitLabSyncStatus, IPCResult } from "../../../shared/types";
 import { featureProject } from "../server-feature-files";
 import type { GitLabAPIProject } from "./types";
-import { encodeProjectPath, getGitLabConfig, gitlabFetch, gitlabFetchWithCount } from "./utils";
+import {
+	encodeProjectPath,
+	getGitLabConfig,
+	getGitLabProjectBinding,
+	gitlabFetch,
+	gitlabFetchWithCount,
+} from "./utils";
 
 export function registerRepositoryHandlers(): void {
 	ipcMain.handle(
@@ -37,6 +44,9 @@ export function registerRepositoryHandlers(): void {
 					config.instanceUrl,
 					`${path}/issues?state=opened&per_page=1`,
 				);
+				// Whether that project is this one's own: one saved by hand, or
+				// copied from another project, connects as well.
+				const repoBinding = await getGitLabProjectBinding(project);
 				return {
 					success: true,
 					data: {
@@ -46,6 +56,7 @@ export function registerRepositoryHandlers(): void {
 						projectDescription: info.description,
 						issueCount,
 						lastSyncedAt: new Date().toISOString(),
+						...(repoBinding ? { repoBinding } : {}),
 					},
 				};
 			} catch (error) {

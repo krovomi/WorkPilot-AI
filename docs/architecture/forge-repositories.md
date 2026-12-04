@@ -40,16 +40,22 @@ tire le dépôt de chaque forge, l'hôte comparé en entier comme dans
   personne : un fork peut suivre un amont qu'il n'a pas en remote.
 - **Un dépôt enregistré dans un projet sans aucun remote** (`noRemote`) : c'est
   le cas trouvé sur disque (un projet local gardant `GITHUB_REPO` d'un autre
-  projet). Il était classé `unverified` et rien ne le signalait ; la page de
-  réglages GitHub le dit et propose de l'effacer, et `ENV_UPDATE` enregistre
-  désormais un `githubRepo` vide (le dépôt n'est pas un secret, seul le jeton
-  garde la protection contre une valeur vide, le renderer n'en tenant que le
-  masque). `unverified` ne reste que pour un identifiant GitLab numérique.
-- **La page Pull Requests** reçoit le même contrôle avec la vérification de
-  connexion (`repoBinding` de `GITHUB_CHECK_CONNECTION`, calculé par
-  `getGitHubRepoBinding` de `github/utils.ts`) et affiche `RepoBindingWarning`
-  au-dessus de la liste pour `noRemote` et `mismatch`, avec un lien vers les
-  réglages GitHub du projet.
+  projet). Il était classé `unverified` et rien ne le signalait ; les pages de
+  réglages GitHub et GitLab le disent et proposent de l'effacer, et
+  `ENV_UPDATE` enregistre désormais un `githubRepo` ou un `gitlabProject` vide
+  (ce ne sont pas des secrets, seuls les jetons gardent la protection contre
+  une valeur vide, le renderer n'en tenant que le masque). `unverified` ne
+  reste que pour un identifiant GitLab numérique. Azure DevOps le dit sans
+  proposer d'effacer : son projet sert aussi aux work items.
+- **Les pages qui listent** (Pull Requests et Issues GitHub, Issues et Merge
+  Requests GitLab) reçoivent le même contrôle avec la vérification de
+  connexion : `repoBinding` de `GITHUB_CHECK_CONNECTION` (calculé par
+  `getGitHubRepoBinding` de `github/utils.ts`) et de `GITLAB_CHECK_CONNECTION`
+  (`getGitLabProjectBinding` de `gitlab/utils.ts`). Chacune affiche
+  `forge-binding/ForgeRepoWarning.tsx` au-dessus de sa liste pour `noRemote` et
+  `mismatch`, avec un lien vers les réglages de la forge. La page Merge
+  Requests efface aussi, au changement d'onglet, le projet GitLab et les MR du
+  projet quitté, et ignore la réponse qui arrive pour lui après coup.
 - Le contrôle porte sur les valeurs affichées par la page, enregistrées ou
   non : le renderer n'envoie que l'id du projet et ces six champs (chaînes
   bornées, comparées, jamais écrites par le handler).
