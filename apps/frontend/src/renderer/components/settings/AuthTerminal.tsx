@@ -77,11 +77,9 @@ export function AuthTerminal({
 	const [authEmail, setAuthEmail] = useState<string | undefined>();
 	const [errorMessage, setErrorMessage] = useState<string | undefined>();
 
-	// Refs to track current status/email for exit handler closure
+	// Ref to track the current status for the exit handler closure
 	const statusRef = useRef(status);
-	const authEmailRef = useRef(authEmail);
 	statusRef.current = status;
-	authEmailRef.current = authEmail;
 
 	// L'URL de connexion, relue depuis ce que le terminal affiche.
 	const { authUrl, scanForAuthUrl } = useTerminalAuthUrl(xtermRef);
@@ -93,9 +91,11 @@ export function AuthTerminal({
 		loginSent: loginSentRef.current,
 	});
 
-	// Initialize xterm
+	// Initialize xterm. The effects run in this order, so the two below always
+	// find the terminal this one made.
 	useEffect(() => {
-		if (!terminalRef.current || xtermRef.current) return;
+		// The container is rendered unconditionally.
+		const host = terminalRef.current as HTMLDivElement;
 
 		const xterm = new XTerminal({
 			cursorBlink: true,
@@ -118,7 +118,7 @@ export function AuthTerminal({
 		// cela, l'URL de connexion ne se clique ni ne se copie — sur l'écran qui
 		// n'existe que pour ça.
 		attachTerminalInteractions(xterm, "AuthTerminal");
-		xterm.open(terminalRef.current);
+		xterm.open(host);
 
 		// Initial fit
 		setTimeout(() => {
@@ -141,12 +141,11 @@ export function AuthTerminal({
 
 	// Create the PTY terminal
 	useEffect(() => {
-		if (!xtermRef.current || isCreatedRef.current) return;
+		if (isCreatedRef.current) return;
 
 		const createTerminal = async () => {
-			const xterm = xtermRef.current;
-			const fitAddon = fitAddonRef.current;
-			if (!xterm || !fitAddon) return;
+			const xterm = xtermRef.current as XTerminal;
+			const fitAddon = fitAddonRef.current as FitAddon;
 
 			try {
 				// Fit to get proper dimensions
@@ -287,17 +286,12 @@ export function AuthTerminal({
 
 	// Setup terminal event listeners
 	useEffect(() => {
-		debugLog("Setting up event listeners effect", {
-			terminalId,
-			hasXterm: !!xtermRef.current,
-		});
-		if (!xtermRef.current) return;
-
-		const xterm = xtermRef.current;
+		debugLog("Setting up event listeners effect", { terminalId });
+		const xterm = xtermRef.current as XTerminal;
 
 		// Handle terminal output
 		const unsubOutput = globalThis.electronAPI.onTerminalOutput((id, data) => {
-			if (id === terminalId && xterm) {
+			if (id === terminalId) {
 				xterm.write(data);
 				scanForAuthUrl();
 
@@ -459,12 +453,8 @@ export function AuthTerminal({
 				// that means the user completed the onboarding successfully
 				if (statusRef.current === "onboarding" && exitCode === 0) {
 					debugLog("Transitioning from onboarding to success", { terminalId });
+					// The token handler reported the success when it set "onboarding".
 					setStatus("success");
-					// Only call onAuthSuccess if not already reported (OAuth token handler)
-					if (!authCompletedRef.current) {
-						authCompletedRef.current = true;
-						onAuthSuccess?.(authEmailRef.current);
-					}
 				}
 				// For Codex CLI: if terminal exits with code 0 and we haven't completed auth yet,
 				// assume authentication was successful (Codex CLI often exits immediately after auth)
@@ -502,12 +492,8 @@ export function AuthTerminal({
 						debugLog("Auto-closing terminal after onboarding complete", {
 							terminalId,
 						});
+						// The token handler reported the success when it set "onboarding".
 						setStatus("success");
-						// Only call onAuthSuccess if not already reported (OAuth token handler)
-						if (!authCompletedRef.current) {
-							authCompletedRef.current = true;
-							onAuthSuccess?.(authEmailRef.current);
-						}
 						// Auto-close after a brief delay to show success UI
 						successTimeoutRef.current = setTimeout(() => {
 							if (isCreatedRef.current) {

@@ -7,11 +7,23 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installRendererApi, type RendererApi } from "../../../../__tests__/helpers/renderer-api";
 import { resetStubs, stubModule, stubProps } from "../../../../__tests__/helpers/stub-component";
 import i18n from "../../../../shared/i18n";
 import { AuthTerminal } from "../AuthTerminal";
+
+// The debug log is switched on when the module loads (`npm run dev:debug`).
+const debugWas = vi.hoisted(() => {
+	const was = process.env.DEBUG;
+	process.env.DEBUG = "true";
+	return was;
+});
+afterAll(() => {
+	if (debugWas === undefined) delete process.env.DEBUG;
+	else process.env.DEBUG = debugWas;
+});
 
 const { terminals, auth } = vi.hoisted(() => ({
 	terminals: [] as Array<{ writeln: ReturnType<typeof vi.fn>; write: ReturnType<typeof vi.fn>; input: (data: string) => void; dispose: ReturnType<typeof vi.fn> }>,
@@ -310,5 +322,51 @@ describe("AuthTerminal", () => {
 		expect(stubProps("TerminalAuthLinkBar").url).toBe("https://claude.ai/oauth?code=1");
 		emit("token", { terminalId: "claude-login-p1-1", success: true });
 		expect(screen.queryByTestId("stub-TerminalAuthLinkBar")).toBeNull();
+	});
+
+	it("types the Copilot update in a Copilot terminal", async () => {
+		renderTerminal({ terminalId: "auth-copilot-1" });
+		await ready();
+		act(() => vi.advanceTimersByTime(600));
+		expect(sent()).toHaveBeenCalledWith("auth-copilot-1", "copilot update");
+	});
+
+	it("types the login once when React mounts it twice", async () => {
+		render(
+			<StrictMode>
+				<AuthTerminal terminalId="claude-login-p1-1" configDir="/profiles/p1" profileName="Work" onClose={vi.fn()} />
+			</StrictMode>,
+		);
+		await ready();
+		act(() => vi.advanceTimersByTime(600));
+		expect(sent()).toHaveBeenCalledTimes(1);
+	});
+
+	it("types the login once when new instructions arrive while the terminal is being created", async () => {
+		const finish: Array<(value: unknown) => void> = [];
+		create.mockImplementation(() => new Promise((resolve) => finish.push(resolve)));
+		const props = { terminalId: "auth-opencode-1", configDir: "", profileName: "OpenCode", onClose: vi.fn(), loginCommand: "opencode auth login" };
+		const { rerender } = render(<AuthTerminal {...props} instructions={{ title: "A", steps: [] }} />);
+		rerender(<AuthTerminal {...props} instructions={{ title: "B", steps: [] }} />);
+		expect(create).toHaveBeenCalledTimes(2);
+		await act(async () => finish[0]({ success: true }));
+		act(() => vi.advanceTimersByTime(600));
+		await act(async () => finish[1]({ success: true }));
+		act(() => vi.advanceTimersByTime(600));
+		expect(sent()).toHaveBeenCalledTimes(1);
+		// Once the terminal exists, new props never make another one.
+		rerender(<AuthTerminal {...props} instructions={{ title: "C", steps: [] }} />);
+		await ready();
+		expect(create).toHaveBeenCalledTimes(2);
+	});
+
+	it("writes its debug trail when the app runs in debug mode", async () => {
+		renderTerminal();
+		await ready();
+		expect(console.warn).toHaveBeenCalledWith(
+			"[AuthTerminal:DEBUG]",
+			"Scheduling command pre-fill",
+			expect.objectContaining({ terminalId: "claude-login-p1-1" }),
+		);
 	});
 });
