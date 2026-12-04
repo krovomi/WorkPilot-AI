@@ -275,8 +275,8 @@ def consume_pending_handoff(spec_dir: Path) -> str:
         text = clean(text)
         if threat(text, "context:handoff") == "blocked":
             return ""
-    except Exception:  # noqa: BLE001 - the scan is advisory here
-        pass
+    except Exception:  # noqa: BLE001 - an unscanned note is not injected
+        return ""
     return (
         "## CONTEXT HANDOFF\n\n"
         "Your previous thread on this task was closed to keep the context window "
