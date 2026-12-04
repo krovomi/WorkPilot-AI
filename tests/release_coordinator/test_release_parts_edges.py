@@ -18,6 +18,7 @@ import pytest
 BACKEND = Path(__file__).resolve().parents[2] / "apps" / "backend"
 sys.path.insert(0, str(BACKEND))
 
+from foundation.platform import is_windows  # noqa: E402
 from release_coordinator import gates, runs  # noqa: E402
 from release_coordinator.gates import (  # noqa: E402
     GateError,
@@ -163,6 +164,10 @@ class _Stuck:
         raise subprocess.TimeoutExpired("deploy", timeout or 0)
 
 
+@pytest.mark.skipif(
+    is_windows(),
+    reason="the POSIX leg signals the process group; Windows uses taskkill /T",
+)
 def test_a_stuck_command_is_stopped_even_when_it_ignores_sigterm(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -183,6 +188,10 @@ def test_a_stuck_command_is_stopped_even_when_it_ignores_sigterm(
     assert sent == [gates.signal.SIGTERM, gates.signal.SIGKILL]
 
 
+@pytest.mark.skipif(
+    is_windows(),
+    reason="the POSIX leg signals the process group; Windows uses taskkill /T",
+)
 def test_a_process_already_gone_is_not_waited_for(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

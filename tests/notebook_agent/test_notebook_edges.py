@@ -8,6 +8,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from foundation.platform import is_windows
 from notebook_agent import executor, formats, history, outputs, refactor
 from notebook_agent.dataflow import analyze_dataflow
 from notebook_agent.executor import execute_notebook, read_executed
@@ -159,6 +160,10 @@ def test_quarto_render(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert [c["cellIndex"] for c in run.cells] == [1]
 
 
+@pytest.mark.skipif(
+    is_windows(),
+    reason="the POSIX leg signals the process group; Windows uses taskkill /T",
+)
 def test_kill_group_escalates_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(executor, "is_windows", lambda: False)
     sent: list[int] = []
