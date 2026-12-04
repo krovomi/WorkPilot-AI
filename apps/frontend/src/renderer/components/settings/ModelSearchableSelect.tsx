@@ -11,7 +11,7 @@
  * Features:
  * - Lazy loading: fetches models on first open, not on mount
  * - Search filtering: type to filter model list
- * - Error handling: shows error with fallback to manual input
+ * - Error handling: a failed discovery falls back to manual input
  * - Per-credential caching: reuses fetched models for same (baseUrl, apiKey)
  * - Request cancellation: aborts pending fetch when closed
  */
@@ -78,15 +78,11 @@ export function ModelSearchableSelect({
 	// Model discovery state
 	const [models, setModels] = useState<ModelInfo[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
-	const [error, setError] = useState<string | null>(null);
 	const [modelDiscoveryNotSupported, setModelDiscoveryNotSupported] =
 		useState(false);
 
 	// Search state
 	const [searchQuery, setSearchQuery] = useState("");
-
-	// Manual input mode (when API doesn't support model listing)
-	const [_isManualInput, setIsManualInput] = useState(false);
 
 	// AbortController for cancelling fetch requests
 	const abortControllerRef = useRef<AbortController | null>(null);
@@ -101,7 +97,6 @@ export function ModelSearchableSelect({
 	const fetchModels = async () => {
 		// Fetch from API
 		setIsLoading(true);
-		setError(null);
 		setModelDiscoveryNotSupported(false);
 		abortControllerRef.current = new AbortController();
 
@@ -126,16 +121,13 @@ export function ModelSearchableSelect({
 			}
 		} catch (err) {
 			if (err instanceof Error && err.name !== "AbortError") {
-				// Check if it's specifically "not supported" or a general error
+				// Any failure falls back to typing the model by hand; only one
+				// that is not a plain "not supported" is worth a log line.
+				setModelDiscoveryNotSupported(true);
 				if (
-					err.message.includes("does not support model listing") ||
-					err.message.includes("not_supported")
+					!err.message.includes("does not support model listing") &&
+					!err.message.includes("not_supported")
 				) {
-					setModelDiscoveryNotSupported(true);
-				} else {
-					// For other errors, also treat as "not supported" for better UX
-					// User can still type manually
-					setModelDiscoveryNotSupported(true);
 					console.warn(
 						"[ModelSearchableSelect] Model discovery failed:",
 						err.message,
@@ -151,23 +143,16 @@ export function ModelSearchableSelect({
 
 	/**
 	 * Handle dropdown open.
-	 * Triggers model fetch on first open.
-	 * If model discovery is not supported, don't open dropdown - just allow typing.
+	 * Triggers model fetch on first open. Only reachable while the field is
+	 * enabled and discovery has not failed: the focus handler checks the latter
+	 * and the arrow button is not rendered then.
 	 */
 	const handleOpen = () => {
-		if (disabled) return;
-
-		// If we already know model discovery isn't supported, don't open dropdown
-		if (modelDiscoveryNotSupported) {
-			setIsManualInput(true);
-			return;
-		}
-
 		setIsOpen(true);
 		setSearchQuery("");
 
 		// Fetch models on first open
-		if (models.length === 0 && !isLoading && !error) {
+		if (models.length === 0 && !isLoading) {
 			fetchModels();
 		}
 	};
@@ -347,9 +332,6 @@ export function ModelSearchableSelect({
 					<Info className="h-3 w-3" />
 					{t("settings:modelSelect.discoveryNotAvailable")}
 				</p>
-			)}
-			{error && !modelDiscoveryNotSupported && (
-				<p className="text-sm text-destructive mt-1">{error}</p>
 			)}
 		</div>
 	);
