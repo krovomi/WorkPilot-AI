@@ -18,6 +18,10 @@ Vite 8 (electron-vite), Vitest 5, Playwright, Biome **2.5.11** exactement, Motio
 | `src/preload/` | preload | expose une API typée au renderer via `contextBridge` |
 | `src/renderer/` | renderer React | **aucun accès système** : tout passe par `window.electronAPI` |
 
+Le chemin d'un fichier choisi dans un `<input type="file">` ou déposé sur la fenêtre se lit par
+`localFilePath(file)` (`src/renderer/lib/local-file-path.ts`, `webUtils.getPathForFile` dans le
+preload), jamais par `File.path`, qu'Electron a retiré en version 32. Le main revérifie ce chemin.
+
 Un canal IPC = une constante (`src/shared/constants/ipc.ts`, jamais de chaîne littérale, ni dans
 le main ni dans le preload) + une méthode typée dans `src/preload/` + un handler dans
 `src/main/ipc-handlers/` + un type de retour dans `src/shared/types/ipc.ts`. Le handler revalide ses

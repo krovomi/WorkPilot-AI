@@ -188,6 +188,21 @@ describe("ENV_UPDATE", () => {
 			expect(content).toContain("FIGMA_ACCESS_TOKEN=figd_test-0000");
 		});
 
+		it("clears the GitHub repository when asked, and keeps it when not named", async () => {
+			// Another project's repository, saved in a project with no remote:
+			// the settings page clears it.
+			writeFileSync(envPath, "GITHUB_REPO=krovomi/WorkPilot-AI\n");
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("GITHUB_REPO=krovomi/WorkPilot-AI");
+
+			const result = await update({ githubRepo: "" });
+
+			expect(result.success).toBe(true);
+			expect(envLines().filter((line) => line.startsWith("GITHUB_REPO="))).toEqual([]);
+			expect((await get()).data?.githubRepo).toBeUndefined();
+		});
+
 		it("persists the rtk, ui-ux-pro-max and Chrome DevTools switches it writes", async () => {
 			writeFileSync(envPath, "RTK_ENABLED=true\n");
 

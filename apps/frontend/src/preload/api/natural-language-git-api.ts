@@ -71,7 +71,7 @@ function registerStatusListener(
 	statusHandlerMap.set(callback, handler);
 	ipcRenderer.on(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STATUS, handler);
 	return () => {
-		ipcRenderer.removeListener("natural-language-git-status", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STATUS, handler);
 		statusHandlerMap.delete(callback);
 	};
 }
@@ -85,7 +85,7 @@ function registerChunkListener(
 	chunkHandlerMap.set(callback, handler);
 	ipcRenderer.on(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STREAM_CHUNK, handler);
 	return () => {
-		ipcRenderer.removeListener("natural-language-git-stream-chunk", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STREAM_CHUNK, handler);
 		chunkHandlerMap.delete(callback);
 	};
 }
@@ -99,7 +99,7 @@ function registerErrorListener(
 	errorHandlerMap.set(callback, handler);
 	ipcRenderer.on(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_ERROR, handler);
 	return () => {
-		ipcRenderer.removeListener("natural-language-git-error", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_ERROR, handler);
 		errorHandlerMap.delete(callback);
 	};
 }
@@ -116,7 +116,7 @@ function registerCompleteListener(
 	completeHandlerMap.set(callback, handler);
 	ipcRenderer.on(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_COMPLETE, handler);
 	return () => {
-		ipcRenderer.removeListener("natural-language-git-complete", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_COMPLETE, handler);
 		completeHandlerMap.delete(callback);
 	};
 }
@@ -124,7 +124,7 @@ function registerCompleteListener(
 function removeStatusListener(callback: (status: string) => void): void {
 	const handler = statusHandlerMap.get(callback);
 	if (handler) {
-		ipcRenderer.removeListener("natural-language-git-status", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STATUS, handler);
 		statusHandlerMap.delete(callback);
 	}
 }
@@ -132,7 +132,7 @@ function removeStatusListener(callback: (status: string) => void): void {
 function removeChunkListener(callback: (chunk: string) => void): void {
 	const handler = chunkHandlerMap.get(callback);
 	if (handler) {
-		ipcRenderer.removeListener("natural-language-git-stream-chunk", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_STREAM_CHUNK, handler);
 		chunkHandlerMap.delete(callback);
 	}
 }
@@ -140,7 +140,7 @@ function removeChunkListener(callback: (chunk: string) => void): void {
 function removeErrorListener(callback: (error: string) => void): void {
 	const handler = errorHandlerMap.get(callback);
 	if (handler) {
-		ipcRenderer.removeListener("natural-language-git-error", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_ERROR, handler);
 		errorHandlerMap.delete(callback);
 	}
 }
@@ -150,7 +150,7 @@ function removeCompleteListener(
 ): void {
 	const handler = completeHandlerMap.get(callback);
 	if (handler) {
-		ipcRenderer.removeListener("natural-language-git-complete", handler);
+		ipcRenderer.removeListener(IPC_CHANNELS.NATURAL_LANGUAGE_GIT_COMPLETE, handler);
 		completeHandlerMap.delete(callback);
 	}
 }

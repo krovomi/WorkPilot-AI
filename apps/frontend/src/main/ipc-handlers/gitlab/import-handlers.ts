@@ -12,6 +12,7 @@ import type {
 	IPCResult,
 	Task,
 } from "../../../shared/types";
+import { projectStore } from "../../project-store";
 import { createServerCard } from "../../server-board-actions";
 import { featureProject } from "../server-feature-files";
 import { attachGitLabIssueImages } from "../shared/issue-attachments";
@@ -125,6 +126,9 @@ export function registerImportIssues(): void {
 					errors.push(errorMessage);
 				}
 			}
+
+			// The board reads its cards through a short cache: the new ones are on it now.
+			if (imported > 0 && !project.remote) projectStore.invalidateTasksCache(project.id);
 
 			// Note: IPCResult.success indicates transport success (IPC call completed without system error).
 			// data.success indicates operation success (at least one issue was imported).
