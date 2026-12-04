@@ -109,7 +109,8 @@
 		},
 		"waveLabel": "Vague {{index}}",
 		"residual": "Risque résiduel {{value}}",
-		"files": "{{count}} fichiers",
+		"files_one": "{{count}} fichier",
+		"files_other": "{{count}} fichiers",
 		"unplannedChip": "sans plan",
 		"gantt": {
 			"title": "Plan",
@@ -123,14 +124,18 @@
 		},
 		"pairs": {
 			"title": "Paires les plus risquées",
-			"shared": "{{count}} fichiers communs",
+			"shared_one": "{{count}} fichier commun",
+			"shared_other": "{{count}} fichiers communs",
 			"unknown": "empreinte inconnue",
 			"together": "peuvent partager une vague",
 			"mergeClean": "merge de test propre",
 			"mergeConflict": "merge de test en conflit",
-			"fragile": "{{count}} liens fragiles",
-			"imports": "{{count}} imports croisés",
-			"symbols": "{{count}} symboles supprimés encore utilisés"
+			"fragile_one": "{{count}} lien fragile",
+			"fragile_other": "{{count}} liens fragiles",
+			"imports_one": "{{count}} import croisé",
+			"imports_other": "{{count}} imports croisés",
+			"symbols_one": "{{count}} symbole supprimé encore utilisé",
+			"symbols_other": "{{count}} symboles supprimés encore utilisés"
 		},
 		"run": {
 			"running": "Vague {{current}} sur {{total}} en cours.",
@@ -144,16 +149,20 @@
 		"notices": {
 			"cycle": "Cycle de dépendances, impossible à planifier sans vous : {{tasks}}",
 			"blockedByCycle": "En attente d'une spec d'un cycle : {{tasks}}",
-			"drift": "{{task}} a touché {{count}} fichiers hors de son plan. Replanifier ?",
+			"drift_one": "{{task}} a touché {{count}} fichier hors de son plan. Replanifier ?",
+			"drift_other": "{{task}} a touché {{count}} fichiers hors de son plan. Replanifier ?",
 			"runningConflict": "{{task}} partage des fichiers avec {{running}}, déjà en cours.",
-			"unplanned": "{{count}} specs n'ont pas encore de plan : leur empreinte est inconnue.",
+			"unplanned_one": "{{count}} spec n'a pas encore de plan : son empreinte est inconnue.",
+			"unplanned_other": "{{count}} specs n'ont pas encore de plan : leur empreinte est inconnue.",
 			"error": "Impossible de calculer les vagues : {{error}}"
 		},
 		"mergeCheck": {
 			"split": "{{a}} et {{b}} sont sous la tolérance, mais un merge de test de leurs worktrees est en conflit sur {{files}} : elles passent dans des vagues différentes.",
 			"summary": "Merges de test des paires d'une même vague : {{checked}} vérifiées, {{conflicts}} séparées. Seul le travail commité est fusionné ; aucun worktree ni aucune branche n'est modifié.",
-			"unchecked": "{{count}} paires d'une même vague n'ont pas été testées (limite atteinte).",
-			"failed": "Git n'a pas pu faire le merge de test de {{count}} paires (pas d'historique commun, ou git antérieur à 2.38)."
+			"unchecked_one": "{{count}} paire d'une même vague n'a pas été testée (limite atteinte).",
+			"unchecked_other": "{{count}} paires d'une même vague n'ont pas été testées (limite atteinte).",
+			"failed_one": "Git n'a pas pu faire le merge de test de {{count}} paire (pas d'historique commun, ou git antérieur à 2.38).",
+			"failed_other": "Git n'a pas pu faire le merge de test de {{count}} paires (pas d'historique commun, ou git antérieur à 2.38)."
 		},
 		"resume": {
 			"title": "Une exécution a été interrompue à la vague {{current}} sur {{total}} (enregistrée le {{savedAt}}). Les tâches déjà lancées ont continué.",
@@ -167,7 +176,8 @@
 			"unavailable": "Zones fragiles : git n'a pas pu lire l'historique du projet ; les scores ne comptent que les fichiers partagés."
 		},
 		"code": {
-			"summary": "Liens de code : {{count}} fichiers lus pour les imports et les symboles supprimés, quel que soit le langage.",
+			"summary_one": "Liens de code : {{count}} fichier lu pour les imports et les symboles supprimés, quel que soit le langage.",
+			"summary_other": "Liens de code : {{count}} fichiers lus pour les imports et les symboles supprimés, quel que soit le langage.",
 			"capped": "La limite de fichiers est atteinte : certains fichiers n'ont pas été lus."
 		},
 		"history": {

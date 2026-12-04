@@ -23,7 +23,8 @@
 	"sections": {
 		"trend": "Debt trend",
 		"heatmap": "Heatmap (top 20 files)",
-		"top": "Top {{count}} items"
+		"top_one": "Top {{count}} item",
+		"top_other": "Top {{count}} items"
 	},
 	"summary": {
 		"total": "Items",

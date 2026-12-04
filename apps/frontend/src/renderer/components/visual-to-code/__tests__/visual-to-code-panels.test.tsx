@@ -7,21 +7,28 @@ import "@testing-library/jest-dom";
 import type { ArchitectureVersionMeta } from "../../../../shared/types/visual-to-code-history";
 
 // The French fallbacks are the copy these components are written in; the mock
-// answers them, with the interpolation and the plural the real `t` applies.
-vi.mock("react-i18next", () => ({
-	useTranslation: () => ({
-		t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
-			const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
-			let raw = typeof fallback === "string" ? fallback : key;
-			if (typeof fallback === "object") {
-				const plural = vars.count !== undefined && vars.count !== 1 ? vars.defaultValue_other : undefined;
-				raw = String(plural ?? vars.defaultValue ?? key);
-			}
-			return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
-		},
-		i18n: { language: "en" },
-	}),
-}));
+// answers them, with the interpolation and the plural the real `t` applies. A
+// key without a fallback is read from the French pack.
+vi.mock("react-i18next", async () => {
+	const fr: Record<string, unknown> = (await import("../../../../shared/i18n/locales/fr/visualProgramming.json"))
+		.default;
+	return {
+		useTranslation: () => ({
+			t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
+				const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
+				let raw = typeof fallback === "string" ? fallback : key;
+				if (typeof fallback === "object") {
+					const count = vars.count;
+					const plural = count !== undefined && count !== 1 ? vars.defaultValue_other : undefined;
+					const packed = typeof count === "number" ? fr[`${key}_${count < 2 ? "one" : "other"}`] : undefined;
+					raw = String(plural ?? vars.defaultValue ?? packed ?? key);
+				}
+				return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
+			},
+			i18n: { language: "en" },
+		}),
+	};
+});
 
 vi.mock("file-saver", () => ({ saveAs: vi.fn() }));
 
@@ -418,7 +425,7 @@ describe("GeneratedCodeDock", () => {
 			codeResult: { files, summary: "Deux fichiers", instructions: "", truncated: true },
 		});
 		render(<GeneratedCodeDock />);
-		expect(screen.getByText("2 fichier(s)")).toBeInTheDocument();
+		expect(screen.getByText("2 fichiers")).toBeInTheDocument();
 		expect(screen.getByText(/s'est interrompue avant la fin/)).toBeInTheDocument();
 		expect(screen.getByText("Deux fichiers")).toBeInTheDocument();
 		expect(screen.getByTestId("code-editor")).toHaveAttribute("data-filename", "src/api/orders.ts");

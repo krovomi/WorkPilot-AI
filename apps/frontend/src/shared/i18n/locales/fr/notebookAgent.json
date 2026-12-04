@@ -56,7 +56,8 @@
 		"reorder": "Ordre d'exécution qui respecte les dépendances : {{order}}",
 		"cycle": "Deux cellules ont besoin l'une de l'autre : aucun ordre ne marche de haut en bas.",
 		"edge": "La cellule n°{{to}} utilise {{names}} de la cellule n°{{from}}",
-		"more": "{{count}} dépendances de plus",
+		"more_one": "{{count}} dépendance de plus",
+		"more_other": "{{count}} dépendances de plus",
 		"approximate": "Lu dans les déclarations de ce langage : des dépendances peuvent manquer."
 	},
 	"refactor": {

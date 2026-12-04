@@ -49,15 +49,32 @@ class Text:
         }
 
 
+@dataclass(frozen=True)
+class Plural:
+    """A message whose wording follows ``{count}``.
+
+    The locale files hold it as ``<key>_one`` and ``<key>_other``, which
+    ``react-i18next`` picks from the ``count`` parameter; the English fallback
+    makes the same choice here.
+    """
+
+    one: str
+    other: str
+
+    def pick(self, count: Any) -> str:
+        return self.one if count == 1 else self.other
+
+
 class UnknownMessage(KeyError):
     """Raised when a generator asks for a key the catalogue does not define."""
 
 
 def text(key: str, /, **params: Any) -> Text:
     """Build a :class:`Text` for ``key``, rendering its English fallback."""
-    template = CATALOGUE.get(key)
-    if template is None:
+    entry = CATALOGUE.get(key)
+    if entry is None:
         raise UnknownMessage(key)
+    template = entry.pick(params.get("count")) if isinstance(entry, Plural) else entry
     rendered = {
         name: (value.fallback if isinstance(value, Text) else value)
         for name, value in params.items()
@@ -78,7 +95,7 @@ def raw(value: str) -> Text:
 # Catalogue
 # ---------------------------------------------------------------------------
 
-CATALOGUE: dict[str, str] = {
+CATALOGUE: dict[str, str | Plural] = {
     # -- key files ---------------------------------------------------------
     "keyFile.readme": "Project documentation entry point",
     "keyFile.contributing": "Contribution guidelines",
@@ -209,12 +226,14 @@ CATALOGUE: dict[str, str] = {
         "Run the project's own script rather than your editor's defaults."
     ),
     "convention.fileNaming.name": "File names use {style}",
-    "convention.fileNaming.description": (
-        "{count} of {total} source files follow it — match it for new files."
+    "convention.fileNaming.description": Plural(
+        one="{count} of {total} source files follows it — match it for new files.",
+        other="{count} of {total} source files follow it — match it for new files.",
     ),
     "convention.tests.name": "Tests live as {pattern}",
-    "convention.tests.description": (
-        "{count} matching file(s) — put new tests where the existing ones are."
+    "convention.tests.description": Plural(
+        one="{count} matching file — put new tests where the existing ones are.",
+        other="{count} matching files — put new tests where the existing ones are.",
     ),
     "convention.testPattern.directory": "tests/ directory",
     "convention.testPattern.beside": "*.test.ts / *.spec.ts beside the code",
@@ -242,8 +261,14 @@ CATALOGUE: dict[str, str] = {
     "command.runProject": "Run {project}",
     "command.startServices": "Start the services",
     # -- tour --------------------------------------------------------------
-    "tour.reason.directory": "{role} — {count} files",
-    "tour.reason.directoryLanguages": "{role} — {count} files, mostly {languages}",
+    "tour.reason.directory": Plural(
+        one="{role} — {count} file",
+        other="{role} — {count} files",
+    ),
+    "tour.reason.directoryLanguages": Plural(
+        one="{role} — {count} file, mostly {languages}",
+        other="{role} — {count} files, mostly {languages}",
+    ),
     "tour.question.docPurpose": "What does {path} say the project is for?",
     "tour.question.docClaims": "Which claims in it does the code actually back up?",
     "tour.question.entryWiring": "What is wired up when {path} runs?",
@@ -272,7 +297,10 @@ CATALOGUE: dict[str, str] = {
     "quiz.filePurpose.rationale": "`{path}` — {reason}",
     "quiz.fileRole.question": "What is the role of `{path}`?",
     "quiz.directoryHolds.question": "What does `{path}/` hold?",
-    "quiz.directoryHolds.rationale": "`{path}/` — {role} ({count} files)",
+    "quiz.directoryHolds.rationale": Plural(
+        one="`{path}/` — {role} ({count} file)",
+        other="`{path}/` — {role} ({count} files)",
+    ),
     "quiz.command.test": "Which command runs the test suite?",
     "quiz.command.setup": "Which command installs the project's dependencies?",
     "quiz.command.build": "Which command builds the project?",
@@ -306,13 +334,19 @@ CATALOGUE: dict[str, str] = {
     "firstTask.readme.comment": "No install/run/test command could be detected",
     "firstTask.readme.why": "Nothing in the repository states how to start it.",
     "firstTask.explore.title": "Map the dependencies of {path}/",
-    "firstTask.explore.comment": "{role} — {count} files",
+    "firstTask.explore.comment": Plural(
+        one="{role} — {count} file",
+        other="{role} — {count} files",
+    ),
     "firstTask.explore.why": ("Draw what this directory imports and what imports it."),
     # -- glossary ----------------------------------------------------------
     "glossary.directory": "Directory of the project",
     "glossary.type": "Type declared in `{path}`",
     "glossary.typeGeneric": "Type declared in the codebase",
-    "glossary.module": "Appears in the name of {count} file(s)",
+    "glossary.module": Plural(
+        one="Appears in the name of {count} file",
+        other="Appears in the name of {count} files",
+    ),
     "glossary.moduleGeneric": "File name token",
     "glossary.identifier": "Recurring identifier — likely domain vocabulary",
     # -- guide steps (the Onboarding Guide page) ---------------------------
@@ -325,7 +359,10 @@ CATALOGUE: dict[str, str] = {
     "step.deployment.title": "How it ships",
     "step.line.keyFile": "{path}: {reason}",
     "step.line.command": "{label}: `{command}`",
-    "step.line.architecture": "`{path}/` — {role} ({count} files)",
+    "step.line.architecture": Plural(
+        one="`{path}/` — {role} ({count} file)",
+        other="`{path}/` — {role} ({count} files)",
+    ),
     "step.line.convention": "{name}: {description}",
     "step.line.envExample": "Copy `.env.example` to `.env` and fill in the values",
     "step.line.readmeFallback": "Check README.md for setup instructions",
@@ -359,11 +396,20 @@ CATALOGUE: dict[str, str] = {
     "story.danger.billing": "billing",
     "story.danger.migrations": "migrations",
     "story.danger.infrastructure": "infrastructure",
-    "story.reason.churn": "{count} commit(s) by {authors} person(s) this year",
-    "story.reason.complexity": "{count} decision points",
+    "story.reason.churn": Plural(
+        one="{count} commit this year · authors: {authors}",
+        other="{count} commits this year · authors: {authors}",
+    ),
+    "story.reason.complexity": Plural(
+        one="{count} decision point",
+        other="{count} decision points",
+    ),
     "story.reason.untested": "No test file names it",
     "story.quiz.churn.question": "Which file changed most often this year?",
-    "story.quiz.churn.rationale": "`{path}` — {count} commit(s) over the last year",
+    "story.quiz.churn.rationale": Plural(
+        one="`{path}` — {count} commit over the last year",
+        other="`{path}` — {count} commits over the last year",
+    ),
     "story.quiz.zone.migrations": "Which file changes the database schema?",
     "story.quiz.zone.security": "Which file handles security (authentication, secrets, permissions)?",
     "story.quiz.zone.billing": "Which file handles payments or billing?",

@@ -59,7 +59,8 @@
 		"conventions": "Conventions",
 		"keyFiles": "Key files",
 		"startTour": "Start the tour",
-		"lines": "{{count}} lines"
+		"lines_one": "{{count}} line",
+		"lines_other": "{{count}} lines"
 	},
 	"commandCategories": {
 		"setup": "Setup",
@@ -110,7 +111,8 @@
 	"quizScore": "Score: {{score}}/{{answered}} (of {{total}})",
 	"quizComplete": "Quiz finished — {{score}} correct answers out of {{total}}.",
 	"architectureIntro": "The directories of the project and the role inferred for each.",
-	"architectureFiles": "{{count}} files",
+	"architectureFiles_one": "{{count}} file",
+	"architectureFiles_other": "{{count}} files",
 	"firstTasksIntro": "Small, self-contained changes to get a first commit in.",
 	"glossarySearch": "Search a term…",
 	"glossaryNoMatch": "No term matches \"{{query}}\".",
@@ -255,11 +257,13 @@
 			},
 			"fileNaming": {
 				"name": "File names use {{style}}",
-				"description": "{{count}} of {{total}} source files follow it — match it for new files."
+				"description_one": "{{count}} of {{total}} source files follows it — match it for new files.",
+				"description_other": "{{count}} of {{total}} source files follow it — match it for new files."
 			},
 			"tests": {
 				"name": "Tests live as {{pattern}}",
-				"description": "{{count}} matching file(s) — put new tests where the existing ones are."
+				"description_one": "{{count}} matching file — put new tests where the existing ones are.",
+				"description_other": "{{count}} matching files — put new tests where the existing ones are."
 			},
 			"testPattern": {
 				"directory": "tests/ directory",
@@ -292,8 +296,10 @@
 		},
 		"tour": {
 			"reason": {
-				"directory": "{{role}} — {{count}} files",
-				"directoryLanguages": "{{role}} — {{count}} files, mostly {{languages}}"
+				"directory_one": "{{role}} — {{count}} file",
+				"directory_other": "{{role}} — {{count}} files",
+				"directoryLanguages_one": "{{role}} — {{count}} file, mostly {{languages}}",
+				"directoryLanguages_other": "{{role}} — {{count}} files, mostly {{languages}}"
 			},
 			"question": {
 				"docPurpose": "What does {{path}} say the project is for?",
@@ -331,7 +337,8 @@
 			},
 			"directoryHolds": {
 				"question": "What does `{{path}}/` hold?",
-				"rationale": "`{{path}}/` — {{role}} ({{count}} files)"
+				"rationale_one": "`{{path}}/` — {{role}} ({{count}} file)",
+				"rationale_other": "`{{path}}/` — {{role}} ({{count}} files)"
 			},
 			"command": {
 				"test": "Which command runs the test suite?",
@@ -380,7 +387,8 @@
 			},
 			"explore": {
 				"title": "Map the dependencies of {{path}}/",
-				"comment": "{{role}} — {{count}} files",
+				"comment_one": "{{role}} — {{count}} file",
+				"comment_other": "{{role}} — {{count}} files",
 				"why": "Draw what this directory imports and what imports it."
 			}
 		},
@@ -388,7 +396,8 @@
 			"directory": "Directory of the project",
 			"type": "Type declared in `{{path}}`",
 			"typeGeneric": "Type declared in the codebase",
-			"module": "Appears in the name of {{count}} file(s)",
+			"module_one": "Appears in the name of {{count}} file",
+			"module_other": "Appears in the name of {{count}} files",
 			"moduleGeneric": "File name token",
 			"identifier": "Recurring identifier — likely domain vocabulary"
 		},
@@ -417,7 +426,8 @@
 			"line": {
 				"keyFile": "{{path}}: {{reason}}",
 				"command": "{{label}}: `{{command}}`",
-				"architecture": "`{{path}}/` — {{role}} ({{count}} files)",
+				"architecture_one": "`{{path}}/` — {{role}} ({{count}} file)",
+				"architecture_other": "`{{path}}/` — {{role}} ({{count}} files)",
 				"convention": "{{name}}: {{description}}",
 				"envExample": "Copy `.env.example` to `.env` and fill in the values",
 				"readmeFallback": "Check README.md for setup instructions",
@@ -462,14 +472,17 @@
 				"infrastructure": "infrastructure"
 			},
 			"reason": {
-				"churn": "{{count}} commit(s) by {{authors}} person(s) this year",
-				"complexity": "{{count}} decision points",
+				"churn_one": "{{count}} commit this year · authors: {{authors}}",
+				"churn_other": "{{count}} commits this year · authors: {{authors}}",
+				"complexity_one": "{{count}} decision point",
+				"complexity_other": "{{count}} decision points",
 				"untested": "No test file names it"
 			},
 			"quiz": {
 				"churn": {
 					"question": "Which file changed most often this year?",
-					"rationale": "`{{path}}` — {{count}} commit(s) over the last year"
+					"rationale_one": "`{{path}}` — {{count}} commit over the last year",
+					"rationale_other": "`{{path}}` — {{count}} commits over the last year"
 				},
 				"zone": {
 					"migrations": "Which file changes the database schema?",
@@ -495,7 +508,8 @@
 		"frontend": "Frontend",
 		"backend": "Backend",
 		"devops": "DevOps",
-		"count": "{{count}} of {{total}} steps"
+		"count_one": "{{count}} of {{total}} steps",
+		"count_other": "{{count}} of {{total}} steps"
 	},
 	"storyView": {
 		"intro": "Measured on the repository: git history, decision points, danger zones and tests. No model is needed; it can tell each chapter in prose if you ask.",

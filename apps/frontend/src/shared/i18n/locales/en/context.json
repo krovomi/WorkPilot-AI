@@ -116,7 +116,8 @@
 	"prReviewCard": {
 		"findings_one": "{{count}} finding",
 		"findings_other": "{{count}} findings",
-		"moreFindings": "+{{count}} more findings",
+		"moreFindings_one": "+{{count}} more finding",
+		"moreFindings_other": "+{{count}} more findings",
 		"title": "PR Review",
 		"details": "Details",
 		"keyFindings": "Key Findings",
@@ -194,9 +195,11 @@
 			"empty": "Nothing forgotten.",
 			"restore": "Restore",
 			"until": "Restorable until {{date}}",
-			"expiring": "{{count}} forgotten memories will be deleted within 7 days: restore the ones that still matter.",
+			"expiring_one": "{{count}} forgotten memory will be deleted within 7 days: restore it if it still matters.",
+			"expiring_other": "{{count}} forgotten memories will be deleted within 7 days: restore the ones that still matter.",
 			"restored": "Memory restored.",
-			"contradicts": "Memory restored, but it contradicts {{count}} current memory(ies): check before relying on it."
+			"contradicts_one": "Memory restored, but it contradicts {{count}} current memory: check before relying on it.",
+			"contradicts_other": "Memory restored, but it contradicts {{count}} current memories: check before relying on it."
 		},
 		"journal": {
 			"title": "Journal",
@@ -298,14 +301,19 @@
 		},
 		"metrics": {
 			"title": "How the lifecycle behaves",
-			"restores": "{{count}} memories restored this week",
-			"automaticForgets": "{{count}} removed automatically this week",
+			"restores_one": "{{count}} memory restored this week",
+			"restores_other": "{{count}} memories restored this week",
+			"automaticForgets_one": "{{count}} removed automatically this week",
+			"automaticForgets_other": "{{count}} removed automatically this week",
 			"pinRate": "{{rate}} % pinned ({{pinned}} of {{live}})",
-			"conflicts": "{{count}} conflicts in 30 days: {{auto}} settled by the rules, {{resolved}} by a person",
+			"conflicts_one": "{{count}} conflict in 30 days: {{auto}} settled by the rules, {{resolved}} by a person",
+			"conflicts_other": "{{count}} conflicts in 30 days: {{auto}} settled by the rules, {{resolved}} by a person",
 			"resolution": "{{hours}} h on average before a person decides",
-			"views": "{{count}} histories opened on this computer",
+			"views_one": "{{count}} history opened on this computer",
+			"views_other": "{{count}} histories opened on this computer",
 			"tooAggressive": "Many memories were restored this week: the automatic removals may be too aggressive.",
-			"consensus": "{{count}} consensus notes written in 30 days, {{live}} still in use"
+			"consensus_one": "{{count}} consensus note written in 30 days, {{live}} still in use",
+			"consensus_other": "{{count}} consensus notes written in 30 days, {{live}} still in use"
 		},
 		"maintainers": {
 			"list": "Maintainers: {{names}}",

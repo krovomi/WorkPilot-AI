@@ -83,7 +83,7 @@ describe("RoadmapHeader", () => {
 		const h = handlers();
 		wrap(<RoadmapHeader roadmap={roadmap()} competitorAnalysis={analysis()} {...h} />);
 		const button = screen.getByRole("button", { name: "Competitor Analysis" });
-		expect(button).toHaveAttribute("title", "Analyzed 1 competitors with 3 pain points identified");
+		expect(button).toHaveAttribute("title", "Analyzed 1 competitor with 3 pain points identified");
 		fireEvent.click(button);
 		expect(h.onViewCompetitorAnalysis).toHaveBeenCalledTimes(1);
 	});
@@ -307,7 +307,7 @@ describe("RoadmapTabs", () => {
 
 		fireEvent.click(within(tablist).getByRole("tab", { name: /By Priority/ }));
 		expect(screen.getAllByText("0 features")).toHaveLength(2);
-		expect(screen.getAllByText("1 features")).toHaveLength(2);
+		expect(screen.getAllByText("1 feature")).toHaveLength(2);
 		expect(screen.getByText("Insight")).toBeInTheDocument();
 		expect(screen.getByText("Low complexity")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: /Feature a/ }));

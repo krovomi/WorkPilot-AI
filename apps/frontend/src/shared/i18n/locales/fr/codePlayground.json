@@ -59,6 +59,7 @@
 		"noProject": "Veuillez sélectionner un projet pour utiliser le Bac à sable",
 		"generic": "Une erreur inattendue est survenue. Veuillez réessayer."
 	},
-	"fileSizeBytes": "({{count}} octets)",
+	"fileSizeBytes_one": "({{count}} octet)",
+	"fileSizeBytes_other": "({{count}} octets)",
 	"previewTitle": "Aperçu du code"
 }

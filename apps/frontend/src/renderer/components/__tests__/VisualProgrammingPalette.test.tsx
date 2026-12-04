@@ -95,7 +95,7 @@ describe("VisualProgrammingPalette — catalogue", () => {
 		const search = screen.getByRole("searchbox", { name: "Search a block…" });
 		fireEvent.change(search, { target: { value: "desktop" } });
 		expect(screen.getByRole("button", { name: /^Desktop app$/ })).toBeInTheDocument();
-		expect(screen.getByText("1 blocks")).toBeInTheDocument();
+		expect(screen.getByText("1 block")).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
 		expect(search).toHaveValue("");
 		expect(

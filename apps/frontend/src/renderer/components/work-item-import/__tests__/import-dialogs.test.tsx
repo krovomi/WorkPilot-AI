@@ -265,7 +265,7 @@ describe("ImportConfirmDialog", () => {
 	it("names Azure DevOps work items by number, and the target column", () => {
 		confirm();
 		const dialog = screen.getByRole("alertdialog");
-		expect(within(dialog).getByText("Import 3 work item(s)")).toBeInTheDocument();
+		expect(within(dialog).getByText("Import 3 work items")).toBeInTheDocument();
 		expect(dialog).toHaveTextContent("The following items will be imported into the Backlog column.");
 		expect(within(dialog).getByText("#11")).toBeInTheDocument();
 		expect(within(dialog).getByText("Task").className).toContain("text-blue-500");
@@ -278,7 +278,7 @@ describe("ImportConfirmDialog", () => {
 			targetColumn: null,
 		});
 		const dialog = screen.getByRole("alertdialog");
-		expect(within(dialog).getByText("Import 1 issue(s)")).toBeInTheDocument();
+		expect(within(dialog).getByText("Import 1 issue")).toBeInTheDocument();
 		expect(within(dialog).getByText("PROJ-1")).toBeInTheDocument();
 		expect(within(dialog).queryByText("#PROJ-1")).not.toBeInTheDocument();
 		expect(within(dialog).getByText("Story").className).toContain("text-success");
@@ -287,10 +287,10 @@ describe("ImportConfirmDialog", () => {
 
 	it("confirms with or without the review requirement", () => {
 		confirm();
-		fireEvent.click(screen.getByRole("button", { name: "Import 3 item(s)" }));
+		fireEvent.click(screen.getByRole("button", { name: "Import 3 items" }));
 		expect(onConfirm).toHaveBeenLastCalledWith(false);
 		fireEvent.click(screen.getByRole("checkbox", { name: "Require human review before coding" }));
-		fireEvent.click(screen.getByRole("button", { name: "Import 3 item(s)" }));
+		fireEvent.click(screen.getByRole("button", { name: "Import 3 items" }));
 		expect(onConfirm).toHaveBeenLastCalledWith(true);
 	});
 

@@ -59,6 +59,7 @@
 		"noProject": "Please select a project to use the Code Playground",
 		"generic": "An unexpected error occurred. Please try again."
 	},
-	"fileSizeBytes": "({{count}} bytes)",
+	"fileSizeBytes_one": "({{count}} byte)",
+	"fileSizeBytes_other": "({{count}} bytes)",
 	"previewTitle": "Code Preview"
 }

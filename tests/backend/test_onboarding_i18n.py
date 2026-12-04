@@ -23,7 +23,7 @@ if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
 from onboarding_agent import OnboardingPackageBuilder  # noqa: E402
-from onboarding_agent.messages import CATALOGUE, Text, text  # noqa: E402
+from onboarding_agent.messages import CATALOGUE, Plural, Text, text  # noqa: E402
 
 _LOCALES = _ROOT / "apps" / "frontend" / "src" / "shared" / "i18n" / "locales"
 _PREFIX = "generated."
@@ -47,6 +47,26 @@ def _locale(language: str) -> dict[str, str]:
     return _flatten(payload.get("generated", {}))
 
 
+def _catalogue_keys() -> dict[str, str]:
+    """The locale keys the catalogue stands for, with their English template.
+
+    A :class:`Plural` entry is two locale keys, ``<key>_one`` and ``<key>_other``.
+    """
+    keys: dict[str, str] = {}
+    for key, entry in CATALOGUE.items():
+        if isinstance(entry, Plural):
+            keys[f"{key}_one"] = entry.one
+            keys[f"{key}_other"] = entry.other
+        else:
+            keys[key] = entry
+    return keys
+
+
+def _locale_key(key: str, english: dict[str, str]) -> str:
+    """The locale key a descriptor resolves to: its plural form when it has one."""
+    return key if key in english else f"{key}_other"
+
+
 def _placeholders(template: str) -> set[str]:
     return set(re.findall(r"\{\{(\w+)\}\}", template))
 
@@ -64,20 +84,20 @@ def french() -> dict[str, str]:
 def test_every_catalogue_key_is_translated(
     english: dict[str, str], french: dict[str, str]
 ) -> None:
-    assert set(CATALOGUE) - set(english) == set(), "missing English keys"
-    assert set(CATALOGUE) - set(french) == set(), "missing French keys"
+    assert set(_catalogue_keys()) - set(english) == set(), "missing English keys"
+    assert set(_catalogue_keys()) - set(french) == set(), "missing French keys"
 
 
 def test_no_locale_key_outlives_its_catalogue_entry(
     english: dict[str, str], french: dict[str, str]
 ) -> None:
-    assert set(english) - set(CATALOGUE) == set()
-    assert set(french) - set(CATALOGUE) == set()
+    assert set(english) - set(_catalogue_keys()) == set()
+    assert set(french) - set(_catalogue_keys()) == set()
 
 
 def test_english_locale_mirrors_the_python_catalogue(english: dict[str, str]) -> None:
     """The English side has one author: the catalogue the generators use."""
-    for key, template in CATALOGUE.items():
+    for key, template in _catalogue_keys().items():
         expected = re.sub(r"\{(\w+)\}", r"{{\1}}", template)
         assert english[key] == expected, key
 
@@ -160,7 +180,8 @@ def test_every_descriptor_supplies_its_placeholders(
         if not descriptor["key"]:
             continue
         key = descriptor["key"][len(_PREFIX) :]
-        assert _placeholders(english[key]) <= set(descriptor["params"]), key
+        template = english[_locale_key(key, english)]
+        assert _placeholders(template) <= set(descriptor["params"]), key
 
 
 def test_generated_prose_always_carries_a_descriptor(package: dict[str, Any]) -> None:
@@ -229,3 +250,15 @@ def test_nested_parameters_render_through(package: dict[str, Any]) -> None:
 def test_an_unknown_key_is_refused_at_the_source() -> None:
     with pytest.raises(KeyError):
         text("role.doesNotExist")
+
+
+def test_a_counted_message_follows_its_count() -> None:
+    """« 1 files » is wrong in the CLI render too, not only in the app."""
+    one = text("tour.reason.directory", role="Domain", count=1)
+    many = text("tour.reason.directory", role="Domain", count=3)
+
+    assert one.fallback == "Domain — 1 file"
+    assert many.fallback == "Domain — 3 files"
+    assert one.key == many.key == "generated.tour.reason.directory"
+    counted = [t for t in _catalogue_keys().values() if "{count}" in t]
+    assert counted and not any("(s)" in template for template in counted)

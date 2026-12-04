@@ -293,7 +293,7 @@ describe("FormulaLab", () => {
 		await act(async () => first.resolve({ matrix: matrixOf(ALL) }));
 
 		expect(screen.getByText("· Fix logout")).toBeInTheDocument();
-		expect(screen.getByText("1 formulas")).toBeInTheDocument();
+		expect(screen.getByText("1 formula")).toBeInTheDocument();
 		expect(rowModels()).toEqual(["gpt-5.5"]);
 	});
 
@@ -323,8 +323,8 @@ describe("FormulaLab", () => {
 			matrix: matrixOf(ALL, { history_tasks: 4, bench_samples: 2 }),
 		});
 		await openWithMatrix();
-		expect(screen.getByText(/calibrated on 4 real run\(s\)/)).toBeInTheDocument();
-		expect(screen.getByText(/also count 2 replay\(s\)/)).toBeInTheDocument();
+		expect(screen.getByText(/calibrated on 4 real runs/)).toBeInTheDocument();
+		expect(screen.getByText(/also count 2 replays/)).toBeInTheDocument();
 	});
 
 	it("shows the four smart picks with their formula", async () => {
@@ -684,7 +684,7 @@ describe("FormulaLab", () => {
 		api.runFormulaMatrix.mockResolvedValueOnce({ matrix: matrixOf(many) });
 		await openWithMatrix();
 		expect(
-			screen.getByText("+1 more formulas (refine the filters to narrow down)"),
+			screen.getByText("+1 more formula (refine the filters to narrow down)"),
 		).toBeInTheDocument();
 		expect(rowModels()).toHaveLength(500);
 	});

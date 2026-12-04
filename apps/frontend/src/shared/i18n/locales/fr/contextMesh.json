@@ -20,7 +20,8 @@
 	"patterns": {
 		"title": "Patterns cross-projets ({{count}})",
 		"confidence": "Confiance",
-		"occurrences": "{{count}} occurrence(s)",
+		"occurrences_one": "{{count}} occurrence",
+		"occurrences_other": "{{count}} occurrences",
 		"sourceProjects": "Trouvé dans",
 		"targetProjects": "Applicable à",
 		"migrationHint": "Indice de migration",
@@ -68,7 +69,8 @@
 		"languages": "Langages",
 		"frameworks": "Frameworks",
 		"lastAnalyzed": "Dernière analyse",
-		"patternCount": "{{count}} pattern(s)",
+		"patternCount_one": "{{count}} pattern",
+		"patternCount_other": "{{count}} patterns",
 		"never": "Jamais",
 		"addProject": "Ajouter un projet",
 		"removeProject": "Supprimer"

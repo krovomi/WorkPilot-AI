@@ -44,7 +44,8 @@
 
 	"wave": {
 		"title": "Wave {{index}}",
-		"subtasks": "{{count}} subtask(s)",
+		"subtasks_one": "{{count}} subtask",
+		"subtasks_other": "{{count}} subtasks",
 		"running": "Running",
 		"completed": "Completed",
 		"failed": "Failed",
@@ -64,7 +65,8 @@
 	"results": {
 		"title": "Swarm Results",
 		"completedCount": "{{completed}}/{{total}} subtasks completed",
-		"failedCount": "{{count}} subtask(s) failed",
+		"failedCount_one": "{{count}} subtask failed",
+		"failedCount_other": "{{count}} subtasks failed",
 		"duration": "Duration: {{seconds}}s",
 		"speedup": "Actual speedup: {{factor}}x"
 	},

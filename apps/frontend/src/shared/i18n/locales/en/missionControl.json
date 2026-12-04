@@ -181,7 +181,8 @@
 			"dropped": "{{role}} left out",
 			"model": "{{role}}: {{from}} → {{to}}"
 		},
-		"apply": "Create {{count}} agents",
+		"apply_one": "Create {{count}} agent",
+		"apply_other": "Create {{count}} agents",
 		"agentName": "{{role}} {{n}}",
 		"warnings": {
 			"vague_input": "The description is too vague: a generic crew is suggested. Add details or pick a template.",

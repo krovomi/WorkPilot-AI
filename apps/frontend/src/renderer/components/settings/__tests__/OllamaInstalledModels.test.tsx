@@ -40,7 +40,7 @@ describe("OllamaInstalledModels", () => {
 		await show({ baseUrl: "http://gpu:11434" });
 		expect(listOllamaModels).toHaveBeenCalledWith("http://gpu:11434");
 		expect(screen.getByText("Locally installed models")).toBeInTheDocument();
-		expect(screen.getByText("3 model(s) · 5.2 GB on disk")).toBeInTheDocument();
+		expect(screen.getByText("3 models · 5.2 GB on disk")).toBeInTheDocument();
 		expect(screen.getByText("4.7 GB")).toBeInTheDocument();
 		expect(screen.getByText("512 MB")).toBeInTheDocument();
 		expect(screen.getByText("—")).toBeInTheDocument();
@@ -149,6 +149,6 @@ describe("OllamaInstalledModels", () => {
 		expect(refresh).toBeDisabled();
 		await act(async () => answer({ success: true, data: { models: [models[0]] } }));
 		expect(refresh).not.toBeDisabled();
-		expect(screen.getByText("1 model(s) · 4.7 GB on disk")).toBeInTheDocument();
+		expect(screen.getByText("1 model · 4.7 GB on disk")).toBeInTheDocument();
 	});
 });

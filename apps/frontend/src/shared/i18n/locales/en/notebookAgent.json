@@ -56,7 +56,8 @@
 		"reorder": "Run order that respects the dependencies: {{order}}",
 		"cycle": "Two cells need each other: no order works from top to bottom.",
 		"edge": "Cell #{{to}} uses {{names}} from cell #{{from}}",
-		"more": "{{count}} more dependencies",
+		"more_one": "{{count}} more dependency",
+		"more_other": "{{count}} more dependencies",
 		"approximate": "Read from declarations in this language: some dependencies may be missing."
 	},
 	"refactor": {

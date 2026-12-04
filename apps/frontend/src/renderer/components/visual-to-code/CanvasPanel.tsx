@@ -484,7 +484,7 @@ export const CanvasPanel: React.FC = () => {
 			title: t("codeToVisualDone", "Diagramme généré !"),
 			description:
 				dropped > 0
-					? `${result.summary} — ${t("droppedEdges", "{{count}} connexion(s) ignorée(s)", { count: dropped })}`
+					? `${result.summary} — ${t("droppedEdges", { count: dropped })}`
 					: result.summary,
 		});
 	}, [pendingDiagram, consumePendingDiagram, setEdges, setNodes, t]);

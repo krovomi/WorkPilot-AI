@@ -94,7 +94,8 @@
 		"inherited": "Priority inherited from commit {{commit}} (was {{severity}})",
 		"suspects": "Suspect commits",
 		"clustersTitle": "Incidents with one root cause",
-		"clusterLine": "{{count}} incidents · {{occurrences}} occurrences · {{users}} users",
+		"clusterLine_one": "{{count}} incident · {{occurrences}} occurrences · {{users}} users",
+		"clusterLine_other": "{{count}} incidents · {{occurrences}} occurrences · {{users}} users",
 		"oneFix": "One fix covers them all."
 	},
 	"bisect": {

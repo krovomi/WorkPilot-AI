@@ -643,7 +643,8 @@
 		"capacity": {
 			"slots": "créneaux",
 			"wip": "limite {{limit}}",
-			"slotsAria": "{{count}} créneaux parallèles occupés sur {{limit}}",
+			"slotsAria_one": "{{count}} créneau parallèle occupé sur {{limit}}",
+			"slotsAria_other": "{{count}} créneaux parallèles occupés sur {{limit}}",
 			"wipAria_one": "{{count}} tâche, limite {{limit}}",
 			"wipAria_other": "{{count}} tâches, limite {{limit}}"
 		},

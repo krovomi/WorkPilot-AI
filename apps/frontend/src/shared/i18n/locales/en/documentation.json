@@ -21,7 +21,8 @@
 		"emptyTitle": "Pick a file",
 		"emptyHint": "Click a file on the left or type its path below, then “Check”.",
 		"meta": "{{pct}}% documented",
-		"symbols": "{{count}} symbols",
+		"symbols_one": "{{count}} symbol",
+		"symbols_other": "{{count}} symbols",
 		"line": "line {{line}}",
 		"existing": "Current comment",
 		"noExisting": "No doc comment above this symbol."

@@ -8,7 +8,8 @@
 		"body": "WORKPILOT_WORKFLOW_ENGINE is set to 0, so the pre-engine pipeline runs and this profile is a preview only."
 	},
 	"summary": {
-		"phases": "{{count}} of {{total}} phases",
+		"phases_one": "{{count}} of {{total}} phases",
+		"phases_other": "{{count}} of {{total}} phases",
 		"effort": "Effort",
 		"provider": "Provider",
 		"providerUnset": "not set"

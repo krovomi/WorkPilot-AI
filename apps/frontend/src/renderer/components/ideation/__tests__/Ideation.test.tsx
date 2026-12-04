@@ -222,7 +222,7 @@ describe("the selection", () => {
 		await screen.findByText("Reuse the retry helper");
 		fireEvent.click(screen.getByRole("button", { name: "Import all" }));
 		await waitFor(() => expect(api.convertIdeaToTask).toHaveBeenCalledTimes(2));
-		expect(await screen.findByText("2 idea(s) added to Kanban")).toBeInTheDocument();
+		expect(await screen.findByText("2 ideas added to Kanban")).toBeInTheDocument();
 	});
 
 	it("deletes the selected ideas", async () => {

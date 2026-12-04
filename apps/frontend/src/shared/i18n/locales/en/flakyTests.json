@@ -43,7 +43,8 @@
 		"remote": "Server project: the tests run on the server, with the test command detected there.",
 		"noCommand": "No supported test command was found in this project. Supported: .NET (dotnet test), pytest, Vitest, Jest with jest-junit, Maven, Gradle and Go.",
 		"help": "Each run executes the whole suite and writes its report to .workpilot/flaky-tests/, so later analyses take it into account too. .NET builds once, then reuses that build.",
-		"start": "Run {{count}} times"
+		"start_one": "Run {{count}} time",
+		"start_other": "Run {{count}} times"
 	},
 	"actions": {
 		"runScan": "Analyse existing reports",
@@ -55,7 +56,8 @@
 	},
 	"progress": {
 		"discovering": "Looking for test reports…",
-		"parsing": "Reading {{count}} test reports…",
+		"parsing_one": "Reading {{count}} test report…",
+		"parsing_other": "Reading {{count}} test reports…",
 		"starting": "Starting {{command}}…",
 		"run": "Run {{run}} of {{runs}}: {{command}}",
 		"analysing": "Analysing the results…",
@@ -71,7 +73,8 @@
 		"fewRuns": "Only {{runs}} run(s) analysed: a flaky test needs at least {{min}} runs to show. Run the tests more times."
 	},
 	"alwaysFailing": {
-		"title": "{{count}} test(s) failed in every run",
+		"title_one": "{{count}} test failed in every run",
+		"title_other": "{{count}} tests failed in every run",
 		"description": "These tests are broken rather than flaky: they never passed."
 	},
 	"errors": {
@@ -116,8 +119,10 @@
 	},
 	"suspects": {
 		"hint": "Too long to run the whole suite again? Run only these tests.",
-		"rerun": "Run the {{count}} suspects again",
-		"ranOnly": "This run kept {{count}} suspect test(s) only."
+		"rerun_one": "Run the suspect again",
+		"rerun_other": "Run the {{count}} suspects again",
+		"ranOnly_one": "This run kept {{count}} suspect test only.",
+		"ranOnly_other": "This run kept {{count}} suspect tests only."
 	},
 	"quarantine": {
 		"pytest": "Mark the test `@pytest.mark.xfail(reason=\"flaky: <link to this card>\", strict=False)` so it still runs but no longer fails the suite, and register a `quarantine` marker if the project lists its markers.",

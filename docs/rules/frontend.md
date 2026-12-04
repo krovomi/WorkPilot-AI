@@ -48,6 +48,9 @@ Tout texte visible passe par une clé `react-i18next`. Un texte en dur est un bu
 
 - Fichiers : `src/shared/i18n/locales/{en,fr}/<namespace>.json` (97 par langue). Toute clé ajoutée
   l'est **dans les deux langues** ; un nouveau namespace s'enregistre dans `src/shared/i18n/index.ts`.
+- Un texte qui affiche `{{count}}` a ses formes `_one` et `_other` dans les deux langues (en
+  français, `one` vaut aussi pour 0), jamais « (s) » ; une clé dont le texte ne change pas avec le
+  nombre va dans `SAME_FOR_ANY_COUNT` de `src/shared/i18n/__tests__/count-plurals.test.ts`, qui le vérifie.
 - Format `namespace:section.clé`, interpolation par objet :
 
 ```tsx

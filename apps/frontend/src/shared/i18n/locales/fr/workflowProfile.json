@@ -8,7 +8,8 @@
 		"body": "WORKPILOT_WORKFLOW_ENGINE vaut 0 : l'ancien pipeline s'exécute et ce profil n'est qu'un aperçu."
 	},
 	"summary": {
-		"phases": "{{count}} phases sur {{total}}",
+		"phases_one": "{{count}} phase sur {{total}}",
+		"phases_other": "{{count}} phases sur {{total}}",
 		"effort": "Effort",
 		"provider": "Provider",
 		"providerUnset": "non défini"

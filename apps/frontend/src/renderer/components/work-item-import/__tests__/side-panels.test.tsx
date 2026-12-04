@@ -402,11 +402,11 @@ describe("JiraSidePanel: search, filters and selection", () => {
 		expect(all).toHaveAttribute("aria-checked", "mixed");
 		expect(screen.getByText("1 / 3 selected")).toBeInTheDocument();
 		expect(screen.getByText("Drag selected issues to a Kanban column to import")).toBeInTheDocument();
-		expect(screen.getByText("1 item(s) selected")).toBeInTheDocument();
+		expect(screen.getByText("1 item selected")).toBeInTheDocument();
 
 		fireEvent.click(all);
 		expect(all).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByText("3 item(s) selected")).toBeInTheDocument();
+		expect(screen.getByText("3 items selected")).toBeInTheDocument();
 		fireEvent.click(all);
 		expect(all).toHaveAttribute("aria-checked", "false");
 		expect(screen.queryByText(/item\(s\) selected/)).not.toBeInTheDocument();
@@ -424,8 +424,8 @@ describe("JiraSidePanel: search, filters and selection", () => {
 		jira();
 		await screen.findByText("Login fails");
 		fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-		expect(screen.getByText("5 item(s) selected")).toBeInTheDocument();
-		expect(screen.getByText("+2 more item(s)")).toBeInTheDocument();
+		expect(screen.getByText("5 items selected")).toBeInTheDocument();
+		expect(screen.getByText("+2 more items")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Search issues..."), { target: { value: "PROJ-4" } });
 		expect(screen.getByText("1 / 1 selected")).toBeInTheDocument();
 		expect(screen.getByRole("checkbox", { name: "Select all" })).toHaveAttribute("aria-checked", "true");
@@ -819,7 +819,7 @@ describe("AzureDevOpsSidePanel", () => {
 		azure();
 		await screen.findByText("Item 1");
 		fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-		expect(screen.getByText("+2 more item(s)")).toBeInTheDocument();
+		expect(screen.getByText("+2 more items")).toBeInTheDocument();
 		const transfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" };
 		fireEvent.dragStart(row("#1"), { dataTransfer: transfer });
 		expect(JSON.parse(transfer.setData.mock.calls[0][1])).toEqual({ type: "azure-devops-workitems", workItems: items });

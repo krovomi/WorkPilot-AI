@@ -23,7 +23,8 @@
 	"sections": {
 		"trend": "Évolution de la dette",
 		"heatmap": "Heatmap (top 20 fichiers)",
-		"top": "Top {{count}} éléments"
+		"top_one": "Top {{count}} élément",
+		"top_other": "Top {{count}} éléments"
 	},
 	"summary": {
 		"total": "Éléments",

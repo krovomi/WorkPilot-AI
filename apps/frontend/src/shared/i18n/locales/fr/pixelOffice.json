@@ -204,11 +204,16 @@
 		"earned": "Dans le bureau : {{list}}.",
 		"noDecor": "Atteignez un objectif pour décorer le bureau.",
 		"goals": {
-			"ship": "Livrer {{count}} tâches",
-			"qa-first-try": "Passer la QA du premier coup {{count}} fois",
-			"debt": "Livrer {{count}} tâches de refactorisation",
-			"incidents": "Résoudre {{count}} incidents",
-			"second-opinion": "Obtenir {{count}} fois l'accord d'un second moteur"
+			"ship_one": "Livrer {{count}} tâche",
+			"ship_other": "Livrer {{count}} tâches",
+			"qa-first-try_one": "Passer la QA du premier coup {{count}} fois",
+			"qa-first-try_other": "Passer la QA du premier coup {{count}} fois",
+			"debt_one": "Livrer {{count}} tâche de refactorisation",
+			"debt_other": "Livrer {{count}} tâches de refactorisation",
+			"incidents_one": "Résoudre {{count}} incident",
+			"incidents_other": "Résoudre {{count}} incidents",
+			"second-opinion_one": "Obtenir {{count}} fois l'accord d'un second moteur",
+			"second-opinion_other": "Obtenir {{count}} fois l'accord d'un second moteur"
 		},
 		"decor": {
 			"trophy-shelf": "une étagère à trophées",

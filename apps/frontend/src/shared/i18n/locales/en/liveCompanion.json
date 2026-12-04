@@ -46,7 +46,8 @@
 		"reasons": {
 			"inactivity": "Pause after several edits"
 		},
-		"description": "Paused for {{duration}} after {{count}} edits of this file. A Kanban task can pick the work up where you left it.",
+		"description_one": "Paused for {{duration}} after {{count}} edit of this file. A Kanban task can pick the work up where you left it.",
+		"description_other": "Paused for {{duration}} after {{count}} edits of this file. A Kanban task can pick the work up where you left it.",
 		"accept": "Create a takeover task",
 		"decline": "No thanks",
 		"emptyTitle": "No takeover proposed",
@@ -59,7 +60,8 @@
 	"task": {
 		"suggestionTitle": "{{title}} ({{file}})",
 		"takeoverTitle": "Pick up the work on {{file}}",
-		"takeoverBody": "The developer stopped after {{count}} edits of this file. Read the work in progress (git diff) and finish what was started, without starting over.",
+		"takeoverBody_one": "The developer stopped after {{count}} edit of this file. Read the work in progress (git diff) and finish what was started, without starting over.",
+		"takeoverBody_other": "The developer stopped after {{count}} edits of this file. Read the work in progress (git diff) and finish what was started, without starting over.",
 		"file": "File: {{file}}",
 		"lines": "Lines: {{start}} to {{end}}",
 		"fix": "Suggested fix:",

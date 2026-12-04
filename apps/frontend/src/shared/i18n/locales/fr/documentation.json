@@ -21,7 +21,8 @@
 		"emptyTitle": "Choisissez un fichier",
 		"emptyHint": "Cliquez sur un fichier à gauche ou saisissez son chemin en bas, puis « Vérifier ».",
 		"meta": "{{pct}} % documenté",
-		"symbols": "{{count}} symboles",
+		"symbols_one": "{{count}} symbole",
+		"symbols_other": "{{count}} symboles",
 		"line": "ligne {{line}}",
 		"existing": "Commentaire actuel",
 		"noExisting": "Aucun commentaire de doc au-dessus de ce symbole."

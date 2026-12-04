@@ -15,7 +15,8 @@
 		"tooLong": "Text too long (limit: {{max}} characters)",
 		"clearAll": "Clear all",
 		"selectAll": "Select all",
-		"selected": "{{count}} selected",
+		"selected_one": "{{count}} selected",
+		"selected_other": "{{count}} selected",
 		"none": "None",
 		"status": "Status",
 		"violations": "violations",
@@ -416,8 +417,10 @@
 		"violationsTitle": "Violations",
 		"warningsTitle": "Warnings",
 		"noBaseline": "No baseline saved yet: save one first, then compare.",
-		"baselineSaved": "Baseline saved ({{count}} findings).",
-		"filesAnalyzed": "{{count}} files analysed"
+		"baselineSaved_one": "Baseline saved ({{count}} finding).",
+		"baselineSaved_other": "Baseline saved ({{count}} findings).",
+		"filesAnalyzed_one": "{{count}} file analysed",
+		"filesAnalyzed_other": "{{count}} files analysed"
 	},
 	"genTests": {
 		"title": "Generational Tests",

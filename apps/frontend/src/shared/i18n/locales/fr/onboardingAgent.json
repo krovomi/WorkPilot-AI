@@ -59,7 +59,8 @@
 		"conventions": "Conventions",
 		"keyFiles": "Fichiers clés",
 		"startTour": "Commencer la visite",
-		"lines": "{{count}} lignes"
+		"lines_one": "{{count}} ligne",
+		"lines_other": "{{count}} lignes"
 	},
 	"commandCategories": {
 		"setup": "Installation",
@@ -110,7 +111,8 @@
 	"quizScore": "Score : {{score}}/{{answered}} (sur {{total}})",
 	"quizComplete": "Quiz terminé — {{score}} bonnes réponses sur {{total}}.",
 	"architectureIntro": "Les répertoires du projet et le rôle déduit pour chacun.",
-	"architectureFiles": "{{count}} fichiers",
+	"architectureFiles_one": "{{count}} fichier",
+	"architectureFiles_other": "{{count}} fichiers",
 	"firstTasksIntro": "Des changements courts et autonomes pour poser un premier commit.",
 	"glossarySearch": "Rechercher un terme…",
 	"glossaryNoMatch": "Aucun terme ne correspond à « {{query}} ».",
@@ -255,11 +257,13 @@
 			},
 			"fileNaming": {
 				"name": "Les noms de fichiers sont en {{style}}",
-				"description": "{{count}} fichiers source sur {{total}} la suivent — respectez-la pour les nouveaux fichiers."
+				"description_one": "{{count}} fichier source sur {{total}} la suit — respectez-la pour les nouveaux fichiers.",
+				"description_other": "{{count}} fichiers source sur {{total}} la suivent — respectez-la pour les nouveaux fichiers."
 			},
 			"tests": {
 				"name": "Les tests vivent en {{pattern}}",
-				"description": "{{count}} fichier(s) correspondant(s) — placez les nouveaux tests là où sont les autres."
+				"description_one": "{{count}} fichier correspondant — placez les nouveaux tests là où sont les autres.",
+				"description_other": "{{count}} fichiers correspondants — placez les nouveaux tests là où sont les autres."
 			},
 			"testPattern": {
 				"directory": "répertoire tests/",
@@ -292,8 +296,10 @@
 		},
 		"tour": {
 			"reason": {
-				"directory": "{{role}} — {{count}} fichiers",
-				"directoryLanguages": "{{role}} — {{count}} fichiers, surtout {{languages}}"
+				"directory_one": "{{role}} — {{count}} fichier",
+				"directory_other": "{{role}} — {{count}} fichiers",
+				"directoryLanguages_one": "{{role}} — {{count}} fichier, surtout {{languages}}",
+				"directoryLanguages_other": "{{role}} — {{count}} fichiers, surtout {{languages}}"
 			},
 			"question": {
 				"docPurpose": "Que dit {{path}} sur la raison d'être du projet ?",
@@ -331,7 +337,8 @@
 			},
 			"directoryHolds": {
 				"question": "Que contient `{{path}}/` ?",
-				"rationale": "`{{path}}/` — {{role}} ({{count}} fichiers)"
+				"rationale_one": "`{{path}}/` — {{role}} ({{count}} fichier)",
+				"rationale_other": "`{{path}}/` — {{role}} ({{count}} fichiers)"
 			},
 			"command": {
 				"test": "Quelle commande lance la suite de tests ?",
@@ -380,7 +387,8 @@
 			},
 			"explore": {
 				"title": "Cartographier les dépendances de {{path}}/",
-				"comment": "{{role}} — {{count}} fichiers",
+				"comment_one": "{{role}} — {{count}} fichier",
+				"comment_other": "{{role}} — {{count}} fichiers",
 				"why": "Dessinez ce que ce répertoire importe et ce qui l'importe."
 			}
 		},
@@ -388,7 +396,8 @@
 			"directory": "Répertoire du projet",
 			"type": "Type déclaré dans `{{path}}`",
 			"typeGeneric": "Type déclaré dans le code",
-			"module": "Apparaît dans le nom de {{count}} fichier(s)",
+			"module_one": "Apparaît dans le nom de {{count}} fichier",
+			"module_other": "Apparaît dans le nom de {{count}} fichiers",
 			"moduleGeneric": "Fragment de nom de fichier",
 			"identifier": "Identifiant récurrent — probablement du vocabulaire métier"
 		},
@@ -417,7 +426,8 @@
 			"line": {
 				"keyFile": "{{path}} : {{reason}}",
 				"command": "{{label}} : `{{command}}`",
-				"architecture": "`{{path}}/` — {{role}} ({{count}} fichiers)",
+				"architecture_one": "`{{path}}/` — {{role}} ({{count}} fichier)",
+				"architecture_other": "`{{path}}/` — {{role}} ({{count}} fichiers)",
 				"convention": "{{name}} : {{description}}",
 				"envExample": "Copiez `.env.example` en `.env` et renseignez les valeurs",
 				"manifest": "`{{path}}`",
@@ -462,14 +472,17 @@
 				"infrastructure": "infrastructure"
 			},
 			"reason": {
-				"churn": "{{count}} commit(s) par {{authors}} personne(s) cette année",
-				"complexity": "{{count}} points de décision",
+				"churn_one": "{{count}} commit cette année · auteurs : {{authors}}",
+				"churn_other": "{{count}} commits cette année · auteurs : {{authors}}",
+				"complexity_one": "{{count}} point de décision",
+				"complexity_other": "{{count}} points de décision",
 				"untested": "Aucun fichier de test ne le nomme"
 			},
 			"quiz": {
 				"churn": {
 					"question": "Quel fichier a changé le plus souvent cette année ?",
-					"rationale": "`{{path}}` — {{count}} commit(s) sur la dernière année"
+					"rationale_one": "`{{path}}` — {{count}} commit sur la dernière année",
+					"rationale_other": "`{{path}}` — {{count}} commits sur la dernière année"
 				},
 				"zone": {
 					"migrations": "Quel fichier modifie le schéma de la base de données ?",
@@ -495,7 +508,8 @@
 		"frontend": "Frontend",
 		"backend": "Backend",
 		"devops": "DevOps",
-		"count": "{{count}} étapes sur {{total}}"
+		"count_one": "{{count}} étape sur {{total}}",
+		"count_other": "{{count}} étapes sur {{total}}"
 	},
 	"storyView": {
 		"intro": "Mesurée sur le dépôt : historique git, points de décision, zones sensibles et tests. Aucun modèle n'est nécessaire ; il peut raconter chaque chapitre en prose si vous le demandez.",

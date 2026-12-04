@@ -5,7 +5,8 @@
 		"enabledTypes": "Enabled Ideation Types",
 		"generateIdeas": "Generate Ideas",
 		"tokenMissing": "Claude token not configured. You'll be prompted to enter it when generating.",
-		"enabledCount": "{{count}} of {{total}} enabled"
+		"enabledCount_one": "{{count}} of {{total}} enabled",
+		"enabledCount_other": "{{count}} of {{total}} enabled"
 	},
 	"types": {
 		"code_improvements": "Code Improvements",
@@ -19,15 +20,16 @@
 		"title": "Ideation",
 		"subtitle": "AI-generated feature ideas for your project",
 		"ideasCount_one": "{{count}} idea",
-		"ideasCount": "{{count}} ideas",
+		"ideasCount_other": "{{count}} ideas",
 		"selectedCount_one": "{{count}} selected",
-		"selectedCount": "{{count}} selected",
+		"selectedCount_other": "{{count}} selected",
 		"selectAll": "Select all",
 		"importAll": "Import all",
 		"addMore": "Add More",
 		"delete": "Delete",
 		"convertSelected": "Add to Kanban",
-		"convertedSuccess": "{{count}} idea(s) added to Kanban"
+		"convertedSuccess_one": "{{count}} idea added to Kanban",
+		"convertedSuccess_other": "{{count}} ideas added to Kanban"
 	},
 	"filters": {
 		"all": "All",
@@ -50,7 +52,7 @@
 		"cancel": "Cancel",
 		"generate": "Generate",
 		"generateTypes_one": "Generate {{count}} Type",
-		"generateTypes": "Generate {{count}} Types"
+		"generateTypes_other": "Generate {{count}} Types"
 	},
 	"progress": {
 		"logStarting": "Starting ideation generation in parallel…",
@@ -95,7 +97,7 @@
 		"failedCategory": "Failed to generate ideas for this category",
 		"noIdeasCategory": "No ideas generated for this category",
 		"ideasCount_one": "{{count}} idea",
-		"ideasCount": "{{count}} ideas"
+		"ideasCount_other": "{{count}} ideas"
 	},
 	"auth": {
 		"title": "Claude Authentication Required",

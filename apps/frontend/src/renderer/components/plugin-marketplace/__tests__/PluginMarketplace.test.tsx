@@ -188,7 +188,7 @@ describe("PluginMarketplace catalog", () => {
 		expect(pill).toHaveAttribute("aria-pressed", "true");
 		expect(screen.getByRole("button", { name: "All" })).toHaveAttribute("aria-pressed", "false");
 		expect(names()).toEqual(["API spec"]);
-		expect(screen.getByText("1 plugins")).toBeInTheDocument();
+		expect(screen.getByText("1 plugin")).toBeInTheDocument();
 
 		fireEvent.click(screen.getByRole("button", { name: "All" }));
 		fireEvent.change(screen.getByRole("textbox", { name: "Search plugins..." }), {
@@ -274,7 +274,7 @@ describe("PluginMarketplace installed tab", () => {
 	it("lists the project's plugins, where they live, and removes one", async () => {
 		await renderMarketplace();
 		openInstalled();
-		expect(screen.getByText("1 plugins installed")).toBeInTheDocument();
+		expect(screen.getByText("1 plugin installed")).toBeInTheDocument();
 		expect(screen.getByText("Reviewer")).toBeInTheDocument();
 		expect(screen.getByText("Agent")).toBeInTheDocument();
 		expect(screen.getByText("In .agents/skills/reviewer, .claude/skills/reviewer")).toBeInTheDocument();
