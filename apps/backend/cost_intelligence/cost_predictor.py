@@ -130,15 +130,28 @@ def extract_spec_footprint(spec_dir: Path) -> SpecFootprint:
 
     plan = _safe_load_json(spec_dir / "implementation_plan.json")
     if plan and isinstance(plan, dict):
-        subtasks = plan.get("subtasks") or plan.get("tasks") or []
+        # A plan lists its subtasks by phase (``implementation_plan.phase``);
+        # a flat ``subtasks`` / ``tasks`` list is the older layout.
+        subtasks = (
+            [
+                sub
+                for phase in plan.get("phases") or []
+                if isinstance(phase, dict)
+                for sub in phase.get("subtasks") or []
+            ]
+            or plan.get("subtasks")
+            or plan.get("tasks")
+            or []
+        )
+        subtasks = [sub for sub in subtasks if isinstance(sub, dict)]
         footprint.subtask_count = max(1, len(subtasks))
         footprint.has_implementation_plan = True
 
         touched: set[str] = set()
         loc = 0
         for task in subtasks:
-            for f in task.get("files", []) or []:
-                touched.add(f)
+            for key in ("files", "files_to_modify", "files_to_create"):
+                touched.update(str(f) for f in task.get(key) or [])
             loc += int(task.get("estimated_loc", 0) or 0)
         footprint.touched_files = len(touched)
         footprint.loc_in_scope = loc
