@@ -1878,7 +1878,6 @@
 		"connectionFailed": "Connection failed",
 		"instance": "Instance",
 		"required": "*",
-		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
