@@ -44,6 +44,24 @@ describe("isTrustedSender", () => {
 		expect(isTrustedSender(event, policy)).toBe(false);
 	});
 
+	it("refuses a frame whose address is no URL, or that Electron cannot give any more", () => {
+		const odd = windowAt("not a url");
+		expect(isTrustedSender(eventFrom(odd.webContents, odd.mainFrame), { getMainWindow: () => odd })).toBe(false);
+		const destroyed = {
+			sender: packaged.webContents,
+			get senderFrame(): { url: string } | null {
+				throw new Error("Render frame was disposed before WebFrameMain could be accessed");
+			},
+		};
+		expect(isTrustedSender(destroyed, policy)).toBe(false);
+	});
+
+	it("refuses everything when the dev server's address is no URL", () => {
+		const dev = windowAt("http://localhost:5173/");
+		const event = eventFrom(dev.webContents, dev.mainFrame);
+		expect(isTrustedSender(event, { getMainWindow: () => dev, devServerUrl: "::" })).toBe(false);
+	});
+
 	it("refuses everything before the main window exists", () => {
 		const event = eventFrom(packaged.webContents, packaged.mainFrame);
 		expect(isTrustedSender(event, { getMainWindow: () => null })).toBe(false);
@@ -125,6 +143,12 @@ describe("installIpcSenderPolicy", () => {
 			await wrapped(eventFrom(stranger.webContents, stranger.mainFrame)),
 		).toEqual({ success: false, error: SENDER_REFUSED });
 		expect(handler).not.toHaveBeenCalled();
+	});
+
+	it("wraps ipcMain only once", () => {
+		const handle = ipc.handle;
+		installIpcSenderPolicy(ipc as never, { getMainWindow: () => null });
+		expect(ipc.handle).toBe(handle);
 	});
 
 	it("drops a message from another sender", () => {

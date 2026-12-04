@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -65,5 +65,27 @@ describe("JEV secret storage", () => {
 		"x".repeat(4097),
 	])("rejects invalid keys", (key) => {
 		expect(() => setup().store.save(key)).toThrow("jev-invalid-key");
+	});
+	it("treats a crypto that throws as unavailable", () => {
+		const { store, crypto } = setup();
+		vi.spyOn(crypto, "isEncryptionAvailable").mockImplementation(() => {
+			throw new Error("keyring locked");
+		});
+		expect(store.getStatus()).toEqual({ configured: false, secureStorageAvailable: false });
+	});
+	it.each([
+		["too large", "x".repeat(32769)],
+		["another version", JSON.stringify({ version: 2, encrypted: "eA==" })],
+		["no encrypted text", JSON.stringify({ version: 1, encrypted: 3 })],
+	])("reads no key from a file %s", (_name, content) => {
+		const { store, path } = setup();
+		writeFileSync(path, content);
+		expect(store.read()).toBeUndefined();
+	});
+	it("says so when the file cannot be deleted", () => {
+		const { store, path } = setup();
+		mkdirSync(path);
+		writeFileSync(join(path, "inside"), "x");
+		expect(() => store.clear()).toThrow("jev-clear-failed");
 	});
 });

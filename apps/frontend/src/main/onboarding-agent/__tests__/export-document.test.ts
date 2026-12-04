@@ -29,6 +29,10 @@ describe("readExportRequest", () => {
 		[{ format: "html" }],
 		[{ format: "html", document: { ...DOC, title: 3 } }],
 		[{ format: "html", document: { ...DOC, sections: [{ heading: "x", lines: [42] }] } }],
+		[{ format: "html", document: { ...DOC, sections: [null] } }],
+		[{ format: "html", document: { ...DOC, sections: [{ heading: 3, lines: [] }] } }],
+		[{ format: "html", document: { ...DOC, sections: [{ heading: "x", lines: "a" }] } }],
+		[{ format: "html", document: { ...DOC, sections: [{ heading: "x", intro: 3, lines: [] }] } }],
 		[{ format: "markdown", document: { ...DOC, sections: [{ heading: "x", lines: ["a".repeat(1999)] }].concat(Array(60).fill({ heading: "y", lines: Array(400).fill("b".repeat(1999)) })) } }],
 	])("refuses %#", (raw) => {
 		expect(readExportRequest(raw)).toBeNull();

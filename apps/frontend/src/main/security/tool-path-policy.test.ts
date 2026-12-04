@@ -108,6 +108,12 @@ describeUnix("isAcceptableToolPath", () => {
 		);
 	});
 
+	it("refuses a folder named like the tool", () => {
+		const folder = path.join(base, "folders", "git");
+		mkdirSync(folder, { recursive: true });
+		expect(isAcceptableToolPath("git", folder, roots)).toBe(false);
+	});
+
 	it("refuses an executable inside a registered project", () => {
 		const venvPython = executable(path.join(project, ".venv", "bin"), "python");
 		expect(isAcceptableToolPath("python", venvPython, roots)).toBe(false);

@@ -6,9 +6,11 @@
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { projects, openMock } = vi.hoisted(() => ({
+const { projects, openMock, recordMock, abandonMock } = vi.hoisted(() => ({
 	projects: [] as Array<Record<string, unknown>>,
 	openMock: vi.fn(),
+	recordMock: vi.fn(),
+	abandonMock: vi.fn(),
 }));
 
 vi.mock("../../project-store", () => ({
@@ -16,8 +18,8 @@ vi.mock("../../project-store", () => ({
 }));
 vi.mock("../review-card", () => ({
 	openReviewWorkspace: (...args: unknown[]) => openMock(...args),
-	recordReviewStep: vi.fn(),
-	abandonReviewWorkspace: vi.fn(),
+	recordReviewStep: (...args: unknown[]) => recordMock(...args),
+	abandonReviewWorkspace: (...args: unknown[]) => abandonMock(...args),
 	toWorkspacePath: (_p: string, w: string, t?: string) => (t ? path.join(w, path.basename(t)) : t),
 }));
 
@@ -46,6 +48,20 @@ describe("openReviewRun", () => {
 			undefined,
 		);
 		expect(run.root).toBe(path.join(local, ".workpilot", "worktrees", "tasks", "001-a"));
+	});
+
+	it("maps paths into the worktree, and finishes or abandons the card it opened", async () => {
+		const deps = { run: vi.fn() } as never;
+		const run = await openReviewRun(local, "test-studio", "A", deps);
+		const workspace = await openMock.mock.results[0].value;
+		expect(run.map(path.join(local, "src", "a.ts"))).toBe(path.join(run.root, "a.ts"));
+
+		recordMock.mockResolvedValue({ committed: true });
+		await expect(run.finish({ message: "m", summary: "s" })).resolves.toEqual({ committed: true });
+		expect(recordMock).toHaveBeenCalledWith(workspace, { message: "m", summary: "s" }, deps);
+
+		await run.abandon();
+		expect(abandonMock).toHaveBeenCalledWith(workspace, deps);
 	});
 
 	it("refuses a folder that is not a local project, and a server project", async () => {

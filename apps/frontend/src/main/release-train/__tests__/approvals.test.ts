@@ -79,6 +79,18 @@ describe("release train approvals", () => {
 		expect(readTarget("flag:new-checkout")).toBe("flag:new-checkout");
 		expect(readTarget("flag:a b")).toBeNull();
 		expect(readTarget(undefined)).toBe("");
+		expect(readServices("auth")).toBeNull();
+		expect(readServices(Array.from({ length: 101 }, () => "auth"))).toBeNull();
+		expect(readTarget(3)).toBeNull();
+		expect(readTarget("auth")).toBe("auth");
+		expect(readTarget("a b")).toBeNull();
+	});
+
+	it("reads an approvals file that is not an object as none", () => {
+		for (const content of ["[]", "null", '"x"']) {
+			writeFileSync(store, content);
+			expect(approvedHash(store, project)).toBeNull();
+		}
 	});
 
 	it("hands over only the variables the train file names", () => {

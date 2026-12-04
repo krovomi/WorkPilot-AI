@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("electron", () => ({ globalShortcut: { register: vi.fn(), unregister: vi.fn() } }));
+const electron = vi.hoisted(() => ({ globalShortcut: { register: vi.fn(), unregister: vi.fn() } }));
+vi.mock("electron", () => electron);
 vi.mock("../../settings-utils", () => ({ readSettingsFile: () => ({}) }));
 
 import { IPC_CHANNELS } from "../../../shared/constants/ipc";
@@ -9,6 +10,7 @@ import {
 	getVoiceGlobalShortcutState,
 	resetVoiceGlobalShortcutForTests,
 	type ShortcutRegistry,
+	syncVoiceGlobalShortcut,
 } from "../global-shortcut";
 
 function fakeWindow() {
@@ -91,5 +93,32 @@ describe("applyVoiceGlobalShortcut", () => {
 			throw new Error("bad accelerator");
 		});
 		expect(applyVoiceGlobalShortcut({ voiceAssistantSystemWide: true }, () => null, () => registry)).toBe("refused");
+	});
+
+	it("leaves an unchanged registration alone, and does nothing without a live window", () => {
+		const settings = { voiceAssistantSystemWide: true };
+		let window: ReturnType<typeof fakeWindow> | null = null;
+		expect(applyVoiceGlobalShortcut(settings, () => window as never, () => registry)).toBe("registered");
+		expect(applyVoiceGlobalShortcut(settings, () => window as never, () => registry)).toBe("registered");
+		expect(registry.register).toHaveBeenCalledTimes(1);
+
+		const press = registry.callbacks.get("CommandOrControl+Shift+Space") as () => void;
+		press();
+		window = { ...fakeWindow(), isDestroyed: () => true };
+		press();
+		expect(window.webContents.send).not.toHaveBeenCalled();
+	});
+});
+
+describe("syncVoiceGlobalShortcut", () => {
+	beforeEach(() => {
+		resetVoiceGlobalShortcutForTests();
+		electron.globalShortcut.register.mockReset().mockReturnValue(true);
+	});
+
+	it("applies the saved settings with Electron's registry", () => {
+		expect(syncVoiceGlobalShortcut(() => null)).toBe("off");
+		expect(syncVoiceGlobalShortcut(() => null, { voiceAssistantSystemWide: true })).toBe("registered");
+		expect(electron.globalShortcut.register).toHaveBeenCalledWith("CommandOrControl+Shift+Space", expect.any(Function));
 	});
 });

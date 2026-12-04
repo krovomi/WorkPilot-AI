@@ -28,6 +28,9 @@ describe("parseInterpretRequest — the renderer is not trusted", () => {
 		["label missing", "ouvre", [{ id: "kanban" }], "fr"],
 		["too many views", "ouvre", Array.from({ length: MAX_DESTINATIONS + 1 }, () => views[0]), "fr"],
 		["not a list", "ouvre", "kanban", "fr"],
+		["a sentence that is not text", 42, views, "fr"],
+		["a view that is not an object", "ouvre", [null], "fr"],
+		["a hint too long", "ouvre", [{ id: "kanban", label: "Board", hint: "x".repeat(301) }], "fr"],
 	])("refuses %s", (_name, transcript, destinations, language) => {
 		expect(parseInterpretRequest(transcript, destinations, language)).toBeNull();
 	});
@@ -70,6 +73,7 @@ describe("parseInterpretAnswer — only the closed list comes back", () => {
 		expect(parseInterpretAnswer('{"action":"create_task"}', request)).toBeNull();
 		expect(parseInterpretAnswer("I would open the board.", request)).toBeNull();
 		expect(parseInterpretAnswer("{not json}", request)).toBeNull();
+		expect(parseInterpretAnswer('{"action":"navigate","view":3}', request)).toBeNull();
 	});
 
 	it("passes the simple actions through", () => {

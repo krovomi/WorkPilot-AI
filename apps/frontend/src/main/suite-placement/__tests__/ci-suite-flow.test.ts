@@ -60,6 +60,13 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+describe("taskCiSuite", () => {
+	it("has no suite for a task whose plan cannot be read", () => {
+		writeFileSync(path.join(specDir(), "implementation_plan.json"), "{ not json", "utf-8");
+		expect(taskCiSuite(project, task)).toBeNull();
+	});
+});
+
 describe("beginCiSuite", () => {
 	it("pushes once per approved sign-off when the build chose the CI", async () => {
 		decide("ci");

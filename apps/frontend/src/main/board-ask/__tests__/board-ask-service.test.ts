@@ -112,6 +112,14 @@ describe("askBoard", () => {
 		expect(result.matches[0]?.taskId).toBe("admin");
 	});
 
+	it("asks the model nothing on a large board where no ticket matches", async () => {
+		const many = Array.from({ length: SMALL_BOARD + 5 }, (_, i) => task(`n${i}`, `Unrelated chore ${i}`));
+		const { complete, prompts } = scripted("{ broken }", () => "{}");
+		const result = await askBoard({ tasks: many, question: "zzzqqq", appLanguage: "en", complete, readSpec: noSpec });
+		expect(prompts).toHaveLength(1);
+		expect(result).toMatchObject({ answer: "", matches: [], mode: "keywords", searched: many.length });
+	});
+
 	it("answers by keywords when the model does not answer", async () => {
 		const complete: CompletionFn = async () => null;
 		const result = await askBoard({ tasks, question: "export csv", appLanguage: "fr", complete, readSpec: noSpec });
@@ -347,6 +355,7 @@ describe("tickets", () => {
 		const digest = ticketDigest(ticket, 60);
 		expect(digest.length).toBe(60);
 		expect(ticketDigest(ticket, 2000)).toContain("State: done (archived), last change 2026-11-01");
+		expect(ticketDigest({ ...ticket, spec: "Build the admin page" }, 2000)).toContain("Spec: Build the admin page");
 	});
 });
 
