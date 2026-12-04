@@ -50,6 +50,18 @@
 		"bottlenecks": "Bottlenecks",
 		"fixes": "Optimizations"
 	},
+	"types": {
+		"algorithm_complexity": "Algorithm complexity",
+		"memory_leak": "Memory leak",
+		"unnecessary_renders": "Unnecessary renders",
+		"n_plus_one_query": "N+1 queries",
+		"missing_index": "Missing index",
+		"synchronous_io": "Synchronous I/O",
+		"missing_cache": "Missing cache",
+		"large_bundle": "Large bundle",
+		"blocking_operation": "Blocking operation",
+		"expensive_computation": "Expensive computation"
+	},
 	"severity": {
 		"critical": "Critical",
 		"high": "High",

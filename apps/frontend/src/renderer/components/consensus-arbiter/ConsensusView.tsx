@@ -27,9 +27,11 @@ function ResultBody({
 	return (
 		<>
 			<p className="text-sm text-muted-foreground">
-				{result.conflicts.length} {t("disagreements")} ·{" "}
-				{result.resolvedCount} {t("agreements")} · {result.escalatedCount}{" "}
-				{t("escalated")}
+				{t("counts", {
+					disagreements: result.conflicts.length,
+					agreements: result.resolvedCount,
+					escalated: result.escalatedCount,
+				})}
 			</p>
 
 			{result.allResolved ? (
@@ -38,7 +40,7 @@ function ResultBody({
 				</div>
 			) : (
 				<div className="p-3 rounded-lg bg-warning/10 border border-warning/20 text-warning text-sm">
-					⚠️ {result.escalatedCount} {t("conflictsRequireHumanDecision")}
+					⚠️ {t("humanDecision", { count: result.escalatedCount })}
 				</div>
 			)}
 
@@ -53,7 +55,9 @@ function ResultBody({
 							<div className="flex items-center gap-2">
 								{conflict.strategyUsed && (
 									<span className="text-xs opacity-70">
-										{conflict.strategyUsed.replaceAll("_", " ")}
+										{t(`strategies.${conflict.strategyUsed}`, {
+											defaultValue: conflict.strategyUsed.replaceAll("_", " "),
+										})}
 									</span>
 								)}
 								<span
@@ -77,7 +81,9 @@ function ResultBody({
 									<span className="font-medium w-24 shrink-0">
 										{op.agentName}
 									</span>
-									<span className="opacity-70 w-16 shrink-0">{op.domain}</span>
+									<span className="opacity-70 w-16 shrink-0">
+										{t(`domains.${op.domain}`, { defaultValue: op.domain })}
+									</span>
 									<span className="flex-1 truncate">{op.recommendation}</span>
 									<span className="opacity-70">
 										{(op.confidence * 100).toFixed(0)}%
@@ -173,7 +179,9 @@ export function ConsensusView({
 			)}
 
 			{phase === "error" && error && (
-				<p className="text-sm text-destructive">{error}</p>
+				<p className="text-sm text-destructive" role="alert">
+					{t("errors.failed", { error })}
+				</p>
 			)}
 
 			{phase === "complete" && result?.conflicts.length === 0 && (

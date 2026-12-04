@@ -125,7 +125,9 @@ export function CoachReportView({ projectPath }: CoachReportViewProps): React.Re
 								<StepCard
 									key={`${tip.category}-${tip.priority}-${tip.title}`}
 									tone={PRIORITY_TONE[tip.priority]}
-									kicker={`${t(`agentCoach:priority.${tip.priority}`)} · ${tip.category.replaceAll("_", " ")}`}
+									kicker={`${t(`agentCoach:priority.${tip.priority}`)} · ${t(`agentCoach:categories.${tip.category}`, {
+										defaultValue: tip.category.replaceAll("_", " "),
+									})}`}
 									title={tip.title}
 								>
 									<span className="wp-muted mt-1 text-xs whitespace-normal">{tip.description}</span>

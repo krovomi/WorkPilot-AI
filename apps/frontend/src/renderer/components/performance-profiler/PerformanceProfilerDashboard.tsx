@@ -6,6 +6,7 @@
 import { Activity, Gauge as GaugeIcon, Lightbulb, Play, X, Zap } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import {
 	cancelPerformanceProfiling,
 	type PerformanceProfilerPhase,
@@ -50,7 +51,18 @@ export function PerformanceProfilerDashboard(): React.ReactElement {
 		error,
 		autoImplement,
 		setAutoImplement,
-	} = usePerformanceProfilerStore();
+	} = usePerformanceProfilerStore(
+		useShallow((s) => ({
+			phase: s.phase,
+			status: s.status,
+			streamingOutput: s.streamingOutput,
+			result: s.result,
+			implementationResult: s.implementationResult,
+			error: s.error,
+			autoImplement: s.autoImplement,
+			setAutoImplement: s.setAutoImplement,
+		})),
+	);
 
 	const isRunning = ["profiling", "analyzing", "optimizing"].includes(phase);
 	const phaseLabel = (p: PerformanceProfilerPhase) =>
@@ -122,7 +134,7 @@ export function PerformanceProfilerDashboard(): React.ReactElement {
 								</ul>
 							</Panel>
 						)}
-						{(isRunning || (!isComplete && streamingOutput)) && streamingOutput && (
+						{!isComplete && streamingOutput && (
 							<pre className="wp-code max-h-72 overflow-auto">{streamingOutput}</pre>
 						)}
 					</div>
@@ -149,7 +161,7 @@ export function PerformanceProfilerDashboard(): React.ReactElement {
 								// biome-ignore lint/suspicious/noArrayIndexKey: no stable key available
 								key={i}
 								tone={SEVERITY_TONE[b.severity] ?? "muted"}
-								kicker={b.type.replace(/_/g, " ")}
+								kicker={t(`performanceProfiler:types.${b.type}`, { defaultValue: b.type.replace(/_/g, " ") })}
 								title={b.description}
 								meta={b.file_path ? `${b.file_path}${b.line_start ? `:${b.line_start}` : ""}` : undefined}
 								status={

@@ -1,6 +1,6 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { AlertTriangle, FolderSearch, Settings2 } from "lucide-react";
+import { AlertTriangle, FolderSearch, Settings2, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "../../shared/types";
@@ -28,9 +28,7 @@ interface SortableProjectTabProps {
 }
 
 // Detect if running on macOS for keyboard shortcut display
-// Detect if running on macOS for keyboard shortcut display
 const isMac = ((): boolean => {
-	if (typeof navigator === "undefined") return false;
 	// Modern: User-Agent Client Hints (preferred)
 	if ("userAgentData" in navigator && navigator.userAgentData) {
 		const { platform } = navigator.userAgentData;
@@ -84,10 +82,10 @@ export function SortableProjectTab({
 		setTimeout(() => inputRef.current?.select(), 0);
 	};
 
-	const commitRename = () => {
+	const commitRename = (value: string) => {
 		if (committedRef.current) return;
 		committedRef.current = true;
-		const trimmed = (inputRef.current?.value ?? "").trim();
+		const trimmed = value.trim();
 		if (trimmed && trimmed !== project.name) {
 			onRename?.(project.id, trimmed);
 		}
@@ -131,12 +129,12 @@ export function SortableProjectTab({
 								ref={inputRef}
 								type="text"
 								defaultValue={project.name}
-								onBlur={commitRename}
+								onBlur={(e) => commitRename(e.currentTarget.value)}
 								onKeyDown={(e) => {
 									e.stopPropagation();
 									if (e.key === "Enter") {
 										e.preventDefault();
-										commitRename();
+										commitRename(e.currentTarget.value);
 									} else if (e.key === "Escape") {
 										e.preventDefault();
 										cancelRename();
@@ -348,20 +346,7 @@ export function SortableProjectTab({
 							}}
 							aria-label={t("projectTab.closeTabAriaLabel")}
 						>
-							{/* biome-ignore lint/a11y/noSvgWithoutTitle: SVG is decorative, intentional  */}
-							<svg
-								className="h-3 w-3"
-								fill="none"
-								viewBox="0 0 24 24"
-								stroke="currentColor"
-							>
-								<path
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									strokeWidth={2}
-									d="M6 18L18 6M6 6l12 12"
-								/>
-							</svg>
+							<X className="h-3 w-3" aria-hidden="true" />
 						</button>
 					</TooltipTrigger>
 					<TooltipContent side="bottom" className="flex items-center gap-2">

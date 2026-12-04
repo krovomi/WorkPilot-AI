@@ -1,8 +1,8 @@
 {
 	"title": "Coach personnel d'agent",
 	"noData": "Aucun enregistrement d'exécution d'agent trouvé",
-	"summary": "{{runs}} exécutions · {{successRate}}% succès · {{cost}} coût total",
-	"summaryDetail": "{{tips}} conseils · {{runs}} exécutions analysées · {{successRate}}% succès · {{cost}} coût total",
+	"summary": "{{runs}} exécutions · {{successRate}} % de succès · {{cost}} de coût total",
+	"summaryDetail": "{{tips}} conseils · {{runs}} exécutions analysées · {{successRate}} % de succès · {{cost}} de coût total",
 	"stats": {
 		"runs": "Exécutions",
 		"successRate": "Taux de succès",
@@ -31,6 +31,14 @@
 	"kickers": {
 		"overview": "Vue d'ensemble",
 		"tips": "Conseils"
+	},
+	"categories": {
+		"prompt_engineering": "Prompts",
+		"cost_optimisation": "Coût",
+		"workflow": "Méthode de travail",
+		"error_prevention": "Prévention des erreurs",
+		"performance": "Performance",
+		"best_practice": "Bonne pratique"
 	},
 	"priority": {
 		"high": "Haute",

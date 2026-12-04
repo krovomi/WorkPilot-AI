@@ -3,6 +3,7 @@
 		"lastReport": "Rapport partagé sur le serveur, lancé le {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Choisir…",
 		"placeholder": "Saisir pour filtrer…",
 		"empty": "Aucun résultat"
 	},

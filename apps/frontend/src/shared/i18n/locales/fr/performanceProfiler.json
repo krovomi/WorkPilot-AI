@@ -50,6 +50,18 @@
 		"bottlenecks": "Goulots",
 		"fixes": "Optimisations"
 	},
+	"types": {
+		"algorithm_complexity": "Complexité algorithmique",
+		"memory_leak": "Fuite mémoire",
+		"unnecessary_renders": "Rendus inutiles",
+		"n_plus_one_query": "Requêtes N+1",
+		"missing_index": "Index manquant",
+		"synchronous_io": "E/S synchrones",
+		"missing_cache": "Cache manquant",
+		"large_bundle": "Bundle trop lourd",
+		"blocking_operation": "Opération bloquante",
+		"expensive_computation": "Calcul coûteux"
+	},
 	"severity": {
 		"critical": "Critique",
 		"high": "Élevée",

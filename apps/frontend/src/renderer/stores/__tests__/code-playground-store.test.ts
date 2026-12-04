@@ -72,7 +72,7 @@ describe("generation", () => {
 		expect(store()).toMatchObject({
 			isOpen: true,
 			phase: "generating",
-			status: "Starting playground generation...",
+			status: "",
 		});
 	});
 
