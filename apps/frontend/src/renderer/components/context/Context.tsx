@@ -21,7 +21,6 @@ export function Context(props: ContextProps) {
 		indexLoading,
 		indexError,
 		memoryStatus,
-		memoryState,
 		recentMemories,
 		memoriesLoading,
 		searchResults,
@@ -90,7 +89,6 @@ export function Context(props: ContextProps) {
 						projectId={projectId}
 						onMemoryChanged={() => loadRecentMemories(projectId)}
 						memoryStatus={memoryStatus}
-						memoryState={memoryState}
 						recentMemories={recentMemories}
 						memoriesLoading={memoriesLoading}
 						searchResults={searchResults}

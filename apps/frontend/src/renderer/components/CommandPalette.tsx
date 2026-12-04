@@ -1,7 +1,5 @@
 import {
 	CalendarClock,
-	Download,
-	Keyboard,
 	type LucideIcon,
 	Mic,
 	PlusCircle,
@@ -10,7 +8,6 @@ import {
 	Settings,
 	Shield,
 	ShieldAlert,
-	Sun,
 	Terminal,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -44,8 +41,8 @@ export interface PaletteCommand {
 	category: CommandCategory;
 	icon: LucideIcon;
 	shortcut?: string;
-	keywords?: string[];
-	handler?: () => void;
+	keywords: string[];
+	handler: () => void;
 }
 
 interface CommandPaletteProps {
@@ -55,7 +52,6 @@ interface CommandPaletteProps {
 	onNewTask: () => void;
 	onOpenSettings: () => void;
 	onOpenSettingsSection?: (section: string) => void;
-	onToggleTheme?: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -71,8 +67,6 @@ function fuzzyMatch(
 	query: string,
 	text: string,
 ): { match: boolean; score: number } {
-	if (!query) return { match: true, score: 0 };
-
 	const q = foldText(query);
 	const t = foldText(text);
 
@@ -127,7 +121,6 @@ function getBuiltinCommands(
 	onNavigate: (view: string) => void,
 	onNewTask: () => void,
 	onOpenSettings: () => void,
-	onToggleTheme?: () => void,
 	onOpenSettingsSection?: (section: string) => void,
 ): PaletteCommand[] {
 	return [
@@ -240,15 +233,6 @@ function getBuiltinCommands(
 				]
 			: []),
 		{
-			id: "toggle_theme",
-			label: t("commandPalette.commands.toggle_theme.label"),
-			description: t("commandPalette.commands.toggle_theme.description"),
-			category: "settings",
-			icon: Sun,
-			keywords: ["theme", "dark", "light", "mode"],
-			handler: onToggleTheme,
-		},
-		{
 			id: "new_terminal",
 			label: t("commandPalette.commands.new_terminal.label"),
 			description: t("commandPalette.commands.new_terminal.description"),
@@ -257,23 +241,6 @@ function getBuiltinCommands(
 			shortcut: "Ctrl+Shift+T",
 			keywords: ["terminal", "new", "shell"],
 			handler: () => onNavigate("terminals"),
-		},
-		{
-			id: "keyboard_shortcuts",
-			label: t("commandPalette.commands.keyboard_shortcuts.label"),
-			description: t("commandPalette.commands.keyboard_shortcuts.description"),
-			category: "help",
-			icon: Keyboard,
-			shortcut: "Ctrl+/",
-			keywords: ["shortcuts", "keyboard", "keys", "help"],
-		},
-		{
-			id: "export_report",
-			label: t("commandPalette.commands.export_report.label"),
-			description: t("commandPalette.commands.export_report.description"),
-			category: "tasks",
-			icon: Download,
-			keywords: ["export", "report", "download", "csv", "json"],
 		},
 	];
 }
@@ -333,20 +300,6 @@ function recentCommands(
 		});
 }
 
-// ---------------------------------------------------------------------------
-// Category labels & colors
-// ---------------------------------------------------------------------------
-
-const CATEGORIES: CommandCategory[] = [
-	"recent",
-	"tasks",
-	"navigation",
-	"agents",
-	"settings",
-	"providers",
-	"terminal",
-	"help",
-];
 
 // ---------------------------------------------------------------------------
 // Component
@@ -359,7 +312,6 @@ export function CommandPalette({
 	onNewTask,
 	onOpenSettings,
 	onOpenSettingsSection,
-	onToggleTheme,
 }: CommandPaletteProps) {
 	const { t } = useTranslation();
 	const [query, setQuery] = useState("");
@@ -380,7 +332,6 @@ export function CommandPalette({
 				onNavigate,
 				onNewTask,
 				onOpenSettings,
-				onToggleTheme,
 				onOpenSettingsSection,
 			),
 		[
@@ -388,7 +339,6 @@ export function CommandPalette({
 			onNavigate,
 			onNewTask,
 			onOpenSettings,
-			onToggleTheme,
 			onOpenSettingsSection,
 		],
 	);
@@ -418,7 +368,7 @@ export function CommandPalette({
 			.map((cmd) => {
 				const labelMatch = fuzzyMatch(searchText, cmd.label);
 				const descMatch = fuzzyMatch(searchText, cmd.description);
-				const keywordScore = (cmd.keywords || []).reduce((best, kw) => {
+				const keywordScore = cmd.keywords.reduce((best, kw) => {
 					const m = fuzzyMatch(searchText, kw);
 					return m.match && m.score > best ? m.score : best;
 				}, 0);
@@ -440,7 +390,7 @@ export function CommandPalette({
 		// once some command contains the words typed, only those are listed.
 		const folded = foldText(searchText);
 		const contains = (cmd: PaletteCommand) =>
-			[cmd.label, cmd.description, ...(cmd.keywords ?? [])].some((text) =>
+			[cmd.label, cmd.description, ...cmd.keywords].some((text) =>
 				foldText(text).includes(folded),
 			);
 		const exact = scored.filter((r) => contains(r.cmd));
@@ -457,11 +407,6 @@ export function CommandPalette({
 		}
 	}, [open]);
 
-	// Reset selection when results change
-	useEffect(() => {
-		setSelectedIndex(0);
-	}, []);
-
 	// Scroll selected item into view
 	useEffect(() => {
 		if (!listRef.current) return;
@@ -472,10 +417,8 @@ export function CommandPalette({
 	const executeCommand = useCallback(
 		(cmd: PaletteCommand) => {
 			onOpenChange(false);
-			if (cmd.handler) {
-				// Delay slightly so the palette closes first
-				requestAnimationFrame(() => cmd.handler?.());
-			}
+			// Delay slightly so the palette closes first
+			requestAnimationFrame(() => cmd.handler());
 		},
 		[onOpenChange],
 	);
@@ -497,13 +440,9 @@ export function CommandPalette({
 						executeCommand(results[selectedIndex]);
 					}
 					break;
-				case "Escape":
-					e.preventDefault();
-					onOpenChange(false);
-					break;
 			}
 		},
-		[results, selectedIndex, executeCommand, onOpenChange],
+		[results, selectedIndex, executeCommand],
 	);
 
 	if (!open) return null;
@@ -526,6 +465,7 @@ export function CommandPalette({
 			role="none"
 			className="fixed inset-0 z-100"
 			onClick={() => onOpenChange(false)}
+			// Escape closes from anywhere inside, the search field included.
 			onKeyDown={(e) => e.key === "Escape" && onOpenChange(false)}
 		>
 			{/* Backdrop */}
@@ -546,7 +486,11 @@ export function CommandPalette({
 						<input
 							ref={inputRef}
 							value={query}
-							onChange={(e) => setQuery(e.target.value)}
+							onChange={(e) => {
+								// New results: the first one is selected again.
+								setQuery(e.target.value);
+								setSelectedIndex(0);
+							}}
 							onKeyDown={handleKeyDown}
 							placeholder={t("commandPalette.placeholder")}
 							className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none"
@@ -567,9 +511,7 @@ export function CommandPalette({
 							Object.entries(grouped).map(([category, cmds]) => (
 								<div key={category}>
 									<div className="px-2 py-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-										{CATEGORIES.includes(category as CommandCategory)
-											? t(`commandPalette.categories.${category}`)
-											: category}
+										{t(`commandPalette.categories.${category}`)}
 									</div>
 									{cmds.map((cmd) => {
 										const itemIndex = flatIndex++;

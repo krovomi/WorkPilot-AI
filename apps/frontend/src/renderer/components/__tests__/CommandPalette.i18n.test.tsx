@@ -22,7 +22,6 @@ function renderPalette() {
 			onNewTask={vi.fn()}
 			onOpenSettings={vi.fn()}
 			onOpenSettingsSection={vi.fn()}
-			onToggleTheme={vi.fn()}
 		/>,
 	);
 }

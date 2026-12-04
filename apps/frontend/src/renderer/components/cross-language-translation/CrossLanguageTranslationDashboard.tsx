@@ -7,6 +7,8 @@ import { ArrowLeftRight, Check, Copy, History, Languages, Square, TriangleAlert 
 import type React from "react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
+import { formatAppDateTime } from "../../lib/date-format";
 import {
 	type TranslationHistoryEntry,
 	useCrossLangTranslationStore,
@@ -80,7 +82,7 @@ function CodePane({ code }: Readonly<{ code: string }>) {
 }
 
 export function CrossLanguageTranslationDashboard(): React.ReactElement {
-	const { t, i18n } = useTranslation(["crossLanguageTranslation", "navigation"]);
+	const { t } = useTranslation(["crossLanguageTranslation", "navigation"]);
 	const activeProject = useProjectStore((s) => s.getActiveProject());
 	const projectPath = activeProject?.path;
 
@@ -110,7 +112,35 @@ export function CrossLanguageTranslationDashboard(): React.ReactElement {
 		loadHistory,
 		clearHistory,
 		clearError,
-	} = useCrossLangTranslationStore();
+	} = useCrossLangTranslationStore(
+		useShallow((s) => ({
+			languages: s.languages,
+			sourceLang: s.sourceLang,
+			targetLang: s.targetLang,
+			inputCode: s.inputCode,
+			outputCode: s.outputCode,
+			testCode: s.testCode,
+			resultLang: s.resultLang,
+			streamBuffer: s.streamBuffer,
+			status: s.status,
+			history: s.history,
+			preserveComments: s.preserveComments,
+			generateTests: s.generateTests,
+			error: s.error,
+			loadLanguages: s.loadLanguages,
+			setSourceLang: s.setSourceLang,
+			setTargetLang: s.setTargetLang,
+			setInputCode: s.setInputCode,
+			setPreserveComments: s.setPreserveComments,
+			setGenerateTests: s.setGenerateTests,
+			swapLanguages: s.swapLanguages,
+			translate: s.translate,
+			cancelTranslation: s.cancelTranslation,
+			loadHistory: s.loadHistory,
+			clearHistory: s.clearHistory,
+			clearError: s.clearError,
+		})),
+	);
 
 	useEffect(() => {
 		loadLanguages();
@@ -135,14 +165,9 @@ export function CrossLanguageTranslationDashboard(): React.ReactElement {
 		return languages.find((l) => l.id === id)?.label ?? id;
 	}
 
+	// In the app's language, not the system's; an unreadable date as written.
 	function formatDate(iso: string): string {
-		const date = new Date(iso);
-		return Number.isNaN(date.getTime())
-			? iso
-			: date.toLocaleString(i18n.language, {
-					dateStyle: "short",
-					timeStyle: "short",
-				});
+		return formatAppDateTime(iso) || iso;
 	}
 
 	function languageSelect(

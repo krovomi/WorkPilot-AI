@@ -66,7 +66,7 @@ export function FragilityChart({
 									)}
 								</div>
 								<span className="text-xs font-semibold text-foreground whitespace-nowrap">
-									{report.risk_score.toFixed(0)}%
+									{t("selfHealing:fragilityMetrics.risk", { value: report.risk_score.toFixed(0) })}
 								</span>
 							</div>
 							{/* Risk bar */}
@@ -79,15 +79,17 @@ export function FragilityChart({
 							{/* Metrics */}
 							<div className="flex gap-3 mt-1 text-xs text-muted-foreground">
 								<span>
-									{t("selfHealing:complexity")}:{" "}
-									{report.cyclomatic_complexity.toFixed(0)}
+									{t("selfHealing:fragilityMetrics.complexity", {
+										value: report.cyclomatic_complexity.toFixed(0),
+									})}
 								</span>
 								<span>
-									{t("selfHealing:churn")}: {report.git_churn_count}
+									{t("selfHealing:fragilityMetrics.churn", { value: report.git_churn_count })}
 								</span>
 								<span>
-									{t("selfHealing:coverage")}:{" "}
-									{report.test_coverage_percent.toFixed(0)}%
+									{t("selfHealing:fragilityMetrics.coverage", {
+										value: report.test_coverage_percent.toFixed(0),
+									})}
 								</span>
 							</div>
 						</div>

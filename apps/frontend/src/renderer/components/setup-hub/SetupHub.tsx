@@ -1,6 +1,5 @@
 import { CheckCircle2, Compass, FolderGit2, Wand2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { toast } from "../../hooks/use-toast";
 import { startGuidedTour } from "../guided-tour/guided-tour-store";
 import { buildTodoTour } from "../guided-tour/tour-steps";
 import { Button } from "../ui/button";
@@ -49,15 +48,12 @@ export function SetupHub({
 		onOpenSettingsSection(deepLink);
 	};
 
+	// The tour walks through what is left; with nothing left, no button.
+	const tour = buildTodoTour(status);
 	const handleGuideMe = () => {
-		const tour = buildTodoTour(status);
 		// Close the hub first, then start the tour on the next tick so the hub
 		// dialog has begun unmounting before the Settings dialog opens.
 		onOpenChange(false);
-		if (tour.length === 0) {
-			toast({ description: t("nothingToGuide") });
-			return;
-		}
 		setTimeout(() => startGuidedTour(tour), 50);
 	};
 

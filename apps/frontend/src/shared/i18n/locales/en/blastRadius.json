@@ -26,5 +26,6 @@
 	},
 	"prompt": "Every import of the targets is followed through the project, whatever its language.",
 	"hint": "Paths are relative to the project root.",
-	"noValidTargets": "None of these paths is a file of the project. Check them against the project root."
+	"noValidTargets": "None of these paths is a file of the project. Check them against the project root.",
+	"failed": "The analysis failed."
 }
