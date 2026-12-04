@@ -56,4 +56,15 @@ describe("ServerTokensSettings", () => {
 		fireEvent.click(screen.getAllByRole("button", { name: "Save" })[3]);
 		expect(await screen.findByRole("alert")).toHaveTextContent("Invalid token");
 	});
+
+	it.each([
+		["its reason", { success: false, error: "Signed out" }, "Signed out"],
+		["a generic message", { success: false }, "The server could not be reached"],
+	])("says the stored tokens could not be listed, with %s", async (_, answer, shown) => {
+		bridge.listSecrets.mockResolvedValue(answer);
+		render(<ServerTokensSettings />);
+		expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+		expect(screen.queryByText("Stored")).not.toBeInTheDocument();
+	});
 });
+
