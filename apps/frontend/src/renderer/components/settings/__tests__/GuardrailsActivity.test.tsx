@@ -74,4 +74,47 @@ describe("GuardrailsActivity", () => {
 		expect(screen.getByText("tests/test_a.py")).toBeTruthy();
 		expect(screen.getByText("(test_b)")).toBeTruthy();
 	});
+
+	it("lists the policy's warnings and the busiest rules first", () => {
+		useGuardrailsStore.setState({
+			policy: {
+				rules: [],
+				sources: [],
+				errors: [],
+				warnings: ["rule y: never matches"],
+			},
+			activity: {
+				events: [],
+				pending: [],
+				counts: { quiet: { allow: 1 }, busy: { deny: 2, warn: 3 }, mid: { warn: 2 } },
+				blockedLast10Min: 0,
+				answers: {},
+			},
+		});
+		render(<GuardrailsActivity projectPath="/p" />);
+		expect(screen.queryByRole("alert")).toBeNull();
+		expect(screen.getByText("rule y: never matches")).toBeTruthy();
+		expect(screen.getByText("guardrails.noLayers")).toBeTruthy();
+		expect(screen.getByText("guardrails.noPending")).toBeTruthy();
+		expect(screen.getByText("guardrails.noActivity")).toBeTruthy();
+		const rules = screen.getAllByText(/^(quiet|busy|mid)$/).map((node) => node.textContent);
+		expect(rules).toEqual(["busy", "mid", "quiet"]);
+	});
+
+	it("reads the policy again on demand", () => {
+		render(<GuardrailsActivity projectPath="/p" />);
+		fireEvent.click(screen.getByText("guardrails.refresh"));
+		expect(useGuardrailsStore.getState().refreshInsights).toHaveBeenCalledWith("/p");
+	});
+
+	it("checks the changes against the working tree, or against the ref typed", () => {
+		render(<GuardrailsActivity projectPath="/p" />);
+		const { checkDiff } = useGuardrailsStore.getState();
+		fireEvent.click(screen.getByText("guardrails.checkChanges"));
+		expect(checkDiff).toHaveBeenLastCalledWith("/p", undefined);
+		fireEvent.change(screen.getByLabelText("guardrails.compareWith"), { target: { value: " origin/develop " } });
+		fireEvent.click(screen.getByText("guardrails.checkChanges"));
+		expect(checkDiff).toHaveBeenLastCalledWith("/p", "origin/develop");
+	});
 });
+
