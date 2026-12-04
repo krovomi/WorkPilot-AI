@@ -419,3 +419,151 @@ class TestThePhase:
         assert outcome.detail.startswith("inconclusive")
         assert read_verdict(ctx.source_spec_dir)["verdict"] == "inconclusive"
         assert blocking_verdict([ctx.source_spec_dir], ctx.project_dir) is None
+
+
+class TestThePromptAndTheSession:
+    """The change the second engine is shown, and the session it runs in."""
+
+    def _fork(self, repo: Path) -> None:
+        _git(repo, "branch", "-f", "base-of-task")
+        (repo / "orders.py").write_text("total = 1\n", encoding="utf-8")
+        _git(repo, "add", "orders.py")
+        _git(repo, "commit", "-q", "-m", "orders")
+
+    def test_without_a_known_fork_there_is_no_diff(
+        self, temp_git_repo, spec_dir, monkeypatch
+    ):
+        import goal.gate as gate
+
+        monkeypatch.setattr(gate, "fork_bases", lambda spec, source: ["no-such-branch"])
+        assert cross_phase._diff(temp_git_repo, spec_dir, None) == ""
+
+    def test_a_long_diff_is_cut_and_says_so(self, temp_git_repo, spec_dir, monkeypatch):
+        import goal.gate as gate
+
+        self._fork(temp_git_repo)
+        monkeypatch.setattr(gate, "fork_bases", lambda spec, source: ["base-of-task"])
+        monkeypatch.setattr(cross_phase, "MAX_DIFF_CHARS", 40)
+
+        diff = cross_phase._diff(temp_git_repo, spec_dir, None)
+
+        assert diff.startswith("diff --git")
+        assert diff.endswith(
+            "… diff cut at 40 characters; read the files for the rest."
+        )
+
+    def test_a_diff_git_refuses_is_no_diff(self, temp_git_repo, spec_dir, monkeypatch):
+        import goal.gate as gate
+
+        monkeypatch.setattr(gate, "fork_bases", lambda spec, source: ["HEAD"])
+        answers = iter([(0, "abc123\n"), (128, "fatal: bad object")])
+        monkeypatch.setattr(cross_phase, "_git", lambda *a: next(answers))
+        assert cross_phase._diff(temp_git_repo, spec_dir, None) == ""
+
+    def test_the_goal_reaches_the_prompt_with_the_changed_files(self, spec_dir):
+        from goal.spec import GOAL_FILENAME
+
+        (spec_dir / GOAL_FILENAME).write_text(
+            json.dumps({"command": "pytest -q", "expectedExit": 0}), encoding="utf-8"
+        )
+        ctx = SimpleNamespace(
+            spec_dir=spec_dir,
+            project_dir=spec_dir,
+            source_spec_dir=None,
+            changed_files=["orders.py", "tests/test_orders.py"],
+        )
+        reviewer = cross_phase.Reviewer("openai", "gpt-5.5")
+
+        prompt = cross_phase.build_prompt(ctx, reviewer, "claude", "")
+
+        assert "GOAL: the task is done when `pytest -q` exits 0" in prompt
+        assert "FILES CHANGED (2): orders.py, tests/test_orders.py" in prompt
+        assert "(no diff could be computed: read the changed files)" in prompt
+
+    def test_no_goal_and_an_unreadable_goal_add_no_line(self, spec_dir, monkeypatch):
+        import goal.gate as gate
+
+        assert cross_phase._goal_line(spec_dir, None) == ""
+
+        def broken(spec, source):
+            raise ValueError("goal.json is not an object")
+
+        monkeypatch.setattr(gate, "read_goal", broken)
+        assert cross_phase._goal_line(spec_dir, None) == ""
+
+    def test_the_reviewer_s_effort_sets_its_thinking(self, spec_dir) -> None:
+        from phase_config import THINKING_BUDGET_MAP, get_phase_thinking_budget
+
+        high = cross_phase.Reviewer("openai", "gpt-5.5", effort="high")
+        unset = cross_phase.Reviewer("openai", "gpt-5.5")
+
+        assert (
+            cross_phase._thinking_budget(high, spec_dir) == THINKING_BUDGET_MAP["high"]
+        )
+        assert cross_phase._thinking_budget(
+            unset, spec_dir
+        ) == get_phase_thinking_budget(spec_dir, "qa")
+
+    def test_the_session_runs_on_the_reviewer_and_gives_the_resume_back(
+        self, spec_dir, monkeypatch
+    ):
+        import importlib
+        import os
+
+        core_client = importlib.import_module("core.client")
+        agent_session = importlib.import_module("agents.session")
+        seen = {}
+
+        class Client:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        def create(**kwargs):
+            seen.update(kwargs)
+            seen["resume"] = os.environ.get("AUTO_CLAUDE_RESUME_SESSION_ID")
+            return Client()
+
+        async def session(client, prompt, spec, verbose, phase=None):
+            return "complete", None, {}
+
+        monkeypatch.setattr(core_client, "create_agent_client", create)
+        monkeypatch.setattr(agent_session, "run_agent_session", session)
+        monkeypatch.setenv("AUTO_CLAUDE_RESUME_SESSION_ID", "sess-3")
+        ctx = SimpleNamespace(project_dir=spec_dir, spec_dir=spec_dir, verbose=False)
+        reviewer = cross_phase.Reviewer("openai", "gpt-5.5", effort="low")
+
+        assert asyncio.run(cross_phase._session(ctx, reviewer, "review")) == (
+            "complete",
+            "",
+        )
+        assert (seen["provider"], seen["model"], seen["resume"]) == (
+            "openai",
+            "gpt-5.5",
+            None,
+        )
+        assert seen["use_subagents"] is False
+        assert os.environ["AUTO_CLAUDE_RESUME_SESSION_ID"] == "sess-3"
+
+
+def test_an_agreement_lets_the_task_through(temp_git_repo, spec_dir, monkeypatch):
+    monkeypatch.setenv(ENV_PROVIDER, "openai")
+    monkeypatch.setenv(ENV_MODEL, "gpt-5.5")
+
+    async def session(*_a):
+        return "complete", _answer(verdict="agree", summary="Matches the spec.")
+
+    monkeypatch.setattr(cross_phase, "_session", session)
+    ctx = SimpleNamespace(
+        project_dir=temp_git_repo, spec_dir=spec_dir, changed_files=None, verbose=False
+    )
+    resolved = SimpleNamespace(
+        phase=SimpleNamespace(id="cross-review", impl="tooling/review-lenses"),
+        dispatch="fresh-context",
+    )
+
+    outcome = asyncio.run(cross_phase.run_cross_review_phase(resolved, ctx))
+
+    assert (outcome.succeeded, outcome.detail) == (True, "openai / gpt-5.5 agrees")

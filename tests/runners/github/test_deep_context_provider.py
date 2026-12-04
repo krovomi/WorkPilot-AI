@@ -453,6 +453,12 @@ async def test_a_memory_failure_does_not_stop_the_review(tmp_path, monkeypatch, 
 
 def test_the_module_loads_outside_its_package(monkeypatch) -> None:
     monkeypatch.syspath_prepend(str(BACKEND / "runners" / "github"))
+    # Outside its package, `services` is runners/github/services: forget the
+    # backend's own `services` package another test may have imported first.
+    for name in [
+        n for n in sys.modules if n == "services" or n.startswith("services.")
+    ]:
+        monkeypatch.delitem(sys.modules, name)
     path = BACKEND / "runners" / "github" / "services" / "deep_context_provider.py"
     spec = importlib.util.spec_from_file_location("deep_context_standalone", path)
     module = importlib.util.module_from_spec(spec)

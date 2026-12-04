@@ -273,3 +273,38 @@ async def test_the_router_only_suggests_when_the_user_picked_the_model(
     assert "router-suggest-planner-002-followup" in trail
     assert "router-override-planner" not in trail
     assert "domain addendum available for planner" in trail
+
+
+@pytest.mark.asyncio
+async def test_a_router_and_a_domain_lookup_that_break_cost_the_planning_nothing(
+    followup, monkeypatch
+):
+    project, spec, sessions, _ = followup
+
+    def broken(*_a, **_k):
+        raise RuntimeError("router store unreadable")
+
+    monkeypatch.setattr(planner, "apply_router_override", broken)
+    monkeypatch.setattr(planner, "load_domain_addendum", broken)
+    sessions(_plans(spec, "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+
+
+@pytest.mark.asyncio
+async def test_a_hot_swap_marker_that_cannot_be_read_is_an_ordinary_end(
+    followup, monkeypatch
+):
+    import agents.hot_swap as hot_swap
+
+    project, spec, sessions, _ = followup
+
+    def broken(spec_dir, phase):
+        raise ValueError("hot_swap.json is corrupt")
+
+    monkeypatch.setattr(hot_swap, "consume_hot_swap_for_phase", broken)
+    prompts = sessions(("hot_swap", "", {}))
+
+    await planner.run_followup_planner(project, spec, "test-model")
+
+    assert len(prompts) == 1
