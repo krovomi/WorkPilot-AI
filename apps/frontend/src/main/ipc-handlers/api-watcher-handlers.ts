@@ -21,6 +21,7 @@ import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
 import { type RunRequest, runnerArgs } from "./api-watcher-args";
+import { lineReader } from "../utils/line-reader";
 import { decodeRunnerError } from "../utils/runner-error";
 
 
@@ -56,7 +57,8 @@ export function registerApiWatcherHandlers(): void {
 				if (!projectPath || projectPath.startsWith("-")) throw new Error("projectPath is required");
 				runner = runnerArgs({ ...request, projectPath });
 			} catch (err) {
-				const message = err instanceof Error ? err.message : String(err);
+				// Both checks throw an Error, with the message to show.
+				const { message } = err as Error;
 				broadcast(IPC_CHANNELS.API_WATCHER_ERROR, message);
 				throw new Error(message);
 			}
@@ -80,37 +82,29 @@ export function registerApiWatcherHandlers(): void {
 			} as Parameters<typeof spawn>[2]);
 			currentProcess = child;
 
-			let buffer = "";
 			let result: unknown = null;
 			let errorMessage: string | null = null;
 
-			child.stdout?.on("data", (chunk: Buffer) => {
-				buffer += chunk.toString();
-				let newlineIdx = buffer.indexOf("\n");
-				while (newlineIdx >= 0) {
-					const line = buffer.slice(0, newlineIdx).trim();
-					buffer = buffer.slice(newlineIdx + 1);
-					newlineIdx = buffer.indexOf("\n");
-					if (!line) continue;
-
-					if (line.startsWith(EVENT_PREFIX)) {
-						try {
-							const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
-							broadcast(IPC_CHANNELS.API_WATCHER_EVENT, payload);
-						} catch (err) {
-							console.error("[APIWatcher] Bad event line:", err);
-						}
-					} else if (line.startsWith(RESULT_PREFIX)) {
-						try {
-							result = JSON.parse(line.slice(RESULT_PREFIX.length));
-						} catch (err) {
-							console.error("[APIWatcher] Bad result line:", err);
-						}
-					} else if (line.startsWith(ERROR_PREFIX)) {
-						errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
+			const lines = lineReader((raw) => {
+				const line = raw.trim();
+				if (line.startsWith(EVENT_PREFIX)) {
+					try {
+						const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
+						broadcast(IPC_CHANNELS.API_WATCHER_EVENT, payload);
+					} catch (err) {
+						console.error("[APIWatcher] Bad event line:", err);
 					}
+				} else if (line.startsWith(RESULT_PREFIX)) {
+					try {
+						result = JSON.parse(line.slice(RESULT_PREFIX.length));
+					} catch (err) {
+						console.error("[APIWatcher] Bad result line:", err);
+					}
+				} else if (line.startsWith(ERROR_PREFIX)) {
+					errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
 				}
 			});
+			child.stdout?.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
 
 			child.stderr?.on("data", (chunk: Buffer) => {
 				console.error("[APIWatcher] stderr:", chunk.toString());
@@ -118,7 +112,8 @@ export function registerApiWatcherHandlers(): void {
 
 			return new Promise((resolve, reject) => {
 				child.on("close", (code) => {
-					currentProcess = null;
+					lines.end();
+					if (currentProcess === child) currentProcess = null;
 					if (code === 0 && result) {
 						broadcast(IPC_CHANNELS.API_WATCHER_RESULT, result);
 						resolve(result);
@@ -131,7 +126,7 @@ export function registerApiWatcherHandlers(): void {
 				});
 
 				child.on("error", (err) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					const message = `Failed to start api watcher runner: ${err.message}`;
 					broadcast(IPC_CHANNELS.API_WATCHER_ERROR, message);
 					reject(new Error(message));

@@ -41,7 +41,7 @@ function postJson(body: Record<string, string>): RequestInit {
  */
 export function registerLearningLoopHandlers(
 	getMainWindow: () => BrowserWindow | null,
-): () => void {
+): void {
 	// ============================================
 	// Pattern CRUD operations (invoke/handle)
 	// ============================================
@@ -208,12 +208,4 @@ export function registerLearningLoopHandlers(
 	learningLoopService.on("stream-chunk", handleStreamChunk);
 	learningLoopService.on("error", handleError);
 	learningLoopService.on("complete", handleComplete);
-
-	// Return cleanup function
-	return (): void => {
-		learningLoopService.off("status", handleStatus);
-		learningLoopService.off("stream-chunk", handleStreamChunk);
-		learningLoopService.off("error", handleError);
-		learningLoopService.off("complete", handleComplete);
-	};
 }
