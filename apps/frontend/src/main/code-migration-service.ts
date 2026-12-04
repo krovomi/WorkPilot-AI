@@ -5,6 +5,7 @@ import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { stopChild } from "./utils/stop-child";
 
 export interface CodeMigrationResult {
 	status: string;
@@ -82,7 +83,7 @@ export class CodeMigrationService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		stopChild(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}

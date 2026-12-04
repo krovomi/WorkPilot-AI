@@ -381,7 +381,7 @@ export function isAgentRunning(configDir: string | undefined): boolean {
 function normalizeConfigDir(configDir: string | undefined): string {
 	if (!configDir) return "__default__";
 	return configDir.startsWith("~")
-		? configDir.replace(/^~/, homedir())
+		? join(homedir(), configDir.slice(1))
 		: configDir;
 }
 
@@ -548,7 +548,7 @@ export async function ensureValidToken(
 
 	// Expand ~ in configDir if present
 	const expandedConfigDir = configDir?.startsWith("~")
-		? configDir.replace(/^~/, homedir())
+		? join(homedir(), configDir.slice(1))
 		: configDir;
 
 	// CONCURRENCY GUARD: If another refresh is in progress for this configDir,
@@ -849,7 +849,7 @@ export async function reactiveTokenRefresh(
 	const isDebug = process.env.DEBUG === "true";
 
 	const expandedConfigDir = configDir?.startsWith("~")
-		? configDir.replace(/^~/, homedir())
+		? join(homedir(), configDir.slice(1))
 		: configDir;
 
 	if (isDebug) {

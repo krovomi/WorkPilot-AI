@@ -148,15 +148,22 @@ describe("finding Claude sessions on disk", () => {
 	});
 
 	it("maps Windows separators the way Claude names its folders", () => {
-		mkdirSync(path.join(h.home, ".claude", "projects", "C:-work-app"), {
+		mkdirSync(path.join(h.home, ".claude", "projects", "C--work-app"), {
 			recursive: true,
 		});
 		writeFileSync(
-			path.join(h.home, ".claude", "projects", "C:-work-app", "win.jsonl"),
+			path.join(h.home, ".claude", "projects", "C--work-app", "win.jsonl"),
 			"{}",
 			"utf-8",
 		);
 		expect(findMostRecentClaudeSession("C:\\work\\app")).toBe("win");
+	});
+
+	it("dashes every character that is not a letter or a digit, as Claude does", () => {
+		const dir = path.join(h.home, ".claude", "projects", "-work-my-app-v2-0");
+		mkdirSync(dir, { recursive: true });
+		writeFileSync(path.join(dir, "dots.jsonl"), "{}", "utf-8");
+		expect(findMostRecentClaudeSession("/work/my_app.v2.0")).toBe("dots");
 	});
 });
 

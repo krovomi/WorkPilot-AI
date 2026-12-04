@@ -10,6 +10,7 @@ import type {
 	PromptOptimizerResult,
 	PromptOptimizerStatus,
 } from "../shared/types/prompt-optimizer";
+import { stopChild } from "./utils/stop-child";
 
 export type { PromptOptimizerResult } from "../shared/types/prompt-optimizer";
 
@@ -136,7 +137,7 @@ export class PromptOptimizerService extends EventEmitter {
 		const proc = this.activeProcess;
 		if (!proc) return false;
 		this.activeProcess = null;
-		proc.kill();
+		stopChild(proc);
 		return true;
 	}
 

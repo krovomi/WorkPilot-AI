@@ -3,6 +3,7 @@
  * account name, as its preload type says, and nothing else it read on disk.
  */
 
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type IpcHandler = (event: unknown, ...args: unknown[]) => Promise<unknown>;
@@ -116,7 +117,7 @@ describe("CLAUDE_PROFILE_VERIFY_AUTH", () => {
 
 	it("answers the account of .claude.json without its tokens", async () => {
 		files.set(
-			"/home/user/.claude-p1/.claude.json",
+			path.join(profile.configDir, ".claude.json"),
 			JSON.stringify({
 				oauthAccount: {
 					emailAddress: "dev@example.test",
@@ -137,7 +138,7 @@ describe("CLAUDE_PROFILE_VERIFY_AUTH", () => {
 
 	it("answers the verdict of .credentials.json without its tokens", async () => {
 		files.set(
-			"/home/user/.claude-p1/.credentials.json",
+			path.join(profile.configDir, ".credentials.json"),
 			JSON.stringify({
 				claudeAiOauth: { accessToken: FAKE_ACCESS, refreshToken: FAKE_REFRESH },
 			}),
@@ -159,7 +160,7 @@ describe("CLAUDE_PROFILE_VERIFY_AUTH", () => {
 	it("does not log what it read", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 		files.set(
-			"/home/user/.claude-p1/.credentials.json",
+			path.join(profile.configDir, ".credentials.json"),
 			JSON.stringify({ accessToken: FAKE_ACCESS, refreshToken: FAKE_REFRESH }),
 		);
 

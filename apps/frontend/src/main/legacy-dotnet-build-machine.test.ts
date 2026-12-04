@@ -432,7 +432,9 @@ describe("a short path for the solution", () => {
 		h.removeLink = null;
 		for (const entry of real.readdirSync(path.join(tmpdir(), "workpilot-msbuild"))) {
 			const leftover = path.join(tmpdir(), "workpilot-msbuild", entry);
-			if (real.lstatSync(leftover).isSymbolicLink() && real.realpathSync(leftover) === realpathSync(solutionDir)) real.unlinkSync(leftover);
+			// Another run may have left a link whose folder is gone: `existsSync` follows the link.
+			if (!real.lstatSync(leftover).isSymbolicLink() || !real.existsSync(leftover)) continue;
+			if (real.realpathSync(leftover) === realpathSync(solutionDir)) real.unlinkSync(leftover);
 		}
 	});
 });

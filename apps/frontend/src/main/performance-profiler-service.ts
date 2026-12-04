@@ -6,6 +6,7 @@ import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
 import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { stopChild } from "./utils/stop-child";
 
 export interface PerformanceProfilerResult {
 	status: string;
@@ -98,7 +99,7 @@ export class PerformanceProfilerService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		stopChild(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}

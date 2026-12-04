@@ -111,7 +111,7 @@ describe("blast radius project root", () => {
 		await expect(
 			analyze({ projectRoot: state.project, targets: ["src/app.ts"] }),
 		).resolves.toEqual({ targets: [] });
-		expect(lastRun()).toEqual({ root: state.project, targets: "src/app.ts" });
+		expect(lastRun()).toEqual({ root: state.project, targets: path.join("src", "app.ts") });
 		expect(state.spawns[0].env).toEqual({ PYTHONPATH: "/app/backend" });
 	});
 
