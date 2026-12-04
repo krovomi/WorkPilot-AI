@@ -137,7 +137,7 @@ describe("AutomationsIntegration — the list", () => {
 							at: "2026-10-26T09:00:00.000Z",
 							ruleId: "r-ci",
 							ruleName: "Red CI",
-							outcome: "failed",
+							outcome: "error",
 							subject: "run 12",
 							reason: "card_failed",
 							detail: "disk full",
