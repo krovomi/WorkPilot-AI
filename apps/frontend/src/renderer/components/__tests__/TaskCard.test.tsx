@@ -255,7 +255,7 @@ describe("TaskCard — content", () => {
 		expect(
 			(await screen.findAllByText("Conflicts with: Other task")).length,
 		).toBeGreaterThan(0);
-		expect(screen.getAllByText("3 file(s) in common").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("3 files in common").length).toBeGreaterThan(0);
 	});
 
 	it("explains the prerequisites that hold a queued card back", async () => {

@@ -18,8 +18,13 @@
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { rm } from "node:fs/promises";
+import path from "node:path";
 import { getToolPath } from "../cli-tool-manager";
-import { getTaskWorktreeDir, isPathWithinBase } from "../worktree-paths";
+import {
+	getTaskWorktreeDir,
+	isPathWithinBase,
+	LEGACY_WORKTREE_DIR,
+} from "../worktree-paths";
 import { getIsolatedGitEnv } from "./git-isolation";
 
 /**
@@ -220,8 +225,18 @@ export async function cleanupWorktree(
 
 	// Security: Validate that worktreePath is within the expected worktree directory
 	// This prevents path traversal attacks and accidental deletion of wrong directories
-	const expectedBase = getTaskWorktreeDir(projectPath);
-	if (!isPathWithinBase(worktreePath, expectedBase)) {
+	// findTaskWorktree also returns worktrees from the legacy `.worktrees/`
+	// folder: they are cleaned too, or their task could never be deleted.
+	const expectedBases = [
+		getTaskWorktreeDir(projectPath),
+		path.join(projectPath, LEGACY_WORKTREE_DIR),
+	];
+	const insideABase = expectedBases.some(
+		(base) =>
+			isPathWithinBase(worktreePath, base) &&
+			path.resolve(worktreePath) !== path.resolve(base),
+	);
+	if (!insideABase) {
 		console.error(
 			`${logPrefix} Security: Path validation failed - worktree path is outside expected directory`,
 		);

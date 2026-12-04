@@ -660,7 +660,7 @@ describe("KanbanBoard — selection and bulk actions", () => {
 		expect(screen.getByText("2 tasks selected")).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: /^Queue$/ }));
 		await waitFor(() =>
-			expect(screen.getByText(/2 task\(s\) moved successfully/)).toBeInTheDocument(),
+			expect(screen.getByText(/2 tasks moved/)).toBeInTheDocument(),
 		);
 		expect(screen.queryByText("2 tasks selected")).not.toBeInTheDocument();
 	});
@@ -747,7 +747,7 @@ describe("KanbanBoard — selection and bulk actions", () => {
 		for (const title of ["A", "B", "C", "D"]) await select(user, title);
 		drag.start("a");
 		await drag.end("a", "in_progress");
-		await waitFor(() => expect(screen.getAllByText(/3 task\(s\) moved successfully/).length).toBeGreaterThan(0));
+		await waitFor(() => expect(screen.getAllByText(/3 tasks moved/).length).toBeGreaterThan(0));
 		expect(screen.getAllByText("3 cards wait in Queue: In Progress is full (1 at a time).").length).toBeGreaterThan(0);
 		const moves = api.fn("updateTaskStatus").mock.calls.map((call) => [call[0], call[1]]);
 		// C already waits in the queue: it stays there, nothing to save.
@@ -759,7 +759,7 @@ describe("KanbanBoard — selection and bulk actions", () => {
 		renderBoard([makeTask({ id: "a", title: "A", status: "in_progress" })]);
 		await select(user, "A");
 		await user.click(screen.getByRole("button", { name: /^Queue$/ }));
-		await waitFor(() => expect(screen.getAllByText(/1 task\(s\) moved successfully/).length).toBeGreaterThan(0));
+		await waitFor(() => expect(screen.getAllByText(/1 task moved/).length).toBeGreaterThan(0));
 		// The slot it freed does not start it again at once.
 		expect(api.fn("updateTaskStatus").mock.calls.map((call) => [call[0], call[1]])).toEqual([["a", "queue"]]);
 	});
@@ -828,8 +828,8 @@ describe("KanbanBoard — selection and bulk actions", () => {
 			within(bulkBar()).getByRole("button", { name: /^Delete$/ }),
 		);
 		expect(await screen.findByText("Delete Selected Tasks")).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "Delete 1 Tasks" }));
-		expect(await screen.findByText("Successfully deleted 1 task(s)")).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Delete 1 Task" }));
+		expect(await screen.findByText("Deleted 1 task")).toBeInTheDocument();
 		expect(api.fn("deleteTask")).toHaveBeenCalledWith("a");
 		await user.click(screen.getByRole("button", { name: "Undo" }));
 		await waitFor(() => expect(api.fn("createTask")).toHaveBeenCalled());
@@ -843,11 +843,12 @@ describe("KanbanBoard — selection and bulk actions", () => {
 		await user.click(
 			within(bulkBar()).getByRole("button", { name: /^Delete$/ }),
 		);
-		await user.click(await screen.findByRole("button", { name: "Delete 1 Tasks" }));
-		expect(await screen.findByText("Failed to delete some tasks")).toBeInTheDocument();
-		expect(screen.getByText("1 tasks selected")).toBeInTheDocument();
+		await user.click(await screen.findByRole("button", { name: "Delete 1 Task" }));
+		expect(await screen.findByText("The task could not be deleted")).toBeInTheDocument();
+		expect(screen.getByText("“A”: locked")).toBeInTheDocument();
+		expect(screen.getByText("1 task selected")).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: /Clear Selection/ }));
-		expect(screen.queryByText("1 tasks selected")).not.toBeInTheDocument();
+		expect(screen.queryByText("1 task selected")).not.toBeInTheDocument();
 	});
 
 	it("selects and deselects a whole column", async () => {
@@ -898,7 +899,8 @@ describe("KanbanBoard — per-card actions", () => {
 		renderBoard([makeTask({ location: "worktree" })]);
 		await user.click(screen.getByTitle("Delete"));
 		await user.click(await screen.findByRole("button", { name: "Delete Permanently" }));
-		expect(await screen.findByText("Failed to delete some tasks")).toBeInTheDocument();
+		expect(await screen.findByText("The task could not be deleted")).toBeInTheDocument();
+		expect(screen.getByText("“Task one”: locked")).toBeInTheDocument();
 	});
 
 	it("opens the duplicate dialog for a card", async () => {
@@ -1246,9 +1248,9 @@ describe("KanbanBoard — edge cases", () => {
 		const user = userEvent.setup();
 		renderBoard([makeTask({ id: "a", title: "A" })]);
 		await select(user, "A");
-		expect(screen.getByText("1 tasks selected")).toBeInTheDocument();
+		expect(screen.getByText("1 task selected")).toBeInTheDocument();
 		await select(user, "A");
-		expect(screen.queryByText("1 tasks selected")).not.toBeInTheDocument();
+		expect(screen.queryByText("1 task selected")).not.toBeInTheDocument();
 	});
 
 	it.each([
@@ -1360,7 +1362,7 @@ describe("KanbanBoard — edge cases", () => {
 			within(column("backlog")).getByRole("button", { name: "Column options" }),
 		);
 		await user.click(await screen.findByRole("menuitem", { name: "Add All to Queue" }));
-		expect(await screen.findByText("Moved 1 tasks to queue.")).toBeInTheDocument();
+		expect(await screen.findByText("Moved 1 task to queue.")).toBeInTheDocument();
 		error.mockRestore();
 	});
 
@@ -1519,7 +1521,7 @@ describe("KanbanBoard — quick selection, deferred delete and undo", () => {
 		renderBoard(three(), { onTaskClick });
 		const [a, , c] = cardsOf("backlog");
 		fireEvent.click(a, { ctrlKey: true });
-		expect(screen.getByText("1 tasks selected")).toBeInTheDocument();
+		expect(screen.getByText("1 task selected")).toBeInTheDocument();
 		expect(fireEvent.mouseDown(c, { shiftKey: true })).toBe(false);
 		fireEvent.click(c, { shiftKey: true });
 		expect(screen.getByText("3 tasks selected")).toBeInTheDocument();
@@ -1552,7 +1554,7 @@ describe("KanbanBoard — quick selection, deferred delete and undo", () => {
 		// No confirmation: the cards go now and are deleted later.
 		expect(screen.queryByRole("alertdialog")).toBeNull();
 		expect(screen.queryByRole("option", { name: "A" })).toBeNull();
-		expect(await screen.findByText("Successfully deleted 3 task(s)")).toBeInTheDocument();
+		expect(await screen.findByText("Deleted 3 tasks")).toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: "Undo" }));
 		expect(screen.getByRole("option", { name: "A" })).toBeInTheDocument();
 		expect(api.fn("deleteTask")).not.toHaveBeenCalled();
@@ -1588,7 +1590,8 @@ describe("KanbanBoard — quick selection, deferred delete and undo", () => {
 		await act(async () => {
 			await vi.advanceTimersByTimeAsync(8000);
 		});
-		expect(await screen.findByText("Failed to delete some tasks")).toBeInTheDocument();
+		expect(await screen.findByText("The task could not be deleted")).toBeInTheDocument();
+		expect(screen.getByText("“Task one”: locked")).toBeInTheDocument();
 		expect(screen.getByRole("option", { name: "Task one" })).toBeInTheDocument();
 	});
 

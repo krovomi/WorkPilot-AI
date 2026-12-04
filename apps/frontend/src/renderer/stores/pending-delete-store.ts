@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { TaskDeleteFailure } from "../lib/task-delete-error";
 import { deleteTasks } from "./task-store";
 
 /** How long a deleted card waits, hidden, before it is really deleted. */
@@ -31,11 +32,11 @@ export interface PendingDelete {
 /**
  * Hides the cards now and deletes them after DEFERRED_DELETE_MS, unless
  * cancelled first. Nothing is deleted if the window closes before that. A
- * card that could not be deleted comes back, and `onFailed` says so.
+ * card that could not be deleted comes back, and `onFailed` names it.
  */
 export function deleteLater(
 	ids: readonly string[],
-	onFailed: (error?: string) => void,
+	onFailed: (failures: TaskDeleteFailure[]) => void,
 ): PendingDelete {
 	const store = usePendingDeleteStore.getState();
 	store.hide(ids);
@@ -44,7 +45,7 @@ export function deleteLater(
 		settled = true;
 		const result = await deleteTasks([...ids]);
 		usePendingDeleteStore.getState().show(ids);
-		if (!result.success) onFailed(result.error);
+		if (result.failures) onFailed(result.failures);
 	}, DEFERRED_DELETE_MS);
 	return {
 		cancel: () => {

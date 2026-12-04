@@ -174,10 +174,10 @@ describe("PlanConflictAlert", () => {
 		render(<PlanConflictAlert task={makeTask()} />);
 		expect(await screen.findByText("Task two")).toBeInTheDocument();
 		expect(screen.getByText("In Progress")).toBeInTheDocument();
-		expect(screen.getByText(/8 file\(s\) in this plan/)).toBeInTheDocument();
+		expect(screen.getByText(/8 files in this plan/)).toBeInTheDocument();
 		expect(screen.getByText("f.ts")).toBeInTheDocument();
 		expect(screen.queryByText("g.ts")).toBeNull();
-		expect(screen.getByText("+2 more file(s)")).toBeInTheDocument();
+		expect(screen.getByText("+2 more files")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Depend on this one" }));
 		expect(persistUpdateTask).toHaveBeenCalledWith("t1", { metadata: { blockedBy: ["t2"] } });
 		expect(toast.mock.calls[0][0].title).toBe("Prerequisite added: “Task two”");
