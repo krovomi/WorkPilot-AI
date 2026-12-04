@@ -9,12 +9,10 @@ task-detail/
 ├── hooks/
 │   └── useTaskDetail.ts         # Custom hook for state management and side effects
 ├── TaskDetailPanel.tsx           # Main container component (slim, orchestrates children)
-├── TaskHeader.tsx                # Task title, status badges, and header actions
 ├── TaskPhaseProgressBar.tsx      # Header progress bar split by phase (time share), with legend
 ├── phase-split.ts                # Pure maths of that split (time-based, band fallback)
 ├── TaskDetailTabs.tsx            # Styled tab bar of the panel (active tab underlined + tinted)
 ├── TaskMetadata.tsx              # Classification badges, description, and metadata
-├── TaskActions.tsx               # Primary action buttons and delete dialog
 ├── TaskWarnings.tsx              # Stuck/incomplete task warning banners
 ├── TaskSubtasks.tsx              # Subtasks list view
 ├── TaskLogs.tsx                  # Phase-based log viewer with expandable entries
@@ -30,12 +28,6 @@ task-detail/
 - Handles event handlers that interact with stores
 - Uses `useTaskDetail` hook for state management
 - Provides tab navigation (Overview, Subtasks, Logs)
-
-### `TaskHeader`
-- Task title with overflow tooltip
-- Spec ID badge
-- Status badges (Running, Stuck, Incomplete, etc.)
-- Edit and close buttons
 
 ### `TaskPhaseProgressBar`
 - Header bar: filled length = task percentage, coloured by phase (planning yellow,
@@ -54,11 +46,6 @@ task-detail/
 - Detailed metadata (Rationale, Problem Solved, Target Audience, etc.)
 - Acceptance criteria and affected files
 - Timeline (Created/Updated timestamps)
-
-### `TaskActions`
-- Primary action button (Start/Stop/Resume/Recover)
-- Task completion indicator
-- Delete button with confirmation dialog
 
 ### `TaskWarnings`
 - Stuck task warning with recovery button

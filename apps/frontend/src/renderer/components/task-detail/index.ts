@@ -1,7 +1,5 @@
 export { useTaskDetail } from "./hooks/useTaskDetail";
-export { TaskActions } from "./TaskActions";
 export { TaskDetailModal } from "./TaskDetailModal";
-export { TaskHeader } from "./TaskHeader";
 export { TaskLogs } from "./TaskLogs";
 export { TaskMetadata } from "./TaskMetadata";
 export { TaskReview } from "./TaskReview";
