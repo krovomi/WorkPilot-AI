@@ -199,6 +199,12 @@ export interface GitHubSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * A local project's saved repository checked against its own git remotes
+	 * (`forge/project-forge-binding.ts`): the pull request page says when the
+	 * repository it shows is not the project's own. None for a server project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitHubImportResult {

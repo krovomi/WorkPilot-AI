@@ -155,11 +155,12 @@ describe("useGitHubPRs across projects", () => {
 	});
 
 	it("forgets the previous project's repository as soon as the project changes", async () => {
+		const noRemote = { status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] };
 		checkGitHubConnection.mockImplementation((projectId: string) =>
 			projectId === "workpilot"
 				? Promise.resolve({
 						success: true,
-						data: { connected: true, repoFullName: "krovomi/WorkPilot-AI" },
+						data: { connected: true, repoFullName: "krovomi/WorkPilot-AI", repoBinding: noRemote },
 					})
 				: new Promise(() => undefined),
 		);
@@ -171,11 +172,36 @@ describe("useGitHubPRs across projects", () => {
 			{ initialProps: { projectId: "workpilot" } },
 		);
 		await waitFor(() => expect(result.current.repoFullName).toBe("krovomi/WorkPilot-AI"));
+		expect(result.current.repoBinding).toEqual(noRemote);
 
 		rerender({ projectId: "dotnet" });
 
 		expect(result.current.repoFullName).toBeNull();
+		expect(result.current.repoBinding).toBeNull();
 		expect(result.current.prs).toEqual([]);
+	});
+
+	it("forgets the repository check when the connection check fails", async () => {
+		checkGitHubConnection
+			.mockResolvedValueOnce({
+				success: true,
+				data: {
+					connected: true,
+					repoFullName: "acme/site",
+					repoBinding: { status: "mismatch", saved: "acme/site", candidates: [] },
+				},
+			})
+			.mockResolvedValueOnce({ success: false, error: "offline" });
+		listPRs.mockResolvedValue({ prs: [], hasNextPage: false, endCursor: null });
+
+		const { result } = renderHook(() => useGitHubPRs("site", { isActive: true }));
+		await waitFor(() => expect(result.current.repoBinding?.status).toBe("mismatch"));
+
+		await act(async () => {
+			await result.current.refresh();
+		});
+		expect(result.current.repoBinding).toBeNull();
+		expect(result.current.error).toBe("offline");
 	});
 
 	it("loads nothing before a project is selected", async () => {

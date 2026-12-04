@@ -41,7 +41,7 @@ class Toolchain:
 
     def __init__(self):
         self.calls: list[list[str]] = []
-        self.envs: list[object] = []
+        self.envs: list[dict | None] = []
         self.answers: list[tuple[tuple[str, ...], object]] = []
 
     def answer(self, *words: str, code: int = 0, out: str = "", raises=None):
@@ -404,15 +404,17 @@ class TestTheSession:
         self, tools, tmp_path
     ):
         tools.answer("installDebug", out="x" * 7000)
+        env = {"PATH": "/sdk", "ANDROID_HOME": "/sdk"}
 
-        ok, tail = build_and_run(android_app(), ANDROID, tmp_path, env=BUILD_ENV)
+        ok, tail = build_and_run(android_app(), ANDROID, tmp_path, env=env)
 
         assert ok and len(tail) == 6000
         assert tools.calls == [["./gradlew", "installDebug"]]
-        assert tools.envs == [BUILD_ENV]  # the caller's environment, not os.environ
+        # The command runs in the environment its caller built, nothing else.
+        assert tools.envs == [env]
 
     def test_no_run_command_is_not_a_build(self, tools, tmp_path):
-        ok, detail = build_and_run(android_app(run=""), IOS, tmp_path, env=BUILD_ENV)
+        ok, detail = build_and_run(android_app(run=""), IOS, tmp_path, env={})
 
         assert not ok and "no run command known for ios" in detail
         assert tools.calls == []
@@ -422,8 +424,7 @@ class TestTheSession:
             raise FileNotFoundError("gradlew")
 
         monkeypatch.setattr(launch_module.subprocess, "run", missing)
-
-        ok, detail = build_and_run(android_app(), ANDROID, tmp_path, env=BUILD_ENV)
+        ok, detail = build_and_run(android_app(), ANDROID, tmp_path, env={})
 
         assert not ok and "gradlew" in detail
 
