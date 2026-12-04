@@ -38,6 +38,14 @@ describe("ensure-python", () => {
 		await expect(readyPythonPath()).resolves.toBeNull();
 	});
 
+	it("passes on why the initialization threw", async () => {
+		manager.getPythonPath.mockReturnValue(null);
+		manager.initialize.mockRejectedValueOnce(new Error("venv locked"));
+		await expect(requirePythonPath()).rejects.toThrow("Python environment not ready: venv locked");
+		manager.initialize.mockRejectedValueOnce("disk full");
+		await expect(requirePythonPath()).rejects.toThrow("Python environment not ready: disk full");
+	});
+
 	it("says so when the backend cannot be found", async () => {
 		manager.getPythonPath.mockReturnValue(null);
 		source.path = "";

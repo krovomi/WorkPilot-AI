@@ -63,6 +63,14 @@ describe("computePlanConflicts", () => {
 		expect(report.totalConflictingFiles).toBe(1);
 	});
 
+	it("ignore les entrées de fichier vides ou qui ne sont pas un chemin", () => {
+		const target = makeTask([["", "   ", 42 as unknown as string, "src/a.ts"]]);
+		const other = makeTask([["", "src/a.ts"]]);
+		const report = computePlanConflicts(target, [target, other]);
+		expect(report.conflictingTasks[0].files).toEqual(["src/a.ts"]);
+		expect(report.totalConflictingFiles).toBe(1);
+	});
+
 	it("compare les chemins indépendamment des séparateurs et de ./", () => {
 		const target = makeTask([["src\\Components\\Form.cs"]]);
 		const other = makeTask([["./src/components/form.cs"]]);

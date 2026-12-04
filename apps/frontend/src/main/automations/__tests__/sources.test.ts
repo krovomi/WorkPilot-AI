@@ -81,6 +81,22 @@ describe("issueLabeledEvents", () => {
 		expect(source.fetch.mock.calls.some(([e]) => e.includes("/issues/4/"))).toBe(false);
 	});
 
+	it("reads five full pages of events at most, and an events answer that is not a list as no label", async () => {
+		const full = Array.from({ length: 100 }, () => labeled("2026-10-01T00:00:00Z"));
+		const source = github({
+			"/repos/acme/app/issues?": [
+				{ number: 5, title: "Busy", html_url: "u", labels: [] },
+				{ number: 6, title: "Odd", html_url: "u", labels: [] },
+			],
+			"/repos/acme/app/issues/5/events": full,
+			"/repos/acme/app/issues/6/events": { message: "Not Found" },
+		});
+		const result = await issueLabeledEvents(rule(trigger), source, () => false);
+		expect(result.events).toEqual([]);
+		expect(result.ignored.map((i) => i.subject)).toEqual(["#5", "#6"]);
+		expect(source.fetch.mock.calls.filter(([e]) => e.includes("/issues/5/events"))).toHaveLength(5);
+	});
+
 	it("does not re-read an issue the ledger already answered", async () => {
 		const source = github({ "/repos/acme/app/issues?": [{ number: 9, title: "x", html_url: "u", labels: [] }] });
 		const result = await issueLabeledEvents(rule(trigger), source, () => true);

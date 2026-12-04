@@ -51,6 +51,14 @@ describe("parseRule", () => {
 		expect(
 			parseRule({ ...issueRule, engine: { provider: "openai", model: "m", effort: "max" } }),
 		).toMatch(/effort/);
+		expect(parseRule({ ...issueRule, name: 42 })).toMatch(/name/);
+		expect(parseRule({ ...issueRule, name: "Bell\u0007" })).toMatch(/name/);
+		expect(parseRule({ ...issueRule, trigger: undefined })).toBe("A rule needs a trigger");
+		expect(parseRule({ ...issueRule, trigger: "issue_labeled" })).toBe("A rule needs a trigger");
+		expect(parseRule({ ...issueRule, engine: "openai" })).toBe("The engine must be an object");
+		expect(parseRule({ ...issueRule, engine: { provider: "openai", model: " ", effort: "low" } })).toBe(
+			"The engine has no valid model",
+		);
 	});
 
 	it("checks a CI rule's branch as a branch name", () => {
@@ -150,5 +158,7 @@ describe("parseStoredRule", () => {
 		expect(parseStoredRule({ ...rule, id: "../../x" })).toBeNull();
 		expect(parseStoredRule({ ...rule, createdAt: "yesterday" })).toBeNull();
 		expect(parseStoredRule({ ...rule, trigger: { type: "shell", command: "rm" } })).toBeNull();
+		expect(parseStoredRule(null)).toBeNull();
+		expect(parseStoredRule("rule")).toBeNull();
 	});
 });

@@ -53,4 +53,16 @@ describe("gitlabIssueLabeledEvents", () => {
 			gitlabIssueLabeledEvents(rule, { slug: "s", fetch: async () => ({ message: "401" }) }, () => false),
 		).rejects.toThrow(/not a list|something else/);
 	});
+
+	it("reads five full pages of label events at most, and an answer that is not a list as no label", async () => {
+		const full = Array.from({ length: 100 }, () => ({ action: "add", created_at: "2026-10-01T09:00:00Z", label: { name: "workpilot" } }));
+		const fetch = vi.fn(async (endpoint: string) => {
+			if (endpoint.startsWith("/issues?")) return [issue(4), issue(5)];
+			return endpoint.startsWith("/issues/4/") ? full : { message: "404" };
+		});
+		const result = await gitlabIssueLabeledEvents(rule, { slug: "gitlab.com/a/b", fetch }, () => false);
+		expect(result.events).toEqual([]);
+		expect(result.ignored.map((i) => i.subject)).toEqual(["#4", "#5"]);
+		expect(fetch.mock.calls.filter(([e]) => e.startsWith("/issues/4/"))).toHaveLength(5);
+	});
 });

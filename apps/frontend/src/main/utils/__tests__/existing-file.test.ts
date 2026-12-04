@@ -21,6 +21,10 @@ describe("readIfExists", () => {
 		expect(readIfExists(file)).toBe("{}");
 		expect(readIfExists(path.join(dir, "missing.json"))).toBeNull();
 	});
+
+	it("throws any other read error, a folder for one", () => {
+		expect(() => readIfExists(dir)).toThrow();
+	});
 });
 
 describe("updateExistingFile", () => {

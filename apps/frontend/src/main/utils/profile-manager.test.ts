@@ -143,6 +143,18 @@ describe("profile-manager", () => {
 			expect(content).toBe(JSON.stringify(mockData, null, 2));
 		});
 
+		it("goes on when the folder exists, and stops on any other folder error", async () => {
+			const data: ProfilesFile = { profiles: [], activeProfileId: null, version: 1 };
+			vi.mocked(fsPromises.writeFile).mockResolvedValue(undefined);
+			vi.mocked(fsPromises.mkdir).mockRejectedValueOnce(Object.assign(new Error("exists"), { code: "EEXIST" }));
+			await saveProfilesFile(data);
+			expect(fsPromises.writeFile).toHaveBeenCalledOnce();
+
+			vi.mocked(fsPromises.mkdir).mockRejectedValueOnce(Object.assign(new Error("denied"), { code: "EACCES" }));
+			await expect(saveProfilesFile(data)).rejects.toThrow("denied");
+			expect(fsPromises.writeFile).toHaveBeenCalledOnce();
+		});
+
 		it("should throw error when write fails", async () => {
 			const mockData: ProfilesFile = {
 				profiles: [],

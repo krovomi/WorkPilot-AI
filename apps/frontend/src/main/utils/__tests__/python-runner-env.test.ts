@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
 	pythonEnv: {} as Record<string, string>,
 	backendEnv: {} as Record<string, string> | Error,
 	profileEnv: {} as Record<string, string>,
-	apiProfileEnv: {} as Record<string, string>,
+	apiProfileEnv: {} as Record<string, string> | Error,
 	globalProviderEnv: {} as Record<string, string>,
 	pageProviderEnv: {} as Record<string, string>,
 	pages: [] as string[],
@@ -30,7 +30,10 @@ vi.mock("../../rate-limit-detector", () => ({
 	getBestAvailableProfileEnv: () => ({ env: { ...state.profileEnv } }),
 }));
 vi.mock("../../services/profile", () => ({
-	getAPIProfileEnv: async () => ({ ...state.apiProfileEnv }),
+	getAPIProfileEnv: async () => {
+		if (state.apiProfileEnv instanceof Error) throw state.apiProfileEnv;
+		return { ...state.apiProfileEnv };
+	},
 }));
 vi.mock("../../services/page-llm-config", () => ({
 	getGlobalProviderEnv: () => ({ ...state.globalProviderEnv }),
@@ -56,7 +59,7 @@ vi.mock("../../agent/task-provider-env", () => ({
 	buildTaskProviderEnv: () => ({ ...state.taskProviderEnv }),
 }));
 
-import { pythonRunnerEnv } from "../python-runner-env";
+import { pythonRunnerEnv, pythonStaticRunnerEnv } from "../python-runner-env";
 
 const BACKEND = path.join(path.sep, "app", "backend");
 
@@ -128,6 +131,12 @@ describe("pythonRunnerEnv", () => {
 		expect(env.ANTHROPIC_BASE_URL).toBe("https://llm.example.test");
 		expect(env.ANTHROPIC_AUTH_TOKEN).toBe("test-profile-0000");
 		expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+	});
+
+	it("signs in with the profile's token when the API profiles cannot be read", async () => {
+		state.apiProfileEnv = new Error("profiles.json unreadable");
+		const env = await pythonRunnerEnv(BACKEND);
+		expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("test-oauth-profile-0000");
 	});
 
 	it("gives no Claude sign-in to a runner on another provider", async () => {
@@ -219,5 +228,19 @@ describe("pythonRunnerEnv", () => {
 		});
 		expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBe("test-oauth-work-0000");
 		state.pinnedProfileEnv = {};
+	});
+});
+
+describe("pythonStaticRunnerEnv", () => {
+	it("runs Python on the backend with no provider, no sign-in and no credential of the main env", () => {
+		state.mainEnv = { PATH: "/usr/bin", OPENAI_API_KEY: "sk-test-0000", CLAUDE_CODE_OAUTH_TOKEN: "test-oauth-shell-0000" };
+		state.pythonEnv = { PYTHONHOME: "/py" };
+		state.globalProviderEnv = { SELECTED_LLM_PROVIDER: "openai" };
+		const env = pythonStaticRunnerEnv(BACKEND);
+		expect(env).toMatchObject({ PATH: "/usr/bin", PYTHONHOME: "/py", PYTHONUNBUFFERED: "1", PYTHONIOENCODING: "utf-8", PYTHONUTF8: "1" });
+		expect(env.PYTHONPATH.split(path.delimiter)[0]).toBe(BACKEND);
+		expect(env.OPENAI_API_KEY).toBeUndefined();
+		expect(env.CLAUDE_CODE_OAUTH_TOKEN).toBeUndefined();
+		expect(env.SELECTED_LLM_PROVIDER).toBeUndefined();
 	});
 });
