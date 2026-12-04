@@ -478,3 +478,37 @@ def test_no_route_takes_a_path():
     for route in router.routes:
         names = {p.name for p in route.dependant.query_params}
         assert not names & {"path", "project_path", "cwd", "dir"}, route.path
+
+
+@pytest.mark.asyncio
+async def test_a_changelog_that_no_longer_reads_cannot_be_corrected(server):
+    from shared_features.analyses import REPORT_DIR
+    from shared_features.changelog import ChangelogEdit, save_report
+
+    report = server["clones"][0] / REPORT_DIR / "changelog.json"
+    report.parent.mkdir(parents=True)
+    report.write_text('{"report": {"changelog": "cut', encoding="utf-8")
+    with pytest.raises(HTTPException) as refused:
+        await save_report(_request(), ChangelogEdit(changelog="x"), _scope(server))
+    assert refused.value.status_code == 404
+    assert report.read_text(encoding="utf-8") == '{"report": {"changelog": "cut'
+
+
+@pytest.mark.asyncio
+async def test_a_changelog_led_out_of_the_clone_is_not_corrected(server, tmp_path):
+    from shared_features.changelog import ChangelogEdit, save_report
+
+    outside = tmp_path / "outside"
+    (outside / "analyses").mkdir(parents=True)
+    saved = '{"report": {"changelog": "theirs"}}'
+    (outside / "analyses" / "changelog.json").write_text(saved, encoding="utf-8")
+    os.symlink(outside, server["clones"][0] / ".workpilot", target_is_directory=True)
+    with pytest.raises(HTTPException) as refused:
+        await save_report(_request(), ChangelogEdit(changelog="x"), _scope(server))
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "Reports unavailable",
+    )
+    assert (outside / "analyses" / "changelog.json").read_text(
+        encoding="utf-8"
+    ) == saved
