@@ -1,5 +1,4 @@
 import { architectureVisualizerService } from "./architecture-visualizer-service";
-import { autoRefactorService } from "./auto-refactor-service";
 import { codeMigrationService } from "./code-migration-service";
 import { codePlaygroundService } from "./code-playground-service";
 import { contextMeshService } from "./context-mesh-service";
@@ -31,7 +30,6 @@ export function configurePythonFeatureServices(
 ): void {
 	for (const service of [
 		architectureVisualizerService,
-		autoRefactorService,
 		codeMigrationService,
 		codePlaygroundService,
 		contextMeshService,

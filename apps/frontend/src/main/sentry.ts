@@ -167,13 +167,6 @@ export function initSentryMain(): void {
 }
 
 /**
- * Set Sentry enabled state programmatically
- */
-export function setSentryEnabled(enabled: boolean): void {
-	sentryEnabledState = enabled;
-}
-
-/**
  * Get Sentry environment variables for passing to Python subprocesses
  *
  * This returns the build-time embedded values so that Python backends

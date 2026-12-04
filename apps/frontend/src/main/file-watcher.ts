@@ -88,19 +88,6 @@ export class FileWatcher extends EventEmitter {
 	}
 
 	/**
-	 * Stop all watchers
-	 */
-	async unwatchAll(): Promise<void> {
-		const closePromises = Array.from(this.watchers.values()).map(
-			async (info) => {
-				await info.watcher.close();
-			},
-		);
-		await Promise.all(closePromises);
-		this.watchers.clear();
-	}
-
-	/**
 	 * Check if a task is being watched
 	 */
 	isWatching(taskId: string): boolean {
