@@ -75,7 +75,7 @@ describe("ChannelNotificationsIntegration — channels", () => {
 
 	it("sends a test message under the channel's API id, then forgets the verdict", async () => {
 		vi.useFakeTimers();
-		let answer: (value: { success: boolean }) => void = () => {};
+		let answer: (value: { success: boolean }) => void = () => undefined;
 		testNotificationWebhook.mockReturnValue(
 			new Promise((resolve) => {
 				answer = resolve;

@@ -96,7 +96,7 @@ describe("JiraIntegration — form", () => {
 
 describe("JiraIntegration — connection test", () => {
 	it("names the instance and project Jira answered for, and locks the button meanwhile", async () => {
-		let answer: (value: unknown) => void = () => {};
+		let answer: (value: unknown) => void = () => undefined;
 		testJiraConnection.mockReturnValue(
 			new Promise((resolve) => {
 				answer = resolve;

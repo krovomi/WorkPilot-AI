@@ -8,7 +8,7 @@ import type { RtkStatus } from "../../../lib/agent-tools-api";
 import { useRtkStore } from "../../../stores/rtk-store";
 import { TokenSavingsSettings } from "../TokenSavingsSettings";
 
-const load = vi.fn(async () => {});
+const load = vi.fn(async () => undefined);
 const onUpdate = vi.fn();
 
 const status = (installed: boolean, hook?: boolean): RtkStatus =>
