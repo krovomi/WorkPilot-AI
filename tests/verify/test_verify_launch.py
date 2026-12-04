@@ -16,6 +16,7 @@ from pathlib import Path
 
 import pytest
 import verify.launch as launch_module
+from foundation.platform import is_windows
 from verify.detect import Target
 from verify.launch import _log_path, launch, probe, read_log
 from verify.state import live_process, load_state, stop_all, work_dir
@@ -403,3 +404,25 @@ def test_another_app_answering_on_the_port_is_not_taken_for_ours(project, monkey
     assert result.status == "ready", result.log_tail
     assert result.url != f"http://127.0.0.1:{taken}"
     assert result.pid
+
+
+@pytest.mark.skipif(is_windows(), reason="process groups are POSIX")
+def test_an_app_whose_group_cannot_be_read_is_known_by_its_pid(project, monkeypatch):
+    import os
+
+    root, base = project
+
+    def unreadable(pid):
+        raise PermissionError(1, "Operation not permitted")
+
+    monkeypatch.setattr(os, "getpgid", unreadable)
+    result = launch(
+        _api(_python("serve.py", "{port}"), port_env=["APP_PORT"]),
+        root,
+        base,
+        timeout=30,
+    )
+    assert result.status == "ready", result.log_tail
+    entry = live_process(base, "api")
+    # Stopped later through the group named by its own pid.
+    assert entry["pgid"] == entry["pid"] == result.pid

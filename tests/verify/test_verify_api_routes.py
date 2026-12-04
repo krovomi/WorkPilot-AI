@@ -273,3 +273,25 @@ def test_a_comparison_that_fails_answers_without_detail(tmp_path, client, monkey
     monkeypatch.setattr(compare_module, "run_base_comparison", compare)
     body = client.post("/api/verify/compare", json=_address(tmp_path)).json()
     assert body == {"success": False, "error": "An internal error has occurred."}
+
+
+def test_a_phase_model_that_cannot_be_read_runs_on_the_default(
+    tmp_path, client, monkeypatch
+):
+    import phase_config
+
+    spec = _spec(tmp_path)
+    seen = {}
+
+    def unreadable(*_args):
+        raise ValueError("task_metadata.json is not JSON")
+
+    async def loop(code_dir, spec_dir, runner, options):
+        seen["model"] = options.model
+        return new_record(status="pass")
+
+    monkeypatch.setattr(phase_config, "get_phase_model", unreadable)
+    monkeypatch.setattr(loop_module, "run_verify_loop", loop)
+    body = client.post("/api/verify/run", json=_address(tmp_path)).json()
+    assert body["success"] is True and spec.is_dir()
+    assert seen == {"model": ""}

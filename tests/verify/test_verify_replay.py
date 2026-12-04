@@ -434,3 +434,51 @@ def test_a_mixed_scenario_without_a_browser_keeps_what_the_window_found():
         "click: Delete is no longer in the window",
         "no browser to replay the scenario with",
     ]
+
+
+def test_a_replay_names_what_the_relaunched_app_logged_and_skips_the_phone(
+    tmp_path, monkeypatch
+):
+    from verify import replay
+    from verify.detect import Detection
+    from verify.errors import VerifyError
+    from verify.launch import LaunchResult
+
+    launched: list[str] = []
+
+    def launch(target, project, base, timeout, window_title):
+        launched.append(target.name)
+        return LaunchResult(
+            target.name,
+            "ready",
+            errors=[
+                VerifyError("environment", "no display"),
+                VerifyError("exception", "KeyError: 'total'"),
+            ],
+        )
+
+    monkeypatch.setattr(replay, "launch", launch)
+    toolbox = FakeToolbox()
+    toolbox.settings = SimpleNamespace(launch_timeout=30, allow_mutations=False)
+    toolbox.window_title = lambda: ""
+    detection = Detection(
+        targets=[WEB, Target(name="flutter", kind="mobile", root=".")]
+    )
+    problems = asyncio.run(
+        replay.launch_targets(toolbox, detection, tmp_path, tmp_path)
+    )
+    assert launched == ["web"]
+    assert problems == ["web: KeyError: 'total'"]
+
+
+def test_only_the_calls_that_answered_are_replayed():
+    from verify.replay import _replay_endpoints
+
+    record = {
+        "endpoints": [
+            {"method": "POST", "path": "/orders", "outcome": "skipped", "ok": True},
+            {"method": "GET", "path": "/orders/9", "ok": False},
+        ]
+    }
+    # Nothing to call again, so no API is needed for the replay.
+    assert asyncio.run(_replay_endpoints(FakeToolbox(url=""), record)) == []
