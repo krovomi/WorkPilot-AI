@@ -161,6 +161,8 @@ def test_quarto_render(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_kill_group_escalates_then_stops(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(executor, "is_windows", lambda: False)
+    # Windows has neither process groups nor SIGKILL: the POSIX leg is faked there.
+    monkeypatch.setattr(executor.signal, "SIGKILL", 9, raising=False)
     sent: list[int] = []
 
     def killpg(pid, sig):
@@ -172,14 +174,14 @@ def test_kill_group_escalates_then_stops(monkeypatch: pytest.MonkeyPatch) -> Non
         def wait(self, timeout=None):
             raise subprocess.TimeoutExpired("x", timeout)
 
-    monkeypatch.setattr(executor.os, "killpg", killpg)
+    monkeypatch.setattr(executor.os, "killpg", killpg, raising=False)
     executor._kill_group(Stubborn())
     assert sent == [executor.signal.SIGTERM, executor.signal.SIGKILL]
 
     def gone(pid, sig):
         raise ProcessLookupError
 
-    monkeypatch.setattr(executor.os, "killpg", gone)
+    monkeypatch.setattr(executor.os, "killpg", gone, raising=False)
     executor._kill_group(Stubborn())
 
     class Polite(Stubborn):
@@ -187,7 +189,7 @@ def test_kill_group_escalates_then_stops(monkeypatch: pytest.MonkeyPatch) -> Non
             return 0
 
     sent.clear()
-    monkeypatch.setattr(executor.os, "killpg", killpg)
+    monkeypatch.setattr(executor.os, "killpg", killpg, raising=False)
     executor._kill_group(Polite())
     assert sent == [executor.signal.SIGTERM]
 

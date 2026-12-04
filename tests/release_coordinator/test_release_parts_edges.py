@@ -163,11 +163,20 @@ class _Stuck:
         raise subprocess.TimeoutExpired("deploy", timeout or 0)
 
 
+def _posix(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The POSIX leg on every system: Windows has no process groups nor SIGKILL."""
+    monkeypatch.setattr(gates, "is_windows", lambda: False)
+    monkeypatch.setattr(gates.signal, "SIGKILL", 9, raising=False)
+
+
 def test_a_stuck_command_is_stopped_even_when_it_ignores_sigterm(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sent: list[int] = []
-    monkeypatch.setattr(gates.os, "killpg", lambda pid, sig: sent.append(sig))
+    _posix(monkeypatch)
+    monkeypatch.setattr(
+        gates.os, "killpg", lambda pid, sig: sent.append(sig), raising=False
+    )
     # SIGTERM is ignored (wait times out), SIGKILL ends it.
     process = _Stuck([False, True])
     result = run_command(
@@ -189,7 +198,8 @@ def test_a_process_already_gone_is_not_waited_for(
     def gone(pid: int, sig: int) -> None:
         raise ProcessLookupError(pid)
 
-    monkeypatch.setattr(gates.os, "killpg", gone)
+    _posix(monkeypatch)
+    monkeypatch.setattr(gates.os, "killpg", gone, raising=False)
     process = _Stuck([])
     gates._stop(process)  # type: ignore[arg-type]
     assert process.waits == []
