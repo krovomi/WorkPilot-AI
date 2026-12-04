@@ -157,7 +157,9 @@ describe("the sessions", () => {
 		expect(service.listSessions(project).map((s) => s.id).sort()).toEqual([first.id, second.id].sort());
 
 		expect(service.switchSession("p1", project, first.id)?.id).toBe(first.id);
+		const elsewhere = service.createNewSession("p2", project);
 		expect(service.renameSession(project, first.id, "Auth questions")).toBe(true);
+		expect(service.loadSession("p2", project)).toMatchObject({ id: elsewhere.id, title: "New Conversation" });
 		expect(service.updateSessionModelConfig(project, first.id, { model: "opus" } as never)).toBe(true);
 		const renamed = service.loadSession("p1", project);
 		expect(renamed?.title).toBe("Auth questions");
