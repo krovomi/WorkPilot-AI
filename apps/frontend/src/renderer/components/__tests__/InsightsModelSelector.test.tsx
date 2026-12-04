@@ -55,7 +55,7 @@ describe("what it shows", () => {
 	});
 
 	it("shows an unknown custom model as written", () => {
-		renderSelector({ profileId: "custom", model: "my-model", thinkingLevel: "low" } as InsightsModelConfig);
+		renderSelector({ profileId: "custom", model: "my-model", thinkingLevel: "low" } as unknown as InsightsModelConfig);
 		expect(screen.getByRole("button")).toHaveTextContent(`my-model + ${tr("settings:general.thinkingLevels.low")}`);
 	});
 
