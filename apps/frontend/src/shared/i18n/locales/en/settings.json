@@ -260,7 +260,22 @@
 				"cloudDefault": "Cloud model",
 				"cloudChosen": "{{id}} is now the Hugging Face cloud model. Pick the Hugging Face engine on a task to try it, nothing to download.",
 				"cloudNeedsToken": "Add a Hugging Face token on the Hugging Face provider page first.",
-				"cloudSaveFailed": "The cloud model could not be saved."
+				"cloudSaveFailed": "The cloud model could not be saved.",
+				"verdict": {
+					"good": "Recommended",
+					"ok": "Too small to plan",
+					"uncertain": "Tool-calling to verify",
+					"unsuitable": "Unsuitable"
+				},
+				"reasons": {
+					"embedding": "Embedding model: not for agentic work.",
+					"tooSmall": "Too small ({{params}}B) to drive tools.",
+					"goodAll": "Large enough ({{params}} billion parameters) and tool-calling capable: usable for EVERY phase, planning, coding and QA.",
+					"okSmall": "Tool-calling capable but small ({{params}}B): fine for coding and QA, NOT advised for planning (too small to write a valid plan).",
+					"okUnknownSize": "Agentic tuning found, but the size is unknown: check the model card (number of parameters).",
+					"uncertain": "Tool-calling not confirmed from the name: open the model card and look for \"tools\" or \"function calling\" in its capabilities."
+				},
+				"openCard": "Open the model card: {{url}}"
 			},
 			"gatewayCatalog": {
 				"title": "Models of {{name}}",
@@ -1176,9 +1191,9 @@
 			"apiKeyLink": "Linear Settings",
 			"realtimeSync": "Real-time Sync",
 			"realtimeSyncDescription": "Automatically import new tasks created in Linear",
-			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into AutoBuild. Make sure to configure your team/project filters below to control which issues are imported.",
+			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into WorkPilot AI. Make sure to configure your team/project filters below to control which issues are imported.",
 			"importTasksTitle": "Import Existing Tasks",
-			"importTasksDescription": "Select which Linear issues to import into AutoBuild as tasks.",
+			"importTasksDescription": "Select which Linear issues to import into WorkPilot AI as tasks.",
 			"importTasksButton": "Import Tasks from Linear",
 			"teamId": "Team ID (Optional)",
 			"teamIdPlaceholder": "Auto-detected",
@@ -1572,7 +1587,6 @@
 			"duplicateName": "A preset with this name already exists",
 			"saved": "Preset \"{{name}}\" saved",
 			"deleted": "Preset \"{{name}}\" deleted",
-			"unknownFont": "Unknown",
 			"applyFailed": "Failed to apply preset \"{{name}}\"",
 			"presetNameLabel": "Preset name",
 			"summary": "{{font}}, {{size}}px, {{cursor}} cursor"
@@ -2695,7 +2709,15 @@
 		"create": "Create Theme",
 		"export": "Export",
 		"empty": "No custom themes yet",
-		"emptyHint": "Create a new theme or import one to get started"
+		"emptyHint": "Create a new theme or import one to get started",
+		"colors": {
+			"bg": "Light background",
+			"accent": "Light accent",
+			"darkBg": "Dark background",
+			"darkAccent": "Dark accent"
+		},
+		"invalidFile": "This file is not a theme: it needs a name and four #rrggbb colours (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "The theme file could not be read. Make sure it is valid JSON."
 	},
 	"projectSelector": {
 		"placeholder": "Select a project...",
@@ -2716,7 +2738,7 @@
 		"importButton_one": "Import {{count}} Task",
 		"importButton_other": "Import {{count}} Tasks",
 		"title": "Import Linear Tasks",
-		"description": "Select tasks from Linear to import into AutoBuild",
+		"description": "Select tasks from Linear to import into WorkPilot AI",
 		"imported_one": "Successfully imported {{count}} task",
 		"imported_other": "Successfully imported {{count}} tasks",
 		"processing": "Tasks are being processed. Check your Kanban board for progress.",
@@ -3098,6 +3120,9 @@
 		"mismatchTitle": "This project points at {{saved}}, which is not one of its remotes",
 		"mismatchDescription": "The repository may come from another project. Use the repository of this project's own remote:",
 		"mismatchNoRemote": "None of this project's remotes is on this forge: this repository probably belongs to another project. Check it, or turn this integration off for this project.",
+		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
+		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
+		"clearSaved": "Clear the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"

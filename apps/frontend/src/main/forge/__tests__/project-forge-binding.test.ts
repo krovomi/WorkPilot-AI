@@ -114,9 +114,17 @@ describe("githubBinding", () => {
 		expect(binding.candidates).toEqual([]);
 	});
 
-	it("says detected, unverified or none for the other cases", () => {
+	it("reports a repository saved in a project with no remote at all", () => {
+		// The Dotnet project: local only, holding another project's repository.
+		expect(githubBinding("krovomi/WorkPilot-AI", [])).toEqual({
+			status: "noRemote",
+			saved: "krovomi/WorkPilot-AI",
+			candidates: [],
+		});
+	});
+
+	it("says detected or none for the other cases", () => {
 		expect(githubBinding("", remotes("https://github.com/me/x")).status).toBe("detected");
-		expect(githubBinding("acme/shop", []).status).toBe("unverified");
 		expect(githubBinding("  ", []).status).toBe("none");
 	});
 });
@@ -135,6 +143,11 @@ describe("gitlabBinding", () => {
 		expect(gitlabBinding("1234", "gitlab.com", remotes("https://gitlab.com/g/p")).status).toBe(
 			"unverified",
 		);
+	});
+
+	it("reports a project saved where the checkout has no remote, numeric or not", () => {
+		expect(gitlabBinding("team/app", "gitlab.com", []).status).toBe("noRemote");
+		expect(gitlabBinding("1234", "gitlab.com", []).status).toBe("noRemote");
 	});
 });
 

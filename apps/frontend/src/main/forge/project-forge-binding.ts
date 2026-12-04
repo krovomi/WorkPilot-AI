@@ -13,7 +13,8 @@
  * Here the remotes are the reference. An empty setting takes the repository
  * of the project's remote (`detectedGitHubRepo`, `detectedGitLabProject`), and
  * a saved one that matches none of the project's remotes is reported as a
- * mismatch, with the remotes' repositories as fixes the settings page offers.
+ * mismatch, with the remotes' repositories as fixes the settings page offers;
+ * one saved in a project with no remote at all is reported too (`noRemote`).
  * Nothing is rewritten without the person: a fork may legitimately track an
  * upstream it has no remote for.
  */
@@ -123,7 +124,11 @@ function bindingOf(
 	if (!saved) {
 		return { status: candidates.length > 0 ? "detected" : "none", saved: null, candidates };
 	}
-	if (unverifiable || !hasRemotes) return { status: "unverified", saved, candidates };
+	// No remote at all: nothing says this repository is the project's own. It
+	// is how another project's repository showed up unnoticed in a local-only
+	// project, so it is reported, not taken as unverifiable.
+	if (!hasRemotes) return { status: "noRemote", saved, candidates };
+	if (unverifiable) return { status: "unverified", saved, candidates };
 	if (candidates.some(matches)) return { status: "matched", saved, candidates };
 	return { status: "mismatch", saved, candidates };
 }
