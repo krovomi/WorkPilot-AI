@@ -125,7 +125,12 @@
 			"refresh": "Actualiser",
 			"learnMore": "En savoir plus",
 			"installed": "GitLab CLI installé :"
-		}
+		},
+		"loadBranchesFailed": "Impossible de charger les branches",
+		"loadProjectsFailed": "Impossible de charger les projets",
+		"oauthStartFailed": "La connexion glab n'a pas pu démarrer. Vérifiez que glab est installé, puis réessayez.",
+		"refreshProjects": "Actualiser les projets",
+		"refreshBranches": "Actualiser les branches"
 	},
 	"mergeRequests": {
 		"title": "Merge Requests GitLab",

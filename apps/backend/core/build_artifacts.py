@@ -306,18 +306,22 @@ def strip_committed_artifacts(
             return []
     if to_restore:
         merge_base = git(["merge-base", base_ref, "HEAD"], cwd=worktree)
-        restore = git(
-            [
-                "restore",
-                f"--source={merge_base.stdout.strip()}",
-                "--staged",
-                "--pathspec-from-file=-",
-                "--pathspec-file-nul",
-            ],
-            cwd=worktree,
-            input_data="\0".join(to_restore),
-        )
-        if merge_base.returncode != 0 or restore.returncode != 0:
+        # Without a merge base there is no version to go back to: restoring
+        # from an empty source would only fail.
+        restore = merge_base
+        if merge_base.returncode == 0:
+            restore = git(
+                [
+                    "restore",
+                    f"--source={merge_base.stdout.strip()}",
+                    "--staged",
+                    "--pathspec-from-file=-",
+                    "--pathspec-file-nul",
+                ],
+                cwd=worktree,
+                input_data="\0".join(to_restore),
+            )
+        if restore.returncode != 0:
             logger.warning("[build_artifacts] git restore failed: %s", restore.stderr)
             to_restore = []
 
