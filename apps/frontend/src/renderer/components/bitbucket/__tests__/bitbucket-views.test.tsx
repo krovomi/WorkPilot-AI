@@ -157,6 +157,32 @@ describe("BitbucketViews", () => {
 		api.getIssues.mockResolvedValue(ok({ issuesEnabled: false, issues: [] }));
 		show("bitbucket-issues");
 		expect(await screen.findByText("The issue tracker is off")).toBeInTheDocument();
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("says on each view when the repository is not the project's own", async () => {
+		// A project with no git remote holding another project's repository.
+		api.checkConnection.mockResolvedValue(
+			ok({
+				connected: true,
+				fullName: "acme/web",
+				repoBinding: { status: "noRemote", saved: "acme/web", candidates: [] },
+			}),
+		);
+		const issues = show("bitbucket-issues");
+		expect(await screen.findByRole("alert")).toHaveTextContent("acme/web may not be this project's repository");
+		fireEvent.click(screen.getByRole("button", { name: "Check in the settings" }));
+		expect(issues.onOpenSettings).toHaveBeenCalled();
+		issues.unmount();
+
+		api.getIssues.mockResolvedValue(ok({ issuesEnabled: false, issues: [] }));
+		const trackerOff = show("bitbucket-issues");
+		expect(await screen.findByText("The issue tracker is off")).toBeInTheDocument();
+		expect(screen.getByRole("alert")).toBeInTheDocument();
+		trackerOff.unmount();
+
+		show("bitbucket-pull-requests");
+		expect(await screen.findByTestId("forge-repo-binding-noRemote")).toHaveTextContent("acme/web");
 	});
 });
 

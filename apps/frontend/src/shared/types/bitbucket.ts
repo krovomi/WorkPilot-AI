@@ -14,6 +14,8 @@ export interface BitbucketSyncStatus {
 	hasIssues?: boolean;
 	webUrl?: string;
 	error?: string;
+	/** Whether the repository listed is the project's own (its git remotes). */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface BitbucketUser {

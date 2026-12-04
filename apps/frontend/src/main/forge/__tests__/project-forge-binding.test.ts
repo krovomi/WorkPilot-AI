@@ -23,6 +23,7 @@ vi.mock("../../cli-tool-manager", () => ({ getToolPath: (tool: string) => tool }
 
 import {
 	azureDevOpsBinding,
+	bitbucketBinding,
 	detectedGitHubRepo,
 	detectedGitLabProject,
 	forgetGitRemotes,
@@ -205,6 +206,48 @@ describe("azureDevOpsBinding", () => {
 	});
 });
 
+describe("bitbucketBinding", () => {
+	const list = remotes("git@bitbucket.org:acme/web.git", "https://dev@bitbucket.org/acme/web.git");
+
+	it("matches the workspace and repository of a bitbucket.org remote, case aside", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "Acme", bitbucketRepo: "Web" }, list)).toEqual({
+			status: "matched",
+			saved: "Acme/Web",
+			candidates: [{ label: "acme/web", fix: { bitbucketWorkspace: "acme", bitbucketRepo: "web" } }],
+		});
+		expect(bitbucketBinding({ bitbucketRepo: "https://bitbucket.org/acme/web.git" }, list).status).toBe(
+			"matched",
+		);
+	});
+
+	it("reports another repository, and one saved in a project with no remote", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "acme", bitbucketRepo: "site" }, list)).toMatchObject({
+			status: "mismatch",
+			saved: "acme/site",
+		});
+		expect(bitbucketBinding({ bitbucketRepo: "acme/site" }, [])).toEqual({
+			status: "noRemote",
+			saved: "acme/site",
+			candidates: [],
+		});
+		// Only a GitHub remote: none of the project's remotes is on Bitbucket.
+		expect(
+			bitbucketBinding({ bitbucketRepo: "acme/site" }, remotes("https://github.com/me/x")),
+		).toMatchObject({ status: "mismatch", candidates: [] });
+	});
+
+	it("names what was typed when it is no repository, and detects one when nothing is saved", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "acme" }, [])).toMatchObject({
+			status: "noRemote",
+			saved: "acme",
+		});
+		expect(bitbucketBinding({}, list)).toMatchObject({ status: "detected", saved: null });
+		expect(bitbucketBinding({ bitbucketWorkspace: " ", bitbucketRepo: "" }, [])).toMatchObject({
+			status: "none",
+		});
+	});
+});
+
 describe("projectForgeBindings", () => {
 	it("reads the three forges from the settings keys, normalized", () => {
 		const bindings = projectForgeBindings(
@@ -223,6 +266,14 @@ describe("projectForgeBindings", () => {
 		expect(bindings.github.status).toBe("matched");
 		expect(bindings.gitlab.status).toBe("matched");
 		expect(bindings.azureDevOps.status).toBe("mismatch");
+		expect(bindings.bitbucket.status).toBe("none");
+		expect(
+			projectForgeBindings(
+				{ BITBUCKET_WORKSPACE: "acme", BITBUCKET_REPO: "web" },
+				remotes("git@bitbucket.org:acme/web.git"),
+				{ githubRepo: (v) => v, gitlabProject: (v) => v },
+			).bitbucket.status,
+		).toBe("matched");
 	});
 
 	it("falls back to gitlab.com for a missing or unreadable instance URL", () => {

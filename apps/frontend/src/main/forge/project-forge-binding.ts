@@ -27,6 +27,10 @@ import type {
 	ProjectForgeBindings,
 } from "../../shared/types/forge-binding";
 import {
+	bitbucketRepoFromRemote,
+	normalizeBitbucketRepo,
+} from "../../shared/utils/bitbucket-repo";
+import {
 	azureRepoOfRemote,
 	githubRepoOfRemote,
 	gitlabProjectOfRemote,
@@ -179,6 +183,35 @@ function azureOrgName(orgUrl: string): string {
 	return "";
 }
 
+/**
+ * Bitbucket Cloud: `BITBUCKET_WORKSPACE` + `BITBUCKET_REPO` (or a
+ * `workspace/repo` or clone URL in the repository field) against the
+ * project's bitbucket.org remotes.
+ */
+export function bitbucketBinding(
+	config: Pick<ProjectEnvConfig, "bitbucketWorkspace" | "bitbucketRepo">,
+	remotes: GitRemote[],
+): ForgeBinding {
+	const ref = normalizeBitbucketRepo(config.bitbucketWorkspace, config.bitbucketRepo);
+	const typed = [config.bitbucketWorkspace?.trim(), config.bitbucketRepo?.trim()]
+		.filter(Boolean)
+		.join("/");
+	// A value that names no repository is still something saved.
+	const saved = ref ? `${ref.workspace}/${ref.repo}` : typed || null;
+	const candidates = unique(
+		remotes.map((remote) => {
+			const found = bitbucketRepoFromRemote(remote.url);
+			return found ? `${found.workspace}/${found.repo}` : null;
+		}),
+	).map((label): ForgeBindingCandidate => {
+		const [workspace, repo] = label.split("/");
+		return { label, fix: { bitbucketWorkspace: workspace, bitbucketRepo: repo } };
+	});
+	return bindingOf(saved, candidates, remotes.length > 0, (candidate) =>
+		sameName(candidate.label, saved ?? ""),
+	);
+}
+
 /** Azure DevOps: organization, project and repository against the remotes. */
 export function azureDevOpsBinding(
 	config: Pick<
@@ -218,7 +251,7 @@ export function azureDevOpsBinding(
 	});
 }
 
-/** The three forges' bindings of one project, from its settings and its remotes. */
+/** The four forges' bindings of one project, from its settings and its remotes. */
 export function projectForgeBindings(
 	vars: Record<string, string>,
 	remotes: GitRemote[],
@@ -243,6 +276,13 @@ export function projectForgeBindings(
 				azureDevOpsOrgUrl: vars.AZURE_DEVOPS_ORG_URL,
 				azureDevOpsProject: vars.AZURE_DEVOPS_PROJECT,
 				azureDevOpsRepository: vars.AZURE_DEVOPS_REPOSITORY,
+			},
+			remotes,
+		),
+		bitbucket: bitbucketBinding(
+			{
+				bitbucketWorkspace: vars.BITBUCKET_WORKSPACE,
+				bitbucketRepo: vars.BITBUCKET_REPO,
 			},
 			remotes,
 		),

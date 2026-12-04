@@ -29,6 +29,8 @@ interface ForgeBindingNoticeProps {
 	 * has no remote at all; none: the notice only says so.
 	 */
 	readonly clearFix?: Partial<ProjectEnvConfig>;
+	/** The clear button's label (a `settings` key): what `clearFix` empties. */
+	readonly clearLabelKey?: string;
 }
 
 export function ForgeBindingNotice({
@@ -37,6 +39,7 @@ export function ForgeBindingNotice({
 	current,
 	onApply,
 	clearFix,
+	clearLabelKey = "forgeBinding.clearSaved",
 }: ForgeBindingNoticeProps) {
 	const { t } = useTranslation("settings");
 	const [loaded, setLoaded] = useState<{ projectId: string; binding: ForgeBinding } | null>(
@@ -128,7 +131,7 @@ export function ForgeBindingNotice({
 						</p>
 						{clearFix && (
 							<Button size="sm" variant="outline" onClick={() => onApply(clearFix)}>
-								{t("forgeBinding.clearSaved")}
+								{t(clearLabelKey)}
 							</Button>
 						)}
 					</div>

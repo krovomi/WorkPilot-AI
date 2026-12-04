@@ -7,9 +7,10 @@
  * repository access token).
  */
 
-import type { Project } from "../../../shared/types";
+import type { ForgeBinding, Project } from "../../../shared/types";
 import { normalizeBitbucketRepo } from "../../../shared/utils/bitbucket-repo";
 import { withForgeAccounts } from "../../forge/forge-credentials";
+import { bitbucketBinding, listGitRemotes } from "../../forge/project-forge-binding";
 import { getProjectEnvPath, readProjectEnvFileAsync } from "../../project-env-file";
 import { BITBUCKET_ENV_KEYS, readBitbucketEnvConfig } from "./env-config";
 
@@ -62,6 +63,21 @@ export async function getBitbucketConfig(project: Project): Promise<BitbucketCon
 	const envPath = getProjectEnvPath(project);
 	if (!envPath) return null;
 	return bitbucketConfigFromEnv(withForgeAccounts(await readProjectEnvFileAsync(envPath)));
+}
+
+/**
+ * The repository saved for a local project, checked against the project's
+ * own bitbucket.org remotes (`forge/project-forge-binding.ts`): says when the
+ * repository `getBitbucketConfig` reads is not the project's own, saved while
+ * the project has no remote at all or naming none of its remotes. Null for a
+ * server project, which has no Bitbucket views.
+ */
+export async function getBitbucketRepoBinding(project: Project): Promise<ForgeBinding | null> {
+	if (project.remote) return null;
+	const envPath = getProjectEnvPath(project);
+	// Reading never throws: an absent or unreadable file names no repository.
+	const fields = readBitbucketEnvConfig(envPath ? await readProjectEnvFileAsync(envPath) : {});
+	return bitbucketBinding(fields, listGitRemotes(project.path));
 }
 
 export function authorizationHeader(config: Pick<BitbucketConfig, "username" | "token">): string {

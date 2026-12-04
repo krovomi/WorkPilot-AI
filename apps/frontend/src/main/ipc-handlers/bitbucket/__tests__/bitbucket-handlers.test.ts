@@ -8,7 +8,7 @@
  * shape never reach a handler, and no answer carries the token.
  */
 
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ipcMain } from "electron";
@@ -111,9 +111,25 @@ describe("connection", () => {
 				description: "The site",
 				hasIssues: true,
 				webUrl: "https://bitbucket.org/acme/web",
+				// No settings file and no git checkout: nothing to compare.
+				repoBinding: { status: "none", saved: null, candidates: [] },
 			},
 		});
 		expect(JSON.stringify(result)).not.toContain("bb-test-0000");
+	});
+
+	it("says when the repository is not the project's own", async () => {
+		// A project with no git remote holding another project's repository.
+		mkdirSync(path.join(dir, ".workpilot"), { recursive: true });
+		writeFileSync(
+			path.join(dir, ".workpilot", ".env"),
+			"BITBUCKET_WORKSPACE=acme\nBITBUCKET_REPO=web\n",
+		);
+		route(/\/repositories\/acme\/web$/, () => json({ full_name: "acme/web" }));
+		expect((await invoke(IPC_CHANNELS.BITBUCKET_CHECK_CONNECTION, "p1")).data).toMatchObject({
+			connected: true,
+			repoBinding: { status: "noRemote", saved: "acme/web" },
+		});
 	});
 
 	it("answers not connected, with the reason, rather than failing", async () => {
