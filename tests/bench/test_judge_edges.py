@@ -276,6 +276,8 @@ class TestRun:
             raise ProcessLookupError
 
         monkeypatch.setattr(judge.os, "killpg", gone, raising=False)
+        # Windows has no SIGKILL: the POSIX branch is played there too.
+        monkeypatch.setattr(judge.signal, "SIGKILL", 9, raising=False)
         process = _Process()
         _end_tree(process)
         assert process.killed
