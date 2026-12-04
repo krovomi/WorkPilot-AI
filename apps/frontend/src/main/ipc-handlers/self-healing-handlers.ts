@@ -5,34 +5,25 @@
  * and the backend self-healing system.
  */
 
-import { type ChildProcess, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { type BrowserWindow, ipcMain } from "electron";
+import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { getConfiguredPythonPath } from "../python-env-manager";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 import {
 	INVALID_INPUT,
 	isIncidentId,
-	isIncidentSource,
 	isModeFilter,
-	isOperationId,
 	modeConfig,
-	sourceConfig,
 } from "./self-healing-inputs";
-
-
-/** Tracks running fix/retry processes by incident ID so they can be cancelled. */
-const activeFixProcesses = new Map<string, ChildProcess>();
 
 /**
  * Register all self-healing IPC handlers.
  */
-export function registerSelfHealingHandlers(
-	getMainWindow: () => BrowserWindow | null,
-): void {
+export function registerSelfHealingHandlers(): void {
 	// ── Dashboard data ────────────────────────────────────────
 
 	ipcMain.handle(
@@ -75,75 +66,7 @@ export function registerSelfHealingHandlers(
 		},
 	);
 
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_GET_OPERATIONS,
-		async (_, projectPath: string) => {
-			try {
-				const result = await runSelfHealingCommand(projectPath, ["operations"]);
-				return { success: true, data: JSON.parse(result) };
-			} catch {
-				return { success: true, data: [] };
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_GET_FRAGILITY,
-		async (_, projectPath: string) => {
-			// Try Python backend first, then fall back to reading persisted file
-			try {
-				const result = await runSelfHealingCommand(projectPath, [
-					"proactive",
-					"--json",
-				]);
-				return { success: true, data: JSON.parse(result) };
-			} catch {
-				// Read from persisted file (written by scan)
-				try {
-					const filePath = path.join(
-						projectPath,
-						".workpilot",
-						"self-healing",
-						"fragility_reports.json",
-					);
-					const raw = await readFile(filePath, "utf-8");
-					return { success: true, data: JSON.parse(raw) };
-				} catch {
-					return { success: true, data: [] };
-				}
-			}
-		},
-	);
-
 	// ── CI/CD Mode ────────────────────────────────────────────
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_CICD_ENABLE,
-		async (_, projectPath: string) => {
-			try {
-				const config = await updateModeConfig(projectPath, "cicd", {
-					enabled: true,
-				});
-				return { success: true, mode: "cicd", config };
-			} catch (error) {
-				return { success: false, error: String(error) };
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_CICD_DISABLE,
-		async (_, projectPath: string) => {
-			try {
-				const config = await updateModeConfig(projectPath, "cicd", {
-					enabled: false,
-				});
-				return { success: true, mode: "cicd", config };
-			} catch (error) {
-				return { success: false, error: String(error) };
-			}
-		},
-	);
 
 	ipcMain.handle(
 		IPC_CHANNELS.SELF_HEALING_CICD_CONFIG,
@@ -160,42 +83,6 @@ export function registerSelfHealingHandlers(
 	);
 
 	// ── Production Mode ───────────────────────────────────────
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_PRODUCTION_CONNECT,
-		async (_, projectPath: string, raw: unknown) => {
-			const config = sourceConfig(raw);
-			if (!config) return INVALID_INPUT;
-			try {
-				// The configuration goes on stdin: it may hold the source's key.
-				const result = await runSelfHealingCommand(
-					projectPath,
-					["connect", "--source", config.source, "--config", "-"],
-					JSON.stringify(config),
-				);
-				return JSON.parse(result);
-			} catch (error) {
-				return { success: false, error: String(error) };
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_PRODUCTION_DISCONNECT,
-		async (_, projectPath: string, source: unknown) => {
-			if (!isIncidentSource(source)) return INVALID_INPUT;
-			try {
-				const result = await runSelfHealingCommand(projectPath, [
-					"disconnect",
-					"--source",
-					source,
-				]);
-				return JSON.parse(result);
-			} catch (error) {
-				return { success: false, error: String(error) };
-			}
-		},
-	);
 
 	ipcMain.handle(
 		IPC_CHANNELS.SELF_HEALING_PRODUCTION_CONFIG,
@@ -220,7 +107,6 @@ export function registerSelfHealingHandlers(
 	ipcMain.handle(
 		IPC_CHANNELS.SELF_HEALING_PROACTIVE_SCAN,
 		async (_, projectPath: string) => {
-			const mainWindow = getMainWindow();
 
 			// Try Python backend first; fall back to built-in Node.js scanner
 			try {
@@ -242,13 +128,6 @@ export function registerSelfHealingHandlers(
 				}
 			}
 
-			mainWindow?.webContents.send(
-				IPC_CHANNELS.SELF_HEALING_OPERATION_COMPLETE,
-				{
-					mode: "proactive",
-					success: true,
-				},
-			);
 			return { success: true };
 		},
 	);
@@ -273,67 +152,13 @@ export function registerSelfHealingHandlers(
 		IPC_CHANNELS.SELF_HEALING_TRIGGER_FIX,
 		async (_, projectPath: string, incidentId: unknown) => {
 			if (!isIncidentId(incidentId)) return INVALID_INPUT;
-			const mainWindow = getMainWindow();
 			try {
-				await runSelfHealingCommandStreaming(
-					projectPath,
-					["fix", "--incident-id", incidentId],
-					(progress) => {
-						mainWindow?.webContents.send(
-							IPC_CHANNELS.SELF_HEALING_OPERATION_PROGRESS,
-							{
-								incidentId,
-								...progress,
-							},
-						);
-					},
+				await runSelfHealingFix(projectPath, [
+					"fix",
+					"--incident-id",
 					incidentId,
-				);
-				mainWindow?.webContents.send(
-					IPC_CHANNELS.SELF_HEALING_OPERATION_COMPLETE,
-					{
-						incidentId,
-						success: true,
-					},
-				);
-				return { success: true };
-			} catch (error) {
-				mainWindow?.webContents.send(
-					IPC_CHANNELS.SELF_HEALING_OPERATION_COMPLETE,
-					{
-						incidentId,
-						success: false,
-						error: String(error),
-					},
-				);
-				return { success: false, error: String(error) };
-			} finally {
-				activeFixProcesses.delete(incidentId);
-			}
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.SELF_HEALING_CANCEL_OPERATION,
-		async (_, projectPath: string, operationId: unknown) => {
-			if (!isOperationId(operationId)) return INVALID_INPUT;
-			// Kill any running fix process associated with this operation
-			// The operationId may be prefixed with the incidentId — try both
-			for (const [key, proc] of activeFixProcesses.entries()) {
-				if (key === operationId || operationId.includes(key)) {
-					proc.kill("SIGTERM");
-					activeFixProcesses.delete(key);
-					break;
-				}
-			}
-			// Also persist the cancelled state in JSON via the backend
-			try {
-				const result = await runSelfHealingCommand(projectPath, [
-					"cancel",
-					"--operation-id",
-					operationId,
 				]);
-				return JSON.parse(result);
+				return { success: true };
 			} catch (error) {
 				return { success: false, error: String(error) };
 			}
@@ -361,34 +186,15 @@ export function registerSelfHealingHandlers(
 		IPC_CHANNELS.SELF_HEALING_RETRY_INCIDENT,
 		async (_, projectPath: string, incidentId: unknown) => {
 			if (!isIncidentId(incidentId)) return INVALID_INPUT;
-			const mainWindow = getMainWindow();
 			try {
-				await runSelfHealingCommandStreaming(
-					projectPath,
-					["retry", "--incident-id", incidentId],
-					(progress) => {
-						mainWindow?.webContents.send(
-							IPC_CHANNELS.SELF_HEALING_OPERATION_PROGRESS,
-							{
-								incidentId,
-								...progress,
-							},
-						);
-					},
+				await runSelfHealingFix(projectPath, [
+					"retry",
+					"--incident-id",
 					incidentId,
-				);
-				mainWindow?.webContents.send(
-					IPC_CHANNELS.SELF_HEALING_OPERATION_COMPLETE,
-					{
-						incidentId,
-						success: true,
-					},
-				);
+				]);
 				return { success: true };
 			} catch (error) {
 				return { success: false, error: String(error) };
-			} finally {
-				activeFixProcesses.delete(incidentId);
 			}
 		},
 	);
@@ -671,7 +477,6 @@ function getRunnerPath(): string {
 async function runSelfHealingCommand(
 	projectPath: string,
 	args: string[],
-	input?: string,
 ): Promise<string> {
 	const env = await pythonRunnerEnv(getBackendDir());
 	return new Promise((resolve, reject) => {
@@ -682,12 +487,11 @@ async function runSelfHealingCommand(
 			[getRunnerPath(), "--project", projectPath, ...args],
 			{
 				cwd: backendDir,
-				stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+				stdio: ["ignore", "pipe", "pipe"],
 				timeout: 120000,
 				env,
 			},
 		);
-		if (input !== undefined) proc.stdin?.end(input);
 
 		let stdout = "";
 		let stderr = "";
@@ -716,15 +520,12 @@ async function runSelfHealingCommand(
 }
 
 /**
- * Spawns a self-healing command and emits progress events for each JSON line
- * printed to stdout. Registers the process in `activeFixProcesses` under `trackKey`
- * so it can be killed by the cancel handler.
+ * Runs a fix or a retry of an incident: the same runner call as
+ * `runSelfHealingCommand`, given longer since it launches an agent.
  */
-async function runSelfHealingCommandStreaming(
+async function runSelfHealingFix(
 	projectPath: string,
 	args: string[],
-	onProgress: (data: Record<string, unknown>) => void,
-	trackKey: string,
 ): Promise<string> {
 	const env = await pythonRunnerEnv(getBackendDir());
 	return new Promise((resolve, reject) => {
@@ -741,29 +542,11 @@ async function runSelfHealingCommandStreaming(
 			},
 		);
 
-		activeFixProcesses.set(trackKey, proc);
-
 		let stdout = "";
 		let stderr = "";
-		let lineBuffer = "";
 
 		proc.stdout?.on("data", (data: Buffer) => {
-			const chunk = data.toString();
-			stdout += chunk;
-			lineBuffer += chunk;
-
-			const lines = lineBuffer.split("\n");
-			lineBuffer = lines.pop() ?? "";
-
-			for (const line of lines) {
-				const trimmed = line.trim();
-				if (!trimmed) continue;
-				try {
-					onProgress(JSON.parse(trimmed) as Record<string, unknown>);
-				} catch {
-					// Non-JSON output (e.g. print statements) — ignore
-				}
-			}
+			stdout += data.toString();
 		});
 
 		proc.stderr?.on("data", (data: Buffer) => {

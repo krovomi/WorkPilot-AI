@@ -5,15 +5,13 @@
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../../shared/constants";
 import type {
-	GitHubRepository,
 	GitHubSyncStatus,
 	IPCResult,
 } from "../../../shared/types";
-import { projectStore } from "../../project-store";
 import { featureProject } from "../server-feature-files";
-import type { GitHubAPIRepository } from "./types";
 import {
 	getGitHubConfig,
+	getGitHubRepoBinding,
 	githubFetch,
 	isRepoFullName,
 	normalizeRepoReference,
@@ -72,6 +70,10 @@ export function registerCheckConnection(): void {
 				const openCount =
 					typeof issuesData.total_count === "number" ? issuesData.total_count : 0;
 
+				// Whether that repository is the project's own: one saved by
+				// hand, or copied from another project, connects as well.
+				const repoBinding = getGitHubRepoBinding(project);
+
 				return {
 					success: true,
 					data: {
@@ -80,6 +82,7 @@ export function registerCheckConnection(): void {
 						repoDescription: repoData.description,
 						issueCount: openCount,
 						lastSyncedAt: new Date().toISOString(),
+						...(repoBinding ? { repoBinding } : {}),
 					},
 				};
 			} catch (error) {
@@ -92,59 +95,6 @@ export function registerCheckConnection(): void {
 								? error.message
 								: "Failed to connect to GitHub",
 					},
-				};
-			}
-		},
-	);
-}
-
-/**
- * Get list of GitHub repositories (personal + organization)
- */
-export function registerGetRepositories(): void {
-	ipcMain.handle(
-		IPC_CHANNELS.GITHUB_GET_REPOSITORIES,
-		async (_, projectId: string): Promise<IPCResult<GitHubRepository[]>> => {
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-
-			const config = getGitHubConfig(project);
-			if (!config) {
-				return { success: false, error: "No GitHub token configured" };
-			}
-
-			try {
-				// Fetch user's personal + organization repos
-				// affiliation parameter includes: owner, collaborator, organization_member
-				const repos = (await githubFetch(
-					config.token,
-					"/user/repos?per_page=100&sort=updated&affiliation=owner,collaborator,organization_member",
-				)) as GitHubAPIRepository[];
-
-				const result: GitHubRepository[] = repos.map((repo) => ({
-					id: repo.id,
-					name: repo.name,
-					fullName: repo.full_name,
-					description: repo.description,
-					url: repo.html_url,
-					defaultBranch: repo.default_branch,
-					private: repo.private,
-					owner: {
-						login: repo.owner.login,
-						avatarUrl: repo.owner.avatar_url,
-					},
-				}));
-
-				return { success: true, data: result };
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error
-							? error.message
-							: "Failed to fetch repositories",
 				};
 			}
 		},
@@ -220,6 +170,5 @@ export function registerTestConnection(): void {
  */
 export function registerRepositoryHandlers(): void {
 	registerCheckConnection();
-	registerGetRepositories();
 	registerTestConnection();
 }

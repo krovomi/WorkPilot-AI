@@ -127,15 +127,6 @@ export function registerMultiRepoHandlers(getMainWindow: () => BrowserWindow | n
 	);
 
 	ipcMain.handle(
-		IPC_CHANNELS.MULTI_REPO_GET,
-		async (_, projectId: unknown, id: unknown): Promise<IPCResult<MultiRepoOrchestration | null>> => {
-			const project = localProject(projectId);
-			if (!project) return { success: false, error: "errors.projectNotFound" };
-			return { success: true, data: typeof id === "string" ? load(project, id) : null };
-		},
-	);
-
-	ipcMain.handle(
 		IPC_CHANNELS.MULTI_REPO_LIST,
 		async (_, projectId: unknown): Promise<IPCResult<MultiRepoOrchestration[]>> => {
 			const project = localProject(projectId);

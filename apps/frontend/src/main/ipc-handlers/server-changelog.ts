@@ -40,7 +40,6 @@ import { authedFetch } from "../server-connection";
 import {
 	AnalysisStopped,
 	runServerAnalysis,
-	serverAnalysisReport,
 } from "./server-analyses";
 
 /** What the view is told while a changelog is built, and when it ends. */
@@ -329,11 +328,6 @@ export async function saveServerChangelog(
 		// Saved as the project's shared changelog, not as a file of this computer.
 		data: { filePath: "", bytesWritten: Buffer.byteLength(content, "utf-8") },
 	};
-}
-
-/** The last changelog a member built for a server project; null if none. */
-export async function sharedServerChangelog(project: Project) {
-	return serverAnalysisReport(project, "changelog");
 }
 
 /**

@@ -644,8 +644,9 @@ def test_default_runner_reports_a_failed_agent_session(
 def test_a_provider_without_an_adapter_never_reaches_a_client(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ):
-    """mistral et consorts tournent sur le SDK Claude : bon compromis pour un
-    build, verdict faux pour un concours. Le participant échoue visiblement."""
+    """Un fournisseur sans adaptateur (cursor et consorts) tourne sur le SDK
+    Claude : bon compromis pour un build, verdict faux pour un concours. Le
+    participant échoue visiblement, avant tout client."""
     import types
 
     import bounty_board.runner as runner_module
@@ -662,12 +663,14 @@ def test_a_provider_without_an_adapter_never_reaches_a_client(
     monkeypatch.setitem(sys.modules, "agents.session", fake_session)
 
     c = _contestant(status="queued")
-    c.provider, c.model = "mistral", "mistral-large-latest"
+    c.provider, c.model = "cursor", "cursor-small"
     c.spec_dir = str(tmp_path)
     asyncio.run(runner_module.default_contestant_runner(c, "spec", tmp_path))
 
     assert c.status == "error"
-    assert "a provider with no adapter must not be dispatched" in (c.error or "")
+    # The refusal itself, not the client's: a client reached would raise above.
+    assert "has no agentic adapter here" in (c.error or "")
+    assert "would run on claude" in (c.error or "")
     assert c.completed_at is not None
 
 

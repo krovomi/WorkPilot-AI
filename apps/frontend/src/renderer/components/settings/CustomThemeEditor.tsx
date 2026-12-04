@@ -1,30 +1,14 @@
 import { Check, Download, Palette, Plus, Trash2, Upload } from "lucide-react";
 import { useCallback, useState } from "react";
-import type { AppSettings } from "../../../shared/types";
+import { useTranslation } from "react-i18next";
+import type { AppSettings, CustomTheme } from "../../../shared/types";
+import { hasValidColors } from "../../lib/custom-theme";
 import { cn } from "../../lib/utils";
 import { useSettingsStore } from "../../stores/settings-store";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { Label } from "../ui/label";
 import { Separator } from "../ui/separator";
-import { useTranslation } from "react-i18next";
-
-/**
- * Custom theme definition stored in settings
- */
-export interface CustomThemeData {
-	id: string;
-	name: string;
-	description: string;
-	author: string;
-	colors: {
-		bg: string;
-		accent: string;
-		darkBg: string;
-		darkAccent: string;
-	};
-	createdAt: string;
-}
 
 interface CustomThemeEditorProps {
 	settings: AppSettings;
@@ -36,13 +20,6 @@ const DEFAULT_CUSTOM_COLORS = {
 	accent: "#3B82F6",
 	darkBg: "#0F172A",
 	darkAccent: "#60A5FA",
-};
-
-const COLOR_LABELS: Record<string, string> = {
-	bg: "Light Background",
-	accent: "Light Accent",
-	darkBg: "Dark Background",
-	darkAccent: "Dark Accent",
 };
 
 /**
@@ -61,24 +38,21 @@ export function CustomThemeEditor({
 	const [editColors, setEditColors] = useState({ ...DEFAULT_CUSTOM_COLORS });
 	const [importError, setImportError] = useState<string | null>(null);
 
-	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-	const customThemes: CustomThemeData[] = (settings as any).customThemes || [];
+	const customThemes: CustomTheme[] = settings.customThemes ?? [];
 
-	const saveCustomThemes = useCallback(
-		(themes: CustomThemeData[]) => {
-			// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-			const updated = { ...settings, customThemes: themes } as any;
-			onSettingsChange(updated);
-			// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-			updateStoreSettings({ customThemes: themes } as any);
+	const saveSettings = useCallback(
+		(update: Partial<AppSettings>) => {
+			onSettingsChange({ ...settings, ...update });
+			// Applied at once (App.tsx applies the theme from the store)
+			updateStoreSettings(update);
 		},
 		[settings, onSettingsChange, updateStoreSettings],
 	);
 
-	const handleCreate = () => {
-		if (!editName.trim()) return;
+	const canCreate = editName.trim() !== "" && hasValidColors(editColors);
 
-		const newTheme: CustomThemeData = {
+	const handleCreate = () => {
+		const newTheme: CustomTheme = {
 			id: `custom-${Date.now()}`,
 			name: editName.trim(),
 			description: editDescription.trim(),
@@ -87,7 +61,7 @@ export function CustomThemeEditor({
 			createdAt: new Date().toISOString(),
 		};
 
-		saveCustomThemes([...customThemes, newTheme]);
+		saveSettings({ customThemes: [...customThemes, newTheme] });
 		setIsCreating(false);
 		setEditName("");
 		setEditDescription("");
@@ -95,10 +69,14 @@ export function CustomThemeEditor({
 	};
 
 	const handleDelete = (themeId: string) => {
-		saveCustomThemes(customThemes.filter((t) => t.id !== themeId));
+		saveSettings({
+			customThemes: customThemes.filter((t) => t.id !== themeId),
+			// The theme in use goes back to the built-in one
+			...(settings.customThemeId === themeId ? { customThemeId: null } : {}),
+		});
 	};
 
-	const handleExport = (theme: CustomThemeData) => {
+	const handleExport = (theme: CustomTheme) => {
 		const exportData = {
 			...theme,
 			_exportVersion: "1.0",
@@ -128,24 +106,17 @@ export function CustomThemeEditor({
 				const text = await file.text();
 				const data = JSON.parse(text);
 
-				if (
-					!data.name ||
-					!data.colors?.bg ||
-					!data.colors?.accent ||
-					!data.colors?.darkBg ||
-					!data.colors?.darkAccent
-				) {
-					setImportError(
-						"Invalid theme file: missing required fields (name, colors.bg, colors.accent, colors.darkBg, colors.darkAccent)",
-					);
+				// A shared file is data: a name and four #rrggbb colours, nothing else is kept
+				if (typeof data?.name !== "string" || !data.name.trim() || !hasValidColors(data.colors)) {
+					setImportError(t("settings:customThemes.invalidFile"));
 					return;
 				}
 
-				const imported: CustomThemeData = {
+				const imported: CustomTheme = {
 					id: `imported-${Date.now()}`,
-					name: data.name,
-					description: data.description || "",
-					author: data.author || "Imported",
+					name: data.name.trim(),
+					description: typeof data.description === "string" ? data.description : "",
+					author: typeof data.author === "string" ? data.author : "Imported",
 					colors: {
 						bg: data.colors.bg,
 						accent: data.colors.accent,
@@ -155,23 +126,18 @@ export function CustomThemeEditor({
 					createdAt: new Date().toISOString(),
 				};
 
-				saveCustomThemes([...customThemes, imported]);
-				setImportError(null);
+				saveSettings({ customThemes: [...customThemes, imported] });
 			} catch {
-				setImportError("Failed to parse theme file. Ensure it is valid JSON.");
+				setImportError(t("settings:customThemes.parseFailed"));
 			}
 		};
 		input.click();
 	};
 
 	const handleSelectCustomTheme = (themeId: string) => {
-		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-		onSettingsChange({ ...settings, colorTheme: themeId as any });
-		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-		updateStoreSettings({ colorTheme: themeId as any });
+		saveSettings({ customThemeId: themeId });
 	};
 
-	const currentColorTheme = settings.colorTheme || "default";
 	const isDark =
 		settings.theme === "dark" ||
 		(settings.theme === "system" &&
@@ -252,7 +218,7 @@ export function CustomThemeEditor({
 								>
 							).map((key) => (
 								<div key={key} className="space-y-1.5">
-									<Label className="text-xs">{COLOR_LABELS[key]}</Label>
+									<Label className="text-xs">{t(`settings:customThemes.colors.${key}`)}</Label>
 									<div className="flex items-center gap-2">
 										<input
 											type="color"
@@ -314,7 +280,7 @@ export function CustomThemeEditor({
 							<Button
 								size="sm"
 								onClick={handleCreate}
-								disabled={!editName.trim()}
+								disabled={!canCreate}
 							>
 								{t("settings:customThemes.create")}
 							</Button>
@@ -326,7 +292,7 @@ export function CustomThemeEditor({
 				{customThemes.length > 0 && (
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
 						{customThemes.map((theme) => {
-							const isSelected = currentColorTheme === theme.id;
+							const isSelected = settings.customThemeId === theme.id;
 							const bgColor = isDark ? theme.colors.darkBg : theme.colors.bg;
 							const accentColor = isDark
 								? theme.colors.darkAccent

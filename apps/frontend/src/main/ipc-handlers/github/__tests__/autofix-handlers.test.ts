@@ -102,7 +102,7 @@ afterEach(() => {
 	rmSync(projectDir, { recursive: true, force: true });
 });
 
-describe("the queue and the batches", () => {
+describe("the queue", () => {
 	it("lists the auto-fix states newest first, skipping files it cannot read", async () => {
 		const issues = path.join(githubDir(), "issues");
 		writeJson(issues, "autofix_1.json", { issue_number: 1, status: "done", created_at: "2026-01-01T00:00:00Z" });
@@ -115,14 +115,11 @@ describe("the queue and the batches", () => {
 		expect(queue.map((q) => q.issueNumber)).toEqual([2, 1]);
 	});
 
-	it("has an empty queue and no batches before the first fix, and nothing for an unknown project", async () => {
+	it("has an empty queue before the first fix, and nothing for an unknown project", async () => {
 		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_GET_QUEUE)).resolves.toEqual([]);
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_GET_BATCHES)).resolves.toEqual([]);
 
 		state.project = undefined;
 		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_GET_QUEUE)).resolves.toEqual([]);
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_GET_BATCHES)).resolves.toEqual([]);
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS)).resolves.toEqual([]);
 		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_NEW)).resolves.toEqual([]);
 		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_SAVE_CONFIG, {
 			enabled: true,
@@ -133,59 +130,6 @@ describe("the queue and the batches", () => {
 		})).resolves.toBe(false);
 	});
 
-	it("reads the batches the runner wrote, newest first", async () => {
-		const batches = path.join(githubDir(), "batches");
-		writeJson(batches, "batch_a.json", {
-			batch_id: "a",
-			primary_issue: 3,
-			issues: [{ issue_number: 3, title: "Crash", similarity_to_primary: 1 }],
-			status: "pending",
-			created_at: "2026-01-01T00:00:00Z",
-		});
-		writeJson(batches, "batch_b.json", {
-			batch_id: "b",
-			primary_issue: 5,
-			issues: [],
-			common_themes: ["login"],
-			created_at: "2026-03-01T00:00:00Z",
-		});
-		writeJson(batches, "batch_c.json", { batch_id: "c" });
-
-		const read = (await invoke(IPC_CHANNELS.GITHUB_AUTOFIX_GET_BATCHES)) as Array<Record<string, unknown>>;
-
-		expect(read.map((b) => b.batchId)).toEqual(["b", "a"]);
-		expect(read[1]).toMatchObject({
-			primaryIssue: 3,
-			issues: [{ issueNumber: 3, title: "Crash", similarityToPrimary: 1 }],
-			commonThemes: [],
-		});
-	});
-});
-
-describe("GITHUB_AUTOFIX_CHECK_LABELS", () => {
-	it("finds the open issues, not pull requests, that carry a fix label and are not queued yet", async () => {
-		enable(["Auto-Fix"]);
-		writeJson(path.join(githubDir(), "issues"), "autofix_3.json", { issue_number: 3 });
-		state.fetch.mockResolvedValue([
-			{ number: 1, labels: [{ name: "auto-fix" }] },
-			{ number: 2, labels: [{ name: "auto-fix" }], pull_request: {} },
-			{ number: 3, labels: [{ name: "auto-fix" }] },
-			{ number: 4, labels: [{ name: "bug" }] },
-		]);
-
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS)).resolves.toEqual([1]);
-		expect(state.fetch).toHaveBeenCalledWith("ghp-test-0000", "/repos/acme/shop/issues?state=open&per_page=100");
-	});
-
-	it("asks GitHub nothing while the auto-fix is off, has no label, or the project has no GitHub", async () => {
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS)).resolves.toEqual([]);
-		enable([]);
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS)).resolves.toEqual([]);
-		enable();
-		state.gh = null;
-		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS)).resolves.toEqual([]);
-		expect(state.fetch).not.toHaveBeenCalled();
-	});
 });
 
 describe("GITHUB_AUTOFIX_CHECK_NEW", () => {
@@ -296,58 +240,6 @@ describe("GITHUB_AUTOFIX_START", () => {
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(send).not.toHaveBeenCalled();
 		expect(state.fetch).not.toHaveBeenCalled();
-	});
-});
-
-describe("GITHUB_AUTOFIX_BATCH", () => {
-	const batch = (issueNumbers?: number[]) => mock.emit(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH, {}, "p", issueNumbers);
-
-	it("runs the runner on the chosen issues and sends back the batches it wrote", async () => {
-		state.onRun = (options) => {
-			options.onProgress?.(50, "Grouping");
-			writeJson(path.join(githubDir(), "batches"), "batch_x.json", {
-				batch_id: "x",
-				primary_issue: 1,
-				issues: [{ issue_number: 1, title: "A" }],
-				created_at: "2026-01-01T00:00:00Z",
-			});
-		};
-
-		batch([1, 2]);
-		await vi.waitFor(() => expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_COMPLETE)).toHaveLength(1));
-
-		expect(state.runs[0].args.slice(-3)).toEqual(["batch-issues", "1", "2"]);
-		expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_COMPLETE)[0][0]).toMatchObject([{ batchId: "x" }]);
-		const progress = sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_PROGRESS).map((p) => p[0]);
-		expect(progress).toContainEqual(expect.objectContaining({ phase: "batching", progress: 50, totalIssues: 2 }));
-		expect(progress.at(-1)).toMatchObject({ phase: "complete", message: "Created 1 batches", batchCount: 1 });
-	});
-
-	it("batches every issue when none is chosen, and reports the runner's failure", async () => {
-		state.run = { exitCode: 1, stdout: "", error: "rate limited" };
-
-		batch();
-		await vi.waitFor(() => expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_ERROR)).toEqual([[{ error: "rate limited" }]]));
-		expect(state.runs[0].args.at(-1)).toBe("batch-issues");
-
-		send.mockReset();
-		state.run = { exitCode: 1, stdout: "", error: "" };
-		batch([]);
-		await vi.waitFor(() =>
-			expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_ERROR)).toEqual([[{ error: "Failed to batch issues" }]]),
-		);
-
-		send.mockReset();
-		state.validation = { valid: false, error: "no runner" };
-		batch();
-		await vi.waitFor(() => expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_ERROR)).toEqual([[{ error: "no runner" }]]));
-	});
-
-	it("does nothing without a window", async () => {
-		mainWindow = null;
-		batch([1]);
-		await new Promise((resolve) => setTimeout(resolve, 20));
-		expect(state.runs).toHaveLength(0);
 	});
 });
 

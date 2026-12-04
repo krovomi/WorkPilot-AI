@@ -16,6 +16,7 @@ const mocks = vi.hoisted(() => ({
 	createSpecForIssue: vi.fn(),
 	fetch: vi.fn(),
 	project: undefined as unknown,
+	invalidateTasksCache: vi.fn(),
 }));
 
 vi.mock("electron", () => ({
@@ -24,6 +25,10 @@ vi.mock("electron", () => ({
 	},
 }));
 vi.mock("../../../server-connection", () => ({ authedFetch: mocks.authedFetch }));
+// A server project's board is the server's: no local cache to drop.
+vi.mock("../../../project-store", () => ({
+	projectStore: { invalidateTasksCache: mocks.invalidateTasksCache },
+}));
 vi.mock("../../../server-board-actions", () => ({
 	createServerCard: mocks.createServerCard,
 }));
@@ -190,6 +195,7 @@ describe("a server project's GitLab", () => {
 		const result = await importIssues("p-1", [12]);
 
 		expect(result.data).toMatchObject({ success: true, imported: 1, tasks: [card] });
+		expect(mocks.invalidateTasksCache).not.toHaveBeenCalled();
 		const [, title, description] = mocks.createServerCard.mock.calls[0];
 		expect(title).toBe("Login loops");
 		expect(description).toContain("GitLab Issue #12");

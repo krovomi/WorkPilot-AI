@@ -347,16 +347,6 @@ export function findExecutable(command: string): string | null {
 	return null;
 }
 
-/**
- * Check if a command is available (in PATH or common locations)
- *
- * @param command - The command name to check
- * @returns true if the command is available
- */
-export function isCommandAvailable(command: string): boolean {
-	return findExecutable(command) !== null;
-}
-
 // ============================================================================
 // ASYNC VERSIONS - Non-blocking alternatives for Electron main process
 // ============================================================================

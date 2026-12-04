@@ -34,6 +34,7 @@ import {
 	updateServerModelConfig,
 } from "../insights/server-insights";
 import { insightsService } from "../insights-service";
+import { projectStore } from "../project-store";
 import { createServerCard } from "../server-board-actions";
 import { featureProject } from "./server-feature-files";
 import { getPageFeatureSettings } from "../services/page-llm-config";
@@ -310,6 +311,9 @@ export function registerInsightsHandlers(
 					updatedAt: new Date(),
 				};
 
+				// The board reloads its cards next: from disk, not from the
+				// list read before this card was written.
+				projectStore.invalidateTasksCache(project.id);
 				return { success: true, data: task };
 			} catch (error) {
 				return {

@@ -1,44 +1,33 @@
-import { spawn } from "node:child_process";
 import { EventEmitter } from "node:events";
-import * as os from "node:os";
-import * as path from "node:path";
 import type {
 	ChangelogGenerationProgress,
 	ChangelogGenerationRequest,
 	ChangelogGenerationResult,
 	TaskSpecContent,
 } from "../../shared/types";
-import { getAugmentedEnv } from "../env-utils";
-import { isWindows } from "../platform";
-import { parsePythonCommand } from "../python-detector";
-import {
-	createSDKRateLimitInfo,
-	detectRateLimit,
-	getBestAvailableProfileEnv,
-} from "../rate-limit-detector";
-import {
-	buildChangelogPrompt,
-	buildGitPrompt,
-	createGenerationScript,
-} from "./formatter";
+import { runOneShotLLM } from "../oneshot-llm";
+import { buildChangelogPrompt, buildGitPrompt } from "./formatter";
 import { getBranchDiffCommits, getCommits } from "./git-integration";
 import { extractChangelog } from "./parser";
 
+/** How long one changelog may take to write. */
+const GENERATION_TIMEOUT_MS = 300_000;
+
 /**
- * Core changelog generation logic
- * Handles AI generation via Claude CLI subprocess
+ * Core changelog generation logic: the prompt from the chosen cards or
+ * commits, then one completion by the active provider.
  */
 export class ChangelogGenerator extends EventEmitter {
-	private generationProcesses: Map<string, ReturnType<typeof spawn>> =
-		new Map();
+	/** The generation running for each project, to stop it. */
+	private generations = new Map<string, AbortController>();
 	private debugEnabled: boolean;
 
 	constructor(
 		private pythonPath: string,
-		private claudePath: string,
 		private autoBuildSourcePath: string,
-		private autoBuildEnv: Record<string, string>,
 		debugEnabled: boolean,
+		/** The model call; tests stand in for it. */
+		private complete: typeof runOneShotLLM = runOneShotLLM,
 	) {
 		super();
 		this.debugEnabled = debugEnabled;
@@ -51,7 +40,7 @@ export class ChangelogGenerator extends EventEmitter {
 	}
 
 	/**
-	 * Generate changelog using Claude AI
+	 * Generate a changelog with the active provider
 	 * Supports multiple source modes: tasks (specs), git-history, or branch-diff
 	 */
 	async generate(
@@ -72,7 +61,7 @@ export class ChangelogGenerator extends EventEmitter {
 			audience: request.audience,
 		});
 
-		// Kill existing process if any
+		// Stop the generation already running for this project
 		this.cancel(projectId);
 
 		let prompt: string;
@@ -144,200 +133,63 @@ export class ChangelogGenerator extends EventEmitter {
 			promptPreview: `${prompt.substring(0, 500)}...`,
 		});
 
-		// Create Python script
-		const script = createGenerationScript(prompt, this.claudePath);
-		this.debug("Python script created", { scriptLength: script.length });
-
 		this.emitProgress(projectId, {
 			stage: "generating",
 			progress: 30,
-			message: "Generating changelog with Claude AI...",
+			message: "Generating changelog...",
 		});
 
-		const startTime = Date.now();
-		this.debug("Spawning Python process...");
-
-		// Build environment with explicit critical variables
-		const spawnEnv = this.buildSpawnEnvironment();
-
-		// Parse Python command to handle space-separated commands like "py -3"
-		const [pythonCommand, pythonBaseArgs] = parsePythonCommand(this.pythonPath);
-		const childProcess = spawn(
-			pythonCommand,
-			[...pythonBaseArgs, "-c", script],
-			{
-				cwd: this.autoBuildSourcePath,
-				env: spawnEnv,
+		// One text completion by the provider the person chose, as every view
+		// asks it (`oneshot_completion_runner.py`): never a CLI of its own.
+		const controller = new AbortController();
+		this.generations.set(projectId, controller);
+		let failure: string | null = null;
+		const answer = await this.complete({
+			prompt,
+			projectDir: projectPath,
+			autoBuildSourcePath: this.autoBuildSourcePath,
+			pythonPath: this.pythonPath,
+			timeoutMs: GENERATION_TIMEOUT_MS,
+			signal: controller.signal,
+			rateLimitSource: "changelog",
+			onRateLimit: (info) => this.emit("rate-limit", projectId, { ...info, projectId }),
+			onFailure: (reason) => {
+				failure = reason;
 			},
-		);
-
-		this.generationProcesses.set(projectId, childProcess);
-		this.debug("Process spawned with PID:", childProcess.pid);
-
-		let output = "";
-		let errorOutput = "";
-
-		childProcess.stdout?.on("data", (data: Buffer) => {
-			const chunk = data.toString("utf-8");
-			output += chunk;
-			this.debug("stdout chunk received", {
-				chunkLength: chunk.length,
-				totalOutput: output.length,
-			});
-
-			this.emitProgress(projectId, {
-				stage: "generating",
-				progress: 50,
-				message: "Generating changelog content...",
-			});
+			debugLabel: "ChangelogGenerator",
 		});
+		// Stopped, or replaced by a newer generation: this one says nothing more.
+		if (this.generations.get(projectId) !== controller) return;
+		this.generations.delete(projectId);
 
-		childProcess.stderr?.on("data", (data: Buffer) => {
-			const chunk = data.toString("utf-8");
-			errorOutput += chunk;
-			this.debug("stderr chunk received", { chunk: chunk.substring(0, 200) });
+		const changelog = answer?.trim() ? extractChangelog(answer.trim()) : "";
+		if (!changelog) {
+			this.emitError(projectId, failure ?? "The model returned no changelog");
+			return;
+		}
+		this.emitProgress(projectId, {
+			stage: "complete",
+			progress: 100,
+			message: "Changelog generation complete",
 		});
-
-		childProcess.on("exit", (code: number | null) => {
-			const duration = Date.now() - startTime;
-			this.debug("Process exited", {
-				code,
-				duration: `${duration}ms`,
-				outputLength: output.length,
-				errorLength: errorOutput.length,
-			});
-
-			this.generationProcesses.delete(projectId);
-
-			if (code === 0 && output.trim()) {
-				this.emitProgress(projectId, {
-					stage: "formatting",
-					progress: 90,
-					message: "Formatting changelog...",
-				});
-
-				// Extract changelog from output
-				const changelog = extractChangelog(output.trim());
-				this.debug("Changelog extracted", {
-					changelogLength: changelog.length,
-				});
-
-				this.emitProgress(projectId, {
-					stage: "complete",
-					progress: 100,
-					message: "Changelog generation complete",
-				});
-
-				const result: ChangelogGenerationResult = {
-					success: true,
-					changelog,
-					version: request.version,
-					tasksIncluded: itemCount,
-				};
-
-				this.debug("Generation complete, emitting result");
-				this.emit("generation-complete", projectId, result);
-			} else {
-				// Combine all output for error analysis
-				const combinedOutput = `${output}\n${errorOutput}`;
-				const error = errorOutput || `Generation failed with exit code ${code}`;
-
-				// Check for rate limit
-				const rateLimitDetection = detectRateLimit(combinedOutput);
-				if (rateLimitDetection.isRateLimited) {
-					this.debug("Rate limit detected in changelog generation", {
-						resetTime: rateLimitDetection.resetTime,
-						limitType: rateLimitDetection.limitType,
-						suggestedProfile: rateLimitDetection.suggestedProfile?.name,
-					});
-
-					// Emit rate limit event
-					const rateLimitInfo = createSDKRateLimitInfo(
-						"changelog",
-						rateLimitDetection,
-						{ projectId },
-					);
-					this.emit("rate-limit", projectId, rateLimitInfo);
-				}
-
-				this.debug("Generation failed", {
-					error: error.substring(0, 500),
-					isRateLimited: rateLimitDetection.isRateLimited,
-				});
-				this.emitError(projectId, error);
-			}
-		});
-
-		childProcess.on("error", (err: Error) => {
-			this.debug("Process error", { error: err.message });
-			this.generationProcesses.delete(projectId);
-			this.emitError(projectId, err.message);
-		});
-	}
-
-	/**
-	 * Build spawn environment with proper PATH and auth settings
-	 */
-	private buildSpawnEnvironment(): Record<string, string> {
-		const homeDir = os.homedir();
-
-		// Use getAugmentedEnv() to ensure common tool paths are available
-		// even when app is launched from Finder/Dock
-		const augmentedEnv = getAugmentedEnv();
-
-		// Get best available Claude profile environment (automatically handles rate limits)
-		const profileResult = getBestAvailableProfileEnv();
-		const profileEnv = profileResult.env;
-		this.debug("Active profile environment", {
-			hasOAuthToken: !!profileEnv.CLAUDE_CODE_OAUTH_TOKEN,
-			hasConfigDir: !!profileEnv.CLAUDE_CONFIG_DIR,
-			authMethod: profileEnv.CLAUDE_CODE_OAUTH_TOKEN
-				? "oauth-token"
-				: profileEnv.CLAUDE_CONFIG_DIR
-					? "config-dir"
-					: "default",
-			wasSwapped: profileResult.wasSwapped,
-			selectedProfile: profileResult.profileName,
-		});
-
-		const spawnEnv: Record<string, string> = {
-			...augmentedEnv,
-			...this.autoBuildEnv,
-			...profileEnv, // Include active Claude profile config
-			// Ensure critical env vars are set for claude CLI
-			// Use USERPROFILE on Windows, HOME on Unix
-			...(isWindows() ? { USERPROFILE: homeDir } : { HOME: homeDir }),
-			USER: process.env.USER || process.env.USERNAME || "user",
-			PYTHONUNBUFFERED: "1",
-			PYTHONIOENCODING: "utf-8",
-			PYTHONUTF8: "1",
+		const result: ChangelogGenerationResult = {
+			success: true,
+			changelog,
+			version: request.version,
+			tasksIncluded: itemCount,
 		};
-
-		this.debug("Spawn environment", {
-			HOME: spawnEnv.HOME,
-			USER: spawnEnv.USER,
-			pathDirs: spawnEnv.PATH?.split(path.delimiter).length,
-			authMethod: spawnEnv.CLAUDE_CODE_OAUTH_TOKEN
-				? "oauth-token"
-				: spawnEnv.CLAUDE_CONFIG_DIR
-					? `config-dir:${spawnEnv.CLAUDE_CONFIG_DIR}`
-					: "default",
-		});
-
-		return spawnEnv;
+		this.emit("generation-complete", projectId, result);
 	}
 
 	/**
 	 * Cancel ongoing generation
 	 */
 	cancel(projectId: string): boolean {
-		const process = this.generationProcesses.get(projectId);
-		if (process) {
-			process.kill("SIGTERM");
-			this.generationProcesses.delete(projectId);
-			return true;
-		}
-		return false;
+		const controller = this.generations.get(projectId);
+		if (!controller) return false;
+		this.generations.delete(projectId);
+		controller.abort();
+		return true;
 	}
 
 	/**
