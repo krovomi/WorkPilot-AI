@@ -15,6 +15,7 @@ rewritten only when the merged file changed, and nothing at all without a brain.
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 
 from .preflight import MAX_MASTER_CHARS, find_master, read_result
@@ -22,6 +23,9 @@ from .preflight import MAX_MASTER_CHARS, find_master, read_result
 __all__ = ["DISCLAIMER", "TITLE", "record_merged_design_system"]
 
 logger = logging.getLogger(__name__)
+
+#: The section `Brain.write` appends to a note: not part of what was filed.
+_LINKS_SECTION = re.compile(r"\n+## Liens\n.*\Z", re.DOTALL)
 
 TITLE = "Design system"
 DISCLAIMER = (
@@ -62,7 +66,8 @@ def record_merged_design_system(project_dir: Path, spec_name: str) -> str | None
         project = project_name(project_dir)
         rel = f"knowledge/projects/{slugify(project)}/uiux/{slugify(TITLE)}.md"
         if inside(brain.root, rel).is_file():
-            if read_note(brain.root, rel).body.strip() == body.strip():
+            filed = _LINKS_SECTION.sub("", read_note(brain.root, rel).body)
+            if filed.strip() == body.strip():
                 return rel
         return record(
             "uiux",

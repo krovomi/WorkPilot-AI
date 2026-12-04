@@ -238,9 +238,7 @@ class IncidentParser:
             title=alert.get("message", "OpsGenie alert"),
             severity=self._map_opsgenie_priority(alert.get("priority", "P3")),
             exception_message=alert.get("description", ""),
-            tags=dict(alert.get("tags", []))
-            if isinstance(alert.get("tags"), list)
-            else {},
+            tags=_opsgenie_tags(alert.get("tags")),
             raw_payload=payload,
         )
 
@@ -303,6 +301,18 @@ def _is_library_frame(filepath: str) -> bool:
         "/dist/",
     ]
     return any(m in filepath for m in lib_markers)
+
+
+def _opsgenie_tags(raw: Any) -> dict[str, str]:
+    """OpsGenie sends its tags as a list of strings: ``key:value`` or a bare label."""
+    if not isinstance(raw, list):
+        return {}
+    tags: dict[str, str] = {}
+    for tag in raw:
+        if isinstance(tag, str) and tag:
+            key, _, value = tag.partition(":")
+            tags[key] = value
+    return tags
 
 
 def _parse_stack_trace_text(text: str) -> list[StackFrame]:
