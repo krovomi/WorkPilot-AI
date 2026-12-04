@@ -61,6 +61,13 @@ describe("orchestration directories", () => {
 		},
 	);
 
+	it("list nothing without the folder, or when it cannot be read", () => {
+		expect(listOrchestrationIds(project)).toEqual([]);
+		mkdirSync(path.dirname(orchestrationsRoot(project)), { recursive: true });
+		writeFileSync(orchestrationsRoot(project), "not a folder");
+		expect(listOrchestrationIds(project)).toEqual([]);
+	});
+
 	it("list only directories that hold a manifest", () => {
 		createOrchestration(project, repos, "Real");
 		mkdirSync(path.join(orchestrationsRoot(project), "002-empty"));
@@ -119,5 +126,40 @@ describe("toOrchestration", () => {
 			projectId: "p-api",
 		});
 		expect(o.repoStates[1].taskId).toBeUndefined();
+	});
+
+	it("carries the dependency edges and the breaking changes", () => {
+		const id = createOrchestration(project, repos, "Rename");
+		const m = readManifest(orchestrationDir(project, id) as string);
+		if (!m) throw new Error("no manifest");
+		m.dependency_graph = {
+			repos: ["api", "web"],
+			dependencies: [{ source_repo: "web", target_repo: "api", dependency_type: "api", details: "/v1" }],
+		};
+		m.breaking_changes = [
+			{
+				source_repo: "api",
+				target_repo: "web",
+				change_type: "removed_endpoint",
+				description: "GET /v1/users is gone",
+				severity: "error",
+				file_path: "api/routes.py",
+				suggestion: "Call /v2/users",
+			},
+		];
+		const o = toOrchestration(id, "host", m, false);
+		expect(o.dependencyGraph.nodes).toEqual(["api", "web"]);
+		expect(o.dependencyGraph.edges[0]).toMatchObject({ source: "web", target: "api" });
+		expect(o.breakingChanges).toEqual([
+			{
+				sourceRepo: "api",
+				targetRepo: "web",
+				changeType: "removed_endpoint",
+				description: "GET /v1/users is gone",
+				severity: "error",
+				filePath: "api/routes.py",
+				suggestion: "Call /v2/users",
+			},
+		]);
 	});
 });

@@ -21,10 +21,15 @@ describe("repoStatusFromTask", () => {
 	])("%s / %s → %s", (status, reason, expected) => {
 		expect(repoStatusFromTask(status, reason)).toBe(expected);
 	});
+
+	it("reads a status it does not know as not started", () => {
+		expect(repoStatusFromTask("archived" as TaskStatus)).toBe("pending");
+	});
 });
 
 describe("progressOf / waitsForSomeone", () => {
 	it("keeps the progress where a person has to act", () => {
+		expect(progressOf("pending", 60)).toBe(0);
 		expect(progressOf("coding", 0)).toBe(50);
 		expect(progressOf("needs_you", 80)).toBe(80);
 		expect(progressOf("completed", 80)).toBe(100);
