@@ -249,11 +249,11 @@ export function registerBestOfNHandlers(
 	agentManager: AgentManager,
 	getMainWindow: () => BrowserWindow | null,
 ): void {
-	const status = (taskId: string, specDir: string | null): BestOfNStatus => {
+	const status = (taskId: string, specDir: string): BestOfNStatus => {
 		const run = runs.get(taskId);
-		let state = specDir ? readState(specDir) : null;
+		let state = readState(specDir);
 		// A build the app no longer runs, with no exit: the app stopped under it.
-		if (state && specDir && state.phase === "running" && !run?.busy) {
+		if (state && state.phase === "running" && !run?.busy) {
 			let changed = false;
 			for (const variant of state.variants) {
 				if (
@@ -281,13 +281,11 @@ export function registerBestOfNHandlers(
 		};
 	};
 
-	const publish = (taskId: string) => {
-		const run = runs.get(taskId);
-		if (!run) return;
+	const publish = (taskId: string, specDir: string) => {
 		getMainWindow()?.webContents.send(
 			IPC_CHANNELS.TASK_BEST_OF_N_EVENT,
 			taskId,
-			status(taskId, run.specDir),
+			status(taskId, specDir),
 		);
 	};
 
@@ -300,7 +298,7 @@ export function registerBestOfNHandlers(
 	): Promise<RunnerResult> => {
 		run.busy = command === "arbitrate" ? "arbitrating" : "answering";
 		run.error = undefined;
-		publish(taskId);
+		publish(taskId, run.specDir);
 		let engineArgs: string[] = [];
 		let providerEnv: Record<string, string> = {};
 		try {
@@ -318,18 +316,18 @@ export function registerBestOfNHandlers(
 		);
 		run.busy = undefined;
 		run.error = result.error;
-		publish(taskId);
+		publish(taskId, run.specDir);
 		return result;
 	};
 
 	const rankRun = async (taskId: string, run: Run) => {
 		run.busy = "ranking";
 		run.error = undefined;
-		publish(taskId);
+		publish(taskId, run.specDir);
 		const result = await runRunner("rank", run.project, run.specDir);
 		run.busy = undefined;
 		run.error = result.error;
-		publish(taskId);
+		publish(taskId, run.specDir);
 		// The finished variants took different roads: the arbiter reads them now.
 		if (result.state?.arbiter?.status === "pending") {
 			await askArbiter(taskId, run, "arbitrate");
@@ -345,7 +343,7 @@ export function registerBestOfNHandlers(
 				variant.exitCode = code;
 				writeState(run.specDir, state);
 			}
-			publish(taskId);
+			publish(taskId, run.specDir);
 			if (run.live.size === 0 && !run.busy && state?.phase === "running") {
 				void rankRun(taskId, run);
 			}
@@ -397,7 +395,7 @@ export function registerBestOfNHandlers(
 
 			run.busy = "preparing";
 			run.error = undefined;
-			publish(task.id);
+			publish(task.id, specDir);
 			const prepared = await runRunner("prepare", project, specDir, [
 				"--variants",
 				JSON.stringify(engines),
@@ -405,7 +403,7 @@ export function registerBestOfNHandlers(
 			if (!prepared.state) {
 				run.busy = undefined;
 				run.error = prepared.error;
-				publish(task.id);
+				publish(task.id, specDir);
 				return { success: false, error: prepared.error ?? "Setup failed" };
 			}
 
@@ -434,7 +432,7 @@ export function registerBestOfNHandlers(
 			if (run.live.size === 0 && readState(specDir)?.phase === "running") {
 				void rankRun(task.id, run);
 			}
-			publish(task.id);
+			publish(task.id, specDir);
 			return { success: true, data: status(task.id, specDir) };
 		},
 	);
@@ -532,12 +530,12 @@ export function registerBestOfNHandlers(
 				return { success: false, error: "Wait for every variant to end" };
 			}
 			run.busy = "adopting";
-			publish(task.id);
+			publish(task.id, specDir);
 			const result = await runRunner("adopt", project, specDir, ["--variant", variantId]);
 			run.busy = undefined;
 			run.error = result.error;
 			projectStore.invalidateTasksCache(project.id);
-			publish(task.id);
+			publish(task.id, specDir);
 			if (result.error) return { success: false, error: result.error };
 			return { success: true, data: status(task.id, specDir) };
 		},
@@ -554,7 +552,7 @@ export function registerBestOfNHandlers(
 				return { success: false, error: "Wait for the current step to end" };
 			}
 			run.busy = "discarding";
-			publish(task.id);
+			publish(task.id, specDir);
 			const state = readState(specDir);
 			for (const variant of state?.variants ?? []) {
 				if (agentManager.isRunning(variant.specId)) agentManager.haltTask(variant.specId);
@@ -571,7 +569,7 @@ export function registerBestOfNHandlers(
 			run.busy = undefined;
 			run.error = result.error;
 			projectStore.invalidateTasksCache(project.id);
-			publish(task.id);
+			publish(task.id, specDir);
 			if (result.error) return { success: false, error: result.error };
 			return { success: true, data: status(task.id, specDir) };
 		},

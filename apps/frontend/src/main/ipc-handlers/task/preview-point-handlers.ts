@@ -22,7 +22,7 @@ import path from "node:path";
 import { promisify } from "node:util";
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../../shared/constants";
-import type { IPCResult } from "../../../shared/types";
+import type { IPCResult, Project, Task } from "../../../shared/types";
 import type { PointedElementSummary, PointedSendItem } from "../../../shared/types/preview-point";
 import type { SteeringMessage } from "../../../shared/types/steering";
 import {
@@ -76,11 +76,13 @@ function validTaskId(taskId: unknown): taskId is string {
  * build), or why the task cannot be pointed for: a finished task has no next
  * session to read the message.
  */
-function sourceRoot(taskId: string): { root: string } | { error: string } {
+function sourceRoot(
+	taskId: string,
+): { root: string; task: Task; project: Project } | { error: string } {
 	const { task, project } = findTaskAndProject(taskId);
 	if (!task || !project?.path) return { error: "task_not_found" };
 	if (task.status === "done" || task.status === "pr_created") return { error: "task_done" };
-	return { root: findTaskWorktree(project.path, task.specId) ?? project.path };
+	return { root: findTaskWorktree(project.path, task.specId) ?? project.path, task, project };
 }
 
 /** The worktree's template files, read within its root (rule S4). */
@@ -188,9 +190,12 @@ export function discardPoint(taskId: unknown, elementId: unknown): IPCResult<boo
 	return { success: true, data: kept.get(taskId)?.delete(elementId) ?? false };
 }
 
-async function saveImage(taskId: string, id: string, image: Buffer): Promise<string | null> {
-	const { task, project } = findTaskAndProject(taskId);
-	if (!task || !project) return null;
+async function saveImage(
+	task: Task,
+	project: Project,
+	id: string,
+	image: Buffer,
+): Promise<string | null> {
 	const rel = `${POINTED_DIR}/${id}.png`;
 	let saved = 0;
 	for (const dir of allSpecDirs(getSpecPaths(task, project))) {
@@ -235,7 +240,7 @@ export async function sendPoints(
 	}
 	let last: IPCResult<SteeringMessage[]> = refused("empty_message");
 	for (const { id, text, element } of ready) {
-		const image = element.image ? await saveImage(taskId, id, element.image) : null;
+		const image = element.image ? await saveImage(source.task, source.project, id, element.image) : null;
 		const context = composeContext(element.node, element.candidates, image);
 		last = await queueLocal(taskId, text, null, context);
 		if (!last.success) return last;
