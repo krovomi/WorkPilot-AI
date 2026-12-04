@@ -60,29 +60,24 @@ const SAMPLE_OUTPUT = [
  */
 export function LivePreviewTerminal({ settings }: LivePreviewTerminalProps) {
 	const { t } = useTranslation("settings");
-	const terminalRef = useRef<HTMLDivElement>(null);
-	const xtermRef = useRef<XTerm | null>(null);
-	const fitAddonRef = useRef<FitAddon | null>(null);
+	const terminalRef = useRef<HTMLElement>(null);
 
-	// Use a ref to hold current settings, avoiding stale closure in debounced function
+	// The settings the debounced update reads when it runs, not when it was scheduled
 	const settingsRef = useRef(settings);
 	settingsRef.current = settings;
 
-	// Create persistent debounced update function with cancel method
-	const debouncedUpdateRef = useRef<ReturnType<typeof debounce> | null>(null);
+	// The pending update of the live instance, set while it is mounted
+	const updateRef = useRef<ReturnType<typeof debounce> | null>(null);
 
 	/**
-	 * Initialize xterm.js instance on mount
-	 * Creates terminal, applies the settings current at that moment, loads addons
+	 * Create the xterm.js instance once, with the settings current at that moment,
+	 * and keep it fitted to its panel; everything is torn down on unmount.
 	 */
 	useEffect(() => {
-		if (!terminalRef.current || xtermRef.current) {
-			return;
-		}
-
+		// The section is rendered before effects run.
+		const container = terminalRef.current as HTMLElement;
 		const initialSettings = settingsRef.current;
 
-		// Create xterm.js instance with current settings
 		const xterm = new XTerm({
 			cursorBlink: initialSettings.cursorBlink,
 			cursorStyle: initialSettings.cursorStyle,
@@ -99,87 +94,54 @@ export function LivePreviewTerminal({ settings }: LivePreviewTerminalProps) {
 			scrollback: 1000, // Fixed scrollback for preview
 			disableStdin: true, // Read-only terminal
 		});
-
-		// Load addons
 		const fitAddon = new FitAddon();
 		xterm.loadAddon(fitAddon);
-
-		// Open terminal in DOM
-		xterm.open(terminalRef.current);
-
-		// Write sample output
+		xterm.open(container);
 		xterm.write(SAMPLE_OUTPUT);
 
-		// Store refs
-		xtermRef.current = xterm;
-		fitAddonRef.current = fitAddon;
-
-		// Initial fit
-		requestAnimationFrame(() => {
-			if (fitAddonRef.current && terminalRef.current) {
-				const rect = terminalRef.current.getBoundingClientRect();
-				if (rect.width > 0 && rect.height > 0) {
-					fitAddonRef.current.fit();
-					// A fit that leaves fewer rows than the sample scrolls the first
-					// command out of view; the preview should always start at the top.
-					xterm.scrollToTop();
-				}
-			}
-		});
-
-		// Cleanup on unmount
-		return () => {
-			if (xtermRef.current) {
-				xtermRef.current.dispose();
-				xtermRef.current = null;
-			}
-			fitAddonRef.current = null;
+		// A hidden panel (0 x 0) cannot be fitted.
+		const fitToPanel = () => {
+			const rect = container.getBoundingClientRect();
+			if (rect.width === 0 || rect.height === 0) return false;
+			fitAddon.fit();
+			return true;
 		};
-	}, []);
+		// A fit that leaves fewer rows than the sample scrolls the first command
+		// out of view; the preview should always start at the top.
+		const fitFromTop = () => {
+			if (fitToPanel()) xterm.scrollToTop();
+		};
 
-	/**
-	 * Initialize the debounced update function once
-	 * Uses settingsRef to avoid stale closure - reads current settings at execution time
-	 * Cancels any pending debounced calls on unmount
-	 */
-	useEffect(() => {
-		debouncedUpdateRef.current ??= debounce(() => {
-			const xterm = xtermRef.current;
-			if (!xterm) return;
+		const frame = requestAnimationFrame(fitFromTop);
 
-			// Read from settingsRef.current to get current values, not closure values
-			const currentSettings = settingsRef.current;
-
-			// Update terminal options with current settings
-			xterm.options.cursorBlink = currentSettings.cursorBlink;
-			xterm.options.cursorStyle = currentSettings.cursorStyle;
-			xterm.options.fontSize = currentSettings.fontSize;
-			xterm.options.fontFamily = currentSettings.fontFamily.join(", ");
-			xterm.options.fontWeight = currentSettings.fontWeight;
-			xterm.options.lineHeight = currentSettings.lineHeight;
-			xterm.options.letterSpacing = currentSettings.letterSpacing;
+		updateRef.current = debounce(() => {
+			const current = settingsRef.current;
+			xterm.options.cursorBlink = current.cursorBlink;
+			xterm.options.cursorStyle = current.cursorStyle;
+			xterm.options.fontSize = current.fontSize;
+			xterm.options.fontFamily = current.fontFamily.join(", ");
+			xterm.options.fontWeight = current.fontWeight;
+			xterm.options.lineHeight = current.lineHeight;
+			xterm.options.letterSpacing = current.letterSpacing;
 			xterm.options.theme = {
 				...xterm.options.theme,
-				cursorAccent: currentSettings.cursorAccentColor,
+				cursorAccent: current.cursorAccentColor,
 			};
-
-			// Refresh terminal to apply visual changes
 			xterm.refresh(0, xterm.rows - 1);
-
-			// Fit terminal after options update
-			if (fitAddonRef.current && terminalRef.current) {
-				const rect = terminalRef.current.getBoundingClientRect();
-				if (rect.width > 0 && rect.height > 0) {
-					fitAddonRef.current.fit();
-					xterm.scrollToTop();
-				}
-			}
+			fitFromTop();
 		}, 300); // 300ms debounce
 
-		// Cleanup: cancel any pending debounced call on unmount
+		const resize = debounce(fitToPanel, 100); // 100ms debounce for resize
+		const resizeObserver = new ResizeObserver(resize.fn);
+		resizeObserver.observe(container);
+
 		return () => {
-			debouncedUpdateRef.current?.cancel();
-			debouncedUpdateRef.current = null;
+			cancelAnimationFrame(frame);
+			resizeObserver.disconnect();
+			resize.cancel();
+			updateRef.current?.cancel();
+			updateRef.current = null;
+			xterm.dispose();
 		};
 	}, []);
 
@@ -191,35 +153,8 @@ export function LivePreviewTerminal({ settings }: LivePreviewTerminalProps) {
 		// Keep the ref the debounced callback reads in step with the render that
 		// triggered it, and let `settings` be the dependency that fires this.
 		settingsRef.current = settings;
-		if (xtermRef.current && debouncedUpdateRef.current) {
-			debouncedUpdateRef.current.fn();
-		}
+		updateRef.current?.fn();
 	}, [settings]);
-
-	/**
-	 * Handle container resize
-	 * Fit terminal to container whenever the panel is resized
-	 */
-	useEffect(() => {
-		if (!fitAddonRef.current || !terminalRef.current) return;
-
-		const handleResize = debounce(() => {
-			if (fitAddonRef.current && terminalRef.current) {
-				const rect = terminalRef.current.getBoundingClientRect();
-				if (rect.width > 0 && rect.height > 0) {
-					fitAddonRef.current.fit();
-				}
-			}
-		}, 100); // 100ms debounce for resize
-
-		const resizeObserver = new ResizeObserver(handleResize.fn);
-		resizeObserver.observe(terminalRef.current);
-
-		return () => {
-			resizeObserver.disconnect();
-			handleResize.cancel(); // Cancel pending debounced resize calls
-		};
-	}, []);
 
 	return (
 		<div className="space-y-2">

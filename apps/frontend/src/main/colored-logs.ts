@@ -340,18 +340,6 @@ export const frontendLog = {
 	},
 };
 
-// Export convenience functions
-export const logFrontendDebug = (message: string, ...kwargs: unknown[]) =>
-	frontendLog.debug(message, ...kwargs);
-export const logFrontendInfo = (message: string, ...kwargs: unknown[]) =>
-	frontendLog.info(message, ...kwargs);
-export const logFrontendSuccess = (message: string, ...kwargs: unknown[]) =>
-	frontendLog.success(message, ...kwargs);
-export const logFrontendWarning = (message: string, ...kwargs: unknown[]) =>
-	frontendLog.warn(message, ...kwargs);
-export const logFrontendError = (message: string, ...kwargs: unknown[]) =>
-	frontendLog.error(message, ...kwargs);
-
 // NOTE: Console override disabled to prevent recursion issues
 // Use frontendLog directly instead of overriding console methods
 /*

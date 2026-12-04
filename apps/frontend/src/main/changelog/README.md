@@ -28,10 +28,9 @@ changelog/
 - ~465 lines (down from 1,279)
 
 #### `generator.ts` (AI Generation)
-- Handles Claude CLI subprocess spawning
-- Manages generation lifecycle and progress
-- Rate limit detection and error handling
-- Environment configuration for subprocess
+- One completion by the active provider (`runOneShotLLM`, `../oneshot-llm.ts`)
+- Manages generation lifecycle, progress and stopping
+- Rate limit and failure reporting
 - ~340 lines
 
 #### `parser.ts` (Parsing & Extraction)
@@ -46,7 +45,6 @@ changelog/
 - Build prompts for git-based changelogs
 - Format templates (keep-a-changelog, simple-list, github-release)
 - Audience-specific instructions (technical, user-facing, marketing)
-- Python script generation for Claude CLI
 - ~190 lines
 
 #### `git-integration.ts` (Git Operations)

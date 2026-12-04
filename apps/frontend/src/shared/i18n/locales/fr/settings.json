@@ -22,7 +22,8 @@
 				"testError": "Échec du test",
 				"testErrorDescription": "Le fournisseur {{providerName}} a échoué : {{error}}",
 				"testSuccess": "Test réussi",
-				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement"
+				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement",
+				"connectionFailed": "Échec de la connexion. Vérifiez vos paramètres."
 			},
 			"providerConfig": {
 				"title": "Configuration",
@@ -88,6 +89,13 @@
 					"terminalStep1": "Appuyez sur Entrée : {{command}}",
 					"terminalStep2": "Suivez les étapes de connexion du CLI",
 					"terminalStep3": "Fermez ce terminal une fois connecté"
+				},
+				"savedDescription": "{{provider}} enregistré et défini comme fournisseur actif.",
+				"savedWithModel": "{{provider}} enregistré (modèle : {{model}}) et défini comme fournisseur actif.",
+				"claudeAuth": {
+					"active": "Authentification OAuth active ({{profile}})",
+					"activeNoProfile": "Authentification OAuth active",
+					"none": "Aucune authentification OAuth détectée. Veuillez vous connecter d'abord."
 				}
 			},
 			"localModels": {
@@ -205,7 +213,22 @@
 				"cloudDefault": "Modèle cloud",
 				"cloudChosen": "{{id}} est maintenant le modèle cloud de Hugging Face. Choisissez le moteur Hugging Face sur une tâche pour l’essayer, sans rien télécharger.",
 				"cloudNeedsToken": "Ajoutez d’abord un jeton Hugging Face dans la page du provider Hugging Face.",
-				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré."
+				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré.",
+				"verdict": {
+					"good": "Recommandé",
+					"ok": "Trop petit pour planifier",
+					"uncertain": "Tool-calling à vérifier",
+					"unsuitable": "Inadapté"
+				},
+				"reasons": {
+					"embedding": "Modèle d'embedding : pas pour l'agentique.",
+					"tooSmall": "Trop petit ({{params}}B) pour piloter des outils.",
+					"goodAll": "Assez gros ({{params}} milliards de paramètres) et compatible tool-calling : utilisable pour TOUTES les étapes, planification, codage et validation.",
+					"okSmall": "Compatible tool-calling mais petit ({{params}}B) : ok pour le codage et la validation, DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).",
+					"okUnknownSize": "Réglage agentique détecté, mais taille inconnue : vérifiez la carte du modèle (nombre de paramètres).",
+					"uncertain": "Tool-calling non confirmé d'après le nom : ouvrez la carte du modèle et cherchez « tools » ou « function calling » dans ses capacités."
+				},
+				"openCard": "Ouvrir la carte du modèle : {{url}}"
 			},
 			"providers": {
 				"anthropic": "Modèles Anthropic Claude",
@@ -226,7 +249,8 @@
 				"opencode": "Agent de code open source, piloté via le CLI opencode",
 				"antigravity": "Agent de code de Google, piloté via le CLI agy",
 				"pi": "Agent de code minimaliste, piloté via le CLI pi",
-				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP"
+				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP",
+				"azure": "Modèles Azure OpenAI sur votre point de terminaison Azure"
 			},
 			"title": "Comptes",
 			"gatewayCatalog": {
@@ -979,6 +1003,11 @@
 			"since": "Compté depuis le {{date}}.",
 			"neverOpenedTitle": "Pages expérimentales jamais ouvertes",
 			"allOpened": "Chaque page expérimentale a été ouverte au moins une fois."
+		},
+		"errors": {
+			"loadFailed": "Échec du chargement des informations de débogage",
+			"openLogsFailed": "Impossible d'ouvrir le dossier des journaux",
+			"copyFailed": "Impossible de copier les informations de débogage"
 		}
 	},
 	"devtools": {
@@ -1003,14 +1032,17 @@
 			"customPath": "Chemin terminal personnalisé",
 			"description": "WorkPilot AI ouvrira les sessions terminal ici",
 			"label": "Terminal préféré",
-			"placeholder": "Sélectionner un terminal..."
+			"placeholder": "Sélectionner un terminal...",
+			"system": "Terminal du système"
 		},
 		"title": "Outils de développement",
 		"yoloMode": {
 			"description": "Démarrer Claude avec le flag --dangerously-skip-permissions, contournant toutes les demandes de sécurité. À utiliser avec précaution.",
 			"label": "Mode YOLO",
 			"warning": "Ce mode contourne le système de permissions de Claude. N'activez que si vous avez entièrement confiance dans le code exécuté."
-		}
+		},
+		"detectFailed": "Impossible de détecter les outils",
+		"custom": "Personnalisé…"
 	},
 	"general": {
 		"agentFramework": "Framework d'agent",
@@ -1134,7 +1166,9 @@
 		"sourceUserConfig": "Configuration utilisateur",
 		"sourceVenv": "Environnement virtuel",
 		"thinkingLevel": "Niveau de réflexion",
-		"detecting": "Détection..."
+		"detecting": "Détection...",
+		"saveFailed": "Échec de l'enregistrement des paramètres",
+		"saveUnknownError": "Erreur inconnue"
 	},
 	"instructions": {
 		"authTerminal": {
@@ -1211,9 +1245,9 @@
 			"apiKeyLink": "Paramètres Linear",
 			"realtimeSync": "Synchronisation en temps réel",
 			"realtimeSyncDescription": "Importer automatiquement les nouvelles tâches créées dans Linear",
-			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans AutoBuild. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
+			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans WorkPilot AI. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
 			"importTasksTitle": "Importer les tâches existantes",
-			"importTasksDescription": "Sélectionnez les issues Linear à importer dans AutoBuild en tant que tâches.",
+			"importTasksDescription": "Sélectionnez les issues Linear à importer dans WorkPilot AI en tant que tâches.",
 			"importTasksButton": "Importer les tâches depuis Linear",
 			"teamId": "ID d'équipe (Optionnel)",
 			"teamIdPlaceholder": "Détecté automatiquement",
@@ -2091,7 +2125,6 @@
 			"title": "Presets rapides",
 			"ubuntu": "Ubuntu Mono 13px, curseur bloc",
 			"ubuntuName": "Terminal Ubuntu",
-			"unknownFont": "Inconnu",
 			"vscode": "Consolas 14px, curseur bloc",
 			"vscodeName": "VS Code"
 		},
@@ -2220,10 +2253,8 @@
 			"inputPlaceholder": "ghp_...",
 			"save": "Enregistrer le token",
 			"remove": "Supprimer",
-			"configured": "Configuré",
 			"useInstead": "Utiliser un Personal Access Token à la place",
-			"hide": "Masquer",
-			"description": "Un Personal Access Token GitHub avec accès à Copilot."
+			"hide": "Masquer"
 		},
 		"instructions": {
 			"title": "Instructions",
@@ -2235,8 +2266,6 @@
 			}
 		},
 		"errors": {
-			"tokenRequired": "Token requis",
-			"tokenRequiredDescription": "Veuillez saisir un Personal Access Token.",
 			"saveFailed": "Échec de l'enregistrement",
 			"removeFailed": "Échec de la suppression",
 			"authFailed": "Échec de l'authentification",
@@ -2636,8 +2665,6 @@
 		"apiConfig": "Configuration de l'API",
 		"apiUrl": "URL de l'API",
 		"apiKey": "Clé API",
-		"urlRequired": "URL requise",
-		"urlRequiredDesc": "Saisissez l'URL de l'API avant de rechercher les modèles.",
 		"discoverModels": "Rechercher les modèles",
 		"discovering": "Recherche…",
 		"modelsDiscovered": "Modèles trouvés",
@@ -2663,7 +2690,11 @@
 		"modelRemovedDesc": "Le modèle a été retiré de la liste.",
 		"availableModels": "Modèles disponibles",
 		"noModelsConfigured": "Aucun modèle configuré",
-		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main."
+		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main.",
+		"saveFailed": "Modèles non enregistrés",
+		"saveFailedDesc": "La liste des modèles n'a pas pu être enregistrée. Réessayez.",
+		"removeModel": "Retirer {{name}}",
+		"unnamedModel": "Modèle {{index}}"
 	},
 	"customThemes": {
 		"title": "Thèmes personnalisés",
@@ -2678,7 +2709,15 @@
 		"create": "Créer le thème",
 		"export": "Exporter",
 		"empty": "Aucun thème personnalisé pour l'instant",
-		"emptyHint": "Créez un thème ou importez-en un pour commencer"
+		"emptyHint": "Créez un thème ou importez-en un pour commencer",
+		"colors": {
+			"bg": "Fond clair",
+			"accent": "Accent clair",
+			"darkBg": "Fond sombre",
+			"darkAccent": "Accent sombre"
+		},
+		"invalidFile": "Ce fichier n'est pas un thème : il lui faut un nom et quatre couleurs #rrggbb (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "Le fichier de thème n'a pas pu être lu. Vérifiez que c'est du JSON valide."
 	},
 	"projectSelector": {
 		"placeholder": "Sélectionner un projet...",
@@ -2699,7 +2738,7 @@
 		"importButton_one": "Importer {{count}} tâche",
 		"importButton_other": "Importer {{count}} tâches",
 		"title": "Importer des tâches Linear",
-		"description": "Sélectionnez les tâches Linear à importer dans AutoBuild",
+		"description": "Sélectionnez les tâches Linear à importer dans WorkPilot AI",
 		"imported_one": "{{count}} tâche importée",
 		"imported_other": "{{count}} tâches importées",
 		"processing": "Les tâches sont en cours de traitement. Suivez leur avancement sur le tableau Kanban.",
@@ -3081,6 +3120,9 @@
 		"mismatchTitle": "Ce projet pointe sur {{saved}}, qui n'est aucun de ses remotes",
 		"mismatchDescription": "Ce dépôt vient peut-être d'un autre projet. Utiliser le dépôt du remote de ce projet :",
 		"mismatchNoRemote": "Aucun remote de ce projet n'est sur cette forge : ce dépôt appartient sans doute à un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"noRemoteTitle": "Ce projet pointe sur {{saved}}, mais il n'a aucun remote git",
+		"noRemoteDescription": "Rien n'indique que ce dépôt est celui du projet : il a peut-être été recopié depuis un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"clearSaved": "Effacer le dépôt",
 		"useRemote": "Utiliser {{repo}}",
 		"detected": "Aucun dépôt enregistré : ce projet utilise celui de son remote git, {{repo}}.",
 		"saveDetected": "L'enregistrer dans les réglages"

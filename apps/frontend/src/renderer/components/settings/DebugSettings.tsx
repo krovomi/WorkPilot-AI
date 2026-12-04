@@ -113,7 +113,7 @@ export function DebugSettings() {
 			setDebugInfo(info);
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : "Failed to load debug info",
+				err instanceof Error ? err.message : t("debug.errors.loadFailed"),
 			);
 		} finally {
 			setIsLoading(false);
@@ -124,11 +124,11 @@ export function DebugSettings() {
 		try {
 			const result = await window.electronAPI.openLogsFolder();
 			if (!result.success) {
-				setError(result.error || "Failed to open logs folder");
+				setError(result.error || t("debug.errors.openLogsFailed"));
 			}
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : "Failed to open logs folder",
+				err instanceof Error ? err.message : t("debug.errors.openLogsFailed"),
 			);
 		}
 	};
@@ -140,11 +140,11 @@ export function DebugSettings() {
 				setCopySuccess(true);
 				setTimeout(() => setCopySuccess(false), 2000);
 			} else {
-				setError(result.error || "Failed to copy debug info");
+				setError(result.error || t("debug.errors.copyFailed"));
 			}
 		} catch (err) {
 			setError(
-				err instanceof Error ? err.message : "Failed to copy debug info",
+				err instanceof Error ? err.message : t("debug.errors.copyFailed"),
 			);
 		}
 	};

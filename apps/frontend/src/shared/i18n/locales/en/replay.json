@@ -148,6 +148,20 @@
 	"loadingSessions": "Loading the recordings…",
 	"loadingSession": "Loading the session…",
 	"viewerTabs": "Replay views",
+	"controls": {
+		"stepBackward": "Previous step",
+		"play": "Play",
+		"pause": "Pause",
+		"stepForward": "Next step",
+		"restart": "Back to the first step",
+		"position": "Step of the replay",
+		"speed": "Playback speed",
+		"enterFullscreen": "Full screen",
+		"exitFullscreen": "Leave full screen",
+		"closeComparison": "Close the comparison",
+		"removeBreakpoint": "Remove the breakpoint",
+		"stepTokens": "Step {{index}}: {{tokens}} tokens"
+	},
 	"errors": {
 		"backendUnreachable": "The local WorkPilot backend did not answer. Start it (or restart the app), then refresh."
 	},

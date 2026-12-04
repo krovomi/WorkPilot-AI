@@ -191,12 +191,6 @@ const VERDICT_BADGE: Record<HfVerdict, string> = {
 	uncertain: "bg-muted text-muted-foreground",
 	unsuitable: "bg-muted text-muted-foreground",
 };
-const VERDICT_LABEL: Record<HfVerdict, string> = {
-	good: "Recommandé",
-	ok: "Trop petit pour planifier",
-	uncertain: "Tool-calling à vérifier",
-	unsuitable: "Inadapté",
-};
 
 const selectClass =
 	"w-full min-w-0 text-xs rounded-md border border-input bg-background text-foreground px-2 py-1.5";
@@ -770,9 +764,11 @@ export function HuggingFaceModelDiscovery({
 											"px-1.5 py-0.5 rounded text-3xs font-medium",
 											VERDICT_BADGE[assessment.verdict],
 										)}
-										title={assessment.reason}
+										title={td(`reasons.${assessment.reason}`, {
+											params: assessment.paramB,
+										})}
 									>
-										{VERDICT_LABEL[assessment.verdict]}
+										{td(`verdict.${assessment.verdict}`)}
 										{assessment.paramB != null ? ` · ${assessment.paramB}B` : ""}
 										{estGb != null
 											? t("settings:sections.accounts.modelDiscovery.estimatedSize", {
@@ -876,7 +872,7 @@ export function HuggingFaceModelDiscovery({
 										e.stopPropagation();
 										globalThis.electronAPI?.openExternal?.(m.url);
 									}}
-									title={`Ouvrir la carte du modèle (ressource) : ${m.url}`}
+									title={td("openCard", { url: m.url })}
 								>
 									<ExternalLink className="h-4 w-4" />
 								</Button>
