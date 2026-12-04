@@ -14,8 +14,10 @@ import {
 	TrendingUp,
 	X,
 } from "lucide-react";
+import type { TFunction } from "i18next";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import type { LearningPattern } from "../../../shared/types/learning-loop";
 import {
 	cancelLearningAnalysis,
@@ -86,7 +88,19 @@ export function LearningLoopDialog() {
 		summary,
 		error,
 		isLoading,
-	} = useLearningLoopStore();
+	} = useLearningLoopStore(
+		useShallow((s) => ({
+			isOpen: s.isOpen,
+			closeDialog: s.closeDialog,
+			phase: s.phase,
+			status: s.status,
+			streamingOutput: s.streamingOutput,
+			patterns: s.patterns,
+			summary: s.summary,
+			error: s.error,
+			isLoading: s.isLoading,
+		})),
+	);
 
 	const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
 	const selectedProject = useProjectStore((s) =>
@@ -102,12 +116,12 @@ export function LearningLoopDialog() {
 		}
 	}, [isOpen, selectedProject?.path]);
 
-	// Auto-scroll streaming output
+	// Follow the streamed output as it grows
 	useEffect(() => {
-		if (streamOutputRef.current) {
+		if (streamingOutput && streamOutputRef.current) {
 			streamOutputRef.current.scrollTop = streamOutputRef.current.scrollHeight;
 		}
-	}, []);
+	}, [streamingOutput]);
 
 	const handleStartAnalysis = useCallback(() => {
 		if (!selectedProject?.path) return;
@@ -330,8 +344,7 @@ interface PatternCardProps {
 	readonly onToggleEnabled: () => void;
 	readonly onDelete: () => void;
 	readonly confidenceColor: (c: number) => string;
-	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-	readonly t: (key: string, options?: any) => string;
+	readonly t: TFunction;
 }
 
 function PatternCard({
@@ -358,6 +371,8 @@ function PatternCard({
 				<button
 					type="button"
 					onClick={onToggleExpand}
+					aria-expanded={isExpanded}
+					aria-label={t("learningLoop:actions.toggleDetails")}
 					className="mt-0.5 text-muted-foreground hover:text-foreground transition-colors"
 				>
 					{isExpanded ? (
@@ -450,7 +465,9 @@ function PatternCard({
 							</span>
 						)}
 						<span>
-							{t("learningLoop:patterns.source")}: {pattern.source}
+							{t("learningLoop:patterns.sourceValue", {
+								source: t(`learningLoop:sources.${pattern.source}`, { defaultValue: pattern.source }),
+							})}
 						</span>
 					</div>
 					{pattern.context_tags.length > 0 && (

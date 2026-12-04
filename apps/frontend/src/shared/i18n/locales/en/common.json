@@ -25,6 +25,7 @@
 		"scrollRight": "Scroll right"
 	},
 	"accessibility": {
+		"resizePanelsAriaLabel": "Resize the panels",
 		"deleteFeatureAriaLabel": "Delete feature",
 		"closeFeatureDetailsAriaLabel": "Close feature details",
 		"regenerateRoadmapAriaLabel": "Regenerate Roadmap",

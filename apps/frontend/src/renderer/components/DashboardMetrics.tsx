@@ -146,8 +146,13 @@ export function DashboardMetrics({ projectPath }: DashboardMetricsProps) {
 
 	const handleExport = async (fmt: "json" | "csv") => {
 		try {
+			setError(null);
 			const result = await loadDashboardSnapshot(projectPath, serverProjectId);
-			if (!result.success || !result.snapshot) return;
+			if (!result.success || !result.snapshot) {
+				// A click that saves nothing says why.
+				setError(result.error || t("dashboard:errors.exportFailed"));
+				return;
+			}
 			const snap = result.snapshot;
 			let content: string;
 			if (fmt === "csv") {
@@ -247,7 +252,7 @@ export function DashboardMetrics({ projectPath }: DashboardMetricsProps) {
 							/>
 							<Kpi
 								label={t("dashboard:kpi.totalTokens.title")}
-								value={(snap.total_tokens ?? 0).toLocaleString()}
+								value={(snap.total_tokens ?? 0).toLocaleString(lang)}
 								hint={t("dashboard:kpi.totalTokens.totalCost", { cost: fmtCost(snap.total_cost ?? 0) })}
 								tone="amber"
 							/>
@@ -331,7 +336,7 @@ export function DashboardMetrics({ projectPath }: DashboardMetricsProps) {
 											<BarRow
 												key={provider}
 												label={<span className="capitalize">{provider}</span>}
-												value={tokens.toLocaleString()}
+												value={tokens.toLocaleString(lang)}
 												pct={maxTokens > 0 ? (tokens / maxTokens) * 100 : 0}
 												tone="violet"
 											/>

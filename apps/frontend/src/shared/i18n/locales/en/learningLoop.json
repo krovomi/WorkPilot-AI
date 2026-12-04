@@ -12,7 +12,12 @@
 		"instruction": "Actionable Instruction",
 		"applied": "Applied {{count}} time(s)",
 		"effectiveness": "{{rate}}% effective",
-		"source": "Source"
+		"sourceValue": "Source: {{source}}"
+	},
+	"sources": {
+		"build_analysis": "Build analysis",
+		"qa_feedback": "QA feedback",
+		"error_recovery": "Error recovery"
 	},
 	"categories": {
 		"tool_sequence": "Tool Sequence",
@@ -26,6 +31,7 @@
 		"complete": "Analysis complete. Patterns updated."
 	},
 	"actions": {
+		"toggleDetails": "Show or hide the details",
 		"analyze": "Analyze Builds",
 		"reanalyze": "Re-analyze Builds",
 		"enable": "Enable pattern",

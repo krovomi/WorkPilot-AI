@@ -2,11 +2,8 @@ import type { LanguageSupport } from "@codemirror/language";
 import { LanguageDescription } from "@codemirror/language";
 import { languages } from "@codemirror/language-data";
 import { vscodeDark, vscodeLight } from "@uiw/codemirror-theme-vscode";
-import CodeMirror, {
-	type Extension,
-	type ReactCodeMirrorRef,
-} from "@uiw/react-codemirror";
-import { useEffect, useMemo, useState, useRef } from "react";
+import CodeMirror, { type EditorView, type Extension } from "@uiw/react-codemirror";
+import { useEffect, useMemo, useState } from "react";
 import { cn } from "../../lib/utils";
 
 /**
@@ -97,10 +94,11 @@ export function CodeEditor({
 	onSelectionChange,
 	revealLine,
 }: CodeEditorProps) {
-	const editorRef = useRef<ReactCodeMirrorRef>(null);
+	// The view is created after this component's first effects have run, so it
+	// is kept in state: a line asked for at mount is revealed once it exists.
+	const [view, setView] = useState<EditorView | null>(null);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reveal again after asynchronous file content arrives
 	useEffect(() => {
-		const view = editorRef.current?.view;
 		if (!view || !revealLine) return;
 		const line = view.state.doc.line(
 			Math.min(Math.max(1, revealLine), view.state.doc.lines),
@@ -110,7 +108,7 @@ export function CodeEditor({
 			scrollIntoView: true,
 		});
 		view.focus();
-	}, [revealLine, value]);
+	}, [view, revealLine, value]);
 	const isDark = useIsDarkMode();
 	const language = useLanguageExtension(filename);
 
@@ -118,7 +116,7 @@ export function CodeEditor({
 
 	return (
 		<CodeMirror
-			ref={editorRef}
+			onCreateEditor={setView}
 			onUpdate={(update) => {
 				if (!update.selectionSet) return;
 				const range = update.state.selection.main;
