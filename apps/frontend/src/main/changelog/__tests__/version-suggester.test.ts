@@ -56,3 +56,13 @@ describe("VersionSuggester", () => {
 		expect(suggestion).toEqual({ version: "1.4.3", reason: "Patch version bump (default)", bumpType: "patch" });
 	});
 });
+
+describe("VersionSuggester debug logs", () => {
+	it("traces the question and the parsed answer when debug is on", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const complete = vi.fn(async () => '{"bumpType": "patch", "reason": "fix"}');
+		await new VersionSuggester("python3", "/backend", true, complete).suggestVersionBump(COMMITS, "1.0.0");
+		expect(warn).toHaveBeenCalledWith("[VersionSuggester]", "suggestVersionBump called", expect.any(Object));
+		warn.mockRestore();
+	});
+});

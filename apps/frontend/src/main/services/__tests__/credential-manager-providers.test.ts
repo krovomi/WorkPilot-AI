@@ -1218,6 +1218,8 @@ describe("environment for the Python backend", () => {
 			HUGGINGFACE_BASE_URL: "https://router.huggingface.co/v1",
 		}],
 		["huggingface", "", { HUGGINGFACE_API_KEY: "k1" }],
+		["litellm", "http://proxy:4000", { LLM_API_KEY: "k1", LLM_BASE_URL: "http://proxy:4000" }],
+		["litellm", "", { LLM_API_KEY: "k1" }],
 	])("exports the active %s profile (base URL %j)", async (provider, baseUrl, expected) => {
 		const manager = await activeProfile(provider, baseUrl);
 		expect(manager.getEnvironmentVariables()).toEqual({

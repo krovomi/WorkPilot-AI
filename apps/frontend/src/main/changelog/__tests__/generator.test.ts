@@ -233,3 +233,16 @@ describe("ChangelogGenerator", () => {
 		expect(seen.results).toEqual([{ success: true, changelog: NOTES, version: "1.2.0", tasksIncluded: 1 }]);
 	});
 });
+
+describe("ChangelogGenerator debug logs", () => {
+	it("traces the request and the prompt when debug is on", async () => {
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const generator = new ChangelogGenerator("python3", "/backend", true, vi.fn(async () => NOTES));
+
+		await generator.generate("p1", "/projects/shop", request(), SPECS);
+
+		expect(warn).toHaveBeenCalledWith("[ChangelogGenerator]", "generate called", expect.objectContaining({ projectId: "p1", sourceMode: "tasks" }));
+		expect(warn).toHaveBeenCalledWith("[ChangelogGenerator]", "Prompt built", expect.objectContaining({ promptLength: expect.any(Number) }));
+		warn.mockRestore();
+	});
+});
