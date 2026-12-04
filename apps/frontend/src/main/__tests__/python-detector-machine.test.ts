@@ -75,7 +75,9 @@ function touch(file: string): string {
 }
 
 beforeEach(() => {
-	dir = realpathSync(mkdtempSync(path.join(tmpdir(), "python-machine-")));
+	// The native realpath spells out a Windows short name (C:\Users\RUNNER~1):
+	// a "~" would be refused as a shell metacharacter before the rules tested here.
+	dir = realpathSync.native(mkdtempSync(path.join(tmpdir(), "python-machine-")));
 	h.windows = false;
 	h.packaged = false;
 	h.versions = {};
