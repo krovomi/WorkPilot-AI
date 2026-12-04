@@ -2,7 +2,14 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { alertText, checkBudgets, hasCarbonSettings, readBudgetCheck, readCarbonConfig } from "../budget-alerts";
+import {
+	alertText,
+	checkBudgets,
+	hasCarbonSettings,
+	readBudgetCheck,
+	readCarbonConfig,
+	startCarbonBudgetChecks,
+} from "../budget-alerts";
 
 const folders: string[] = [];
 function project(withSettings = true): string {
@@ -105,5 +112,59 @@ describe("checkBudgets", () => {
 
 	it("reads a runner result defensively", () => {
 		expect(readBudgetCheck({ alerts: [80, "x", 500], budget: null })).toEqual({ alerts: [80], budget: null });
+	});
+});
+
+describe("the budget checks on their timer", () => {
+	/** The checks' timing (budget-alerts.ts). */
+	const FIRST_CHECK_MS = 4 * 60_000;
+	const EVERY_MS = 60 * 60_000;
+
+	afterEach(() => vi.useRealTimers());
+
+	it("announces nothing for a project without a budget", async () => {
+		const announce = vi.fn();
+		const sent = await checkBudgets({
+			projects: () => [{ id: "p", name: "Shop", path: project() }],
+			resolve: (p) => p,
+			run: async () => ({ alerts: [80] }),
+			announce,
+			language: () => "en",
+		});
+		expect(sent).toBe(0);
+		expect(announce).not.toHaveBeenCalled();
+	});
+
+	it("checks a few minutes after start then every hour, one pass at a time, until stopped", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+		const root = project();
+		let release: () => void = () => undefined;
+		const run = vi.fn(
+			() =>
+				new Promise<unknown>((resolve) => {
+					release = () => resolve({});
+				}),
+		);
+		const stop = startCarbonBudgetChecks({
+			projects: () => [{ id: "p", name: "Shop", path: root }],
+			resolve: (p) => p,
+			run,
+			announce: vi.fn(),
+			language: () => "en",
+		});
+		await vi.advanceTimersByTimeAsync(FIRST_CHECK_MS - 1);
+		expect(run).not.toHaveBeenCalled();
+		await vi.advanceTimersByTimeAsync(1);
+		expect(run).toHaveBeenCalledTimes(1);
+		// An hour on, the first pass is still running: no second one.
+		await vi.advanceTimersByTimeAsync(EVERY_MS - FIRST_CHECK_MS);
+		expect(run).toHaveBeenCalledTimes(1);
+		release();
+		await vi.advanceTimersByTimeAsync(EVERY_MS);
+		expect(run).toHaveBeenCalledTimes(2);
+		release();
+		stop();
+		await vi.advanceTimersByTimeAsync(EVERY_MS * 2);
+		expect(run).toHaveBeenCalledTimes(2);
 	});
 });
