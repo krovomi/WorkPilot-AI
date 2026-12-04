@@ -132,6 +132,15 @@ export class SessionManager {
 		session.title = newTitle;
 		session.updatedAt = new Date();
 		this.storage.saveSession(projectPath, session);
+
+		// The open conversation is the cached copy: it is the one shown, and the
+		// one written back on the next message, so it takes the new title too.
+		for (const cachedSession of this.sessions.values()) {
+			if (cachedSession.id === sessionId) {
+				cachedSession.title = newTitle;
+				cachedSession.updatedAt = session.updatedAt;
+			}
+		}
 		return true;
 	}
 
