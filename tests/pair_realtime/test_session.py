@@ -277,3 +277,20 @@ class TestSerialisation:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestSlowSubscriber:
+    @pytest.mark.asyncio
+    async def test_a_subscriber_whose_queue_is_full_is_dropped(self) -> None:
+        room = PairRoom(room_id="r1")
+        stream = room.subscribe(queue_buffer=1)
+        first = asyncio.create_task(stream.__anext__())
+        await asyncio.sleep(0)  # registered, waiting on its queue
+        assert len(room._subscribers) == 1
+
+        room.submit_chat("u1", "a")  # fills the one-slot queue
+        room.submit_chat("u1", "b")  # does not fit: the subscriber is dropped
+
+        assert room._subscribers == {}
+        assert (await asyncio.wait_for(first, 2.0)).payload["text"] == "a"
+        await stream.aclose()

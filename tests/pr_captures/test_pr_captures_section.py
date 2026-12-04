@@ -151,3 +151,24 @@ def test_a_person_approves_the_images_they_saw(tmp_path):
     assert approved_signatures(spec) == set()
     (spec / "captures" / "approval.json").write_text("nope", encoding="utf-8")
     assert approved_signatures(spec) == set()
+
+
+def test_an_approval_skips_what_is_not_an_item(tmp_path):
+    from docintel.visual_qa import CAPTURES_DIR
+
+    folder = tmp_path / CAPTURES_DIR
+    folder.mkdir(parents=True)
+    (folder / "publication.json").write_text(
+        json.dumps(
+            {
+                "version": 1,
+                "items": [
+                    "not an item",
+                    {"after": {"publishable": True, "signature": "sig-after"}},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    assert approve(tmp_path) == 1
+    assert approved_signatures(tmp_path) == {"sig-after"}
