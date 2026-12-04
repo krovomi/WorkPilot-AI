@@ -209,3 +209,32 @@ it("says what git answered when a sync fails", async () => {
 	expect(alert).toHaveTextContent(/GitHub refused the push/);
 	expect(alert).toHaveTextContent("git said: ! [rejected] main -> main (fetch first)");
 });
+
+it("says the brain is a desktop feature when the backend refuses", async () => {
+	mockFetchSettings.mockResolvedValue({ ok: false, error: "The brain is a desktop feature" });
+	render(<BrainSettings />);
+	expect(await screen.findByText("The shared brain is a desktop app feature.")).toBeInTheDocument();
+});
+
+it("unplugs the brain and goes back to the default folder", async () => {
+	mockFetchSettings.mockResolvedValue({
+		ok: true,
+		data: { settings: { ...base, path: "/home/me/Vault", source: "config" } },
+	});
+	mockSaveSettings.mockResolvedValue({
+		ok: true,
+		data: { settings: { ...base, path: "/home/me/Vault", enabled: false } },
+	});
+	render(<BrainSettings />);
+	const folder = await screen.findByLabelText("Brain folder (Obsidian vault)");
+	expect(folder).toHaveValue("/home/me/Vault");
+	fireEvent.click(screen.getByRole("button", { name: "Default location" }));
+	expect(folder).toHaveValue(base.defaultPath);
+	expect(screen.getByRole("button", { name: "Default location" })).toBeDisabled();
+	fireEvent.click(screen.getByRole("switch", { name: "Plug the brain into WorkPilot" }));
+	await waitFor(() =>
+		expect(mockSaveSettings).toHaveBeenCalledWith(
+			expect.objectContaining({ enabled: false, connect: false }),
+		),
+	);
+});

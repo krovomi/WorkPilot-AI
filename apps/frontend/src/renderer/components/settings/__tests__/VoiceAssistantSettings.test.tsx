@@ -47,6 +47,23 @@ describe("VoiceAssistantSettings", () => {
 		expect(change).not.toHaveBeenCalled();
 	});
 
+	it("records only after the button is pressed, and stops on Escape or when it loses focus", () => {
+		const change = vi.fn();
+		render(<VoiceAssistantSettings settings={base} onSettingsChange={change} />);
+		const recorder = screen.getByText("settings.change");
+		fireEvent.keyDown(recorder, { key: "V", code: "KeyV", altKey: true, shiftKey: true });
+		expect(change).not.toHaveBeenCalled();
+		fireEvent.click(recorder);
+		expect(recorder).toHaveTextContent("settings.recording");
+		fireEvent.keyDown(recorder, { key: "Escape", code: "Escape" });
+		expect(recorder).toHaveTextContent("settings.change");
+		fireEvent.click(recorder);
+		fireEvent.blur(recorder);
+		expect(recorder).toHaveTextContent("settings.change");
+		fireEvent.keyDown(recorder, { key: "V", code: "KeyV", altKey: true, shiftKey: true });
+		expect(change).not.toHaveBeenCalled();
+	});
+
 	it("restores the default and switches the system-wide registration", () => {
 		const change = vi.fn();
 		render(
