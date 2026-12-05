@@ -16,6 +16,7 @@ import { getModelsForProvider } from "../../shared/constants/models";
 import { readSettingsFile } from "../settings-utils";
 import { credentialManager } from "./credential-manager";
 import {
+	getGlobalProviderEnv,
 	getPageFeatureSettings,
 	getPageLlmConfig,
 	getPageProviderEnv,
@@ -105,4 +106,47 @@ it("sends the optimizer runner a model matching its global provider", () => {
 	expect(credentialManager.getEnvironmentVariables).toHaveBeenCalledWith(
 		"openai",
 	);
+});
+
+describe("getGlobalProviderEnv", () => {
+	it("passe le fournisseur des réglages en surcharge, même Claude", () => {
+		vi.mocked(readSettingsFile).mockReturnValue({ selectedProvider: "claude" });
+		vi.mocked(credentialManager.getEnvironmentVariables).mockReturnValueOnce({
+			SELECTED_LLM_PROVIDER: "claude",
+		});
+
+		expect(getGlobalProviderEnv()).toEqual({ SELECTED_LLM_PROVIDER: "claude" });
+		expect(credentialManager.getEnvironmentVariables).toHaveBeenLastCalledWith(
+			"claude",
+		);
+	});
+
+	it("ne nomme rien sans fichier de réglages", () => {
+		vi.mocked(readSettingsFile).mockReturnValue(undefined);
+
+		getGlobalProviderEnv();
+
+		expect(credentialManager.getEnvironmentVariables).toHaveBeenLastCalledWith(
+			undefined,
+		);
+	});
+
+	it("répond un environnement vide quand la lecture échoue", () => {
+		vi.mocked(readSettingsFile).mockImplementationOnce(() => {
+			throw new Error("EACCES");
+		});
+
+		expect(getGlobalProviderEnv()).toEqual({});
+	});
+});
+
+it("répond un environnement vide quand les identifiants ne se lisent pas", () => {
+	vi.mocked(readSettingsFile).mockReturnValue({});
+	vi.mocked(credentialManager.getEnvironmentVariables).mockImplementationOnce(
+		() => {
+			throw new Error("profiles.json illisible");
+		},
+	);
+
+	expect(getPageProviderEnv("insights")).toEqual({});
 });

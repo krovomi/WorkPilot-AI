@@ -141,28 +141,11 @@ def run_drift_check(
         return HOOK_EXIT_OK
 
     try:
-        from analysis.architecture_analyzer import ArchitectureReport
-    except ImportError:
-        # Fallback: build a minimal current report from the JSON shape.
-        try:
-            raw = json.loads(current_report.read_text(encoding="utf-8"))
-        except Exception as exc:  # noqa: BLE001
-            print(f"[drift-check] could not read current report: {exc}", file=err)
-            return HOOK_EXIT_INFRASTRUCTURE_ERROR
-        # If the analyser is gone, we cannot validate the schema; bail out.
-        print(
-            "[drift-check] analysis.architecture_analyzer not importable — "
-            "cannot run drift comparison",
-            file=err,
-        )
-        return HOOK_EXIT_OK
-    else:
-        try:
-            raw = json.loads(current_report.read_text(encoding="utf-8"))
-            report_obj = ArchitectureReport.from_dict(raw)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[drift-check] could not parse current report: {exc}", file=err)
-            return HOOK_EXIT_INFRASTRUCTURE_ERROR
+        raw = json.loads(current_report.read_text(encoding="utf-8"))
+        report_obj = _architecture_report(raw)
+    except (OSError, ValueError, TypeError) as exc:
+        print(f"[drift-check] could not read current report: {exc}", file=err)
+        return HOOK_EXIT_INFRASTRUCTURE_ERROR
 
     drift = detector.compare(report_obj)
 
@@ -174,7 +157,7 @@ def run_drift_check(
             file=err,
         )
         for v in drift.new_violations[:10]:
-            print(f"  - {v.violation.type}: {v.violation.description}", file=err)
+            print(f"  - {v.type} in {v.file}: {v.description}", file=err)
         if len(drift.new_violations) > 10:
             print(f"  ... and {len(drift.new_violations) - 10} more", file=err)
         return HOOK_EXIT_VIOLATION
@@ -185,6 +168,34 @@ def run_drift_check(
         f"resolved={len(drift.resolved_violations)})"
     )
     return HOOK_EXIT_OK
+
+
+def _architecture_report(raw: object):
+    """The report the architecture analyser wrote (``ArchitectureReport.to_dict``).
+
+    ValueError or TypeError when it is not one: a violation needs its type,
+    severity and file, the fields the drift fingerprint is made of.
+    """
+    from dataclasses import fields
+
+    from architecture.models import ArchitectureReport, ArchitectureViolation
+
+    if not isinstance(raw, dict):
+        raise ValueError("the report is not a JSON object")
+    known = {f.name for f in fields(ArchitectureViolation)}
+
+    def violations(key: str) -> list[ArchitectureViolation]:
+        items = raw.get(key) or []
+        if not isinstance(items, list) or not all(isinstance(i, dict) for i in items):
+            raise ValueError(f"'{key}' is not a list of violations")
+        return [
+            ArchitectureViolation(**{k: v for k, v in item.items() if k in known})
+            for item in items
+        ]
+
+    return ArchitectureReport(
+        violations=violations("violations"), warnings=violations("warnings")
+    )
 
 
 def _drift_levels_at_or_above(threshold: str, severity_enum) -> set:

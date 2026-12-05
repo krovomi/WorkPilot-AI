@@ -198,7 +198,6 @@ describe("the unverified mark", () => {
 		render(
 			<MemoriesTab
 				memoryStatus={null}
-				memoryState={null}
 				recentMemories={[]}
 				memoriesLoading={false}
 				searchResults={[
