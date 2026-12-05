@@ -4,6 +4,7 @@ import type { GitHubIssue } from "../../shared/types";
 import { useProjectStore } from "../stores/project-store";
 import { useTaskStore } from "../stores/task-store";
 import { GitHubSetupModal } from "./GitHubSetupModal";
+import { ForgeRepoWarning } from "./forge-binding/ForgeRepoWarning";
 import {
 	BatchReviewWizard,
 	EmptyState,
@@ -179,6 +180,11 @@ export function GitHubIssues({
 				onAutoFixToggle={serverProject ? undefined : toggleAutoFix}
 				onAnalyzeAndGroup={serverProject ? undefined : openWizard}
 				isAnalyzing={isAnalyzing}
+			/>
+			<ForgeRepoWarning
+				binding={syncStatus.repoBinding}
+				repoName={syncStatus.repoFullName}
+				onOpenSettings={onOpenSettings}
 			/>
 
 			{/* Content */}
