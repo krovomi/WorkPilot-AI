@@ -79,9 +79,11 @@ export function GitHubCopilotAuthTerminal({
 		loginSent: loginSentRef.current,
 	});
 
-	// Initialize xterm
+	// Initialize xterm. The effects run in this order, so the two below always
+	// find the terminal this one made.
 	useEffect(() => {
-		if (!terminalRef.current || xtermRef.current) return;
+		// The container is rendered unconditionally.
+		const host = terminalRef.current as HTMLDivElement;
 
 		const xterm = new XTerminal({
 			cursorBlink: true,
@@ -103,7 +105,7 @@ export function GitHubCopilotAuthTerminal({
 		// Liens ouverts par `openExternal`, plus Ctrl/Cmd+C, Ctrl+V et OSC 52 :
 		// le code d'appareil affiché ici n'existe que pour être copié.
 		attachTerminalInteractions(xterm, "GitHubCopilotAuthTerminal");
-		xterm.open(terminalRef.current);
+		xterm.open(host);
 
 		// Initial fit
 		setTimeout(() => {
@@ -126,12 +128,11 @@ export function GitHubCopilotAuthTerminal({
 
 	// Create the PTY terminal
 	useEffect(() => {
-		if (!xtermRef.current || isCreatedRef.current) return;
+		if (isCreatedRef.current) return;
 
 		const createTerminal = async () => {
-			const xterm = xtermRef.current;
-			const fitAddon = fitAddonRef.current;
-			if (!xterm || !fitAddon) return;
+			const xterm = xtermRef.current as XTerminal;
+			const fitAddon = fitAddonRef.current as FitAddon;
 
 			try {
 				// Fit to get proper dimensions
@@ -264,17 +265,12 @@ export function GitHubCopilotAuthTerminal({
 
 	// Setup terminal event listeners
 	useEffect(() => {
-		debugLog("Setting up event listeners effect", {
-			terminalId,
-			hasXterm: !!xtermRef.current,
-		});
-		if (!xtermRef.current) return;
-
-		const xterm = xtermRef.current;
+		debugLog("Setting up event listeners effect", { terminalId });
+		const xterm = xtermRef.current as XTerminal;
 
 		// Handle terminal output
 		const unsubOutput = window.electronAPI.onTerminalOutput((id, data) => {
-			if (id === terminalId && xterm) {
+			if (id === terminalId) {
 				xterm.write(data);
 				scanForAuthUrl();
 

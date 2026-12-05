@@ -10,7 +10,8 @@
 	"medium": "Medium",
 	"low": "Low",
 	"noIssues": "No issues detected! Great job!",
-	"andMore": "... and {{count}} more",
+	"andMore_one": "... and {{count}} more",
+	"andMore_other": "... and {{count}} more",
 	"categories": {
 		"bugs": "Bugs",
 		"security": "Security",

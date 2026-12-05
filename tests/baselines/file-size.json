@@ -12,5 +12,5 @@
   "apps/frontend/src/main/visual-proof-service.ts": 2669,
   "apps/frontend/src/renderer/App.tsx": 2109,
   "apps/frontend/src/renderer/components/KanbanBoard.tsx": 2876,
-  "apps/frontend/src/renderer/components/task-detail/TaskLogs.tsx": 2167
+  "apps/frontend/src/renderer/components/task-detail/TaskLogs.tsx": 2118
 }

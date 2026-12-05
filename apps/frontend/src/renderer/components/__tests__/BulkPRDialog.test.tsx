@@ -111,7 +111,7 @@ describe("BulkPRDialog", () => {
 		api.createWorktreePR.mockResolvedValue(created("u"));
 		await openDialog({ tasks: [TASKS[0]] });
 
-		await userEvent.click(screen.getByRole("button", { name: "Create 1 PRs" }));
+		await userEvent.click(screen.getByRole("button", { name: "Create 1 PR" }));
 
 		await screen.findByText("1 succeeded, 0 failed");
 		expect(api.createWorktreePR).toHaveBeenCalledWith("t1", {
@@ -223,7 +223,7 @@ describe("BulkPRDialog", () => {
 		api.createWorktreePR.mockResolvedValue(created("u"));
 		await openDialog({ tasks: [TASKS[0]] });
 		await userEvent.type(screen.getByLabelText("Target branch"), "develop");
-		await userEvent.click(screen.getByRole("button", { name: "Create 1 PRs" }));
+		await userEvent.click(screen.getByRole("button", { name: "Create 1 PR" }));
 		await screen.findByText("1 succeeded, 0 failed");
 
 		await userEvent.keyboard("{Escape}");
@@ -231,7 +231,7 @@ describe("BulkPRDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "open" }));
 
 		expect(screen.getByLabelText("Target branch")).toHaveValue("");
-		expect(screen.getByRole("button", { name: "Create 1 PRs" })).toBeEnabled();
+		expect(screen.getByRole("button", { name: "Create 1 PR" })).toBeEnabled();
 	});
 
 	it("cancels from the options", async () => {

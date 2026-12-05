@@ -52,8 +52,10 @@ export function applyBitbucketEnvUpdate(
 		vars[K.WORKSPACE] = ref.workspace;
 		vars[K.REPO] = ref.repo;
 	} else {
-		setText(vars, K.WORKSPACE, config.bitbucketWorkspace);
-		setText(vars, K.REPO, config.bitbucketRepo);
+		// The repository is no secret: an empty one is the settings page
+		// clearing a repository that is not the project's own (like GitHub's).
+		if (config.bitbucketWorkspace !== undefined) vars[K.WORKSPACE] = config.bitbucketWorkspace;
+		if (config.bitbucketRepo !== undefined) vars[K.REPO] = config.bitbucketRepo;
 	}
 	setText(vars, K.USERNAME, config.bitbucketUsername);
 	setText(vars, K.TOKEN, config.bitbucketToken);

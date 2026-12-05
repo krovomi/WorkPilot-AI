@@ -189,3 +189,18 @@ describe("contrast", () => {
 		expect(black && glass && contrastRatio(black, glass)).toBeNull();
 	});
 });
+
+describe("colours it cannot measure", () => {
+	it("skips text on an image and colours it cannot read", () => {
+		const samples = [
+			{ text: "On a photo", color: "rgb(200, 200, 200)", background: null, fontSizePx: 14, fontWeight: 400, selector: "p" },
+			{ text: "Named", color: "gray", background: "white", fontSizePx: 14, fontWeight: 400, selector: "p" },
+			{ text: "Half", color: "rgb(250, 250, 250)", background: "rgb(255 255 255 / 50%)", fontSizePx: 14, fontWeight: 400, selector: "p" },
+		];
+		expect(rules(trace({ samples }))).toEqual([]);
+	});
+
+	it("reads an alpha written as a percentage", () => {
+		expect(parseRgb("rgb(10 20 30 / 25%)")).toEqual([10, 20, 30, 0.25]);
+	});
+});

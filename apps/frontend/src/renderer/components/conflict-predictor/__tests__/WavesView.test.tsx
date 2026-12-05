@@ -206,7 +206,7 @@ describe("WavesView", () => {
 		render(<WavesView />);
 		fireEvent.click(screen.getByRole("button", { name: "Compute the waves" }));
 		expect(await screen.findByText(/Waiting on a spec of a cycle: Spec d/)).toBeInTheDocument();
-		expect(screen.getByText("1 specs have no plan yet: their footprint is unknown.")).toBeInTheDocument();
+		expect(screen.getByText("1 spec has no plan yet: its footprint is unknown.")).toBeInTheDocument();
 		expect(screen.getByText("no plan")).toBeInTheDocument();
 		expect(screen.getByText("Residual risk 1")).toBeInTheDocument();
 		expect(screen.getByText("unknown footprint")).toBeInTheDocument();
@@ -289,7 +289,7 @@ describe("WavesView, preventive merge check", () => {
 		expect(screen.getByText(/Spec b and Spec c are under the tolerance/)).toBeInTheDocument();
 		expect(screen.getByText(/3 checked, 2 split/)).toBeInTheDocument();
 		expect(screen.getByText(/4 pairs sharing a wave were not test-merged/)).toBeInTheDocument();
-		expect(screen.getByText(/Git could not test-merge 1 pairs/)).toBeInTheDocument();
+		expect(screen.getByText(/Git could not test-merge 1 pair /)).toBeInTheDocument();
 		expect(screen.getAllByText("test merge conflicts")).toHaveLength(2);
 		expect(screen.getByText("test merge clean")).toBeInTheDocument();
 	});
@@ -383,7 +383,7 @@ describe("WavesView, fragile zones", () => {
 		});
 		render(<WavesView />);
 		fireEvent.click(screen.getByRole("button", { name: "Compute the waves" }));
-		expect(await screen.findByText("1 fragile links")).toBeInTheDocument();
+		expect(await screen.findByText("1 fragile link")).toBeInTheDocument();
 		expect(screen.getByText(/changed together in the last 300 commits/)).toBeInTheDocument();
 	});
 
@@ -435,8 +435,8 @@ describe("WavesView, code links", () => {
 		});
 		render(<WavesView />);
 		fireEvent.click(screen.getByRole("button", { name: "Compute the waves" }));
-		expect(await screen.findByText("1 cross imports")).toBeInTheDocument();
-		expect(screen.getByText("1 removed symbols still used")).toBeInTheDocument();
+		expect(await screen.findByText("1 cross import")).toBeInTheDocument();
+		expect(screen.getByText("1 removed symbol still used")).toBeInTheDocument();
 		expect(screen.getByText(/12 files read for imports and removed symbols/)).toBeInTheDocument();
 		expect(screen.getByText(/The file limit was reached/)).toBeInTheDocument();
 	});
