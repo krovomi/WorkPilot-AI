@@ -72,6 +72,8 @@
 		"TRACKER_TICKET_NOT_FOUND": "Aucun ticket ne porte ce numéro dans ce tracker, ou ce n'est pas une issue.",
 		"TRACKER_TASK_NOT_FOUND": "La tâche n'existe plus.",
 		"TRACKER_NOT_LINKED": "La tâche n'est pas liée à un ticket de ce tracker.",
-		"TRACKER_SAVE_FAILED": "La tâche n'a pas pu être enregistrée."
+		"TRACKER_SAVE_FAILED": "La tâche n'a pas pu être enregistrée.",
+		"TRACKER_TOKEN_MISSING": "Ajoutez votre jeton pour ce tracker dans vos jetons sur le serveur.",
+		"TRACKER_FORBIDDEN": "Votre rôle sur le serveur ne le permet pas."
 	}
 }

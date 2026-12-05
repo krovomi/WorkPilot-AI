@@ -5,16 +5,28 @@
  * has its adapter in `main/tracker-links/`. What the renderer sends after the
  * project id is checked before the handler runs (`trackerLinkArgsAllowed`):
  * a tracker of the closed list, a bounded key, a task id, one known option.
+ * A server project's channels go to its server, which checks them again.
  */
 import { IPC_CHANNELS, isJiraErrorCode } from "../../shared/constants";
 import { isTrackerKind, type TrackerKind, type TrackerLinkResult, type TrackerTicket } from "../../shared/tracker-links";
 import type { IPCResult, Project, Task } from "../../shared/types";
 import { getAppLanguage } from "../app-language";
 import { projectStore } from "../project-store";
+import { findServerCard, serverCardTask } from "../server-board-actions";
+import { authedFetch } from "../server-connection";
+import { getServerProject } from "../server-projects";
 import { type TrackerAdapter, TrackerLinkError } from "../tracker-links/adapter";
 import { githubAdapter } from "../tracker-links/github-adapter";
 import { gitlabAdapter } from "../tracker-links/gitlab-adapter";
 import { jiraAdapter } from "../tracker-links/jira-adapter";
+import {
+	isServerProject,
+	type ServerLinkDeps,
+	serverAvailableTrackers,
+	serverLinkTicket,
+	serverLookupTicket,
+	serverUnlinkTicket,
+} from "../tracker-links/server-links";
 import {
 	availableTrackers,
 	linkTicket,
@@ -86,6 +98,17 @@ export function defaultTrackerLinkDeps(): TrackerLinkDeps {
 	};
 }
 
+/** A server project's links go to its server (`tracker-links/server-links.ts`). */
+export function defaultServerLinkDeps(): ServerLinkDeps {
+	return {
+		fetch: (pathName, method, body) => authedFetch(pathName, method, body),
+		project: getServerProject,
+		card: findServerCard,
+		reread: serverCardTask,
+		language: getAppLanguage,
+	};
+}
+
 async function answer<T>(work: () => Promise<T> | T): Promise<IPCResult<T>> {
 	try {
 		return { success: true, data: await work() };
@@ -94,17 +117,28 @@ async function answer<T>(work: () => Promise<T> | T): Promise<IPCResult<T>> {
 	}
 }
 
-export function registerTrackerLinkHandlers(deps: TrackerLinkDeps = defaultTrackerLinkDeps()): void {
+export function registerTrackerLinkHandlers(
+	deps: TrackerLinkDeps = defaultTrackerLinkDeps(),
+	server: ServerLinkDeps = defaultServerLinkDeps(),
+): void {
 	const trackerLinkIpcMain = guardedIpcMain(CHECKS, "Invalid tracker link arguments");
+	const onServer = (projectId: string) => isServerProject(projectId, server);
 
 	trackerLinkIpcMain.handle(
 		IPC_CHANNELS.TRACKER_LINKS_AVAILABLE,
-		(_, projectId: string): Promise<IPCResult<TrackerKind[]>> => answer(() => availableTrackers(projectId, deps)),
+		(_, projectId: string): Promise<IPCResult<TrackerKind[]>> =>
+			answer(() =>
+				onServer(projectId) ? serverAvailableTrackers(projectId, server) : availableTrackers(projectId, deps),
+			),
 	);
 	trackerLinkIpcMain.handle(
 		IPC_CHANNELS.TRACKER_LINKS_LOOKUP,
 		(_, projectId: string, tracker: TrackerKind, key: string): Promise<IPCResult<TrackerTicket>> =>
-			answer(() => lookupTicket(projectId, tracker, key, deps)),
+			answer(() =>
+				onServer(projectId)
+					? serverLookupTicket(projectId, tracker, key, server)
+					: lookupTicket(projectId, tracker, key, deps),
+			),
 	);
 	trackerLinkIpcMain.handle(
 		IPC_CHANNELS.TRACKER_LINKS_LINK,
@@ -116,11 +150,19 @@ export function registerTrackerLinkHandlers(deps: TrackerLinkDeps = defaultTrack
 			key: string,
 			options: { comment: boolean },
 		): Promise<IPCResult<TrackerLinkResult>> =>
-			answer(() => linkTicket(projectId, taskId, tracker, key, { comment: options.comment }, deps)),
+			answer(() =>
+				onServer(projectId)
+					? serverLinkTicket(projectId, taskId, tracker, key, { comment: options.comment }, server)
+					: linkTicket(projectId, taskId, tracker, key, { comment: options.comment }, deps),
+			),
 	);
 	trackerLinkIpcMain.handle(
 		IPC_CHANNELS.TRACKER_LINKS_UNLINK,
 		(_, projectId: string, taskId: string, tracker: TrackerKind): Promise<IPCResult<TrackerLinkResult>> =>
-			answer(() => unlinkTicket(projectId, taskId, tracker, deps)),
+			answer(() =>
+				onServer(projectId)
+					? serverUnlinkTicket(projectId, taskId, tracker, server)
+					: unlinkTicket(projectId, taskId, tracker, deps),
+			),
 	);
 }

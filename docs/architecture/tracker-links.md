@@ -139,3 +139,10 @@ Le retour vers Jira d'un run du serveur (`jira_write_back.py`) lit `jiraIdentifi
 `importSource` : une carte liée à la main a son lien de PR et ses changements de statut comme une
 carte importée.
 
+Le bureau connecté à un serveur montre la même rubrique et la même fenêtre pour une carte d'un
+projet du serveur : les quatre canaux `trackerLinks:*` envoient alors leur demande aux routes du
+serveur (`main/tracker-links/server-links.ts`), puis relisent la carte pour sa métadonnée ; rien
+n'est écrit sur l'ordinateur et aucun tracker n'est appelé depuis lui. Les refus du serveur
+arrivent par les codes que l'écran traduit (`TRACKER_TOKEN_MISSING` : ajouter son jeton dans « Mes
+jetons sur le serveur », `TRACKER_FORBIDDEN` : le rôle ne le permet pas).
+

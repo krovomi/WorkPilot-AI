@@ -38,6 +38,7 @@ import { TrackerLinkError, type TrackerAdapter } from "../../tracker-links/adapt
 import { JiraCallError } from "../jira-connector";
 import {
 	defaultAdapters,
+	defaultServerLinkDeps,
 	defaultTrackerLinkDeps,
 	registerTrackerLinkHandlers,
 	trackerFailure,
@@ -154,5 +155,51 @@ describe("the channels", () => {
 		expect(deps.project("p1")).toBe(project);
 		expect(deps.language()).toBe("en");
 		expect(Object.keys(defaultAdapters())).toEqual(["jira", "github", "gitlab"]);
+	});
+
+	it("send a server project's calls to its server", async () => {
+		const serverProject = { id: "s1", name: "Team", path: "/mirror" } as Project;
+		const calls: [string, string, unknown][] = [];
+		handlers.clear();
+		registerTrackerLinkHandlers(defaultTrackerLinkDeps(), {
+			fetch: async <T>(pathName: string, method: string, body?: unknown) => {
+				calls.push([method, pathName, body]);
+				if (pathName.includes("/lookup")) {
+					return { ok: true as const, data: { ticket: { key: "WP-2", title: "T", url: "https://j/WP-2" } } as T };
+				}
+				return { ok: true as const, data: { trackers: ["jira"], links: [] } as T };
+			},
+			project: (id) => (id === "s1" ? serverProject : undefined),
+			card: (taskId) => (taskId === "server:s1:007-x" ? { project: serverProject, cardId: "007-x" } : null),
+			reread: async () => ({ success: true, data: { metadata: { jiraIdentifier: "WP-2" } } as Task }),
+			language: () => "fr",
+		});
+		expect(await invoke(IPC_CHANNELS.TRACKER_LINKS_AVAILABLE, "s1")).toEqual({ success: true, data: ["jira"] });
+		expect(await invoke(IPC_CHANNELS.TRACKER_LINKS_LOOKUP, "s1", "jira", "wp-2")).toMatchObject({
+			data: { key: "WP-2" },
+		});
+		expect(
+			await invoke(IPC_CHANNELS.TRACKER_LINKS_LINK, "s1", "server:s1:007-x", "jira", "WP-2", { comment: true }),
+		).toEqual({ success: true, data: { metadata: { jiraIdentifier: "WP-2" } } });
+		expect(await invoke(IPC_CHANNELS.TRACKER_LINKS_UNLINK, "s1", "server:s1:007-x", "jira")).toMatchObject({
+			success: true,
+		});
+		expect(calls.map(([method, path]) => `${method} ${path}`)).toEqual([
+			"GET /api/board/tracker-links?project_id=s1",
+			"POST /api/board/tracker-links/jira/lookup?project_id=s1",
+			"PUT /api/board/cards/007-x/tracker-links/jira?project_id=s1",
+			"DELETE /api/board/cards/007-x/tracker-links/jira?project_id=s1",
+		]);
+		expect(calls[2][2]).toEqual({ key: "WP-2", comment: true, language: "fr" });
+		expect(written).not.toHaveBeenCalled();
+	});
+
+	it("reach the server through the signed-in connection, by default", async () => {
+		const server = defaultServerLinkDeps();
+		expect(await server.fetch("/api/board/tracker-links?project_id=s1", "GET")).toMatchObject({ ok: false });
+		expect(server.project("nowhere")).toBeUndefined();
+		expect(server.card("t1")).toBeNull();
+		expect(server.language()).toBe("en");
+		expect(typeof server.reread).toBe("function");
 	});
 });
