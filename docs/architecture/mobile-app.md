@@ -507,6 +507,18 @@ côté sur le serveur, donc le bureau ne les propose plus non plus. Un run refus
 avec la raison du serveur. Sur la carte, un run interrompu se lit « Interrompu ». Conception :
 [pause-resume.md](pause-resume.md).
 
+## Jira
+
+« Plus » → Jira (`projects/[projectId]/jira.tsx`, droit `integration.read`) montre les tickets
+récents du Jira du projet, lus par le serveur avec le jeton Jira de la personne
+(`shared_features/jira.py`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)).
+On en coche jusqu'à 20 et « Importer » en fait des cartes (`task.write`) ; un ticket déjà sur le
+tableau ouvre sa carte. Sans jeton enregistré, l'écran le demande (avec l'e-mail Atlassian pour Jira
+Cloud, `jira_email`) et l'envoie une fois au serveur, comme « Jetons ». Un administrateur
+(`integration.write`) y règle le site, son type et la clé du projet ; les choix de retour vers
+Jira du bureau sont gardés tels quels. Un refus connu du serveur arrive avec son code
+(`{"detail": {"code"}}`, `ApiError.code`) et s'affiche par `errors.codes.*`.
+
 ## Ce qui vient
 
 - Le partage vers une carte sur iOS (l'extension d'`expo-sharing`, voir « Créer une carte »), et le partage d'images.

@@ -99,9 +99,16 @@ describe("getEnvVar", () => {
 
 	it("reads it by its exact name elsewhere", () => {
 		mockPlatform("linux");
-		vi.stubEnv("WpTestVariable", "yes");
-		expect(getEnvVar("WpTestVariable")).toBe("yes");
-		expect(getEnvVar("WPTESTVARIABLE")).toBeUndefined();
+		// A Windows host's own process.env ignores case: a plain object stands in,
+		// so the exact-name lookup is what is checked, on every host.
+		const hostEnv = process.env;
+		process.env = { WpTestVariable: "yes" };
+		try {
+			expect(getEnvVar("WpTestVariable")).toBe("yes");
+			expect(getEnvVar("WPTESTVARIABLE")).toBeUndefined();
+		} finally {
+			process.env = hostEnv;
+		}
 	});
 });
 

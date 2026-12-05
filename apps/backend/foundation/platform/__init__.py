@@ -497,6 +497,19 @@ def build_windows_command(cli_path: str, args: list[str]) -> list[str]:
     return [cli_path] + args
 
 
+def windows_command_line(command: list[str]) -> list[str] | str:
+    """What to hand ``subprocess.Popen`` for a ``build_windows_command`` result.
+
+    Popen turns a list into one line with ``list2cmdline``, which escapes the
+    quotes of a ``cmd.exe /d /s /c "..."`` wrapper as backslash-quote, and
+    cmd.exe reads those literally: the ``.cmd``/``.bat`` never starts. That
+    wrapper goes as raw text; any other command stays a list.
+    """
+    if len(command) == 5 and command[1:4] == ["/d", "/s", "/c"]:
+        return subprocess.list2cmdline(command[:4]) + ' "' + command[4] + '"'
+    return command
+
+
 def split_command(command: str, cwd: str | Path | None = None) -> list[str]:
     """A command line as an argv list, without handing it to a shell.
 

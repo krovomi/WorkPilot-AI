@@ -126,6 +126,66 @@ export interface JiraWorkItem {
 	projectKey?: string;
 	url?: string;
 	acceptanceCriteria?: string; // Plain text from autodetected Jira custom field
+	updatedDate?: string | null;
+	/** The issue's components (a project's sub-parts). */
+	components?: string[];
+	/** Story points, when the site has the field and the issue sets them. */
+	storyPoints?: number | null;
+	/** The issue's sprints, oldest first. */
+	sprints?: JiraSprintRef[];
+	/** The parent issue: the epic of a story, the story of a sub-task. */
+	parent?: { key: string; summary: string; type: string } | null;
+	/** The issue's epic (its parent when that is an epic, or Data Center's epic link). */
+	epic?: { key: string; summary: string } | null;
+}
+
+/** A Jira sprint as an issue names it. */
+export interface JiraSprintRef {
+	id: number;
+	name: string;
+	state: "active" | "future" | "closed";
+	goal?: string;
+	startDate?: string;
+	endDate?: string;
+}
+
+/**
+ * A search in the Jira import panel, run by Jira (`src/connectors/jira/jql.py`):
+ * every part is optional and they all apply together.
+ */
+export interface JiraSearchQuery {
+	text?: string;
+	/** A JQL of the person's own, joined with the rest (its ORDER BY wins). */
+	jql?: string;
+	/** Assigned to the connected account. */
+	mine?: boolean;
+	/** In one of the board's open sprints. */
+	currentSprint?: boolean;
+	/** Not in a done status. */
+	openOnly?: boolean;
+	types?: string[];
+	statuses?: string[];
+	/** Where the next page starts, from the last page. */
+	cursor?: string;
+	maxResults?: number;
+}
+
+export interface JiraSearchPage {
+	items: JiraWorkItem[];
+	/** The next page's cursor, null at the last page. */
+	next: string | null;
+}
+
+/** The connected project's issue types and statuses, for the panel's filters. */
+export interface JiraProjectMeta {
+	issueTypes: Array<{ id: string; name: string }>;
+	statuses: Array<{ id: string; name: string; category: string }>;
+}
+
+/** Issues read again by key, and the keys Jira no longer knows. */
+export interface JiraIssuesByKey {
+	items: JiraWorkItem[];
+	missing: string[];
 }
 
 export interface JiraSyncStatus {

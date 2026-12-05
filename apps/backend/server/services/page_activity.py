@@ -154,6 +154,7 @@ MOBILE_PAGES: frozenset[str] = frozenset(
         "projects/ideas",
         "projects/insights",
         "projects/insights/detail",
+        "projects/jira",
         "projects/leaderboard",
         "projects/more",
         "projects/new",

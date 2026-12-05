@@ -1,6 +1,7 @@
 /**
- * The Jira handlers: the connection, the project's issues, one issue and its
- * images. Jira is reached through the backend runner (`jira-connector.ts`),
+ * The Jira handlers: the connection, the project's issues, a search, one
+ * issue and its images, issues read again by key, the project's types and
+ * statuses. Jira is reached through the backend runner (`jira-connector.ts`),
  * the project's credentials in its environment only. Every channel registers
  * on `jiraIpcMain` (`jira-ipc-guard.ts`), which checks what the renderer
  * sends before the handler runs. A failure the screen knows travels as its
@@ -17,7 +18,17 @@ import {
 	MASKED_SECRET_CHAR,
 	resolvedJiraDeployment,
 } from "../../shared/constants";
-import type { ImageAttachment, IPCResult, JiraSyncStatus, JiraWorkItem, Project } from "../../shared/types";
+import type {
+	ImageAttachment,
+	IPCResult,
+	JiraIssuesByKey,
+	JiraProjectMeta,
+	JiraSearchPage,
+	JiraSearchQuery,
+	JiraSyncStatus,
+	JiraWorkItem,
+	Project,
+} from "../../shared/types";
 import type { AgentManager } from "../agent";
 import { jiraAccountVars, savedJiraAccount, withJiraAccount } from "../forge/jira-account";
 import { forgeAccountStore } from "../forge/forge-accounts";
@@ -201,6 +212,68 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 				return { success: true, data: [] };
 			}
 		},
+	);
+
+	/** A configured project's call, its answer or its failure as the screen reads it. */
+	const answer = async <T>(
+		projectId: string,
+		operation: JiraOperation,
+		params: (config: ConfiguredJira) => Record<string, unknown> | IPCResult<T>,
+	): Promise<IPCResult<T>> => {
+		const found = projectConfig(projectId);
+		if ("success" in found) return found;
+		const { project, config } = found;
+		if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+		const values = params(config);
+		if ("success" in values) return values as IPCResult<T>;
+		try {
+			return { success: true, data: await run<T>(project, config, operation, values) };
+		} catch (error: unknown) {
+			return { success: false, error: failureOf(error) };
+		}
+	};
+
+	// A search run by Jira (words, JQL, my tickets, open sprints, types,
+	// statuses), one page at a time: the JQL is written by the runner
+	// (`src/connectors/jira/jql.py`), never here.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_SEARCH_ISSUES,
+		(_, projectId: string, query: JiraSearchQuery): Promise<IPCResult<JiraSearchPage>> =>
+			answer<JiraSearchPage>(projectId, "search_issues", (config) =>
+				config.projectKey
+					? {
+							project_key: config.projectKey,
+							text: query.text,
+							jql: query.jql,
+							mine: query.mine,
+							current_sprint: query.currentSprint,
+							open_only: query.openOnly,
+							types: query.types,
+							statuses: query.statuses,
+							cursor: query.cursor,
+							max_results: query.maxResults,
+						}
+					: { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" },
+			),
+	);
+
+	// Imported cards read again: their status, sprint, points and epic as
+	// Jira has them now, and the keys Jira no longer knows.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY,
+		(_, projectId: string, issueKeys: string[]): Promise<IPCResult<JiraIssuesByKey>> =>
+			answer<JiraIssuesByKey>(projectId, "get_issues", () => ({ issue_keys: issueKeys })),
+	);
+
+	// The project's issue types and statuses, for the panel's filters.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_GET_PROJECT_META,
+		(_, projectId: string): Promise<IPCResult<JiraProjectMeta>> =>
+			answer<JiraProjectMeta>(projectId, "project_meta", (config) =>
+				config.projectKey
+					? { project_key: config.projectKey }
+					: { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" },
+			),
 	);
 
 	jiraIpcMain.handle(
