@@ -31,8 +31,8 @@ export function PanelCardSlot({ taskId, card, onPresence, children }: PanelCardS
 	);
 
 	useLayoutEffect(() => {
-		const el = node.current;
-		if (!el) return;
+		// The slot's div is always rendered, so the ref is set here.
+		const el = node.current as HTMLDivElement;
 		const update = () => {
 			const next = el.childElementCount > 0;
 			setHas(next);
