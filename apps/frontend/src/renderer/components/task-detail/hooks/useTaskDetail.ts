@@ -511,15 +511,14 @@ export function useTaskDetail({ task }: UseTaskDetailOptions) {
 		setFeedbackImages([]);
 	}, []);
 
-	// Track if we've already loaded preview for this task to prevent infinite loops
-	const hasLoadedPreviewRef = useRef<string | null>(null);
+	// The panel steps from task to task without remounting: the task shown now,
+	// so that a conflict check still running for the previous one is dropped.
+	const shownTaskIdRef = useRef(task.id);
 
 	// Clear merge preview state when switching to a different task
 	useEffect(() => {
-		if (hasLoadedPreviewRef.current !== task.id) {
-			setMergePreview(null);
-			hasLoadedPreviewRef.current = null;
-		}
+		shownTaskIdRef.current = task.id;
+		setMergePreview(null);
 	}, [task.id]);
 
 	// Load merge preview (conflict detection) and refresh worktree status
@@ -539,6 +538,8 @@ export function useTaskDetail({ task }: UseTaskDetailOptions) {
 				window.electronAPI.getWorktreeStatus(task.id),
 				window.electronAPI.getWorktreeDiff(task.id),
 			]);
+			// Another task is shown now: its own check will fill the panel.
+			if (shownTaskIdRef.current !== task.id) return;
 
 			const errors: string[] = [];
 
@@ -582,7 +583,6 @@ export function useTaskDetail({ task }: UseTaskDetailOptions) {
 			);
 			setWorkspaceError(t("workspace.loadUnexpected"));
 		} finally {
-			hasLoadedPreviewRef.current = task.id;
 			setIsLoadingPreview(false);
 		}
 	}, [task.id, t]);
@@ -596,7 +596,6 @@ export function useTaskDetail({ task }: UseTaskDetailOptions) {
 
 		// Reset merge preview to force re-check
 		setMergePreview(null);
-		hasLoadedPreviewRef.current = null;
 
 		// Reset workspace error state
 		setWorkspaceError(null);

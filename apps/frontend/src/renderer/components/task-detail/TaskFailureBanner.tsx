@@ -43,9 +43,10 @@ export function TaskFailureBanner({ task }: TaskFailureBannerProps) {
 
 	const message = task.errorMessage?.trim();
 
+	// Only offered when there is a message to copy.
 	const handleCopy = () => {
 		void navigator.clipboard
-			?.writeText(message ?? "")
+			?.writeText(message as string)
 			.then(() => {
 				setCopied(true);
 				setTimeout(() => setCopied(false), 2000);

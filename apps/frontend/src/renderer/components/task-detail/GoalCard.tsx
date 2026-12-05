@@ -97,10 +97,8 @@ export function GoalCard({ task, editable = true }: GoalCardProps) {
 	const [busy, setBusy] = useState(false);
 
 	useEffect(() => {
-		const api = globalThis.electronAPI;
-		if (typeof api?.getTaskGoal !== "function") return;
 		let cancelled = false;
-		void api
+		void globalThis.electronAPI
 			.getTaskGoal(task.id)
 			.then((result) => {
 				if (cancelled || !result.success || !result.data) return;
@@ -133,12 +131,13 @@ export function GoalCard({ task, editable = true }: GoalCardProps) {
 	};
 
 	const verdict = task.goal;
-	const field = (key: keyof Draft) => ({
+	// The form only exists while there is a draft: its fields edit that draft.
+	const field = (current: Draft, key: keyof Draft) => ({
 		id: `goal-${key}-${task.id}`,
-		value: draft?.[key] ?? "",
+		value: current[key],
 		disabled: busy,
 		onChange: (event: { target: { value: string } }) =>
-			setDraft((prev) => (prev ? { ...prev, [key]: event.target.value } : prev)),
+			setDraft({ ...current, [key]: event.target.value }),
 	});
 
 	// No goal and no way to set one (a run is going): the card would be a title
@@ -224,7 +223,7 @@ export function GoalCard({ task, editable = true }: GoalCardProps) {
 						<Label htmlFor={`goal-command-${task.id}`} className="text-xs">
 							{t("tasks:goal.fields.command")}
 						</Label>
-						<Input {...field("command")} placeholder="dotnet test" className="font-mono text-xs" />
+						<Input {...field(draft, "command")} placeholder="dotnet test" className="font-mono text-xs" />
 						<p className="text-2xs text-muted-foreground">{t("tasks:goal.fields.commandHint")}</p>
 					</div>
 					<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -233,7 +232,7 @@ export function GoalCard({ task, editable = true }: GoalCardProps) {
 								<Label htmlFor={`goal-${key}-${task.id}`} className="text-xs">
 									{t(`tasks:goal.fields.${key}`)}
 								</Label>
-								<Input {...field(key)} inputMode="decimal" className="text-xs" />
+								<Input {...field(draft, key)} inputMode="decimal" className="text-xs" />
 							</div>
 						))}
 					</div>
@@ -241,7 +240,7 @@ export function GoalCard({ task, editable = true }: GoalCardProps) {
 						<Label htmlFor={`goal-protected-${task.id}`} className="text-xs">
 							{t("tasks:goal.fields.protected")}
 						</Label>
-						<Textarea {...field("protected")} rows={2} placeholder="tests/**" className="font-mono text-xs" />
+						<Textarea {...field(draft, "protected")} rows={2} placeholder="tests/**" className="font-mono text-xs" />
 						<p className="text-2xs text-muted-foreground">{t("tasks:goal.fields.protectedHint")}</p>
 					</div>
 					{error && <p className="text-xs text-destructive">{error}</p>}

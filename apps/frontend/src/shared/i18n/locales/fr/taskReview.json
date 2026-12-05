@@ -133,7 +133,8 @@
 				"passed": "réussie",
 				"failed": "échouée",
 				"skipped": "ignorée"
-			}
+			},
+			"retryFailed": "La preuve visuelle n'a pas pu être relancée."
 		},
 		"actions": {
 			"retry": "Réessayer",
@@ -305,7 +306,10 @@
 		"moreConflicts_one": "+ {{count}} autre",
 		"moreConflicts_other": "+ {{count}} autres",
 		"errors": {
-			"unknown": "Une erreur inattendue s'est produite lors de la synchronisation"
+			"unknown": "Une erreur inattendue s'est produite lors de la synchronisation",
+			"noProjectPath": "Le dossier du projet n'est pas disponible.",
+			"loadFailed": "Les branches n'ont pas pu être chargées.",
+			"noBranches": "Aucune branche trouvée dans ce dépôt."
 		},
 		"local": "Locale",
 		"remote": "Distante"
