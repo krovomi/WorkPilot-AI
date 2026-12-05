@@ -356,6 +356,10 @@ export interface AppSettings {
 	/** Default model of each gateway (an id of its catalogue, e.g. `org/model`). */
 	globalOpenRouterModel?: string;
 	globalHuggingFaceModel?: string;
+	/** Azure OpenAI (shared/constants/azure-openai.ts): key, resource URL, deployment names. */
+	globalAzureOpenAIApiKey?: string;
+	globalAzureOpenAIEndpoint?: string;
+	globalAzureOpenAIDeployments?: string;
 	/** Gateway routing (shared/constants/gateway-routing.ts). */
 	/** `""` is the gateway's own choice (a saved value that clears the option). */
 	openRouterSort?: "price" | "throughput" | "latency" | "";

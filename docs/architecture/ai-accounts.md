@@ -2,7 +2,8 @@
 feature: Plusieurs comptes par provider IA
 summary: >-
   Plusieurs comptes par provider à clé API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta,
-  OpenRouter, Hugging Face, Cursor, Windsurf ; AWS : paire et région), clés chiffrées dans le main,
+  OpenRouter, Hugging Face, Cursor, Windsurf ; AWS : paire et région ; Azure : ressource), clés
+  chiffrées dans le main,
   un défaut par provider donné aux tâches ; Claude : ses profils OAuth ; Copilot, Codex CLI,
   Gemini CLI : un dossier par compte ; dépense et budget par compte ; en serveur, chacun les siens.
 ---
@@ -245,6 +246,19 @@ signe ses requêtes et Cursor ou Windsurf n'ont pas de point d'accès que la cl�
 d'interroger ; l'interface dit que la première tâche le dira. Le mode serveur garde sa propre liste
 de providers (`server/services/ai_accounts.py`), sans ces trois-là pour l'instant.
 
+## Azure OpenAI
+
+Un compte Azure OpenAI (`ENDPOINT_PROVIDERS`) nomme sa ressource et ses déploiements : l'endpoint
+est vérifié et ramené à `/openai/v1` (`normalizeAzureOpenAIEndpoint`, hôtes Azure OpenAI seuls),
+les déploiements filtrés (`parseAzureDeployments`). La clé est **liée à son endpoint** : changer
+l'endpoint d'un compte demande une nouvelle clé, sinon le main refuse. `hasKey` n'est vrai qu'avec
+un endpoint. Une tâche reçoit du compte par défaut, ou du compte épinglé, `AZURE_OPENAI_API_KEY`,
+`AZURE_OPENAI_BASE_URL` et les déploiements (`azure-account-env.ts`) ; un compte sans déploiement
+garde ceux de la page du provider. Le test (`azure-account-test.ts`) essaie la clé sur la
+ressource du compte et sonde son premier déploiement. Les listes de modèles offrent les
+déploiements du compte par défaut, puis ceux de la page et des autres comptes
+([azure-openai.md](azure-openai.md)).
+
 ## Pas encore
 
 Ollama (local) n'a pas de compte : il n'a pas de clé.
@@ -255,6 +269,7 @@ Ollama (local) n'a pas de compte : il n'a pas de clé.
 - `apps/frontend/src/main/ai-accounts/ai-accounts.ts` : le stockage.
 - `apps/frontend/src/main/ai-accounts/ai-account-key.ts` : la clé que reçoit un provider.
 - `apps/frontend/src/main/ai-accounts/account-env.ts` : les variables d'AWS, Cursor et Windsurf.
+- `apps/frontend/src/main/ai-accounts/azure-account-env.ts`, `azure-account-test.ts` : Azure OpenAI.
 - `apps/frontend/src/main/ai-accounts/login-specs.ts`, `login-accounts.ts` : les comptes des outils CLI.
 - `apps/backend/foundation/copilot_gh_env.py` : le dossier GitHub CLI du jeton de Copilot.
 - `apps/frontend/src/main/ipc-handlers/ai-accounts-handlers.ts` : l'IPC.

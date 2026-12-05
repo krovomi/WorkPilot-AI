@@ -46,6 +46,11 @@
 			"description": "Les modèles ouverts du Hub via Hugging Face Inference Providers."
 		},
 		{
+			"name": "azure-openai",
+			"label": "Azure OpenAI",
+			"description": "Les modèles OpenAI déployés dans votre propre ressource Azure."
+		},
+		{
 			"name": "windsurf",
 			"label": "Windsurf AI",
 			"description": "Provider Windsurf pour l’utilisation des tokens Windsurf."

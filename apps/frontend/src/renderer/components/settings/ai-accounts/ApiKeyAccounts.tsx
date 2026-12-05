@@ -5,13 +5,15 @@
  * typed once and sent to the main process, which keeps it encrypted and only
  * says whether one is set (`main/ai-accounts/ai-accounts.ts`); the
  * connection test runs there too, on the provider's own endpoint. An AWS
- * account is a key pair and a region (`KEY_PAIR_PROVIDERS`).
+ * account is a key pair and a region (`KEY_PAIR_PROVIDERS`); an Azure OpenAI
+ * account names its resource and deployments (`ENDPOINT_PROVIDERS`).
  */
 
 import {
 	type AiAccountTestResult,
 	type AiAccountView,
 	DEFAULT_AWS_REGION,
+	ENDPOINT_PROVIDERS,
 	KEY_PAIR_PROVIDERS,
 } from "@shared/types/ai-accounts";
 import { KeyRound, Loader2, Pencil, Plug, Plus, Star, Trash2 } from "lucide-react";
@@ -34,9 +36,26 @@ interface Draft {
 	secretKey: string;
 	hasSecret: boolean;
 	region: string;
+	/** An endpoint account (Azure OpenAI): the resource URL and deployment names typed. */
+	endpoint: string;
+	deployments: string;
 }
 
-const EMPTY: Draft = { name: "", apiKey: "", hasKey: false, secretKey: "", hasSecret: false, region: "" };
+const EMPTY: Draft = {
+	name: "",
+	apiKey: "",
+	hasKey: false,
+	secretKey: "",
+	hasSecret: false,
+	region: "",
+	endpoint: "",
+	deployments: "",
+};
+
+/** The host of an endpoint the main process normalized (`https://host/openai/v1`). */
+function hostOf(endpoint: string): string {
+	return endpoint.replace(/^https:\/\//, "").replace(/\/openai\/v1$/, "");
+}
 
 interface ApiKeyAccountsProps {
 	readonly provider: string;
@@ -46,6 +65,7 @@ interface ApiKeyAccountsProps {
 function AccountForm({
 	draft,
 	pair,
+	target,
 	busy,
 	onChange,
 	onSubmit,
@@ -54,6 +74,8 @@ function AccountForm({
 	readonly draft: Draft;
 	/** A key-pair provider (AWS): access key id, secret and region. */
 	readonly pair: boolean;
+	/** An endpoint provider (Azure OpenAI): resource URL and deployments. */
+	readonly target: boolean;
 	readonly busy: boolean;
 	readonly onChange: (draft: Draft) => void;
 	readonly onSubmit: () => void;
@@ -61,7 +83,9 @@ function AccountForm({
 }) {
 	const { t } = useTranslation("settings");
 	const creating = draft.id === undefined;
-	const missing = creating && (!draft.apiKey.trim() || (pair && !draft.secretKey.trim()));
+	const missing =
+		(creating && (!draft.apiKey.trim() || (pair && !draft.secretKey.trim()))) ||
+		(target && !draft.endpoint.trim());
 	return (
 		<form
 			className="space-y-3 rounded-lg border border-border p-4"
@@ -123,6 +147,33 @@ function AccountForm({
 								onChange={(event) => onChange({ ...draft, region: event.target.value })}
 							/>
 						</div>
+					</>
+				)}
+				{target && (
+					<>
+						<div className="space-y-2">
+							<Label htmlFor="ai-account-endpoint">{t("aiAccounts.accounts.endpoint")}</Label>
+							<Input
+								id="ai-account-endpoint"
+								value={draft.endpoint}
+								maxLength={2048}
+								placeholder="https://my-resource.openai.azure.com"
+								onChange={(event) => onChange({ ...draft, endpoint: event.target.value })}
+							/>
+						</div>
+						<div className="space-y-2">
+							<Label htmlFor="ai-account-deployments">{t("aiAccounts.accounts.deployments")}</Label>
+							<Input
+								id="ai-account-deployments"
+								value={draft.deployments}
+								placeholder={t("aiAccounts.accounts.deploymentsPlaceholder")}
+								aria-describedby="ai-account-deployments-help"
+								onChange={(event) => onChange({ ...draft, deployments: event.target.value })}
+							/>
+						</div>
+						<p id="ai-account-deployments-help" className="text-xs text-muted-foreground sm:col-span-2">
+							{t("aiAccounts.accounts.endpointHelp")}
+						</p>
 					</>
 				)}
 			</div>
@@ -187,6 +238,7 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 	const accounts = useMemo(() => aiAccountsOf(allAccounts, provider), [allAccounts, provider]);
 	const hasMainKey = mainKeys.includes(provider);
 	const pair = KEY_PAIR_PROVIDERS.includes(provider);
+	const target = ENDPOINT_PROVIDERS.includes(provider);
 	const defaultId = defaults[provider];
 
 	const runTest = async (id: string) => {
@@ -209,6 +261,7 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 			// Nothing typed keeps the saved key.
 			apiKey: form.apiKey ? form.apiKey : undefined,
 			...(pair ? { secretKey: form.secretKey || undefined, region: form.region.trim() || undefined } : {}),
+			...(target ? { endpoint: form.endpoint.trim(), deployments: form.deployments } : {}),
 		});
 		setBusy(null);
 		if (result.error || !result.account) {
@@ -309,6 +362,8 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 										: t("aiAccounts.accounts.keySet")
 									: t("aiAccounts.accounts.noKey")}
 								{account.region && ` · ${account.region}`}
+								{account.endpoint && ` · ${hostOf(account.endpoint)}`}
+								{account.deployments?.length ? ` · ${account.deployments.join(", ")}` : ""}
 							</p>
 							<AccountSpend accountKey={account.id} />
 							{result && <TestLine result={result} providerName={providerName} />}
@@ -351,6 +406,8 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 										hasKey: account.hasKey,
 										hasSecret: account.hasSecret === true,
 										region: account.region ?? "",
+										endpoint: account.endpoint ?? "",
+										deployments: account.deployments?.join(", ") ?? "",
 									})
 								}
 							>
@@ -374,6 +431,7 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 				<AccountForm
 					draft={draft}
 					pair={pair}
+					target={target}
 					busy={busy === "form"}
 					onChange={setDraft}
 					onSubmit={() => void submit()}
