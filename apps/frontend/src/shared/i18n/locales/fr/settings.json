@@ -548,69 +548,125 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Tâches Planifiées",
-		"description": "Tâches récurrentes et ponctuelles gérées par le planificateur.",
-		"addTask": "Ajouter une Tâche",
-		"table": {
-			"task": "Tâche",
-			"cron": "Cron",
-			"priority": "Priorité",
-			"status": "Statut",
-			"nextRun": "Prochaine Exécution"
-		},
-		"settings": {
-			"title": "Paramètres du Planificateur",
-			"description": "Configuration globale pour le planificateur de tâches en arrière-plan.",
+	"planner": {
+		"title": "Tâches planifiées",
+		"description": "Les cartes que vos projets créent selon un horaire : chaque tâche planifiée est une automatisation de son projet. Une chaîne crée plusieurs cartes qui démarrent l'une après l'autre.",
+		"engine": {
+			"title": "Planificateur",
+			"description": "Surveille l'horloge des tâches planifiées des projets de cet ordinateur. Celles d'un projet d'équipe sont lancées par le serveur.",
+			"reading": "Lecture de l'état du planificateur…",
+			"running": "En marche",
+			"stopped": "Arrêté",
+			"lastCheck": "Dernière vérification {{at}}",
+			"noCheckYet": "Pas encore de vérification",
+			"nextCheck": "prochaine {{at}}",
+			"stoppedWarning": "Les tâches planifiées des projets de cet ordinateur ne se lanceront pas tant que le planificateur n'est pas redémarré.",
+			"start": "Démarrer",
+			"stop": "Arrêter",
+			"statusError": "L'état du planificateur n'a pas pu être lu : {{error}}",
 			"autoStart": {
-				"label": "Démarrage automatique du planificateur",
-				"description": "Démarrer le démon du planificateur au lancement de l'application"
+				"label": "Démarrer le planificateur avec l'app",
+				"description": "Désactivé : le planificateur attend « Démarrer » à chaque ouverture de l'app."
 			},
 			"checkInterval": {
-				"label": "Intervalle de vérification (secondes)",
-				"description": "Fréquence à laquelle le planificateur vérifie les tâches à exécuter"
+				"label": "Intervalle de vérification",
+				"value": "{{seconds}} s",
+				"description": "Fréquence à laquelle le planificateur cherche les tâches dues ; relue à chaque vérification une fois les réglages enregistrés. Les autres automatisations des projets gardent leur passage toutes les 5 minutes."
 			}
 		},
-		"chains": {
-			"title": "Chaînes de Tâches",
-			"description": "Pipelines de tâches séquentielles. Quand une tâche se termine, la suivante démarre automatiquement. Optionnellement s'arrêter en cas d'erreur.",
-			"noChains": "Aucune chaîne de tâches configurée"
+		"list": {
+			"title": "Tâches planifiées",
+			"add": "Ajouter une tâche planifiée",
+			"empty": "Aucune tâche planifiée pour l'instant. Ajoutez-en une ici, ou une règle « À une heure de la journée » dans les Automatisations d'un projet.",
+			"noProject": "Ajoutez d'abord un projet : une tâche planifiée crée ses cartes dans un projet.",
+			"loadFailed": "{{project}} : ses tâches planifiées n'ont pas pu être lues ({{error}}).",
+			"columns": {
+				"task": "Tâche",
+				"when": "Quand",
+				"status": "Statut",
+				"runs": "Passages",
+				"actions": "Actions"
+			},
+			"server": "Serveur",
+			"chain_one": "Chaîne de {{count}} carte",
+			"chain_other": "Chaîne de {{count}} cartes",
+			"drafts": "Brouillons",
+			"starts": "Démarre seule",
+			"status": {
+				"active": "Active",
+				"paused": "En pause",
+				"error": "Erreur"
+			},
+			"never": "Jamais lancée",
+			"noNextRun": "Pas de prochain passage",
+			"confirmDelete": {
+				"title": "Supprimer « {{name}} » ?",
+				"description": "La tâche est retirée de {{project}}. Les cartes qu'elle a déjà créées restent sur le tableau."
+			},
+			"nextRun": "Prochain {{at}}",
+			"lastRun": "Dernier {{at}}"
 		},
-		"status": {
-			"pending": "en attente",
-			"running": "en cours",
-			"paused": "en pause",
-			"completed": "terminé",
-			"failed": "échoué"
+		"editor": {
+			"addTitle": "Nouvelle tâche planifiée",
+			"editTitle": "Modifier « {{name}} »",
+			"project": "Projet",
+			"name": "Nom",
+			"when": "Quand",
+			"modes": {
+				"days": "Jours et heure",
+				"cron": "Expression cron"
+			},
+			"cron": "Expression cron",
+			"cronHelp": "Minute, heure, jour du mois, mois, jour de la semaine. Exemple : 0 9 * * 1-5.",
+			"cronInvalid": "Il faut cinq champs valides (minute heure jour-du-mois mois jour-de-la-semaine).",
+			"nextRuns": "Prochains passages : {{list}}",
+			"noNextRun": "Cette expression ne se déclenche pas dans les cinq prochaines années.",
+			"timeZone": "Les heures sont celles de la machine qui lance la tâche : cet ordinateur, ou le serveur pour un projet d'équipe.",
+			"title": "Titre de la carte",
+			"prompt": "Ce que l'agent doit faire",
+			"incomplete": "Pour enregistrer, renseignez le nom, le titre et la description de la carte, un horaire valide et chaque carte de la chaîne.",
+			"chain": {
+				"title": "Puis, dans l'ordre",
+				"description": "Cartes créées avec la première, chacune bloquée par la précédente.",
+				"step": "Carte {{n}}",
+				"stepTitle": "Titre de la carte {{n}}",
+				"stepPrompt": "Description de la carte {{n}}",
+				"moveUp": "Monter la carte {{n}}",
+				"moveDown": "Descendre la carte {{n}}",
+				"remove": "Retirer la carte {{n}}",
+				"add": "Ajouter une carte",
+				"max": "Au plus {{max}} cartes suivent la première.",
+				"drafts": "Brouillons : chaque carte de la chaîne attend que vous la démarriez.",
+				"starts": "La première carte démarre seule, puis chacune quand la précédente est terminée."
+			},
+			"save": "Enregistrer la tâche"
+		},
+		"chains": {
+			"title": "Chaînes en cours",
+			"description": "Le dernier passage de chaque tâche chaînée, carte par carte.",
+			"empty": "Aucune chaîne n'a encore tourné.",
+			"startedAt": "créée {{at}}",
+			"state": {
+				"waiting": "En attente",
+				"running": "En cours",
+				"done": "Terminée",
+				"missing": "Plus sur le tableau"
+			}
 		},
 		"cronReference": {
-			"title": "Référence des Expressions Cron",
-			"description": "Syntaxe cron POSIX standard à 5 champs : minute heure jour-du-mois mois jour-de-la-semaine",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Expressions cron",
+			"description": "Cinq champs : minute heure jour-du-mois mois jour-de-la-semaine (0 ou 7 pour dimanche). Nombres, *, listes, plages et pas ; pas de noms.",
+			"expression": "Expression",
+			"meaning": "Signification",
+			"use": "Utiliser",
+			"useLabel": "Utiliser {{cron}}",
 			"examples": {
 				"daily": "Tous les jours à 22:00",
 				"every15min": "Toutes les 15 minutes",
 				"weekly": "Tous les lundis à 03:00",
-				"monthly": "Premier jour de chaque mois à minuit",
-				"workHours": "Toutes les heures, lun-ven, 9h à 17h"
+				"monthly": "Le premier de chaque mois à minuit",
+				"workHours": "Toutes les heures de 9:00 à 17:00, du lundi au vendredi"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Scan de sécurité quotidien",
-				"nextRun": "Ce soir 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Mise à jour hebdomadaire des dépendances",
-				"nextRun": "Lundi 03:00"
-			},
-			"hourlyLog": {
-				"name": "Vérification horaire des logs"
-			},
-			"ciPipeline": "Pipeline CI"
 		}
 	},
 	"accounts": {

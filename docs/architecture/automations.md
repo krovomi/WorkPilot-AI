@@ -117,6 +117,17 @@ rangées par projet.
   bureau, ou le serveur et son `TZ`), et `chains` l'état de chaque carte de la
   dernière chaîne (`waiting`, `running`, `done`, `missing`).
 
+La page (`renderer/components/settings/scheduler/`) lit l'état des
+automatisations de chaque projet (`useSchedules`, relu après chaque passe
+annoncée et toutes les 30 s) et n'en garde que les règles `schedule`. Le
+formulaire (`ScheduleEditor`) écrit une règle du projet choisi par le même
+`AUTOMATIONS_SAVE` que le panneau Automatisations (`automation-draft.ts`,
+partagé), « Jours et heure » ou « Expression cron » avec les trois prochains
+passages calculés par `shared/utils/cron.ts`, et l'éditeur de chaîne (ordre,
+au plus 9 cartes). Le main revérifie la règle ; la page ne fait que la
+préparer. L'intervalle et le démarrage automatique sont des réglages de l'app,
+enregistrés avec les autres ; Démarrer / Arrêter agissent tout de suite.
+
 ## Un incident de production : une carte bug-fix
 
 Issue #384, F187. Le Regression Guardian transformait les incidents du dossier
