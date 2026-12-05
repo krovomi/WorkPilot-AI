@@ -445,8 +445,11 @@ class AnomalyDetector:
         session = self._get_session(session_id)
         session.status = status
         session.ended_at = datetime.now(UTC).isoformat()
-        self._completed_sessions.append(session)
-        self._update_baseline(session)
+        # An ended session leaves the active ones, or every list and count
+        # would hold it twice; ending it again does not average it twice.
+        if self._sessions.pop(session_id, None) is not None:
+            self._completed_sessions.append(session)
+            self._update_baseline(session)
         return session
 
     def get_session(self, session_id: str) -> MonitoredSession:

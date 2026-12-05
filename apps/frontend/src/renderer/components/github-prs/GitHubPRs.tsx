@@ -10,7 +10,7 @@ import { useProjectStore } from "../../stores/project-store";
 import { Button } from "../ui/button";
 import { ResizablePanels } from "../ui/resizable-panels";
 import { PRDetail, PRFilterBar, PRList } from "./components";
-import { RepoBindingWarning } from "./components/RepoBindingWarning";
+import { ForgeRepoWarning } from "../forge-binding/ForgeRepoWarning";
 import { useGitHubPRs, usePRFiltering } from "./hooks";
 import type { PRData } from "./hooks/useGitHubPRs";
 import { EmptyState as SharedEmptyState } from "../ui/empty-state";
@@ -216,9 +216,9 @@ export function GitHubPRs({
 				</Button>
 			</div>
 
-			<RepoBindingWarning
+			<ForgeRepoWarning
 				binding={repoBinding}
-				repoFullName={repoFullName}
+				repoName={repoFullName}
 				onOpenSettings={onOpenSettings}
 			/>
 

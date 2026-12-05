@@ -49,6 +49,8 @@ interface ProviderConfigDialogProps {
 	readonly autoStartOAuth?: boolean;
 }
 
+type ShownProvider = NonNullable<ProviderConfigDialogProps["provider"]>;
+
 type ActiveTab = "api" | "oauth" | "github-copilot";
 
 export function ProviderConfigDialog({
@@ -362,14 +364,17 @@ export function ProviderConfigDialog({
 		setWindsurfAccountInfo,
 	]);
 
+	// Save, test and delete are offered only below the `!provider || !providerConfig`
+	// return, so both are set when they run.
 	const handleSave = async () => {
-		if (!provider || !providerConfig) return;
+		const shown = provider as ShownProvider;
+		const config = providerConfig as ProviderConfig;
 
 		const newSettings = { ...settings };
 
 		// For Anthropic/Claude on OAuth tab: persist OAuth state instead of API keys
 		if (
-			(provider.id === "anthropic" || provider.id === "claude") &&
+			(shown.id === "anthropic" || shown.id === "claude") &&
 			activeTab === "oauth"
 		) {
 			// Always persist OAuth token if auth succeeded (testResult) or if already set in settings
@@ -390,13 +395,13 @@ export function ProviderConfigDialog({
 				}
 			}
 			onSettingsChange(newSettings);
-			onProviderActivated?.(provider.id);
+			onProviderActivated?.(shown.id);
 			onOpenChange(false);
 			return;
 		}
 
 		// For OpenAI on OAuth tab: persist Codex CLI OAuth state instead of API keys
-		if (provider.id === "openai" && activeTab === "oauth") {
+		if (shown.id === "openai" && activeTab === "oauth") {
 			if (!(await verifyCodexSession())) {
 				setTestResult((previous) =>
 					previous?.success === false
@@ -418,35 +423,35 @@ export function ProviderConfigDialog({
 		// but we must still notify the backend so SELECTED_LLM_PROVIDER is injected for
 		// agent subprocesses. Without this, settings.json.selectedProvider stays null and
 		// the provider silently falls back to Claude.
-		if (provider.id === "copilot" && activeTab === "github-copilot") {
+		if (shown.id === "copilot" && activeTab === "github-copilot") {
 			onSettingsChange(newSettings);
-			onProviderActivated?.(provider.id);
+			onProviderActivated?.(shown.id);
 			onOpenChange(false);
 			return;
 		}
 
-		if (providerConfig.apiKey) {
-			newSettings[providerConfig.apiKey] = formData.apiKey || "";
-			newSettings[`${providerConfig.apiKey}Enabled`] = !!formData.apiKey;
+		if (config.apiKey) {
+			newSettings[config.apiKey] = formData.apiKey || "";
+			newSettings[`${config.apiKey}Enabled`] = !!formData.apiKey;
 		}
-		if (provider.id === "openai") {
+		if (shown.id === "openai") {
 			newSettings.globalOpenAIAuthMode = "api-key";
 		}
-		if (providerConfig.apiUrl) {
-			newSettings[providerConfig.apiUrl] = formData.apiUrl || "";
+		if (config.apiUrl) {
+			newSettings[config.apiUrl] = formData.apiUrl || "";
 		}
-		if (providerConfig.model) {
-			newSettings[providerConfig.model] = formData.model || "";
+		if (config.model) {
+			newSettings[config.model] = formData.model || "";
 		}
 
 		onSettingsChange(newSettings);
-		onProviderActivated?.(provider.id);
-		notifySaved(provider.name, formData.model);
+		onProviderActivated?.(shown.id);
+		notifySaved(shown.name, formData.model);
 		onOpenChange(false);
 	};
 
 	const handleTest = async () => {
-		if (!provider) return;
+		const shown = provider as ShownProvider;
 
 		setIsTesting(true);
 		setTestResult(null);
@@ -455,7 +460,7 @@ export function ProviderConfigDialog({
 			// On OAuth tab for Anthropic/Claude: check OAuth status directly via IPC
 			if (
 				activeTab === "oauth" &&
-				(provider.id === "anthropic" || provider.id === "claude")
+				(shown.id === "anthropic" || shown.id === "claude")
 			) {
 				const result = await globalThis.electronAPI?.checkClaudeOAuth?.();
 				if (result?.isAuthenticated) {
@@ -477,7 +482,7 @@ export function ProviderConfigDialog({
 			}
 
 			// On OAuth tab for OpenAI: check Codex CLI OAuth status via IPC
-			if (activeTab === "oauth" && provider.id === "openai") {
+			if (activeTab === "oauth" && shown.id === "openai") {
 				try {
 					const result =
 						await globalThis.electronAPI?.checkOpenAICodexOAuth?.();
@@ -532,7 +537,7 @@ export function ProviderConfigDialog({
 
 			// Standard test via parent handler
 			if (!onTest) return;
-			await onTest(provider.id);
+			await onTest(shown.id);
 			setTestResult({
 				success: true,
 				message: t("sections.accounts.providerCard.testSuccess"),
@@ -544,7 +549,7 @@ export function ProviderConfigDialog({
 					error instanceof Error
 						? error.message
 						: t("sections.accounts.providerCard.testErrorDescription", {
-								providerName: provider.name,
+								providerName: shown.name,
 								error: t("sections.accounts.providerCard.connectionFailed"),
 							}),
 			});
@@ -554,36 +559,37 @@ export function ProviderConfigDialog({
 	};
 
 	const handleDelete = async () => {
-		if (!provider || !providerConfig) return;
+		const shown = provider as ShownProvider;
+		const config = providerConfig as ProviderConfig;
 
 		if (
 			await confirmAction({
 				title: t("sections.accounts.providerCard.deleteConfirm", {
-					providerName: provider.name,
+					providerName: shown.name,
 				}),
 				destructive: true,
 			})
 		) {
 			const newSettings = { ...settings };
 
-			if (providerConfig.apiKey) {
-				newSettings[providerConfig.apiKey] = "";
-				newSettings[`${providerConfig.apiKey}Enabled`] = false;
+			if (config.apiKey) {
+				newSettings[config.apiKey] = "";
+				newSettings[`${config.apiKey}Enabled`] = false;
 			}
-			if (providerConfig.apiUrl) {
-				newSettings[providerConfig.apiUrl] = "";
+			if (config.apiUrl) {
+				newSettings[config.apiUrl] = "";
 			}
-			if (providerConfig.model) {
-				newSettings[providerConfig.model] = "";
+			if (config.model) {
+				newSettings[config.model] = "";
 			}
 
 			// Also clear OAuth token for Anthropic/Claude
-			if (provider.id === "anthropic" || provider.id === "claude") {
+			if (shown.id === "anthropic" || shown.id === "claude") {
 				newSettings.globalClaudeOAuthToken = "";
 			}
 
 			// Also clear OAuth token for OpenAI Codex CLI
-			if (provider.id === "openai") {
+			if (shown.id === "openai") {
 				newSettings.globalOpenAICodexOAuthToken = "";
 			}
 

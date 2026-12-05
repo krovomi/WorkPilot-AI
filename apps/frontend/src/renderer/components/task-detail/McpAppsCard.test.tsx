@@ -117,6 +117,25 @@ describe("McpAppsCard", () => {
 		});
 	});
 
+	it("stays hidden when the list cannot be read, and opens without a version", async () => {
+		api.listMcpAppViews
+			.mockResolvedValueOnce({ success: false, error: "no spec" })
+			.mockRejectedValueOnce(new Error("IPC down"));
+		api.getAppVersion.mockRejectedValue(new Error("no version"));
+		const { container } = render(<McpAppsCard task={task} />);
+		await waitFor(() => expect(api.listMcpAppViews).toHaveBeenCalledTimes(1));
+		expect(container).toBeEmptyDOMElement();
+		await act(async () => {
+			onView?.("task-1", summary);
+		});
+		expect(api.listMcpAppViews).toHaveBeenCalledTimes(2);
+		expect(container).toBeEmptyDOMElement();
+		await act(async () => {
+			onView?.("task-1", summary);
+		});
+		expect(await screen.findByText(/weather · forecast/)).toBeInTheDocument();
+	});
+
 	it("reloads the list when the build keeps a new view", async () => {
 		render(<McpAppsCard task={task} />);
 		await screen.findByText(/weather · forecast/);

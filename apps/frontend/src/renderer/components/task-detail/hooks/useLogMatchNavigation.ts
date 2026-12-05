@@ -98,8 +98,9 @@ export function useLogMatchNavigation({
 		currentRef.current = index;
 		if (active) {
 			active.setAttribute(LOG_MATCH_ACTIVE_ATTR, "true");
-			if (pendingScrollRef.current && container) {
-				scrollMatchIntoView(container, active);
+			// A match was found, so the container is there.
+			if (pendingScrollRef.current) {
+				scrollMatchIntoView(container as HTMLElement, active);
 			}
 		}
 		pendingScrollRef.current = false;
@@ -121,10 +122,11 @@ export function useLogMatchNavigation({
 						? 0
 						: count - 1
 					: (from + delta + count) % count;
+			// `index` is within the `count` matches just counted.
 			const el = container.querySelectorAll<HTMLElement>(`[${LOG_MATCH_ATTR}]`)[
 				index
-			];
-			activeKeyRef.current = el?.getAttribute(LOG_MATCH_ATTR) ?? null;
+			] as HTMLElement;
+			activeKeyRef.current = el.getAttribute(LOG_MATCH_ATTR);
 			currentRef.current = index;
 			pendingScrollRef.current = true;
 			setTick((n) => n + 1);
