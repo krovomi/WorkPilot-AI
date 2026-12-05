@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next";
 import type { Task } from "../../../shared/types";
 import { toast } from "../../hooks/use-toast";
+import { deleteFailureToast } from "../../lib/task-delete-error";
 import { recordUndo } from "../../stores/board-undo-store";
 import { DEFERRED_DELETE_MS, deleteLater } from "../../stores/pending-delete-store";
 
@@ -12,12 +13,7 @@ import { DEFERRED_DELETE_MS, deleteLater } from "../../stores/pending-delete-sto
 export function deleteCardsLater(tasks: readonly Task[], t: TFunction): void {
 	const pending = deleteLater(
 		tasks.map((task) => task.id),
-		(error) =>
-			toast({
-				title: t("tasks:kanban.deleteError"),
-				description: error,
-				variant: "destructive",
-			}),
+		(failures) => toast(deleteFailureToast(failures, t)),
 	);
 	recordUndo({
 		label: t("tasks:kanban.undoLabels.delete", { count: tasks.length }),

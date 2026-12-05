@@ -149,6 +149,30 @@ describe("GitLabIssues — a local project", () => {
 		expect(screen.queryByText("Select an issue to view details")).not.toBeInTheDocument();
 	});
 
+	it("says when the GitLab project listed is not the project's own", async () => {
+		installApi({
+			checkGitLabConnection: vi.fn().mockResolvedValue({
+				success: true,
+				data: {
+					connected: true,
+					projectPathWithNamespace: "acme/other",
+					repoBinding: {
+						status: "mismatch",
+						saved: "acme/other",
+						candidates: [{ label: "acme/app", fix: { gitlabProject: "acme/app" } }],
+					},
+				},
+			}),
+		});
+		const onOpenSettings = vi.fn();
+		renderView({ onOpenSettings });
+		expect(await screen.findByRole("alert")).toHaveTextContent(
+			"acme/other is not one of this project's remotes",
+		);
+		fireEvent.click(screen.getByRole("button", { name: "Check in the settings" }));
+		expect(onOpenSettings).toHaveBeenCalledOnce();
+	});
+
 	it("names no project path when GitLab gave none", async () => {
 		installApi({
 			checkGitLabConnection: vi.fn().mockResolvedValue({
