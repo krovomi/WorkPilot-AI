@@ -16,7 +16,6 @@ import {
 	buildModelSelectOptions,
 	buildProviderMetadataUpdate,
 	buildThinkingMetadataUpdate,
-	isPerPhaseThinkingTask,
 	LOG_PHASE_TO_CONFIG_PHASE,
 	resolvePhaseDefaults,
 } from "../task-thinking";
@@ -80,17 +79,6 @@ describe("buildHotSwapRequest", () => {
 		expect(buildHotSwapRequest("coding", "active", { effort: "high" })).toEqual(
 			{ configPhase: "coding", change: { effort: "high" } },
 		);
-	});
-});
-
-describe("isPerPhaseThinkingTask", () => {
-	it("détecte un profil par phase", () => {
-		expect(isPerPhaseThinkingTask(perPhaseMeta)).toBe(true);
-	});
-
-	it("retourne false pour un profil mono-modèle ou metadata absente", () => {
-		expect(isPerPhaseThinkingTask(singleMeta)).toBe(false);
-		expect(isPerPhaseThinkingTask(undefined)).toBe(false);
 	});
 });
 

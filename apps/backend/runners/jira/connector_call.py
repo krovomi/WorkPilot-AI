@@ -10,7 +10,13 @@ value as an argument, never as part of a script:
 
 ``connectors_root`` holds the shared ``src/connectors`` package. The
 credentials come from the environment only (``JIRA_URL``, ``JIRA_EMAIL``,
-``JIRA_API_TOKEN``), with the project's default key in ``JIRA_PROJECT_KEY``.
+``JIRA_API_TOKEN``, ``JIRA_DEPLOYMENT`` and ``JIRA_CLOUD_ID``), with the
+project's default key in ``JIRA_PROJECT_KEY``. Jira Data Center needs no
+e-mail: its personal access token is enough.
+
+The team server calls the same operations in its own process, with a
+project's settings and the member's own token instead of the environment
+(``call_with``): every ``JIRA_*`` value is read through ``_setting``.
 
 ``code`` names what went wrong in words the app translates
 (``JIRA_AUTH_FAILED``, ``JIRA_UNREACHABLE``…); ``JIRA_API_ERROR`` carries
@@ -19,16 +25,19 @@ Jira's own message.
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import re
 import sys
+from collections.abc import Mapping
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
-OPERATIONS = ("test_connection", "list_issues", "get_issue")
+OPERATIONS = ("test_connection", "list_issues", "get_issue", "get_image_attachments")
 
 #: A Jira project key: a letter, then letters, digits or underscores.
 PROJECT_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}$")
@@ -36,6 +45,28 @@ PROJECT_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}$")
 ISSUE_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}-\d{1,18}$")
 #: More issues than one list reads.
 MAX_ISSUES = 1000
+#: Image attachments copied into an imported task: the types the app writes,
+#: the size cap of the Azure DevOps inlined attachments, at most ten.
+IMAGE_TYPES = frozenset(
+    {"image/png", "image/jpeg", "image/jpg", "image/gif", "image/webp", "image/svg+xml"}
+)
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGES = 10
+
+
+#: The settings of the call in progress when the server makes it; None reads
+#: the environment (the desktop app's run of this script).
+_SETTINGS: ContextVar[Mapping[str, str] | None] = ContextVar(
+    "jira_settings", default=None
+)
+
+
+def _setting(name: str) -> str:
+    """A ``JIRA_*`` value: from the server's settings for this call, else the
+    environment. With server settings the environment is never read."""
+    settings = _SETTINGS.get()
+    value = settings.get(name) if settings is not None else os.environ.get(name)
+    return value if isinstance(value, str) else ""
 
 
 class CallError(Exception):
@@ -64,18 +95,60 @@ def _issue_key(value: Any) -> str:
 
 
 def _connector() -> tuple[Any, str]:
-    """A connected connector and the instance address it reads."""
-    url = os.environ.get("JIRA_URL", "").strip().rstrip("/")
-    email = os.environ.get("JIRA_EMAIL", "").strip()
-    token = os.environ.get("JIRA_API_TOKEN", "")
-    if not url or not email or not token:
-        raise CallError("JIRA_NOT_CONFIGURED", "Jira not configured")
-    from src.connectors.jira.client import JiraClient
+    """A connected connector and the site address its links point to."""
+    from src.connectors.jira.client import DEPLOYMENTS, JiraClient, is_cloud_address
     from src.connectors.jira.connector import JiraConnector
 
-    client = JiraClient(base_url=url, email=email, token=token)
+    url = _setting("JIRA_URL").strip().rstrip("/")
+    email = _setting("JIRA_EMAIL").strip()
+    token = _setting("JIRA_API_TOKEN")
+    deployment = _setting("JIRA_DEPLOYMENT").strip().lower() or "auto"
+    if deployment not in DEPLOYMENTS:
+        deployment = "auto"
+    cloud = deployment == "cloud" or (deployment == "auto" and is_cloud_address(url))
+    if not url or not token or (cloud and not email):
+        raise CallError("JIRA_NOT_CONFIGURED", "Jira not configured")
+
+    client = JiraClient(
+        base_url=url,
+        email=email,
+        token=token,
+        deployment=deployment,
+        cloud_id=_setting("JIRA_CLOUD_ID").strip() or None,
+    )
     client.connect()
-    return JiraConnector(client), url
+    return JiraConnector(client), client.site_url
+
+
+def _image_attachments(connector: Any, issue_key: str) -> list[dict[str, Any]]:
+    """The issue's images, base64. An image that does not download is skipped."""
+    images: list[dict[str, Any]] = []
+    for entry in connector.get_attachments(issue_key):
+        mime_type = str(entry.get("mimeType") or "").lower()
+        filename = str(entry.get("filename") or "")
+        content = str(entry.get("content") or "")
+        try:
+            size = int(entry.get("size") or 0)
+        except (TypeError, ValueError):
+            continue
+        if mime_type not in IMAGE_TYPES or not filename or not content:
+            continue
+        if size <= 0 or size > MAX_IMAGE_BYTES:
+            continue
+        data = connector.download_attachment(content, MAX_IMAGE_BYTES)
+        if not data:
+            continue
+        images.append(
+            {
+                "filename": filename,
+                "mimeType": "image/jpeg" if mime_type == "image/jpg" else mime_type,
+                "size": len(data),
+                "data": base64.b64encode(data).decode("ascii"),
+            }
+        )
+        if len(images) >= MAX_IMAGES:
+            break
+    return images
 
 
 def _work_item(issue: Any, url: str) -> dict[str, Any]:
@@ -111,7 +184,7 @@ def call(operation: str, params: dict[str, Any]) -> Any:
     """
     if operation not in OPERATIONS:
         raise CallError("JIRA_API_ERROR", f"Unknown operation: {operation}")
-    default_key = _project_key(os.environ.get("JIRA_PROJECT_KEY"))
+    default_key = _project_key(_setting("JIRA_PROJECT_KEY"))
 
     if operation == "test_connection":
         connector, url = _connector()
@@ -125,6 +198,11 @@ def call(operation: str, params: dict[str, Any]) -> Any:
         connector, url = _connector()
         return _work_item(connector.get_issue(issue_key), url)
 
+    if operation == "get_image_attachments":
+        issue_key = _issue_key(params.get("issue_key"))
+        connector, _url = _connector()
+        return _image_attachments(connector, issue_key)
+
     key = _project_key(params.get("project_key")) or default_key
     if not key:
         raise CallError("JIRA_PROJECT_KEY_REQUIRED", "Jira project key is required")
@@ -134,6 +212,28 @@ def call(operation: str, params: dict[str, Any]) -> Any:
         _work_item(issue, url)
         for issue in connector.search_issues(key, max_results=wanted)
     ]
+
+
+def call_with(
+    settings: Mapping[str, str], operation: str, params: dict[str, Any]
+) -> Any:
+    """``call`` with ``settings`` in place of the environment: the team
+    server's way in, one project's Jira and one member's token per call."""
+    token = _SETTINGS.set(dict(settings))
+    try:
+        return call(operation, params)
+    finally:
+        _SETTINGS.reset(token)
+
+
+def code_of(error: BaseException) -> str:
+    """The code the app translates for an error a call raised."""
+    return _code_of(error)
+
+
+def answerable_errors() -> tuple[type[BaseException], ...]:
+    """What a call can fail with that is answered by its code."""
+    return _answerable_errors()
 
 
 def _code_of(error: BaseException) -> str:

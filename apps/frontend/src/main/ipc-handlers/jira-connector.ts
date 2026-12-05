@@ -18,7 +18,7 @@ import { connectorsRoot } from "../utils/connectors-path";
 const backendPath = path.resolve(import.meta.dirname, "..", "..", "..", "backend");
 
 /** What the connector runner can do. */
-export type JiraOperation = "test_connection" | "list_issues" | "get_issue";
+export type JiraOperation = "test_connection" | "list_issues" | "get_issue" | "get_image_attachments";
 
 /** A refusal or a failure of the runner, with the code the screen translates. */
 export class JiraCallError extends Error {

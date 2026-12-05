@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
 	buildLandingUrl,
 	deriveLandingCandidates,
-	deriveLandingPath,
 	isBrowsableUrl,
 	normalizeLandingPath,
 	resolveAddressInput,
@@ -10,14 +9,19 @@ import {
 	routeFromFilePath,
 } from "../emulator-landing";
 
+/** The first landing guess, as the emulator takes it. */
+function firstLanding(...args: Parameters<typeof deriveLandingCandidates>) {
+	return deriveLandingCandidates(...args)[0] ?? null;
+}
+
 /** Construit un patch git minimal à partir des lignes ajoutées. */
 function patch(...lines: string[]): string {
 	return ["@@ -0,0 +1 @@", ...lines.map((line) => `+${line}`)].join("\n");
 }
 
-describe("deriveLandingPath — déclarations de routes", () => {
+describe("deriveLandingCandidates — déclarations de routes", () => {
 	it("substitue [controller] au nom de la classe ASP.NET", () => {
-		const guess = deriveLandingPath([
+		const guess = firstLanding([
 			{
 				path: "src/Rag.Api/Controllers/DocumentsController.cs",
 				patch: patch(
@@ -35,7 +39,7 @@ describe("deriveLandingPath — déclarations de routes", () => {
 	});
 
 	it("retombe sur le nom du fichier quand la classe n'est pas dans le patch", () => {
-		const guess = deriveLandingPath([
+		const guess = firstLanding([
 			{
 				path: "src/Api/Controllers/NamespacesController.cs",
 				patch: patch('[Route("api/[controller]")]'),
@@ -45,7 +49,7 @@ describe("deriveLandingPath — déclarations de routes", () => {
 	});
 
 	it("coupe la route au premier segment dynamique", () => {
-		const guess = deriveLandingPath([
+		const guess = firstLanding([
 			{
 				path: "src/Api/Controllers/UsersController.cs",
 				patch: patch('[Route("api/users/{id:int}/roles")]'),
@@ -55,7 +59,7 @@ describe("deriveLandingPath — déclarations de routes", () => {
 	});
 
 	it("lit une Minimal API .NET", () => {
-		const guess = deriveLandingPath([
+		const guess = firstLanding([
 			{
 				path: "src/Api/Program.cs",
 				patch: patch('app.MapGet("/health", () => Results.Ok());'),
@@ -66,12 +70,12 @@ describe("deriveLandingPath — déclarations de routes", () => {
 
 	it("lit un contrôleur NestJS et une route Express", () => {
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{ path: "src/documents/documents.controller.ts", patch: patch("@Controller('documents')") },
 			])?.path,
 		).toBe("/documents");
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{ path: "server/api.js", patch: patch('app.get("/api/reports", handler);') },
 			])?.path,
 		).toBe("/api/reports");
@@ -79,12 +83,12 @@ describe("deriveLandingPath — déclarations de routes", () => {
 
 	it("lit une Route React et une route Angular", () => {
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{ path: "src/App.tsx", patch: patch('<Route path="/settings" element={<Settings />} />') },
 			])?.path,
 		).toBe("/settings");
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{
 					path: "src/app/app-routing.module.ts",
 					patch: patch("{ path: 'invoices', component: InvoicesComponent },"),
@@ -103,15 +107,15 @@ describe("deriveLandingPath — déclarations de routes", () => {
 
 	it("lit FastAPI, Django et Spring", () => {
 		expect(
-			deriveLandingPath([{ path: "app/main.py", patch: patch('@app.get("/items")') }])?.path,
+			firstLanding([{ path: "app/main.py", patch: patch('@app.get("/items")') }])?.path,
 		).toBe("/items");
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{ path: "project/urls.py", patch: patch('path("reports/", views.reports),') },
 			])?.path,
 		).toBe("/reports");
 		expect(
-			deriveLandingPath([
+			firstLanding([
 				{
 					path: "src/main/java/app/OrderController.java",
 					patch: patch('@RequestMapping("/orders")'),
@@ -186,12 +190,12 @@ describe("deriveLandingCandidates — ordre et repli", () => {
 			{ path: "/swagger/index.html", source: "launch-profile" },
 			{ path: "/swagger", source: "api-docs" },
 		]);
-		expect(deriveLandingPath([], { framework: "fastapi" })?.path).toBe("/docs");
-		expect(deriveLandingPath([], { framework: "vite" })).toBeNull();
+		expect(firstLanding([], { framework: "fastapi" })?.path).toBe("/docs");
+		expect(firstLanding([], { framework: "vite" })).toBeNull();
 	});
 
 	it("ne rend rien quand il n'y a ni diff ni framework connu", () => {
-		expect(deriveLandingPath([])).toBeNull();
+		expect(firstLanding([])).toBeNull();
 	});
 });
 

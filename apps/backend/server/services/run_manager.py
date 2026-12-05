@@ -33,6 +33,7 @@ from server.db.engine import get_session_factory
 from server.db.models import AgentRun, SpecIndex, User
 from server.services import ai_accounts
 from server.services.events import emit_board_event
+from server.services.jira_run_env import jira_run_env
 from server.services.needs_you import notify_needs_you
 from server.services.push import notify_run_finished
 from server.services.run_env import run_environment
@@ -640,6 +641,13 @@ class RunManager:
                     continue
                 if value:
                     env[integration.env_name] = value
+            if project_id and env.get("JIRA_API_TOKEN"):
+                try:
+                    env.update(await jira_run_env(db, project_id, user_id))
+                except SecretsVaultError as e:
+                    logger.warning(
+                        "Could not load the Jira e-mail for a run: %s", type(e).__name__
+                    )
             env.update(await _account_keys(db, user_id))
         return env
 

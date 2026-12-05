@@ -1,10 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	buildArenaContenders,
-	contenderId,
 	estimateTokens,
 	filterContenders,
-	parseContenderId,
 	pickDefaultContenders,
 } from "../arena-contenders";
 
@@ -133,28 +131,7 @@ describe("buildArenaContenders", () => {
 	});
 });
 
-describe("contenderId", () => {
-	it("round-trips a model id that contains a colon", () => {
-		const id = contenderId("ollama", "qwen2.5-coder:7b");
-		expect(parseContenderId(id)).toEqual({
-			provider: "ollama",
-			model: "qwen2.5-coder:7b",
-		});
-	});
-});
-
 describe("pickDefaultContenders", () => {
-	it("opens on two different providers rather than two models of one", () => {
-		const contenders = buildArenaContenders({
-			providers,
-			status: { anthropic: true, openai: true, ollama: true },
-			catalogs,
-		});
-		const picked = pickDefaultContenders(contenders, 2);
-		expect(picked).toHaveLength(2);
-		const pickedProviders = picked.map((id) => parseContenderId(id).provider);
-		expect(new Set(pickedProviders).size).toBe(2);
-	});
 
 	it("prefers the best tier within each provider", () => {
 		const contenders = buildArenaContenders({

@@ -1345,3 +1345,34 @@ class UsageBudgetAlert(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow
     )
+
+
+class ProjectJiraConfig(Base):
+    """Where a server project's Jira is, and what goes back to it.
+
+    The site, its kind (Cloud or Data Center), the project key the team
+    imports from, and the write-back choices of the desktop's project
+    settings (a comment with the pull request's link, the status an issue
+    moves to when its pull request opens and when it merges). No credential:
+    each member reads and writes Jira with their own token
+    (``server/services/secrets.py``, kinds ``jira_email`` and ``jira_token``).
+    """
+
+    __tablename__ = "project_jira_configs"
+
+    project_id: Mapped[str] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), primary_key=True
+    )
+    site_url: Mapped[str] = mapped_column(String(2000))
+    #: ``auto``, ``cloud`` or ``datacenter`` (``src/connectors/jira/client.py``).
+    deployment: Mapped[str] = mapped_column(String(20), default="auto")
+    project_key: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    pr_comment: Mapped[bool] = mapped_column(Boolean, default=True)
+    status_on_pr: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    status_on_merge: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    updated_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), nullable=True
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow
+    )

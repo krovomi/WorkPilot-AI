@@ -1,22 +1,25 @@
-"""Jira HTTP client with API token authentication.
+"""Jira HTTP client for Jira Cloud and Jira Data Center / Server.
 
-Provides the core HTTP client for interacting with Jira Cloud REST API v3.
-Handles email+token-based authentication, request building, response
-parsing, and error mapping.
+Jira Cloud is read through REST API v3 with HTTP Basic (account e-mail + API
+token). A token created *with scopes* only works through Atlassian's gateway,
+``https://api.atlassian.com/ex/jira/{cloudId}``: when the site refuses the
+token, the client asks the site for its cloud id (``/_edge/tenant_info``, no
+credential sent) and tries the gateway once. Jira Data Center and Server are
+read through REST API v2 with a personal access token as a Bearer token.
 
-The client uses ``requests`` for HTTP communication and maps all API
-errors to the appropriate exception types.
+Every error maps to the exceptions of ``exceptions.py``.
 
 Example:
     >>> from src.connectors.jira.client import JiraClient
     >>> client = JiraClient(base_url="https://your-org.atlassian.net", email="user@example.com", token="xxx")
     >>> client.connect()
-    >>> projects = client.get("/rest/api/3/project")
+    >>> projects = client.get(f"{client.api}/project")
 """
 
 import logging
 import os
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
@@ -24,55 +27,71 @@ from src.connectors.jira.exceptions import (
     JiraAPIError,
     JiraAuthenticationError,
     JiraConfigurationError,
-    JiraError,
     JiraIssueNotFoundError,
     JiraProjectNotFoundError,
 )
 
 logger = logging.getLogger(__name__)
 
+#: Where a token created with scopes reaches a Jira Cloud site.
+GATEWAY_URL = "https://api.atlassian.com/ex/jira"
+
+#: ``cloud`` (Jira Cloud), ``datacenter`` (Data Center or Server), ``auto``
+#: (Cloud for an Atlassian-hosted address, Data Center otherwise).
+DEPLOYMENTS = ("auto", "cloud", "datacenter")
+
+_CLOUD_HOST_SUFFIXES = (".atlassian.net", ".jira.com", ".jira-dev.com")
+
+
+def is_cloud_address(url: str) -> bool:
+    """Whether an address is a site Atlassian hosts (Jira Cloud)."""
+    host = (urlparse(url).hostname or "").lower()
+    return host.endswith(_CLOUD_HOST_SUFFIXES)
+
 
 class JiraClient:
-    """HTTP client for authenticated access to Jira Cloud REST API v3.
-
-    Manages email+token-based authentication and provides low-level HTTP
-    methods (GET, POST, PUT) for querying the Jira API. All responses are
-    returned as parsed JSON dictionaries.
+    """HTTP client for authenticated access to the Jira REST API.
 
     Attributes:
-        base_url: The Jira instance base URL.
-        _email: The authentication email.
-        _token: The API token.
-        _session: The ``requests.Session`` used for HTTP calls.
-        _connected: Whether ``connect()`` has been called.
-
-    Example:
-        >>> client = JiraClient(
-        ...     base_url="https://your-org.atlassian.net",
-        ...     email="user@example.com",
-        ...     token="your_api_token",
-        ... )
-        >>> client.connect()
-        >>> data = client.get("/rest/api/3/myself")
+        site_url: The Jira site the person opens in a browser.
+        base_url: Where requests go: the site, or Atlassian's gateway for a
+            Cloud token created with scopes.
+        deployment: ``cloud`` or ``datacenter``.
+        api: The REST API prefix, ``/rest/api/3`` (Cloud) or ``/rest/api/2``
+            (Data Center).
     """
 
-    def __init__(self, base_url: str, email: str, token: str) -> None:
+    def __init__(
+        self,
+        base_url: str,
+        email: str = "",
+        token: str = "",
+        deployment: str = "auto",
+        cloud_id: str | None = None,
+    ) -> None:
         """Initialize the Jira client.
 
         Args:
-            base_url: The Jira instance URL (e.g.,
-                ``'https://your-org.atlassian.net'``).
-            email: The Jira account email for authentication.
-            token: A Jira API token.
+            base_url: The Jira site URL (``https://your-org.atlassian.net`` or
+                ``https://jira.example.com``).
+            email: The Atlassian account e-mail (Jira Cloud only).
+            token: An API token (Cloud) or a personal access token (Data Center).
+            deployment: ``cloud``, ``datacenter`` or ``auto``.
+            cloud_id: The site's cloud id, when known: requests then go
+                through the gateway from the start.
 
         Raises:
-            JiraConfigurationError: If base_url, email, or token is empty.
+            JiraConfigurationError: If a value the deployment needs is missing.
         """
         if not base_url:
             raise JiraConfigurationError(
                 "Jira base URL is required. Set the JIRA_URL environment variable."
             )
-        if not email:
+        if deployment not in DEPLOYMENTS:
+            raise JiraConfigurationError(f"Unknown Jira deployment: {deployment}")
+        if deployment == "auto":
+            deployment = "cloud" if is_cloud_address(base_url) else "datacenter"
+        if deployment == "cloud" and not email:
             raise JiraConfigurationError(
                 "Jira email is required. Set the JIRA_EMAIL environment variable."
             )
@@ -82,7 +101,13 @@ class JiraClient:
                 "Set the JIRA_API_TOKEN environment variable."
             )
 
-        self.base_url = base_url.rstrip("/")
+        self.site_url = base_url.rstrip("/")
+        self.deployment = deployment
+        self.api = "/rest/api/3" if deployment == "cloud" else "/rest/api/2"
+        self.cloud_id = cloud_id or None
+        self.base_url = (
+            f"{GATEWAY_URL}/{self.cloud_id}" if self.cloud_id else self.site_url
+        )
         self._email = email
         self._token = token
         self._session: requests.Session | None = None
@@ -92,11 +117,8 @@ class JiraClient:
     def from_env(cls) -> "JiraClient":
         """Create a JiraClient from environment variables and connect.
 
-        Reads ``JIRA_URL``, ``JIRA_EMAIL``, and ``JIRA_API_TOKEN`` from
-        environment variables, creates the client, and connects.
-
-        Returns:
-            A connected JiraClient instance.
+        Reads ``JIRA_URL``, ``JIRA_EMAIL``, ``JIRA_API_TOKEN``, and optionally
+        ``JIRA_DEPLOYMENT`` and ``JIRA_CLOUD_ID``.
 
         Raises:
             JiraConfigurationError: If required env vars are missing.
@@ -105,14 +127,18 @@ class JiraClient:
         base_url = os.getenv("JIRA_URL", "")
         email = os.getenv("JIRA_EMAIL", "")
         token = os.getenv("JIRA_API_TOKEN", "")
+        deployment = os.getenv("JIRA_DEPLOYMENT", "") or "auto"
 
         missing = []
         if not base_url:
             missing.append("JIRA_URL")
-        if not email:
-            missing.append("JIRA_EMAIL")
         if not token:
             missing.append("JIRA_API_TOKEN")
+        cloud = deployment == "cloud" or (
+            deployment == "auto" and is_cloud_address(base_url)
+        )
+        if cloud and not email:
+            missing.append("JIRA_EMAIL")
 
         if missing:
             raise JiraConfigurationError(
@@ -120,58 +146,158 @@ class JiraClient:
                 "See .env.example for configuration details."
             )
 
-        client = cls(base_url=base_url, email=email, token=token)
+        client = cls(
+            base_url=base_url,
+            email=email,
+            token=token,
+            deployment=deployment,
+            cloud_id=os.getenv("JIRA_CLOUD_ID") or None,
+        )
         client.connect()
         return client
 
-    def connect(self) -> None:
-        """Establish an authenticated session with Jira.
-
-        Creates a ``requests.Session`` with Basic Auth (email + API token)
-        and verifies connectivity by calling ``/rest/api/3/myself``.
-
-        Raises:
-            JiraAuthenticationError: If the credentials are invalid.
-            JiraAPIError: If the server is unreachable.
-        """
-        logger.info("Connecting to Jira at %s", self.base_url)
-
-        self._session = requests.Session()
-        self._session.auth = (self._email, self._token)
-        self._session.headers.update(
+    def _new_session(self) -> requests.Session:
+        session = requests.Session()
+        if self.deployment == "cloud":
+            session.auth = (self._email, self._token)
+        else:
+            session.headers["Authorization"] = f"Bearer {self._token}"
+        session.headers.update(
             {
                 "Accept": "application/json",
                 "Content-Type": "application/json",
             }
         )
+        return session
 
+    def _myself(self, session: requests.Session) -> requests.Response:
         try:
-            response = self._session.get(
-                f"{self.base_url}/rest/api/3/myself",
-                timeout=10,
-            )
-            if response.status_code == 401:
-                raise JiraAuthenticationError(
-                    "Authentication failed. Verify that your Jira email "
-                    "and API token are valid."
-                )
-            if response.status_code == 403:
-                raise JiraAuthenticationError(
-                    "Authorization failed. Your Jira API token lacks "
-                    "the required permissions."
-                )
-            response.raise_for_status()
-        except JiraError:
-            raise
+            return session.get(f"{self.base_url}{self.api}/myself", timeout=10)
         except requests.exceptions.ConnectionError as exc:
             raise JiraAPIError(
-                f"Cannot connect to Jira at '{self.base_url}': {exc}"
+                f"Cannot connect to Jira at '{self.site_url}': {exc}"
             ) from exc
         except requests.exceptions.RequestException as exc:
             raise JiraAPIError(f"Failed to connect to Jira: {exc}") from exc
 
+    def _site_cloud_id(self) -> str | None:
+        """The cloud id a Jira Cloud site gives without credentials, or None."""
+        try:
+            response = requests.get(
+                f"{self.site_url}/_edge/tenant_info",
+                headers={"Accept": "application/json"},
+                timeout=10,
+                allow_redirects=False,
+            )
+            if response.status_code != 200:
+                return None
+            cloud_id = response.json().get("cloudId")
+        except (requests.exceptions.RequestException, ValueError, AttributeError):
+            return None
+        if isinstance(cloud_id, str) and cloud_id.replace("-", "").isalnum():
+            return cloud_id
+        return None
+
+    def connect(self) -> None:
+        """Establish an authenticated session with Jira.
+
+        Checks the credentials on ``{api}/myself``. On Jira Cloud, a token the
+        site refuses is tried once through Atlassian's gateway (a token
+        created with scopes only works there).
+
+        Raises:
+            JiraAuthenticationError: If the credentials are invalid.
+            JiraAPIError: If the server is unreachable.
+        """
+        logger.info("Connecting to Jira at %s", self.site_url)
+
+        session = self._new_session()
+        response = self._myself(session)
+        if (
+            response.status_code == 401
+            and self.deployment == "cloud"
+            and self.cloud_id is None
+        ):
+            cloud_id = self._site_cloud_id()
+            if cloud_id:
+                logger.info("Trying the Atlassian gateway for a scoped token.")
+                self.cloud_id = cloud_id
+                self.base_url = f"{GATEWAY_URL}/{cloud_id}"
+                response = self._myself(session)
+                if response.status_code in (401, 403):
+                    self.cloud_id = None
+                    self.base_url = self.site_url
+
+        if response.status_code == 401:
+            session.close()
+            raise JiraAuthenticationError(
+                "Authentication failed. Verify that your Jira email "
+                "and API token are valid."
+                if self.deployment == "cloud"
+                else "Authentication failed. Verify that your Jira personal "
+                "access token is valid."
+            )
+        if response.status_code == 403:
+            session.close()
+            raise JiraAuthenticationError(
+                "Authorization failed. Your Jira API token lacks "
+                "the required permissions."
+            )
+        try:
+            response.raise_for_status()
+        except requests.exceptions.RequestException as exc:
+            session.close()
+            raise JiraAPIError(f"Failed to connect to Jira: {exc}") from exc
+
+        self._session = session
         self._connected = True
         logger.info("Successfully connected to Jira.")
+
+    def rich_text(self, text: str) -> Any:
+        """A text field's value: an ADF document on Cloud (v3), the text on Data Center (v2)."""
+        if self.api == "/rest/api/2":
+            return text
+        return {
+            "type": "doc",
+            "version": 1,
+            "content": [
+                {"type": "paragraph", "content": [{"type": "text", "text": text}]}
+            ],
+        }
+
+    def download(self, url: str, max_bytes: int, timeout: int = 30) -> bytes | None:
+        """The bytes at ``url`` on this Jira, or None when they are elsewhere,
+        refused or larger than ``max_bytes``.
+
+        A Cloud attachment link names the site: with a scoped token it is
+        read through the gateway. A link to any other host is never followed
+        with the credentials.
+        """
+        self._ensure_connected()
+        if url.startswith(f"{self.base_url}/"):
+            pass
+        elif url.startswith(f"{self.site_url}/"):
+            url = f"{self.base_url}{url[len(self.site_url) :]}"
+        else:
+            return None
+        try:
+            response = self._session.get(  # type: ignore[union-attr]
+                url,
+                timeout=timeout,
+                stream=True,
+                allow_redirects=False,
+                headers={"Accept": "*/*"},
+            )
+            if response.status_code != 200:
+                return None
+            data = b""
+            for chunk in response.iter_content(65536):
+                data += chunk
+                if len(data) > max_bytes:
+                    return None
+            return data
+        except requests.exceptions.RequestException:
+            return None
 
     @property
     def is_connected(self) -> bool:
@@ -380,7 +506,9 @@ class JiraClient:
             A dictionary with connection details.
         """
         return {
-            "base_url": self.base_url,
+            "base_url": self.site_url,
             "email": self._email,
             "connected": str(self.is_connected),
+            "deployment": self.deployment,
+            "gateway": str(self.cloud_id is not None),
         }

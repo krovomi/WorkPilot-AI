@@ -35,6 +35,8 @@ export interface JiraAPI {
 		apiToken: string;
 		/** The key the screen shows, checked with the rest. */
 		projectKey?: string;
+		deployment?: "auto" | "cloud" | "datacenter";
+		accountId?: string;
 	}) => Promise<IPCResult<JiraSyncStatus>>;
 }
 
@@ -72,6 +74,8 @@ export const createJiraAPI = (): JiraAPI => ({
 		email: string;
 		apiToken: string;
 		projectKey?: string;
+		deployment?: "auto" | "cloud" | "datacenter";
+		accountId?: string;
 	}): Promise<IPCResult<JiraSyncStatus>> =>
 		invokeIpc(IPC_CHANNELS.JIRA_TEST_CONNECTION, config),
 });
