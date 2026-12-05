@@ -11,6 +11,7 @@ credential helper configured for the service account running the backend).
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import logging
 import os
 import shutil
@@ -46,7 +47,10 @@ async def _run_git(
     try:
         stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=timeout)
     except TimeoutError:
-        proc.kill()
+        # git may end just as the time runs out: then there is nothing to stop,
+        # and the answer is still the timeout, not a ProcessLookupError.
+        with contextlib.suppress(ProcessLookupError):
+            proc.kill()
         raise RepoError(f"git {' '.join(args[:2])} timed out after {timeout}s")
     if proc.returncode != 0:
         # stderr may contain the remote URL but never credentials (we don't

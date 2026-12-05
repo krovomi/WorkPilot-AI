@@ -291,9 +291,14 @@ def test_entra_keys_that_cannot_be_fetched_refuse_the_token(entra, monkeypatch) 
 # -- push --------------------------------------------------------------------------------
 
 
-def test_without_an_approval_check_no_card_awaits_approval(tmp_path) -> None:
+def test_without_an_approval_check_no_card_awaits_approval(
+    tmp_path, monkeypatch
+) -> None:
     from server.services import push
 
+    # The board installs the check once, at import: put it back afterwards, or
+    # every later test of the approval escalation sees no card waiting.
+    monkeypatch.setattr(push, "_approval_pending", push._approval_pending)
     push.set_approval_check(None)
 
     assert push.awaits_approval(str(tmp_path), "001-x") is False
