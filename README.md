@@ -232,7 +232,7 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 <a href=".github/assets/showcase/scheduler.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
-  <img alt="Settings > Scheduling: the scheduler running, and the scheduled tasks of every project, one a chain of three cards" src=".github/assets/showcase/scheduler.png">
+  <img alt="Settings › Scheduling: the scheduler running, and the scheduled tasks of every project, one a chain of three cards" src=".github/assets/showcase/scheduler.png">
 </picture>
 </a>
 

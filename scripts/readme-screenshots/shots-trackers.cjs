@@ -19,7 +19,19 @@ function jiraProject() {
 	const next = { id: 42, name: "SHOP Sprint 13", state: "future" };
 	const epicCheckout = { key: "SHOP-100", summary: "Checkout v2" };
 	const epicSearch = { key: "SHOP-120", summary: "Search that forgives typos" };
-	const issue = (key, title, type, state, category, priority, points, sprints, epic, tags, days) => ({
+	const issue = (
+		key,
+		title,
+		type,
+		state,
+		category,
+		priority,
+		points,
+		sprints,
+		epic,
+		tags,
+		days,
+	) => ({
 		id: key,
 		title,
 		description: `${title}.`,
@@ -36,17 +48,103 @@ function jiraProject() {
 		storyPoints: points,
 		sprints,
 		epic,
-		parent: epic ? { key: epic.key, summary: epic.summary, type: "Epic" } : null,
+		parent: epic
+			? { key: epic.key, summary: epic.summary, type: "Epic" }
+			: null,
 		components: ["storefront"],
 	});
 	const issues = [
-		issue("SHOP-142", "One-page checkout", "Story", "In Progress", "indeterminate", "High", 8, [sprint], epicCheckout, ["checkout"], 9),
-		issue("SHOP-151", "Show the delivery date before payment", "Story", "To Do", "new", "Medium", 3, [sprint], epicCheckout, ["checkout"], 4),
-		issue("SHOP-153", "Coupon codes are case-sensitive", "Bug", "To Do", "new", "High", 2, [sprint], epicCheckout, ["checkout", "bug"], 2),
-		issue("SHOP-148", "Search suggestions as you type", "Story", "To Do", "new", "Medium", 5, [next], epicSearch, ["search"], 6),
-		issue("SHOP-149", "Rank results by sales in the last 30 days", "Story", "To Do", "new", "Low", 3, [next], epicSearch, ["search"], 6),
-		issue("SHOP-157", "Gift wrapping option per item", "Story", "Backlog", "new", "Low", 5, [], null, ["checkout"], 1),
-		issue("SHOP-158", "Price filter ignores the currency", "Bug", "To Do", "new", "Highest", 1, [], epicSearch, ["search", "bug"], 1),
+		issue(
+			"SHOP-142",
+			"One-page checkout",
+			"Story",
+			"In Progress",
+			"indeterminate",
+			"High",
+			8,
+			[sprint],
+			epicCheckout,
+			["checkout"],
+			9,
+		),
+		issue(
+			"SHOP-151",
+			"Show the delivery date before payment",
+			"Story",
+			"To Do",
+			"new",
+			"Medium",
+			3,
+			[sprint],
+			epicCheckout,
+			["checkout"],
+			4,
+		),
+		issue(
+			"SHOP-153",
+			"Coupon codes are case-sensitive",
+			"Bug",
+			"To Do",
+			"new",
+			"High",
+			2,
+			[sprint],
+			epicCheckout,
+			["checkout", "bug"],
+			2,
+		),
+		issue(
+			"SHOP-148",
+			"Search suggestions as you type",
+			"Story",
+			"To Do",
+			"new",
+			"Medium",
+			5,
+			[next],
+			epicSearch,
+			["search"],
+			6,
+		),
+		issue(
+			"SHOP-149",
+			"Rank results by sales in the last 30 days",
+			"Story",
+			"To Do",
+			"new",
+			"Low",
+			3,
+			[next],
+			epicSearch,
+			["search"],
+			6,
+		),
+		issue(
+			"SHOP-157",
+			"Gift wrapping option per item",
+			"Story",
+			"Backlog",
+			"new",
+			"Low",
+			5,
+			[],
+			null,
+			["checkout"],
+			1,
+		),
+		issue(
+			"SHOP-158",
+			"Price filter ignores the currency",
+			"Bug",
+			"To Do",
+			"new",
+			"Highest",
+			1,
+			[],
+			epicSearch,
+			["search", "bug"],
+			1,
+		),
 	];
 	o.getProjectEnv = async () => ({
 		success: true,
@@ -65,16 +163,26 @@ function jiraProject() {
 	});
 	o.checkJiraConnection = async () => ({
 		success: true,
-		data: { connected: true, instanceUrl: site, projectKey: "SHOP", issueCount: issues.length },
+		data: {
+			connected: true,
+			instanceUrl: site,
+			projectKey: "SHOP",
+			issueCount: issues.length,
+		},
 	});
 	o.getJiraProjectMeta = async () => ({
 		success: true,
 		data: {
 			issueTypes: ["Story", "Bug", "Task", "Epic"].map((name) => ({ name })),
-			statuses: ["Backlog", "To Do", "In Progress", "In Review", "Done"].map((name) => ({ name })),
+			statuses: ["Backlog", "To Do", "In Progress", "In Review", "Done"].map(
+				(name) => ({ name }),
+			),
 		},
 	});
-	o.searchJiraIssues = async () => ({ success: true, data: { items: issues, next: "page-2" } });
+	o.searchJiraIssues = async () => ({
+		success: true,
+		data: { items: issues, next: "page-2" },
+	});
 	o.getJiraIssue = async (_projectId, key) => ({
 		success: true,
 		data: issues.find((item) => item.id === key) ?? null,
@@ -89,7 +197,10 @@ function jiraProject() {
 				task.id === "t-05"
 					? {
 							...task,
-							executionProgress: { ...task.executionProgress, startedAt: new Date(Date.now() - 23 * 60_000) },
+							executionProgress: {
+								...task.executionProgress,
+								startedAt: new Date(Date.now() - 23 * 60_000),
+							},
 							metadata: {
 								...task.metadata,
 								jiraIdentifier: "SHOP-142",
@@ -114,13 +225,23 @@ function jiraProject() {
 			),
 		};
 	};
-	o.getAvailableTrackers = async () => ({ success: true, data: ["jira", "github", "azure-devops"] });
+	o.getAvailableTrackers = async () => ({
+		success: true,
+		data: ["jira", "github", "azure-devops"],
+	});
 	o.lookupTrackerTicket = async (_projectId, tracker, key) => {
 		const found = tracker === "jira" && issues.find((item) => item.id === key);
 		if (!found) return { success: false, error: "TRACKER_TICKET_NOT_FOUND" };
 		return {
 			success: true,
-			data: { tracker, key, url: found.url, title: found.title, state: found.state, type: found.workItemType },
+			data: {
+				tracker,
+				key,
+				url: found.url,
+				title: found.title,
+				state: found.state,
+				type: found.workItemType,
+			},
 		};
 	};
 }
@@ -150,8 +271,14 @@ function scheduledTasks() {
 					title: "Lint the storefront",
 					prompt: "Run the linters and fix what they report.",
 					chain: [
-						{ title: "Run the test suite", prompt: "Run every test and fix the failures." },
-						{ title: "Build the release bundle", prompt: "Build and report the bundle size." },
+						{
+							title: "Run the test suite",
+							prompt: "Run every test and fix the failures.",
+						},
+						{
+							title: "Build the release bundle",
+							prompt: "Build and report the bundle size.",
+						},
 					],
 				},
 				false,
@@ -159,13 +286,22 @@ function scheduledTasks() {
 			rule(
 				"r-deps",
 				"Weekly dependency review",
-				{ time: "09:00", days: [1], title: "Review outdated dependencies", prompt: "List and upgrade safe updates." },
+				{
+					time: "09:00",
+					days: [1],
+					title: "Review outdated dependencies",
+					prompt: "List and upgrade safe updates.",
+				},
 				true,
 			),
 			rule(
 				"r-a11y",
 				"Accessibility sweep",
-				{ cron: "30 14 1 * *", title: "Accessibility sweep", prompt: "Audit the checkout pages (WCAG 2.2 AA)." },
+				{
+					cron: "30 14 1 * *",
+					title: "Accessibility sweep",
+					prompt: "Audit the checkout pages (WCAG 2.2 AA).",
+				},
 				true,
 				{ enabled: false },
 			),
@@ -175,15 +311,34 @@ function scheduledTasks() {
 				at: iso(-5 * 60 * minute),
 				steps: [
 					{ specId: "031-lint", title: "Lint the storefront", state: "done" },
-					{ specId: "032-tests", title: "Run the test suite", state: "running" },
-					{ specId: "033-build", title: "Build the release bundle", state: "waiting" },
+					{
+						specId: "032-tests",
+						title: "Run the test suite",
+						state: "running",
+					},
+					{
+						specId: "033-build",
+						title: "Build the release bundle",
+						state: "waiting",
+					},
 				],
 			},
 		},
-		nextRuns: { "r-nightly": iso(9 * 60 * minute), "r-deps": iso(2.5 * 24 * 60 * minute) },
+		nextRuns: {
+			"r-nightly": iso(9 * 60 * minute),
+			"r-deps": iso(2.5 * 24 * 60 * minute),
+		},
 		statuses: {
-			"r-nightly": { lastRunAt: iso(-5 * 60 * minute), createdToday: 3, deferred: 0 },
-			"r-deps": { lastRunAt: iso(-4.5 * 24 * 60 * minute), createdToday: 0, deferred: 0 },
+			"r-nightly": {
+				lastRunAt: iso(-5 * 60 * minute),
+				createdToday: 3,
+				deferred: 0,
+			},
+			"r-deps": {
+				lastRunAt: iso(-4.5 * 24 * 60 * minute),
+				createdToday: 0,
+				deferred: 0,
+			},
 			"r-a11y": { createdToday: 0, deferred: 0 },
 		},
 		activity: [],
@@ -193,12 +348,22 @@ function scheduledTasks() {
 			rule(
 				"r-contract",
 				"API contract tests",
-				{ cron: "*/30 8-18 * * 1-5", title: "Run the contract tests", prompt: "Run the Pact tests against staging." },
+				{
+					cron: "*/30 8-18 * * 1-5",
+					title: "Run the contract tests",
+					prompt: "Run the Pact tests against staging.",
+				},
 				false,
 			),
 		],
 		nextRuns: { "r-contract": iso(18 * minute) },
-		statuses: { "r-contract": { lastRunAt: iso(-12 * minute), createdToday: 6, deferred: 0 } },
+		statuses: {
+			"r-contract": {
+				lastRunAt: iso(-12 * minute),
+				createdToday: 6,
+				deferred: 0,
+			},
+		},
 		activity: [],
 	};
 	const states = { "mock-project-1": storefront, "mock-project-2": api };
@@ -214,7 +379,12 @@ function scheduledTasks() {
 		onEvent: () => () => {},
 		schedulerStatus: async () => ({
 			success: true,
-			data: { running: true, checkSeconds: 30, lastCheckAt: iso(-12_000), nextCheckAt: iso(18_000) },
+			data: {
+				running: true,
+				checkSeconds: 30,
+				lastCheckAt: iso(-12_000),
+				nextCheckAt: iso(18_000),
+			},
 		}),
 		startScheduler: fail,
 		stopScheduler: fail,
@@ -264,17 +434,25 @@ function shots({ openSettingsSection }) {
 		// The board with the Jira panel: Jira's own search, quick filters, what each ticket brings.
 		"jira-import": async (page) => {
 			await page.waitForTimeout(2000);
-			await page.getByRole("button", { name: "SHOP", exact: false }).first().click();
+			await page
+				.getByRole("button", { name: "SHOP", exact: false })
+				.first()
+				.click();
 			await page.getByText("SHOP-151").first().waitFor();
 			await page.waitForTimeout(1200);
 		},
 		// A running task: « Right now » at the top of Overview, its linked tickets below.
 		"task-now": async (page) => {
 			await openRunningTask(page);
-			await page.getByText("Linked tickets", { exact: true }).first().scrollIntoViewIfNeeded();
+			await page
+				.getByText("Linked tickets", { exact: true })
+				.first()
+				.scrollIntoViewIfNeeded();
 			await page.waitForTimeout(400);
 			await page.evaluate(() => {
-				const viewport = document.querySelector('[role="dialog"] [data-radix-scroll-area-viewport]');
+				const viewport = document.querySelector(
+					'[role="dialog"] [data-radix-scroll-area-viewport]',
+				);
 				if (viewport) viewport.scrollTop = 0;
 			});
 			await page.waitForTimeout(600);
@@ -285,10 +463,16 @@ function shots({ openSettingsSection }) {
 			await openRunningTask(page, "Dark mode for the storefront");
 			await page.getByRole("button", { name: "Link a ticket" }).first().click();
 			await page.waitForTimeout(600);
-			await page.getByRole("button", { name: "Jira", exact: true }).first().click();
+			await page
+				.getByRole("button", { name: "Jira", exact: true })
+				.first()
+				.click();
 			await page.locator("#tracker-link-key").fill("SHOP-151");
 			await page.getByRole("button", { name: "Check", exact: true }).click();
-			await page.getByText("Show the delivery date before payment").first().waitFor();
+			await page
+				.getByText("Show the delivery date before payment")
+				.first()
+				.waitFor();
 			await page.waitForTimeout(600);
 		},
 		scheduler: (page) => openSettingsSection(page, "Scheduling"),

@@ -234,7 +234,7 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 <a href=".github/assets/showcase/scheduler.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
-  <img alt="Paramètres > Planification : le planificateur en marche, et les tâches planifiées de tous les projets, dont une chaîne de trois cartes" src=".github/assets/showcase/scheduler.png">
+  <img alt="Paramètres › Planification : le planificateur en marche, et les tâches planifiées de tous les projets, dont une chaîne de trois cartes" src=".github/assets/showcase/scheduler.png">
 </picture>
 </a>
 

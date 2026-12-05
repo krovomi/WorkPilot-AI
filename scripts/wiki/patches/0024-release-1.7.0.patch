@@ -1,0 +1,110 @@
+From 1086f16984804036192871969a2b25c46c144dff Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 21:29:39 +0000
+Subject: [PATCH 2/2] docs(wiki): release 1.7.0 (What's new, Roadmap: Jira end
+ to end, linked tickets, Azure OpenAI, Scheduling)
+
+---
+ Home.md       |  8 ++++----
+ Roadmap.fr.md | 38 +++++++++++++++++++++++++++++++++++++-
+ Roadmap.md    | 13 ++++++++++++-
+ 3 files changed, 53 insertions(+), 6 deletions(-)
+
+diff --git a/Home.md b/Home.md
+index 62fde60..dbce5f4 100644
+--- a/Home.md
++++ b/Home.md
+@@ -6,13 +6,13 @@
+ 
+ ---
+ 
+-## 🆕 What's new in 1.6.1 / Nouveautés de la 1.6.1
++## 🆕 What's new in 1.7.0 / Nouveautés de la 1.7.0
+ 
+-A sprint's **Plan** view shows its capacity against the velocity of the last sprints and moves tasks by drag and drop or the keyboard, with undo, quick backlog filters and « Estimate ». **Propose the sprint** fills it up to its capacity: rules rank the backlog and add what a task waits on first, the selected provider's model picks among the best and gives a reason per task (rules alone without a model), with variants, a suggested goal and one undoable « Add N tasks ». Dates, times and date pickers now follow the app's language on the desktop and the phone, a task's microVM stays closed to its allowlist, and the release builds run on a Node.js REA accepts. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
++**Jira end to end**: Cloud, Data Center and Server, an account saved once and picked per project, Jira's own search in the import panel, imported tickets that keep their points, sprint and epic and follow their task's PR to the merge, an MCP server for the agents, on a team server and the phone too. Any task can be **linked by hand** to a Jira, Azure DevOps, GitHub or GitLab ticket, with a comment on it that names the task. **Azure OpenAI** is a real provider with one account per resource, **Settings > Scheduling** manages scheduled tasks (cron, chains of cards), a running task says **« Right now »** what it does, pull requests show **captures before and after**, and the tasks a close or a server restart interrupted are offered to resume. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
+ 
+-Planifier et proposer un sprint avec l'IA, et des dates dans la langue de l'app.
++Jira de bout en bout, des tâches liées aux tickets, Azure OpenAI et des tâches planifiées.
+ 
+-Before that, **1.6.0** made the Kanban an agile board you can ask questions, with several accounts per AI provider and per forge: see the [Roadmap](Roadmap).
++Before that, **1.6.1** added sprint planning and « Propose the sprint », and **1.6.0** made the Kanban an agile board you can ask questions: see the [Roadmap](Roadmap).
+ 
+ ---
+ 
+diff --git a/Roadmap.fr.md b/Roadmap.fr.md
+index 34f4f05..69ecc2b 100644
+--- a/Roadmap.fr.md
++++ b/Roadmap.fr.md
+@@ -20,7 +20,43 @@ WorkPilot AI vise à devenir le **framework de référence pour le développemen
+ 
+ ## 🧭 Versions récentes
+ 
+-### v1.6.1 — Stable actuelle (28 novembre 2026)
++### v1.7.0 — Stable actuelle (décembre 2026)
++
++*Jira de bout en bout, des tâches liées aux tickets, Azure OpenAI et des tâches planifiées.* Détail dans le
++[CHANGELOG](https://github.com/krovomi/WorkPilot-AI/blob/main/CHANGELOG.md).
++
++- **Jira de bout en bout** : Jira Cloud, Data Center et Server (jeton d'API, jeton à portées ou jeton
++  d'accès personnel), un compte enregistré une fois dans Paramètres > Comptes des forges et Jira et
++  choisi par projet ; le panneau d'import laisse Jira faire la recherche (mots, mes tickets, sprint en
++  cours, non terminés, JQL, pages suivantes) ; un ticket importé garde ses points, son sprint, son
++  épopée, son parent, ses étiquettes et son composant, n'est jamais importé deux fois et s'actualise ;
++  le lien de la PR, un commentaire et un changement de statut repartent vers le ticket à l'ouverture
++  et à la fusion de la PR ; les agents reçoivent le Jira du projet en serveur MCP, en lecture seule
++  sauf autorisation ; la même chose sur un serveur d'équipe avec le jeton de chacun, et sur le téléphone
++- **Tickets liés** : lier à la main une tâche à un ticket Jira, un work item Azure DevOps ou une issue
++  GitHub ou GitLab, lu avant le lien, avec un commentaire sur le ticket qui nomme la tâche (retiré quand
++  on délie), un badge par ticket sur la carte et la recherche par clé ; sur le bureau, un serveur
++  d'équipe et le téléphone
++- **Azure OpenAI**, un vrai provider : endpoint, clé et déploiements, un compte par ressource, la clé
++  n'allant qu'à son propre endpoint, les comptes de chaque membre sur un serveur d'équipe et le téléphone
++- **Paramètres > Planification** : les tâches planifiées de tous les projets, des jours et une heure ou
++  une expression cron avec ses prochains passages, des chaînes de cartes qui démarrent l'une après
++  l'autre, et un planificateur qui démarre avec l'app ou à la main et regarde l'horloge toutes les 5 à
++  120 secondes
++- **« En ce moment »** en tête de l'onglet Avancement d'une tâche qui tourne : la phase, ce que traite
++  l'agent, les sous-tâches terminées, un accès aux logs et à « Guider l'agent »
++- **Captures dans la pull request** : une tâche qui change un écran en prend l'avant et l'après,
++  remplace les données personnelles par des fausses du même format et les montre dans sa PR sur
++  GitHub, GitLab, Azure DevOps et Bitbucket ; un onglet Captures dans la tâche, un appareil photo sur la
++  carte, relecture et publication depuis le téléphone
++- **Reprendre ce qui a été interrompu** : les tâches coupées par la fermeture de l'app ou un plantage,
++  et les runs coupés par un redémarrage du serveur d'équipe, affichent « Interrompue » et se reprennent
++  là où elles se sont arrêtées
++- **Qualité** : code mort retiré de toute la codebase, couverture de tests portée à 99,5 % (backend) et
++  96 % (interface) avec de nombreuses corrections trouvées en chemin, et durcissement de la sécurité du
++  serveur, de l'app de bureau et de l'app mobile
++
++### v1.6.1 — 28 novembre 2026
+ 
+ *Planifier et proposer un sprint avec l'IA, et des dates dans la langue de l'app.* Détail dans le
+ [CHANGELOG](https://github.com/krovomi/WorkPilot-AI/blob/main/CHANGELOG.md).
+diff --git a/Roadmap.md b/Roadmap.md
+index 826ff6a..94be9d0 100644
+--- a/Roadmap.md
++++ b/Roadmap.md
+@@ -24,7 +24,18 @@ Like the rest of the Kanban suite, the Roadmap view is available on the desktop
+ 
+ ## Recent releases
+ 
+-### v1.6.1 — current stable (November 28, 2026)
++### v1.7.0 — current stable (December 2026)
++
++- **Jira end to end**: Jira Cloud, Data Center and Server (API token, scoped token or personal access token), an account saved once in Settings > Forge and Jira accounts and picked per project; the import panel lets Jira run the search (words, my tickets, current sprint, unfinished, JQL, more pages); an imported ticket keeps its points, sprint, epic, parent, labels and component, is never imported twice and can be refreshed; the PR's link, a comment and a status change go back to the ticket when the PR opens and merges; agents get the project's Jira as an MCP server, read-only unless allowed; the same on a team server with each member's token, and on the phone
++- **Linked tickets**: link a task by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue, read before the link, with a comment on the ticket that names the task (removed at unlink), a badge per ticket on the card and search by key; on the desktop, a team server and the phone
++- **Azure OpenAI** as a real provider: endpoint, key and deployments, one account per resource, the key only sent to its own endpoint, each member's own accounts on a team server and the phone
++- **Settings > Scheduling**: every project's scheduled tasks, days and a time or a cron expression with its next runs, chains of cards that start one after the other, and a scheduler that starts with the app or by hand and checks every 5 to 120 seconds
++- **« Right now »** at the top of a running task's Overview: the phase, what the agent works on, the subtasks done, a way to the logs and to « Guide the agent »
++- **Captures in the pull request**: a task that changes a screen takes its screens before and after, replaces personal data with fakes of the same format, and shows them in its PR on GitHub, GitLab, Azure DevOps and Bitbucket; a Captures tab in the task, a camera on the card, review and publish from the phone
++- **Resume what was interrupted**: tasks cut by closing the app or a crash, and runs cut by a team server restart, read « Interrupted » and are offered to resume where they stopped
++- **Quality**: dead code removed across the codebase, test coverage raised to 99.5 % (backend) and 96 % (interface) with many fixes found on the way, and security hardening of the server, the desktop app and the mobile app
++
++### v1.6.1 — November 28, 2026
+ 
+ - **Plan a sprint**: the Plan view shows a capacity gauge in points against the velocity of the last 3 sprints (or a target for a first sprint) and the team's availability in %; tasks move by drag and drop or the keyboard, the last move can be undone, the backlog has quick filters (urgent, bugs, not estimated) and « Estimate », carried-over and waiting tasks are marked, and a planned sprint starts from the view
+ - **Propose the sprint**: from the sprint banner, the Plan view or a new sprint, set the goal, the capacity and the intent (Balanced, Safer, Bugs first, Around the goal); rules rank the backlog and add blockers first, the selected provider's model composes the sprint with a reason per task, the best that do not fit are shown under the capacity line, variants and a suggested goal, then one undoable « Add N tasks »; rules propose alone without a model, and the model only reads titles, the start of descriptions, priority, type, points, labels and dependencies
+-- 
+2.43.0
+

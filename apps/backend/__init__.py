@@ -19,5 +19,5 @@ Quick Start:
 See README.md for full documentation.
 """
 
-__version__ = "1.6.1"
+__version__ = "1.7.0"
 __author__ = "WorkPilot AI Team"
