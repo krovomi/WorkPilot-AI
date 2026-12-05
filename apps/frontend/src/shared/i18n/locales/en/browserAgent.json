@@ -139,7 +139,8 @@
 		"reviewHint": "A review card puts the test on its own branch, never in the project folder; a file is saved outside the project.",
 		"savedTo": "Saved to {{path}}",
 		"envVars": "Set these environment variables before running the test: {{names}}",
-		"skipped": "{{count}} step(s) have no selector this framework can express and were left as comments.",
+		"skipped_one": "{{count}} step has no selector this framework can express and was left as a comment.",
+		"skipped_other": "{{count}} steps have no selector this framework can express and were left as comments.",
 		"data": {
 			"file": "The values typed while recording are read from {{path}}, written beside the test: edit them there.",
 			"keys": "Typed values",

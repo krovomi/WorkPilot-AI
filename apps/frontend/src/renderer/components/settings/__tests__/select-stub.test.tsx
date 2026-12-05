@@ -1,5 +1,5 @@
 /** The jsdom stand-in for Radix Select behaves as the tests that use it expect. */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
 	pick,
@@ -60,5 +60,42 @@ describe("select-stub", () => {
 		fireEvent.click(screen.getByText("outside"));
 		pick(free, "x");
 		expect(screen.getByText("inside")).toBeInTheDocument();
+	});
+
+	it("gives the focus back to the trigger after a pick, unless prevented", () => {
+		const keep = vi.fn((event: Event) => event.preventDefault());
+		const view = render(
+			<>
+				<Select>
+					<SelectTrigger id="free" />
+					<SelectContent>
+						<SelectItem value="a">plain</SelectItem>
+					</SelectContent>
+				</Select>
+				<Select>
+					<SelectTrigger id="kept" />
+					<SelectContent onCloseAutoFocus={keep}>
+						<SelectItem value="b">kept</SelectItem>
+					</SelectContent>
+				</Select>
+			</>,
+		);
+		const [free, kept] = selects(view.container);
+		act(() => pick(free, "a"));
+		expect(document.activeElement).toBe(free.querySelector("[data-trigger]"));
+		act(() => pick(kept, "b"));
+		expect(keep).toHaveBeenCalledTimes(1);
+		expect(document.activeElement).toBe(free.querySelector("[data-trigger]"));
+	});
+
+	it("finds an option whose value a CSS selector cannot hold", () => {
+		const change = vi.fn();
+		const view = render(
+			<Select onValueChange={change}>
+				<SelectItem value={"acme\u0000a1"}>nul</SelectItem>
+			</Select>,
+		);
+		pick(selects(view.container)[0], "acme\u0000a1");
+		expect(change).toHaveBeenCalledWith("acme\u0000a1");
 	});
 });

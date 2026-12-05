@@ -186,7 +186,7 @@ describe("profiles", () => {
 	it("adds and updates profiles, expanding a home path, and generates free ids", async () => {
 		const m = await manager();
 		m.saveProfile(profile("work", { name: "Work", configDir: "~/.work" }));
-		expect(m.getProfile("work")?.configDir).toBe(`${h.home}/.work`);
+		expect(m.getProfile("work")?.configDir).toBe(path.join(h.home, ".work"));
 		m.saveProfile(profile("work", { name: "Work 2" }));
 		expect(m.getSettings().profiles.map((p) => p.name)).toEqual(["Primary", "Work 2"]);
 		expect(stored().profiles).toHaveLength(2);

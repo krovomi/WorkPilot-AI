@@ -46,7 +46,8 @@
 		"reasons": {
 			"inactivity": "Pause après plusieurs modifications"
 		},
-		"description": "Pause de {{duration}} après {{count}} modifications de ce fichier. Une tâche Kanban peut reprendre le travail là où vous l'avez laissé.",
+		"description_one": "Pause de {{duration}} après {{count}} modification de ce fichier. Une tâche Kanban peut reprendre le travail là où vous l'avez laissé.",
+		"description_other": "Pause de {{duration}} après {{count}} modifications de ce fichier. Une tâche Kanban peut reprendre le travail là où vous l'avez laissé.",
 		"accept": "Créer une tâche de reprise",
 		"decline": "Non merci",
 		"emptyTitle": "Aucune reprise proposée",
@@ -59,7 +60,8 @@
 	"task": {
 		"suggestionTitle": "{{title}} ({{file}})",
 		"takeoverTitle": "Reprendre le travail sur {{file}}",
-		"takeoverBody": "Le développeur s'est arrêté après {{count}} modifications de ce fichier. Lire ses changements en cours (git diff) et terminer le travail commencé, sans repartir de zéro.",
+		"takeoverBody_one": "Le développeur s'est arrêté après {{count}} modification de ce fichier. Lire ses changements en cours (git diff) et terminer le travail commencé, sans repartir de zéro.",
+		"takeoverBody_other": "Le développeur s'est arrêté après {{count}} modifications de ce fichier. Lire ses changements en cours (git diff) et terminer le travail commencé, sans repartir de zéro.",
 		"file": "Fichier : {{file}}",
 		"lines": "Lignes : {{start}} à {{end}}",
 		"fix": "Correction proposée :",

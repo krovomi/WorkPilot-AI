@@ -92,7 +92,7 @@ describe("loading", () => {
 
 		api.checkGitLabConnection.mockResolvedValueOnce({ success: false });
 		await act(() => result.current.refresh());
-		expect(result.current.error).toBe("Failed to check connection");
+		expect(result.current.error).toBe("Failed to check GitLab connection");
 
 		api.checkGitLabConnection.mockRejectedValueOnce(new Error("ENOTFOUND"));
 		await act(() => result.current.refresh());
@@ -100,7 +100,21 @@ describe("loading", () => {
 
 		api.checkGitLabConnection.mockRejectedValueOnce("x");
 		await act(() => result.current.refresh());
-		expect(result.current.error).toBe("Failed to fetch MRs");
+		expect(result.current.error).toBe("Unknown error");
+	});
+
+	it("passes on whether the GitLab project is the project's own", async () => {
+		const binding = { status: "noRemote", saved: "acme/shop", candidates: [] };
+		api.checkGitLabConnection.mockResolvedValue({
+			success: true,
+			data: { connected: true, projectPathWithNamespace: "acme/shop", repoBinding: binding },
+		});
+		const { result } = await mounted();
+		expect(result.current.repoBinding).toEqual(binding);
+
+		api.checkGitLabConnection.mockResolvedValue({ success: false, error: "No token" });
+		await act(() => result.current.refresh());
+		expect(result.current.repoBinding).toBeNull();
 	});
 
 	it("does nothing without a project", async () => {
@@ -110,6 +124,54 @@ describe("loading", () => {
 		await act(() => result.current.runReview(1));
 		expect(api.runGitLabMRReview).not.toHaveBeenCalled();
 		expect(await result.current.checkNewCommits(1)).toEqual({ hasNewCommits: false });
+	});
+});
+
+describe("switching projects", () => {
+	it("shows nothing of the previous project while the next one loads", async () => {
+		const hook = renderHook(({ id }) => useGitLabMRs(id), { initialProps: { id: "p1" } });
+		await waitFor(() => expect(hook.result.current.mergeRequests).toEqual([mr(1), mr(2)]));
+		act(() => hook.result.current.selectMR(2));
+
+		let answer: (value: unknown) => void = () => undefined;
+		api.checkGitLabConnection.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		hook.rerender({ id: "p2" });
+
+		expect(hook.result.current).toMatchObject({
+			mergeRequests: [],
+			selectedMRIid: null,
+			projectPath: null,
+			repoBinding: null,
+		});
+		await act(async () => {
+			answer({ success: true, data: { connected: true, projectPathWithNamespace: "acme/other" } });
+		});
+		await waitFor(() => expect(hook.result.current.projectPath).toBe("acme/other"));
+	});
+
+	it("drops the answer of the project left while GitLab answered", async () => {
+		let answerP1: (value: unknown) => void = () => undefined;
+		api.checkGitLabConnection.mockReturnValueOnce(new Promise((resolve) => (answerP1 = resolve)));
+		const hook = renderHook(({ id }) => useGitLabMRs(id), { initialProps: { id: "p1" } });
+
+		api.checkGitLabConnection.mockResolvedValueOnce({
+			success: true,
+			data: { connected: true, projectPathWithNamespace: "acme/dotnet" },
+		});
+		api.getGitLabMergeRequests.mockResolvedValueOnce({ success: true, data: [mr(9)] });
+		hook.rerender({ id: "p2" });
+		await waitFor(() => expect(hook.result.current.projectPath).toBe("acme/dotnet"));
+
+		// The first project's answer arrives last: it is not this project's.
+		await act(async () => {
+			answerP1({ success: true, data: { connected: true, projectPathWithNamespace: "acme/shop" } });
+		});
+		expect(hook.result.current).toMatchObject({
+			projectPath: "acme/dotnet",
+			mergeRequests: [mr(9)],
+			isLoading: false,
+		});
+		expect(api.getGitLabMergeRequests).not.toHaveBeenCalledWith("p1", "opened");
 	});
 });
 

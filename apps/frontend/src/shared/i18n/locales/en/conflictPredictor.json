@@ -109,7 +109,8 @@
 		},
 		"waveLabel": "Wave {{index}}",
 		"residual": "Residual risk {{value}}",
-		"files": "{{count}} files",
+		"files_one": "{{count}} file",
+		"files_other": "{{count}} files",
 		"unplannedChip": "no plan",
 		"gantt": {
 			"title": "Plan",
@@ -123,14 +124,18 @@
 		},
 		"pairs": {
 			"title": "Riskiest pairs",
-			"shared": "{{count}} shared files",
+			"shared_one": "{{count}} shared file",
+			"shared_other": "{{count}} shared files",
 			"unknown": "unknown footprint",
 			"together": "may share a wave",
 			"mergeClean": "test merge clean",
 			"mergeConflict": "test merge conflicts",
-			"fragile": "{{count}} fragile links",
-			"imports": "{{count}} cross imports",
-			"symbols": "{{count}} removed symbols still used"
+			"fragile_one": "{{count}} fragile link",
+			"fragile_other": "{{count}} fragile links",
+			"imports_one": "{{count}} cross import",
+			"imports_other": "{{count}} cross imports",
+			"symbols_one": "{{count}} removed symbol still used",
+			"symbols_other": "{{count}} removed symbols still used"
 		},
 		"run": {
 			"running": "Running wave {{current}} of {{total}}.",
@@ -144,16 +149,20 @@
 		"notices": {
 			"cycle": "Dependency cycle, cannot be planned without you: {{tasks}}",
 			"blockedByCycle": "Waiting on a spec of a cycle: {{tasks}}",
-			"drift": "{{task}} touched {{count}} files outside its plan. Replan?",
+			"drift_one": "{{task}} touched {{count}} file outside its plan. Replan?",
+			"drift_other": "{{task}} touched {{count}} files outside its plan. Replan?",
 			"runningConflict": "{{task}} shares files with {{running}}, already running.",
-			"unplanned": "{{count}} specs have no plan yet: their footprint is unknown.",
+			"unplanned_one": "{{count}} spec has no plan yet: its footprint is unknown.",
+			"unplanned_other": "{{count}} specs have no plan yet: their footprint is unknown.",
 			"error": "Could not compute the waves: {{error}}"
 		},
 		"mergeCheck": {
 			"split": "{{a}} and {{b}} are under the tolerance, but a test merge of their worktrees conflicts on {{files}}: they run in different waves.",
 			"summary": "Test merges of the pairs sharing a wave: {{checked}} checked, {{conflicts}} split. Only committed work is merged; no worktree or branch is changed.",
-			"unchecked": "{{count}} pairs sharing a wave were not test-merged (limit reached).",
-			"failed": "Git could not test-merge {{count}} pairs (no common history, or git older than 2.38)."
+			"unchecked_one": "{{count}} pair sharing a wave was not test-merged (limit reached).",
+			"unchecked_other": "{{count}} pairs sharing a wave were not test-merged (limit reached).",
+			"failed_one": "Git could not test-merge {{count}} pair (no common history, or git older than 2.38).",
+			"failed_other": "Git could not test-merge {{count}} pairs (no common history, or git older than 2.38)."
 		},
 		"resume": {
 			"title": "A run was interrupted at wave {{current}} of {{total}} (saved {{savedAt}}). Tasks already started kept going.",
@@ -167,7 +176,8 @@
 			"unavailable": "Fragile zones: git could not read the project's history; scores use shared files only."
 		},
 		"code": {
-			"summary": "Code links: {{count}} files read for imports and removed symbols, in any language.",
+			"summary_one": "Code links: {{count}} file read for imports and removed symbols, in any language.",
+			"summary_other": "Code links: {{count}} files read for imports and removed symbols, in any language.",
 			"capped": "The file limit was reached: some files were not read."
 		},
 		"history": {
