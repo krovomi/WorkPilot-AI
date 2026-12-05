@@ -11,7 +11,6 @@ function mockService(name: string) {
 }
 
 vi.mock("../architecture-visualizer-service", () => mockService("architectureVisualizerService"));
-vi.mock("../auto-refactor-service", () => mockService("autoRefactorService"));
 vi.mock("../code-migration-service", () => mockService("codeMigrationService"));
 vi.mock("../code-playground-service", () => mockService("codePlaygroundService"));
 vi.mock("../context-mesh-service", () => mockService("contextMeshService"));
@@ -34,7 +33,7 @@ describe("configurePythonFeatureServices", () => {
 
 	it("gives every feature service the managed Python and backend", () => {
 		configurePythonFeatureServices("/venv/bin/python", "/app/backend");
-		expect(configures.size).toBe(14);
+		expect(configures.size).toBe(13);
 		for (const [name, configure] of configures) {
 			expect(configure, name).toHaveBeenCalledWith(
 				"/venv/bin/python",

@@ -69,9 +69,3 @@ export function accountsWithPlan(provider: string): AccountWithPlan[] {
 		}));
 }
 
-/** Whether a signed-in Claude account is on a Team or Enterprise organization. */
-export function hasClaudeOrganizationPlan(): boolean {
-	return accountsWithPlan("anthropic").some(
-		(account) => account.signedIn && (account.plan === "team" || account.plan === "enterprise"),
-	);
-}
