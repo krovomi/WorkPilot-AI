@@ -43,6 +43,7 @@ export const MOBILE_PAGES = [
 	"projects/ideas",
 	"projects/insights",
 	"projects/insights/detail",
+	"projects/jira",
 	"projects/leaderboard",
 	"projects/more",
 	"projects/new",
