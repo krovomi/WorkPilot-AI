@@ -3123,6 +3123,10 @@
 			"secretPlaceholder": "Collez la clé d'accès secrète du compte",
 			"secretKeep": "Laisser vide pour garder le secret enregistré",
 			"region": "Région",
+			"endpoint": "Endpoint de la ressource Azure OpenAI",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "La clé ne part que vers cette ressource : un nouvel endpoint demande une nouvelle clé. Le premier déploiement est celui par défaut ; sans déploiement, ceux de la page Azure OpenAI servent.",
 			"testUnchecked": "Clé enregistrée. {{provider}} n'offre aucune vérification que WorkPilot puisse lancer avec elle : la première tâche dira si elle marche."
 		},
 		"spend": {

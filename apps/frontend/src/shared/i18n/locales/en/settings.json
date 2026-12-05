@@ -3123,6 +3123,10 @@
 			"secretPlaceholder": "Paste the account's secret access key",
 			"secretKeep": "Leave empty to keep the saved secret",
 			"region": "Region",
+			"endpoint": "Endpoint of the Azure OpenAI resource",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "The key only goes to this resource: a new endpoint takes a new key. The first deployment is the default; without any, those of the Azure OpenAI page are used.",
 			"testUnchecked": "Key saved. {{provider}} offers no check WorkPilot can run with it: the first task tells whether it works."
 		},
 		"spend": {

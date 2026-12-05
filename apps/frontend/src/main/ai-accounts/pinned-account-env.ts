@@ -7,18 +7,20 @@
  * store, and must belong to the provider the pin is for. Its key replaces the
  * one the credential manager chose (default account, API profile, main key)
  * and goes to the provider's own endpoint, so a base URL a profile named is
- * dropped, as for the default account (`ai-account-key.ts`). A pin to an
+ * dropped, as for the default account (`ai-account-key.ts`); an Azure OpenAI
+ * account brings its own resource and deployments instead. A pin to an
  * account that is gone or cannot be decrypted leaves the environment as it
  * was: the task runs on the provider's default, with a warning in the log.
  */
 
-import { accountProviderOf } from "../../shared/types/ai-accounts";
+import { accountProviderOf, ENDPOINT_PROVIDERS } from "../../shared/types/ai-accounts";
 import { appLog } from "../app-logger";
 import {
 	PROVIDER_BASE_URL_ENV_VARS,
 	PROVIDER_KEY_ENV_VARS,
 } from "../services/provider-settings-keys";
 import { aiAccountStore } from "./ai-accounts";
+import { azureAccountEnv } from "./azure-account-env";
 
 /** The key of `accountId` when it is an account of `provider`, or undefined. */
 export function pinnedAccountKey(
@@ -63,6 +65,13 @@ export function applyPinnedAccount(
 	const keyVar = PROVIDER_KEY_ENV_VARS[accountProvider];
 	const key = pinnedAccountKey(accountProvider, accountId);
 	if (!key || !keyVar) return false;
+	// An Azure OpenAI account goes to its own resource, with its deployments.
+	if (ENDPOINT_PROVIDERS.includes(accountProvider)) {
+		const target = azureAccountEnv(accountId as string, key);
+		if (!target) return false;
+		Object.assign(env, target);
+		return true;
+	}
 	env[keyVar] = key;
 	const baseUrlVar = PROVIDER_BASE_URL_ENV_VARS[accountProvider];
 	if (baseUrlVar) delete env[baseUrlVar];

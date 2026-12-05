@@ -80,12 +80,34 @@ export function normalizeAzureOpenAIEndpoint(value: unknown): string | undefined
  * refuse and a repeat are dropped.
  */
 export function parseAzureDeployments(value: unknown): string[] {
-	if (typeof value !== "string") return [];
+	const parts = typeof value === "string" ? value.split(/[\s,;]+/) : Array.isArray(value) ? value : [];
 	const names: string[] = [];
-	for (const name of value.split(/[\s,;]+/)) {
-		if (DEPLOYMENT.test(name) && !names.includes(name)) names.push(name);
+	for (const name of parts) {
+		if (isAzureDeployment(name) && !names.includes(name)) names.push(name);
 	}
 	return names;
+}
+
+/** A deployment name Azure would accept. */
+export function isAzureDeployment(value: unknown): value is string {
+	return typeof value === "string" && DEPLOYMENT.test(value);
+}
+
+/**
+ * The variables of one Azure OpenAI target (the provider page's, or an AI
+ * account's): its endpoint and its deployments, the first being the default.
+ */
+export function azureTargetEnv(
+	endpoint: string | undefined,
+	deployments: readonly string[],
+): Record<string, string> {
+	const env: Record<string, string> = {};
+	if (endpoint) env[AZURE_OPENAI_ENV.endpoint] = endpoint;
+	if (deployments.length) {
+		env[AZURE_OPENAI_ENV.deployments] = deployments.join(",");
+		env[AZURE_OPENAI_ENV.deployment] = deployments[0];
+	}
+	return env;
 }
 
 /**
@@ -98,13 +120,8 @@ export function azureOpenAIEnv(
 	settings: Readonly<Record<string, unknown>> | undefined,
 ): Record<string, string> {
 	if (!isAzureOpenAI(provider) || !settings) return {};
-	const env: Record<string, string> = {};
-	const endpoint = normalizeAzureOpenAIEndpoint(settings[AZURE_OPENAI_SETTINGS.endpoint]);
-	if (endpoint) env[AZURE_OPENAI_ENV.endpoint] = endpoint;
-	const deployments = parseAzureDeployments(settings[AZURE_OPENAI_SETTINGS.deployments]);
-	if (deployments.length) {
-		env[AZURE_OPENAI_ENV.deployments] = deployments.join(",");
-		env[AZURE_OPENAI_ENV.deployment] = deployments[0];
-	}
-	return env;
+	return azureTargetEnv(
+		normalizeAzureOpenAIEndpoint(settings[AZURE_OPENAI_SETTINGS.endpoint]),
+		parseAzureDeployments(settings[AZURE_OPENAI_SETTINGS.deployments]),
+	);
 }

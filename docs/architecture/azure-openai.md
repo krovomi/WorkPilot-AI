@@ -53,5 +53,5 @@ côté Electron, dans `src/shared/constants/azure-openai.ts` et
 
 - Authentification par clé seulement ; l'identité Entra (jeton `Bearer` d'Azure) n'est pas
   branchée.
-- Un seul compte Azure par poste pour l'instant : les comptes multiples (bureau, membres du mode
-  serveur, mobile) sont un lot suivant.
+- Plusieurs ressources : un compte par ressource dans Réglages, Comptes IA
+  ([ai-accounts.md](ai-accounts.md#azure-openai)), chacun avec sa clé liée à son endpoint.

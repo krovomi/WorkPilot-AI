@@ -10,6 +10,7 @@ const backend = vi.hoisted(() => ({ fetch: vi.fn() }));
 vi.mock("../../lib/local-backend", () => ({ localBackendFetch: backend.fetch }));
 
 import type { AppSettings } from "../../../shared/types";
+import { useAiAccountsStore } from "../../stores/ai-accounts-store";
 import { useSettingsStore } from "../../stores/settings-store";
 import {
 	fetchProviderModelCatalog,
@@ -27,6 +28,7 @@ function setDeployments(value: string | undefined): void {
 describe("Azure OpenAI catalog", () => {
 	beforeEach(() => {
 		backend.fetch.mockReset();
+		useAiAccountsStore.setState({ accounts: [], defaults: {} });
 	});
 
 	it("offers the named deployments, the default first, without asking the backend", async () => {
@@ -49,5 +51,44 @@ describe("Azure OpenAI catalog", () => {
 		expect(snapshot.models).toEqual([]);
 		expect(snapshot.source).toBe("static");
 		expect(backend.fetch).not.toHaveBeenCalled();
+	});
+
+	it("offers the accounts' deployments when the page names none", async () => {
+		setDeployments(undefined);
+		const { result } = renderHook(() => useProviderModelCatalog("azure-openai"));
+		act(() =>
+			useAiAccountsStore.setState({
+				accounts: [
+					{ id: "a", provider: "azure-openai", name: "a", hasKey: true, createdAt: "", deployments: ["o3"] },
+				],
+			}),
+		);
+		await waitFor(() => expect(result.current.models.map((m) => m.value)).toEqual(["o3"]));
+	});
+
+	it("offers the default account's deployments first, then the page's and the other accounts'", async () => {
+		setDeployments("page-model");
+		const account = (id: string, deployments?: string[]) => ({
+			id,
+			provider: "azure-openai",
+			name: id,
+			hasKey: true,
+			createdAt: "2026-12-05T10:00:00.000Z",
+			...(deployments ? { deployments } : {}),
+		});
+		const { result } = renderHook(() => useProviderModelCatalog("azure-openai"));
+		act(() =>
+			useAiAccountsStore.setState({
+				accounts: [account("other", ["o4-mini", "gpt-5"]), account("prod", ["gpt-5"]), account("bare")],
+				defaults: { "azure-openai": "prod" },
+			}),
+		);
+		await waitFor(() =>
+			expect(result.current.models.map((m) => m.value)).toEqual(["gpt-5", "page-model", "o4-mini"]),
+		);
+		act(() => useAiAccountsStore.setState({ defaults: {} }));
+		await waitFor(() =>
+			expect(result.current.models.map((m) => m.value)).toEqual(["page-model", "o4-mini", "gpt-5"]),
+		);
 	});
 });

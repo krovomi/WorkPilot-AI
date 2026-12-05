@@ -28,7 +28,7 @@ import {
 	providerPageEnv,
 } from "./provider-settings-keys";
 import { loadBetterSqlite } from "./windsurf-sqlite";
-import { defaultAccountKey, settingsApiKey } from "../ai-accounts/ai-account-key";
+import { defaultAccountBaseUrl, defaultAccountKey, settingsApiKey } from "../ai-accounts/ai-account-key";
 import { loginAccountEnv } from "../ai-accounts/login-accounts";
 import { defaultAccountEnv } from "../ai-accounts/account-env";
 
@@ -566,7 +566,7 @@ export class CredentialManager extends EventEmitter {
 			// Source 0: the default account of Settings → AI accounts (its own endpoint).
 			// Source 1: Chercher un profil API dans profiles.json (Custom Endpoints)
 			let apiKey: string | undefined = defaultAccountKey(provider);
-			let baseUrl: string | undefined;
+			let baseUrl = apiKey ? defaultAccountBaseUrl(provider) : undefined;
 			let profileName: string | undefined;
 			if (apiKey) profileName = provider;
 			try {

@@ -18,15 +18,19 @@ import { readSettingsFile } from "../settings-utils";
 /** Statuses of the deployment probe that prove the deployment exists. */
 const DEPLOYMENT_ANSWERS = new Set([200, 400, 429]);
 
+/**
+ * `deployments` are those of the resource tested (an AI account's); without
+ * them, the provider page's are probed only on the provider page's endpoint.
+ */
 export async function azureOpenAIKeyCheck(
 	apiKey: string,
 	signal?: AbortSignal,
 	baseUrl?: string,
+	deployments?: readonly string[],
 ): Promise<Response> {
 	const settings = readSettingsFile() ?? {};
-	const endpoint =
-		normalizeAzureOpenAIEndpoint(baseUrl) ??
-		normalizeAzureOpenAIEndpoint(settings[AZURE_OPENAI_SETTINGS.endpoint]);
+	const pageEndpoint = normalizeAzureOpenAIEndpoint(settings[AZURE_OPENAI_SETTINGS.endpoint]);
+	const endpoint = normalizeAzureOpenAIEndpoint(baseUrl) ?? pageEndpoint;
 	if (!endpoint) {
 		throw new Error(
 			"Azure OpenAI endpoint missing or not an Azure OpenAI resource (https://<resource>.openai.azure.com)",
@@ -34,7 +38,9 @@ export async function azureOpenAIKeyCheck(
 	}
 	const headers = { "api-key": apiKey };
 	const models = await fetch(`${endpoint}/models`, { headers, signal });
-	const [deployment] = parseAzureDeployments(settings[AZURE_OPENAI_SETTINGS.deployments]);
+	const [deployment] =
+		deployments ??
+		(endpoint === pageEndpoint ? parseAzureDeployments(settings[AZURE_OPENAI_SETTINGS.deployments]) : []);
 	if (!models.ok || !deployment) return models;
 	const probe = await fetch(`${endpoint}/chat/completions`, {
 		method: "POST",
