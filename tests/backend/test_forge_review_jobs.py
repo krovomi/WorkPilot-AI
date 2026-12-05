@@ -397,3 +397,72 @@ def test_the_person_posts_a_review_through_the_relay():
     )
     notes = "/projects/acme%2Flab/merge_requests/3/notes"
     assert gitlab_call("POST", notes, "acme/lab") is not None
+
+
+@pytest.mark.asyncio
+async def test_a_review_the_server_will_not_start_says_why(server, monkeypatch):
+    from server.services.project_jobs import get_project_jobs
+    from server.services.run_manager import RunManagerError
+    from shared_features.forge_review import GITHUB
+
+    async def full(**_kwargs):
+        raise RunManagerError("The organization runs all it may")
+
+    monkeypatch.setattr(get_project_jobs(), "start", full)
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await GITHUB.start(_request(), {"number": 7}, _scope(server), db)
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "The organization runs all it may",
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_finished_review_is_not_cancelled(server):
+    from server.db.models import ProjectJob
+    from shared_features.forge_review import GITHUB
+
+    async with await _db() as db:
+        job = ProjectJob(
+            project_id=server["ids"][0],
+            feature=GITHUB.forge.feature,
+            status="succeeded",
+        )
+        db.add(job)
+        await db.commit()
+        job_id = job.id
+    async with await _db() as db:
+        answer = await GITHUB.cancel_job(job_id, _request(), _scope(server), db)
+    assert answer == {"cancelled": False}
+
+
+@pytest.mark.asyncio
+async def test_a_request_number_past_the_largest_has_no_review(server):
+    from shared_features.forge_review import GITHUB, NUMBER_MAX
+
+    past = str(NUMBER_MAX + 1)
+    assert await GITHUB.reviews(f"7,{past}", _scope(server)) == {"reviews": {"7": None}}
+
+
+@pytest.mark.asyncio
+async def test_what_was_posted_is_not_recorded_on_a_review_it_cannot_read(
+    server, monkeypatch
+):
+    from server.services.project_jobs import get_project_jobs
+    from shared_features.forge_review import GITHUB, Posted
+
+    directory = server["clone"] / ".workpilot" / "github" / "pr"
+    directory.mkdir(parents=True)
+    (directory / "review_7.json").write_text("{cut short", encoding="utf-8")
+    for number, status in ((0, 422), (7, 404)):
+        with pytest.raises(HTTPException) as refused:
+            await GITHUB.mark_posted(number, _request(), Posted(), _scope(server))
+        assert refused.value.status_code == status, number
+    assert (directory / "review_7.json").read_text(encoding="utf-8") == "{cut short"
+
+    # While the request's review runs, the runner owns the file.
+    monkeypatch.setattr(get_project_jobs(), "running_job", lambda *_a: "job-1")
+    with pytest.raises(HTTPException) as busy:
+        await GITHUB.mark_posted(7, _request(), Posted(), _scope(server))
+    assert busy.value.status_code == 409

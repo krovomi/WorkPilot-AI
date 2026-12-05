@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import i18n from "i18next";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type {
+	ForgeBinding,
 	GitLabMergeRequest,
 	GitLabMRReviewProgress,
 	GitLabMRReviewResult,
@@ -36,6 +38,8 @@ interface UseGitLabMRsResult {
 	isReviewing: boolean;
 	isConnected: boolean;
 	projectPath: string | null;
+	/** Whether the GitLab project listed is the project's own (its git remotes). */
+	repoBinding: ForgeBinding | null;
 	activeMRReviews: number[]; // MR iids currently being reviewed
 	selectMR: (mrIid: number | null) => void;
 	refresh: () => Promise<void>;
@@ -74,6 +78,10 @@ export function useGitLabMRs(
 	const [selectedMRIid, setSelectedMRIid] = useState<number | null>(null);
 	const [isConnected, setIsConnected] = useState(false);
 	const [projectPath, setProjectPath] = useState<string | null>(null);
+	const [repoBinding, setRepoBinding] = useState<ForgeBinding | null>(null);
+	// The project shown: an answer for another one (the tab changed while
+	// GitLab answered) is that project's merge requests, never this one's.
+	const currentProjectIdRef = useRef(projectId);
 
 	const getMRReviewState = useMRReviewStore((state) => state.getMRReviewState);
 
@@ -131,9 +139,11 @@ export function useGitLabMRs(
 			// First check connection
 			const connectionResult =
 				await window.electronAPI.checkGitLabConnection(projectId);
+			if (currentProjectIdRef.current !== projectId) return;
 			if (connectionResult.success && connectionResult.data) {
 				setIsConnected(connectionResult.data.connected);
 				setProjectPath(connectionResult.data.projectPathWithNamespace || null);
+				setRepoBinding(connectionResult.data.repoBinding ?? null);
 
 				if (connectionResult.data.connected) {
 					// Fetch MRs
@@ -141,6 +151,7 @@ export function useGitLabMRs(
 						projectId,
 						stateFilter,
 					);
+					if (currentProjectIdRef.current !== projectId) return;
 					if (result.success && result.data) {
 						setMergeRequests(result.data);
 
@@ -169,15 +180,30 @@ export function useGitLabMRs(
 			} else {
 				setIsConnected(false);
 				setProjectPath(null);
-				setError(connectionResult.error || "Failed to check connection");
+				setRepoBinding(null);
+				setError(connectionResult.error || i18n.t("gitlab:errors.checkConnection"));
 			}
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Failed to fetch MRs");
+			if (currentProjectIdRef.current !== projectId) return;
+			setError(err instanceof Error ? err.message : i18n.t("gitlab:errors.unknown"));
 			setIsConnected(false);
 		} finally {
-			setIsLoading(false);
+			// A stale answer leaves the loading flag to the load of the project shown.
+			if (currentProjectIdRef.current === projectId) setIsLoading(false);
 		}
 	}, [projectId, stateFilter, getMRReviewState]);
+
+	// Another project: nothing of the previous one stays on screen (its
+	// GitLab project, merge requests, selection) while the new one loads.
+	useEffect(() => {
+		currentProjectIdRef.current = projectId;
+		setMergeRequests([]);
+		setSelectedMRIid(null);
+		setProjectPath(null);
+		setRepoBinding(null);
+		setIsConnected(false);
+		setError(null);
+	}, [projectId]);
 
 	useEffect(() => {
 		fetchMRs();
@@ -391,6 +417,7 @@ export function useGitLabMRs(
 		isReviewing,
 		isConnected,
 		projectPath,
+		repoBinding,
 		activeMRReviews,
 		selectMR,
 		refresh,

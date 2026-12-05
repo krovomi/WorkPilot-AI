@@ -28,6 +28,7 @@ import { extractSubtaskFiles } from "../../shared/utils/subtask-files";
 import { subtaskBlockFields } from "../../shared/utils/subtask-unblock";
 import { isMeaningfulFeatureTitle } from "../../shared/utils/task-title";
 import { readyToStart } from "../lib/start-readiness";
+import type { TaskDeleteFailure } from "../lib/task-delete-error";
 
 interface TaskState {
 	tasks: Task[];
@@ -1309,15 +1310,13 @@ export async function deleteTask(
 			return { success: true };
 		}
 
-		return {
-			success: false,
-			error: result.error || "Failed to delete task",
-		};
+		// No reason given: the caller says so in the app's language.
+		return { success: false, error: result.error };
 	} catch (error) {
 		console.error("Error deleting task:", error);
 		return {
 			success: false,
-			error: error instanceof Error ? error.message : "Unknown error",
+			error: error instanceof Error ? error.message : undefined,
 		};
 	}
 }
@@ -1471,66 +1470,71 @@ export async function restoreTask(
 
 /**
  * Delete multiple tasks
- * Permanently removes tasks from the project
+ * Permanently removes tasks from the project. Each card is tried even when
+ * another fails; `failures` names the ones that stayed and why.
  */
-export async function deleteTasks(
-	taskIds: string[],
-): Promise<{ success: boolean; error?: string; failedIds?: string[] }> {
-	const store = useTaskStore.getState();
-	const failedIds: string[] = [];
+export async function deleteTasks(taskIds: string[]): Promise<{
+	success: boolean;
+	error?: string;
+	failedIds?: string[];
+	failures?: TaskDeleteFailure[];
+}> {
+	const before = useTaskStore.getState().tasks;
+	const findTask = (id: string) =>
+		before.find((t) => t.id === id || t.specId === id);
+	const failures: TaskDeleteFailure[] = [];
 
-	try {
-		// Create backups before deletion
-		cleanupExpiredBackups();
-		const now = Date.now();
-		for (const taskId of taskIds) {
-			const task = store.tasks.find(
-				(t) => t.id === taskId || t.specId === taskId,
-			);
-			if (task) {
-				deletedTasksBackup.set(taskId, { task: { ...task }, timestamp: now });
-			}
+	// Create backups before deletion
+	cleanupExpiredBackups();
+	const now = Date.now();
+	for (const taskId of taskIds) {
+		const task = findTask(taskId);
+		if (task) {
+			deletedTasksBackup.set(taskId, { task: { ...task }, timestamp: now });
 		}
+	}
 
-		// Delete tasks one by one (API only supports single delete)
-		for (const taskId of taskIds) {
-			const result = await globalThis.electronAPI.deleteTask(taskId);
-			if (!result.success) {
-				failedIds.push(taskId);
-				// Remove backup for failed deletion
-				deletedTasksBackup.delete(taskId);
-			}
-		}
-
-		// Remove successfully deleted tasks from local state
-		const deletedIds = new Set(taskIds.filter((id) => !failedIds.includes(id)));
-		store.setTasks(
-			store.tasks.filter(
-				(t) => !deletedIds.has(t.id) && !deletedIds.has(t.specId || ""),
-			),
-		);
-
-		// Clear selection if selected task was deleted
-		if (store.selectedTaskId && deletedIds.has(store.selectedTaskId)) {
-			store.selectTask(null);
-		}
-
-		if (failedIds.length > 0) {
-			return {
+	// Delete tasks one by one (API only supports single delete)
+	for (const taskId of taskIds) {
+		const result = await globalThis.electronAPI
+			.deleteTask(taskId)
+			.catch((error: unknown) => ({
 				success: false,
-				error: `Failed to delete ${failedIds.length} task(s)`,
-				failedIds,
-			};
+				error: error instanceof Error ? error.message : undefined,
+			}));
+		if (!result.success) {
+			failures.push({
+				id: taskId,
+				title: findTask(taskId)?.title ?? taskId,
+				error: result.error,
+			});
+			deletedTasksBackup.delete(taskId);
 		}
+	}
 
-		return { success: true };
-	} catch (error) {
-		console.error("Error deleting tasks:", error);
+	// Read the store again: a running task may take seconds to stop, and the
+	// board can change meanwhile.
+	const failedIds = failures.map((f) => f.id);
+	const deletedIds = new Set(taskIds.filter((id) => !failedIds.includes(id)));
+	const store = useTaskStore.getState();
+	store.setTasks(
+		store.tasks.filter(
+			(t) => !deletedIds.has(t.id) && !deletedIds.has(t.specId || ""),
+		),
+	);
+	if (store.selectedTaskId && deletedIds.has(store.selectedTaskId)) {
+		store.selectTask(null);
+	}
+
+	if (failures.length > 0) {
 		return {
 			success: false,
-			error: error instanceof Error ? error.message : "Unknown error",
+			error: failures.map((f) => f.error).find(Boolean),
+			failedIds,
+			failures,
 		};
 	}
+	return { success: true };
 }
 
 /**
