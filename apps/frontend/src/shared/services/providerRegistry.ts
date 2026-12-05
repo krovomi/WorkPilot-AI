@@ -479,8 +479,8 @@ class ProviderRegistry {
 			}
 
 			if (provider.requiresOAuth) {
-				// Logique OAuth spécifique au provider
-				status.authenticated = this.checkOAuthStatus(name);
+				// Anthropic, the only OAuth provider checked here, returned above.
+				status.authenticated = false;
 			}
 		} catch (error) {
 			status.error = error instanceof Error ? error.message : "Unknown error";
@@ -537,23 +537,6 @@ class ProviderRegistry {
 		if (nameLower.includes("windsurf")) return "windsurf";
 
 		return "custom";
-	}
-
-	/**
-	 * Vérifie le statut OAuth pour un provider
-	 */
-	private checkOAuthStatus(providerName: string): boolean {
-		// Logique OAuth spécifique
-		if (providerName === "anthropic") {
-			// Vérifier le token Claude Code OAuth
-			return (
-				typeof localStorage !== "undefined" &&
-				(localStorage.getItem("claude_oauth_token") ||
-					localStorage.getItem("anthropic_api_key")) !== null
-			);
-		}
-
-		return false;
 	}
 
 	/**

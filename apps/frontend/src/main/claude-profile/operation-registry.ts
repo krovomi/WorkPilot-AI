@@ -161,7 +161,6 @@ export interface OperationRegistryEvents {
  * - Don't hold long-lived references to RegisteredOperation objects
  * - Always use getOperation(id) to get current state when needed
  * - Subscribe to 'operation-restarted' events to know when state may have changed
- * - Use hasOperation(id) to verify an operation is still registered
  *
  * EXAMPLE: Safely working with operation references
  * ```typescript
@@ -171,7 +170,7 @@ export interface OperationRegistryEvents {
  * let operation = registry.getOperation('task-123');
  *
  * // Listen for restarts
- * registry.onOperationRestarted((operationId, oldProfileId, newProfileId) => {
+ * registry.on("operation-restarted", (operationId, oldProfileId, newProfileId) => {
  *   if (operationId === 'task-123') {
  *     // Refresh reference after restart
  *     operation = registry.getOperation('task-123');
@@ -290,17 +289,6 @@ class ClaudeOperationRegistry extends EventEmitter {
 	 */
 	getOperation(id: string): RegisteredOperation | undefined {
 		return this.operations.get(id);
-	}
-
-	/**
-	 * Check if an operation exists and is currently registered.
-	 * Use this to verify an operation reference is still valid.
-	 *
-	 * @param id - Operation ID to check
-	 * @returns true if operation exists in registry, false otherwise
-	 */
-	hasOperation(id: string): boolean {
-		return this.operations.has(id);
 	}
 
 	/**
@@ -481,72 +469,6 @@ class ClaudeOperationRegistry extends EventEmitter {
 		this.debugLog("All operations cleared");
 	}
 
-	/**
-	 * Type-safe event subscription: operation-registered
-	 * Subscribe to operation registration events
-	 */
-	onOperationRegistered(
-		callback: (operation: RegisteredOperation) => void,
-	): () => void {
-		this.on("operation-registered", callback);
-		return () => this.off("operation-registered", callback);
-	}
-
-	/**
-	 * Type-safe event subscription: operation-unregistered
-	 * Subscribe to operation unregistration events
-	 */
-	onOperationUnregistered(
-		callback: (operationId: string, type: OperationType) => void,
-	): () => void {
-		this.on("operation-unregistered", callback);
-		return () => this.off("operation-unregistered", callback);
-	}
-
-	/**
-	 * Type-safe event subscription: operation-restarted
-	 * Subscribe to individual operation restart events
-	 */
-	onOperationRestarted(
-		callback: (
-			operationId: string,
-			oldProfileId: string,
-			newProfileId: string,
-		) => void,
-	): () => void {
-		this.on("operation-restarted", callback);
-		return () => this.off("operation-restarted", callback);
-	}
-
-	/**
-	 * Type-safe event subscription: operations-restarted
-	 * Subscribe to batch operation restart events
-	 */
-	onOperationsRestarted(
-		callback: (
-			count: number,
-			oldProfileId: string,
-			newProfileId: string,
-		) => void,
-	): () => void {
-		this.on("operations-restarted", callback);
-		return () => this.off("operations-restarted", callback);
-	}
-
-	/**
-	 * Type-safe event subscription: operation-profile-updated
-	 * Subscribe to operation profile update events
-	 */
-	onOperationProfileUpdated(
-		callback: (
-			operationId: string,
-			oldProfileId: string,
-			newProfileId: string,
-		) => void,
-	): () => void {
-		this.on("operation-profile-updated", callback);
-		return () => this.off("operation-profile-updated", callback);
-	}
 }
 
 // Singleton instance

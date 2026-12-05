@@ -32,31 +32,6 @@ describe("bounty-board-store", () => {
 		expect(new Set(providers).size).toBeGreaterThan(1);
 	});
 
-	it("adds, updates, and removes contestants", () => {
-		const { result } = renderHook(() => useBountyBoardStore());
-		act(() => result.current.resetContestants());
-		const before = result.current.contestants.length;
-
-		act(() =>
-			result.current.addContestant({ provider: "grok", model: "grok-2" }),
-		);
-		expect(result.current.contestants.length).toBe(before + 1);
-
-		act(() =>
-			result.current.updateContestant(result.current.contestants.length - 1, {
-				model: "grok-2-mini",
-			}),
-		);
-		expect(
-			result.current.contestants[result.current.contestants.length - 1].model,
-		).toBe("grok-2-mini");
-
-		act(() =>
-			result.current.removeContestant(result.current.contestants.length - 1),
-		);
-		expect(result.current.contestants.length).toBe(before);
-	});
-
 	it("keeps an empty archive list when the reply carries none", async () => {
 		mockListArchives.mockResolvedValueOnce({});
 		const { result } = renderHook(() => useBountyBoardStore());

@@ -642,7 +642,7 @@ describe("board helpers", () => {
 	it("selects, spotlights and filters tasks", () => {
 		useTaskStore.setState({ tasks: [task("t1"), task("t2", { status: "done" })] });
 		store().selectTask("t2");
-		expect(store().getSelectedTask()?.id).toBe("t2");
+		expect(store().selectedTaskId).toBe("t2");
 		store().jumpToTask("t1");
 		expect(store().jumpToTaskId).toBe("t1");
 		store().clearJump();
@@ -665,7 +665,7 @@ describe("board helpers", () => {
 		expect(store().taskOrder?.done).toBeUndefined();
 	});
 
-	it("reports when the order cannot be saved or cleared", () => {
+	it("reports when the order cannot be saved", () => {
 		useTaskStore.setState({ taskOrder: { backlog: ["a"] } as never });
 		const storage = localStorage as unknown as {
 			_setShouldThrow: (v: boolean, e: Error | null) => void;
@@ -676,12 +676,6 @@ describe("board helpers", () => {
 		} finally {
 			storage._setShouldThrow(false, null);
 		}
-		vi.spyOn(localStorage, "removeItem").mockImplementation(() => {
-			throw new Error("x");
-		});
-		store().clearTaskOrder("p1");
-		expect(store().taskOrder).toEqual({ backlog: ["a"] });
-		expect(console.error).toHaveBeenCalledWith("Failed to clear task order:", expect.any(Error));
 	});
 });
 

@@ -21,7 +21,6 @@ interface BountyBoardState {
 	addContestant: (c: BountyContestantInput) => void;
 	updateContestant: (index: number, patch: Partial<BountyContestantInput>) => void;
 	removeContestant: (index: number) => void;
-	resetContestants: () => void;
 
 	startBounty: (projectPath: string, specId: string) => Promise<void>;
 	loadArchives: (projectPath: string, specId: string) => Promise<void>;
@@ -55,8 +54,6 @@ export const useBountyBoardStore = create<BountyBoardState>((set, get) => ({
 		set((state) => ({
 			contestants: state.contestants.filter((_, i) => i !== index),
 		})),
-
-	resetContestants: () => set({ contestants: DEFAULT_CONTESTANTS }),
 
 	startBounty: async (projectPath, specId) => {
 		const api = globalThis.electronAPI;

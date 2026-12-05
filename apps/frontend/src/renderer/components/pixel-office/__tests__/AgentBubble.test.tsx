@@ -1,7 +1,6 @@
 /**
  * The bubble that opens on an agent: what it says about the agent, and which
- * actions it offers for a terminal, a Kanban task, a swarm subtask and a queued
- * task. The task bubble offers "Stop" only to a task that is executing, and
+ * actions it offers for a terminal, a Kanban task and a queued task. The task bubble offers "Stop" only to a task that is executing, and
  * says plainly when a finished task has no log instead of waiting forever.
  */
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -175,26 +174,6 @@ describe("AgentBubble task panel", () => {
 		await waitFor(() =>
 			expect(screen.getByText("No log was recorded for this task.")).toBeTruthy(),
 		);
-	});
-});
-
-describe("AgentBubble swarm subtask", () => {
-	it("offers neither the Kanban nor Stop, which would have no card to act on", () => {
-		bubble({
-			id: "swarm:s1",
-			type: "swarm",
-			taskId: undefined,
-			activity: "typing",
-			fullName: "Subtask 2.1",
-			progress: 30,
-		});
-		expect(screen.getByText("Subtask")).toBeTruthy();
-		expect(screen.getByText("Coding")).toBeTruthy();
-		expect(screen.queryByRole("button", { name: "View in Kanban" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Stop" })).toBeNull();
-		expect(screen.queryByRole("button", { name: /Agent logs/ })).toBeNull();
-		expect(screen.getByText("30%")).toBeTruthy();
-		expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(2);
 	});
 });
 

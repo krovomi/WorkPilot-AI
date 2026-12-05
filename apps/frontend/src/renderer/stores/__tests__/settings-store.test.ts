@@ -641,25 +641,4 @@ describe("Settings Store", () => {
 		});
 	});
 
-	describe("setProviderPriorityOrder", () => {
-		it("should update provider priority order in settings", () => {
-			// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-			const order = ["anthropic", "openai", "google"] as any[];
-			useSettingsStore.getState().setProviderPriorityOrder(order);
-
-			expect(
-				useSettingsStore.getState().settings.providerPriorityOrder,
-			).toEqual(order);
-		});
-
-		it("should persist to main process via IPC", () => {
-			// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-			const order = ["openai"] as any[];
-			useSettingsStore.getState().setProviderPriorityOrder(order);
-
-			expect(mockSaveSettings).toHaveBeenCalledWith({
-				providerPriorityOrder: order,
-			});
-		});
-	});
 });

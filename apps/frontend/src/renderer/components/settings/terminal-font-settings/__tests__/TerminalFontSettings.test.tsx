@@ -141,7 +141,7 @@ describe("TerminalFontSettings - Infinite Re-render Loop Fix", () => {
 
 			// Update a single setting via store
 			act(() => {
-				useTerminalFontSettingsStore.getState().setFontSize(16);
+				useTerminalFontSettingsStore.getState().applySettings({ fontSize: 16 });
 			});
 
 			// Verify store state updated
@@ -158,7 +158,7 @@ describe("TerminalFontSettings - Infinite Re-render Loop Fix", () => {
 
 			for (const size of sizes) {
 				act(() => {
-					useTerminalFontSettingsStore.getState().setFontSize(size);
+					useTerminalFontSettingsStore.getState().applySettings({ fontSize: size });
 				});
 			}
 
@@ -189,8 +189,8 @@ describe("TerminalFontSettings - Infinite Re-render Loop Fix", () => {
 
 			// First change some settings
 			act(() => {
-				useTerminalFontSettingsStore.getState().setFontSize(20);
-				useTerminalFontSettingsStore.getState().setFontWeight(700);
+				useTerminalFontSettingsStore.getState().applySettings({ fontSize: 20 });
+				useTerminalFontSettingsStore.getState().applySettings({ fontWeight: 700 });
 			});
 
 			renderWithI18n(<TerminalFontSettings />);
@@ -220,13 +220,13 @@ describe("TerminalFontSettings - Infinite Re-render Loop Fix", () => {
 			// Simulate concurrent updates
 			const promises = [
 				Promise.resolve().then(() =>
-					act(() => useTerminalFontSettingsStore.getState().setFontSize(16)),
+					act(() => useTerminalFontSettingsStore.getState().applySettings({ fontSize: 16 })),
 				),
 				Promise.resolve().then(() =>
-					act(() => useTerminalFontSettingsStore.getState().setFontWeight(500)),
+					act(() => useTerminalFontSettingsStore.getState().applySettings({ fontWeight: 500 })),
 				),
 				Promise.resolve().then(() =>
-					act(() => useTerminalFontSettingsStore.getState().setLineHeight(1.5)),
+					act(() => useTerminalFontSettingsStore.getState().applySettings({ lineHeight: 1.5 })),
 				),
 			];
 

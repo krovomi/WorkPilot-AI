@@ -32,12 +32,10 @@ interface PermissionsState {
 
 	load: () => Promise<void>;
 	reset: () => void;
-	setUnrestricted: (value: boolean) => void;
 	switchOrg: (
 		orgId: string,
 	) => Promise<{ ok: true } | { ok: false; error: string }>;
 	can: (permission: string) => boolean;
-	canAny: (...permissions: string[]) => boolean;
 }
 
 const EMPTY: Pick<
@@ -65,8 +63,6 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
 	unrestricted: true,
 	error: null,
 	...EMPTY,
-
-	setUnrestricted: (value) => set({ unrestricted: value }),
 
 	reset: () =>
 		set({ loaded: false, loading: false, error: null, unrestricted: true, ...EMPTY }),
@@ -129,11 +125,6 @@ export const usePermissionsStore = create<PermissionsState>((set, get) => ({
 		return state.permissions.has(permission);
 	},
 
-	canAny: (...permissions) => {
-		const state = get();
-		if (state.unrestricted || state.isPlatformAdmin) return true;
-		return permissions.some((p) => state.permissions.has(p));
-	},
 }));
 
 /** Whether the current user holds `permission`. Re-renders when it changes. */

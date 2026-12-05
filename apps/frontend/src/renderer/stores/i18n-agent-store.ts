@@ -16,7 +16,6 @@ interface I18nAgentState {
 
 	/** Translate the missing keys on a review card; empty `locales` is every locale. */
 	translate: (projectPath: string, locales?: string[]) => Promise<void>;
-	setReferenceLocale: (locale: string) => void;
 	startScan: (projectPath: string) => Promise<void>;
 	cancelScan: () => Promise<void>;
 	setStatus: (status: string) => void;
@@ -49,8 +48,6 @@ export const useI18nAgentStore = create<I18nAgentState>((set, get) => ({
 			set({ translating: false, translateError: err instanceof Error ? err.message : String(err) });
 		}
 	},
-
-	setReferenceLocale: (locale) => set({ referenceLocale: locale }),
 
 	startScan: async (projectPath) => {
 		if (!projectPath) {
