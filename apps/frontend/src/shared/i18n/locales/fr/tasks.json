@@ -2027,6 +2027,14 @@
 			"desc": "Changement demandé. La requête en cours peut continuer ; utilisez Refaire pour relancer immédiatement.",
 			"pending": "Bascule…",
 			"pendingTip": "Changement demandé. La requête en cours peut continuer ; utilisez Refaire pour relancer immédiatement."
+		},
+		"tools": {
+			"read": "Lecture",
+			"glob": "Recherche de fichiers",
+			"grep": "Recherche dans le code",
+			"edit": "Modification",
+			"write": "Écriture",
+			"bash": "Exécution"
 		}
 	},
 	"modal": {
