@@ -96,7 +96,14 @@ export function standInBackend(...runnerNames: string[]): StandInBackend {
 		cleanup() {
 			// Windows keeps the folder busy while a run that just finished or was killed exits,
 			// and a background run (recordTaskOutcome) may still be exiting: up to 10 s on a busy runner.
-			rmSync(dir, { recursive: true, force: true, maxRetries: 100, retryDelay: 100 });
+			try {
+				rmSync(dir, { recursive: true, force: true, maxRetries: 100, retryDelay: 100 });
+			} catch (error) {
+				// A fire-and-forget run the test cannot wait for may hold the folder longer on a
+				// loaded Windows runner: the folder stays in the temp dir rather than fail the test.
+				const code = (error as NodeJS.ErrnoException).code;
+				if (code !== "EBUSY" && code !== "EPERM") throw error;
+			}
 		},
 	};
 }

@@ -2900,7 +2900,7 @@ exit $launched.ExitCode
 	 */
 	private async findAvailablePort(startPort: number): Promise<number> {
 		let port = startPort;
-		while (port < startPort + 20) {
+		while (port < startPort + 20 && port <= 65535) {
 			if (await this.isPortAvailable(port)) return port;
 			port++;
 		}
