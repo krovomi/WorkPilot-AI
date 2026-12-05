@@ -170,6 +170,6 @@ describe("the figures", () => {
 		expect(card).toHaveTextContent("Comportement du cycle de vie");
 		expect(card).not.toHaveTextContent("en moyenne");
 		expect(card).not.toHaveTextContent("trop agressifs");
-		expect(card).toHaveTextContent("0 notes de consensus écrites en 30 jours, 0 toujours en usage");
+		expect(card).toHaveTextContent("0 note de consensus écrite en 30 jours, 0 toujours en usage");
 	});
 });

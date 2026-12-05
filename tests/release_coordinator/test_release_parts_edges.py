@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -163,11 +164,20 @@ class _Stuck:
         raise subprocess.TimeoutExpired("deploy", timeout or 0)
 
 
+def _posix(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The POSIX leg on any OS: Windows has neither killpg nor SIGKILL."""
+    monkeypatch.setattr(gates, "is_windows", lambda: False)
+    monkeypatch.setattr(gates.signal, "SIGKILL", 9, raising=False)
+
+
 def test_a_stuck_command_is_stopped_even_when_it_ignores_sigterm(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     sent: list[int] = []
-    monkeypatch.setattr(gates.os, "killpg", lambda pid, sig: sent.append(sig))
+    _posix(monkeypatch)
+    monkeypatch.setattr(
+        gates.os, "killpg", lambda pid, sig: sent.append(sig), raising=False
+    )
     # SIGTERM is ignored (wait times out), SIGKILL ends it.
     process = _Stuck([False, True])
     result = run_command(
@@ -189,7 +199,8 @@ def test_a_process_already_gone_is_not_waited_for(
     def gone(pid: int, sig: int) -> None:
         raise ProcessLookupError(pid)
 
-    monkeypatch.setattr(gates.os, "killpg", gone)
+    _posix(monkeypatch)
+    monkeypatch.setattr(gates.os, "killpg", gone, raising=False)
     process = _Stuck([])
     gates._stop(process)  # type: ignore[arg-type]
     assert process.waits == []
@@ -201,17 +212,30 @@ def test_a_url_with_a_placeholder_without_value_is_an_error() -> None:
     assert result.status == "error" and "no value for {environment}" in result.detail
 
 
+def _runnable_script(root: Path) -> Step:
+    """A deploy script this OS runs: ``./deploy`` finds ``deploy.cmd`` on Windows."""
+    if gates.is_windows():
+        (root / "deploy.cmd").write_text("@exit /b 0\r\n", encoding="utf-8")
+    else:
+        script = root / "deploy"
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        script.chmod(0o755)
+    return Step(command=["./deploy"], timeout=5)
+
+
 def test_a_smoke_step_runs_its_command_then_calls_its_url(tmp_path: Path) -> None:
-    step = _script(tmp_path)
+    step = _runnable_script(tmp_path)
     step.url = "https://smoke.example.test/"
     fetched: list[str] = []
+    # The system's own variables only: Windows starts no process without SYSTEMROOT.
+    system = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}
     result = run_step(
         step,
         root=tmp_path,
         folder="",
         values={},
         pass_env=[],
-        source_env={"PATH": "/usr/bin:/bin"},
+        source_env=system,
         fetch=lambda url: fetched.append(url) or 200,
         sleep=lambda s: None,
     )

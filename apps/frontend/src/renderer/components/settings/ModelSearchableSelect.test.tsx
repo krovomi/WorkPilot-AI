@@ -419,4 +419,85 @@ describe("ModelSearchableSelect", () => {
 			expect(screen.queryByText("Claude Sonnet 4.5")).not.toBeInTheDocument();
 		});
 	});
+
+	it("reuses the models it fetched when opened again", async () => {
+		mockDiscoverModels.mockResolvedValue([
+			{ id: "claude-sonnet-4-5-20250929", display_name: "Claude Sonnet 4.5" },
+		]);
+		render(
+			<ModelSearchableSelect
+				value=""
+				onChange={mockOnChange}
+				baseUrl="https://api.anthropic.com"
+				apiKey="sk-test-key-12chars"
+			/>,
+		);
+		fireEvent.click(screen.getByRole("button"));
+		expect(await screen.findByText("Claude Sonnet 4.5")).toBeInTheDocument();
+		fireEvent.mouseDown(document.body);
+		await waitFor(() => expect(screen.queryByText("Claude Sonnet 4.5")).not.toBeInTheDocument());
+		fireEvent.click(screen.getByRole("button"));
+		expect(screen.getByText("Claude Sonnet 4.5")).toBeInTheDocument();
+		expect(mockDiscoverModels).toHaveBeenCalledTimes(1);
+	});
+
+	describe("when discovery does not answer with a list", () => {
+		const renderSelect = () =>
+			render(
+				<ModelSearchableSelect
+					value=""
+					onChange={mockOnChange}
+					baseUrl="https://custom-api.com"
+					apiKey="sk-test-key-12chars"
+				/>,
+			);
+
+		it("falls back to typing when the API gives no list, and never asks again", async () => {
+			mockDiscoverModels.mockResolvedValue(null);
+			renderSelect();
+			fireEvent.focus(screen.getByPlaceholderText("Select a model or type manually"));
+			const manual = await screen.findByPlaceholderText(
+				"Enter model name (e.g., claude-sonnet-4-5-20250929)",
+			);
+			expect(screen.getByText(/Model discovery not available/)).toBeInTheDocument();
+			// The arrow is gone and a new focus does not ask the API again.
+			expect(screen.queryByRole("button")).toBeNull();
+			fireEvent.focus(manual);
+			fireEvent.change(manual, { target: { value: "my-model" } });
+			expect(mockOnChange).toHaveBeenCalledWith("my-model");
+			expect(mockDiscoverModels).toHaveBeenCalledTimes(1);
+		});
+
+		it("logs a discovery failure that is not a plain refusal, then falls back", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+			mockDiscoverModels.mockRejectedValue(new Error("HTTP 500"));
+			renderSelect();
+			fireEvent.focus(screen.getByPlaceholderText("Select a model or type manually"));
+			expect(await screen.findByText(/Model discovery not available/)).toBeInTheDocument();
+			expect(warn).toHaveBeenCalledWith("[ModelSearchableSelect] Model discovery failed:", "HTTP 500");
+			warn.mockRestore();
+		});
+
+		it("does not log an API that says it lists no models", async () => {
+			const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+			mockDiscoverModels.mockRejectedValue(new Error("not_supported"));
+			renderSelect();
+			fireEvent.focus(screen.getByPlaceholderText("Select a model or type manually"));
+			expect(await screen.findByText(/Model discovery not available/)).toBeInTheDocument();
+			expect(warn).not.toHaveBeenCalled();
+			warn.mockRestore();
+		});
+
+		it("stays in list mode when the request was cancelled", async () => {
+			const aborted = new Error("aborted");
+			aborted.name = "AbortError";
+			mockDiscoverModels.mockRejectedValue(aborted);
+			renderSelect();
+			fireEvent.focus(screen.getByPlaceholderText("Select a model or type manually"));
+			await waitFor(() => expect(mockDiscoverModels).toHaveBeenCalled());
+			await waitFor(() => expect(screen.getByRole("button")).toBeInTheDocument());
+			expect(screen.queryByText(/Model discovery not available/)).toBeNull();
+		});
+	});
 });
+

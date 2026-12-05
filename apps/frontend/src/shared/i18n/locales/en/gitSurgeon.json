@@ -78,9 +78,11 @@
 		"default": "default"
 	},
 	"warnings": {
-		"signed": "{{count}} signed commits get new shas: their signatures go (git signs the new ones with your key if signing is configured).",
+		"signed_one": "{{count}} signed commit gets a new sha: its signature goes (git signs the new one with your key if signing is configured).",
+		"signed_other": "{{count}} signed commits get new shas: their signatures go (git signs the new ones with your key if signing is configured).",
 		"pushed": "These commits are already on {{remotes}}. Replacing them there would need a force push, which WorkPilot never does: the cleaned history stays on the new local branch.",
-		"merges": "The range holds {{count}} merge commits: choose a start after {{after}} to rewrite what follows."
+		"merges_one": "The range holds {{count}} merge commit: choose a start after {{after}} to rewrite what follows.",
+		"merges_other": "The range holds {{count}} merge commits: choose a start after {{after}} to rewrite what follows."
 	},
 	"kinds": {
 		"keep": "Kept",
