@@ -643,7 +643,8 @@
 		"capacity": {
 			"slots": "slots",
 			"wip": "limit {{limit}}",
-			"slotsAria": "{{count}} of {{limit}} parallel slots in use",
+			"slotsAria_one": "{{count}} of {{limit}} parallel slots in use",
+			"slotsAria_other": "{{count}} of {{limit}} parallel slots in use",
 			"wipAria_one": "{{count}} task, limit {{limit}}",
 			"wipAria_other": "{{count}} tasks, limit {{limit}}"
 		},

@@ -98,4 +98,10 @@ describe("prodIncidentEvents", () => {
 		expect(error).toBeInstanceOf(SourceError);
 		expect(error.reason).toBe("source_failed");
 	});
+
+	it("fails on an answer that is cut off", async () => {
+		const { run } = answering('REGRESSION_GUARDIAN_FEED:{"events": [');
+		const error = await prodIncidentEvents(rule, project, [], run).catch((e) => e);
+		expect(error).toEqual(new SourceError("source_failed", "The incident feed gave no answer"));
+	});
 });

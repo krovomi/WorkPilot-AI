@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import {
 	type PlaygroundResult,
 	type PlaygroundType,
@@ -76,9 +77,9 @@ export function CodePlaygroundDialog({
 	onIntegrate,
 }: CodePlaygroundDialogProps) {
 	const { t } = useTranslation(["codePlayground", "common", "navigation"]);
-	const [copied, setCopied] = useState(false);
+	// The text last copied: only its own block says "Copied".
+	const [copied, setCopied] = useState<string | null>(null);
 	const [activeTab, setActiveTab] = useState("code");
-	const previewRef = useRef<HTMLIFrameElement>(null);
 	const streamOutputRef = useRef<HTMLPreElement>(null);
 
 	const {
@@ -95,7 +96,23 @@ export function CodePlaygroundDialog({
 		setPlaygroundType,
 		setSandboxType,
 		reset,
-	} = useCodePlaygroundStore();
+	} = useCodePlaygroundStore(
+		useShallow((s) => ({
+			isOpen: s.isOpen,
+			closeDialog: s.closeDialog,
+			phase: s.phase,
+			status: s.status,
+			streamingOutput: s.streamingOutput,
+			result: s.result,
+			error: s.error,
+			initialIdea: s.initialIdea,
+			playgroundType: s.playgroundType,
+			sandboxType: s.sandboxType,
+			setPlaygroundType: s.setPlaygroundType,
+			setSandboxType: s.setSandboxType,
+			reset: s.reset,
+		})),
+	);
 
 	// Use store's openDialog sets the initialIdea; we mirror it locally for editing
 	const [editableIdea, setEditableIdea] = useState("");
@@ -105,24 +122,26 @@ export function CodePlaygroundDialog({
 	useEffect(() => {
 		if (isOpen) {
 			setEditableIdea(initialIdea);
-			setCopied(false);
+			setCopied(null);
 			setActiveTab("code");
 		}
 	}, [isOpen, initialIdea]);
 
-	// Auto-scroll streaming output
+	// Auto-scroll streaming output as it grows
 	useEffect(() => {
-		if (streamOutputRef.current) {
+		if (streamingOutput && streamOutputRef.current) {
 			streamOutputRef.current.scrollTop = streamOutputRef.current.scrollHeight;
 		}
-	}, []);
+	}, [streamingOutput]);
 
-	// Update preview when result changes
-	useEffect(() => {
-		if (result?.html && previewRef.current && activeTab === "preview") {
-			previewRef.current.srcdoc = result.html;
-		}
-	}, [result, activeTab]);
+	// Fill the preview when its frame mounts: the Preview tab mounts it after the
+	// tab change, so an effect on the tab ran before the frame was there.
+	const previewRef = useCallback(
+		(frame: HTMLIFrameElement | null) => {
+			if (frame && result?.html) frame.srcdoc = result.html;
+		},
+		[result],
+	);
 
 	const handleStart = useCallback(() => {
 		if (!selectedProjectId) return;
@@ -141,19 +160,12 @@ export function CodePlaygroundDialog({
 	const handleCopy = useCallback(async (text: string) => {
 		try {
 			await navigator.clipboard.writeText(text);
-			setCopied(true);
-			setTimeout(() => setCopied(false), 2000);
+			setCopied(text);
+			setTimeout(() => setCopied(null), 2000);
 		} catch {
 			// Clipboard not available
 		}
 	}, []);
-
-	const handleIntegrate = useCallback(() => {
-		if (result && onIntegrate) {
-			onIntegrate(result);
-			closeDialog();
-		}
-	}, [result, onIntegrate, closeDialog]);
 
 	const handleTryAgain = useCallback(() => {
 		reset();
@@ -399,7 +411,13 @@ export function CodePlaygroundDialog({
 								{t("codePlayground:actions.close")}
 							</Button>
 							{onIntegrate && (
-								<Button onClick={handleIntegrate} className="gap-2">
+								<Button
+									onClick={() => {
+										onIntegrate(result);
+										closeDialog();
+									}}
+									className="gap-2"
+								>
 									<FolderTree className="h-4 w-4" />
 									{t("codePlayground:actions.integrate")}
 								</Button>
@@ -413,7 +431,7 @@ export function CodePlaygroundDialog({
 }
 
 /**
- * Renders the code view with syntax highlighting
+ * Renders the code view, one block per language returned
  */
 function CodeView({
 	result,
@@ -422,24 +440,24 @@ function CodeView({
 	t,
 }: {
 	readonly result: PlaygroundResult;
-	readonly copied: boolean;
+	readonly copied: string | null;
 	readonly onCopy: (text: string) => void;
 	readonly t: (key: string) => string;
 }) {
+	const blocks = [
+		{ name: "HTML", code: result.html },
+		{ name: "CSS", code: result.css },
+		{ name: "JavaScript", code: result.javascript },
+	].filter((block): block is { name: string; code: string } => !!block.code);
 	return (
 		<div className="space-y-4">
-			{result.html && (
-				<Card>
+			{blocks.map(({ name, code }) => (
+				<Card key={name}>
 					<CardHeader>
 						<div className="flex items-center justify-between">
-							<CardTitle className="text-sm">HTML</CardTitle>
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={() => result.html && onCopy(result.html)}
-								className="h-7 gap-1.5 text-xs"
-							>
-								{copied ? (
+							<CardTitle className="text-sm">{name}</CardTitle>
+							<Button variant="ghost" size="sm" onClick={() => onCopy(code)} className="h-7 gap-1.5 text-xs">
+								{copied === code ? (
 									<>
 										<Check className="h-3 w-3" />
 										{t("codePlayground:actions.copied")}
@@ -455,77 +473,11 @@ function CodeView({
 					</CardHeader>
 					<CardContent>
 						<pre className="bg-muted/50 rounded-lg p-3 text-xs font-mono max-h-[300px] overflow-y-auto">
-							<code>{result.html}</code>
+							<code>{code}</code>
 						</pre>
 					</CardContent>
 				</Card>
-			)}
-
-			{result.css && (
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<CardTitle className="text-sm">CSS</CardTitle>
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={() => result.css && onCopy(result.css)}
-								className="h-7 gap-1.5 text-xs"
-							>
-								{copied ? (
-									<>
-										<Check className="h-3 w-3" />
-										{t("codePlayground:actions.copied")}
-									</>
-								) : (
-									<>
-										<Copy className="h-3 w-3" />
-										{t("codePlayground:actions.copy")}
-									</>
-								)}
-							</Button>
-						</div>
-					</CardHeader>
-					<CardContent>
-						<pre className="bg-muted/50 rounded-lg p-3 text-xs font-mono max-h-[300px] overflow-y-auto">
-							<code>{result.css}</code>
-						</pre>
-					</CardContent>
-				</Card>
-			)}
-
-			{result.javascript && (
-				<Card>
-					<CardHeader>
-						<div className="flex items-center justify-between">
-							<CardTitle className="text-sm">JavaScript</CardTitle>
-							<Button
-								variant="ghost"
-								size="sm"
-								onClick={() => result.javascript && onCopy(result.javascript)}
-								className="h-7 gap-1.5 text-xs"
-							>
-								{copied ? (
-									<>
-										<Check className="h-3 w-3" />
-										{t("codePlayground:actions.copied")}
-									</>
-								) : (
-									<>
-										<Copy className="h-3 w-3" />
-										{t("codePlayground:actions.copy")}
-									</>
-								)}
-							</Button>
-						</div>
-					</CardHeader>
-					<CardContent>
-						<pre className="bg-muted/50 rounded-lg p-3 text-xs font-mono max-h-[300px] overflow-y-auto">
-							<code>{result.javascript}</code>
-						</pre>
-					</CardContent>
-				</Card>
-			)}
+			))}
 		</div>
 	);
 }
@@ -539,7 +491,7 @@ function PreviewView({
 	t,
 }: {
 	readonly result: PlaygroundResult;
-	readonly previewRef: React.RefObject<HTMLIFrameElement | null>;
+	readonly previewRef: React.Ref<HTMLIFrameElement>;
 	readonly t: (key: string) => string;
 }) {
 	if (!result.html) {

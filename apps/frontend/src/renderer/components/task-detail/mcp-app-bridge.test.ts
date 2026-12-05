@@ -120,3 +120,11 @@ describe("MCP Apps host bridge", () => {
 		expect(posted.at(-1)).toMatchObject({ jsonrpc: "2.0", method: "ui/resource-teardown", params: {} });
 	});
 });
+
+describe("MCP Apps host bridge, a message without params", () => {
+	it("reads them as empty", () => {
+		const { bridge, onHeight } = setup();
+		bridge.receive({ jsonrpc: "2.0", method: "ui/notifications/size-changed" });
+		expect(onHeight).not.toHaveBeenCalled();
+	});
+});

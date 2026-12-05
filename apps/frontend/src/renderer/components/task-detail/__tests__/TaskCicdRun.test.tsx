@@ -31,6 +31,11 @@ describe("TaskCicdRun", () => {
 		expect(openExternal).toHaveBeenCalledWith("https://gitlab.com/acme/shop/-/pipelines/9");
 	});
 
+	it("names a provider it does not know by its id", () => {
+		render(<TaskCicdRun run={{ ...base, provider: "drone" }} />);
+		expect(screen.getByTestId("task-cicd-run")).toHaveTextContent(/drone/);
+	});
+
 	it("shows why a pipeline after the merge could not start, with no link", () => {
 		render(
 			<TaskCicdRun

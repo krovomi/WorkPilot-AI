@@ -116,6 +116,13 @@ describe("TaskSubtasks", () => {
 		expect(stubProps("SubtaskFilesViewer").subtaskTitle).toBe("Do a");
 	});
 
+	it("opens a subtask that came without a file list, and keeps a long description whole", async () => {
+		const long = "x".repeat(81);
+		renderSubtasks(makeTask([{ ...subtask("e", { description: long }), files: undefined } as unknown as Subtask]));
+		await userEvent.click(screen.getByRole("button", { name: new RegExp(long) }));
+		expect(stubProps("SubtaskFilesViewer").files).toEqual([]);
+	});
+
 	it("edits a pending subtask's files and saves the whole plan", async () => {
 		const onUpdatePlan = vi.fn(async () => false);
 		renderSubtasks(makeTask(PLAN), onUpdatePlan);

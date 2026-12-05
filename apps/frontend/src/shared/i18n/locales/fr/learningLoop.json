@@ -10,7 +10,8 @@
 	"patterns": {
 		"title": "Patterns appris ({{count}})",
 		"instruction": "Instruction actionnable",
-		"applied": "Appliqué {{count}} fois",
+		"applied_one": "Appliqué {{count}} fois",
+		"applied_other": "Appliqué {{count}} fois",
 		"effectiveness": "{{rate}}% d'efficacité",
 		"sourceValue": "Source : {{source}}"
 	},

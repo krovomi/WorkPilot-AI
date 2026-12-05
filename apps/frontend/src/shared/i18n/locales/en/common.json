@@ -3,6 +3,7 @@
 		"lastReport": "Report shared on the server, run on {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Select…",
 		"placeholder": "Type to filter…",
 		"empty": "No results"
 	},
@@ -168,7 +169,8 @@
 	"selection": {
 		"select": "Select",
 		"done": "Done",
-		"selected": "{{count}} selected",
+		"selected_one": "{{count}} selected",
+		"selected_other": "{{count}} selected",
 		"selectAll": "Select All",
 		"clearSelection": "Clear Selection",
 		"selectedOfTotal": "{{selected}} of {{total}} selected",
@@ -303,7 +305,8 @@
 		"clearFilters": "Clear",
 		"clearSearch": "Clear search",
 		"searchContributors": "Search contributors...",
-		"selectedCount": "{{count}} selected",
+		"selectedCount_one": "{{count}} selected",
+		"selectedCount_other": "{{count}} selected",
 		"noResultsFound": "No results found",
 		"reset": "Reset",
 		"sort": {
@@ -324,9 +327,11 @@
 		"runAIReview": "Run AI Review",
 		"reviewStarted": "Review Started",
 		"analysisInProgress": "AI Analysis in Progress...",
-		"analysisComplete": "Analysis Complete ({{count}} findings)",
+		"analysisComplete_one": "Analysis Complete ({{count}} finding)",
+		"analysisComplete_other": "Analysis Complete ({{count}} findings)",
 		"findingsPostedToGitHub": "Findings Posted to GitHub",
-		"newCommits": "{{count}} New Commits",
+		"newCommits_one": "{{count}} New Commit",
+		"newCommits_other": "{{count}} New Commits",
 		"runFollowup": "Run Follow-up",
 		"aiReviewInProgress": "AI Review in Progress",
 		"waitingForChanges": "Waiting for Changes",
@@ -371,8 +376,10 @@
 		"followupReviewDetails": "Follow-up Review Details",
 		"aiAnalysisResults": "AI Analysis Results",
 		"cancel": "Cancel",
-		"previousReview": "Previous Review ({{count}} findings)",
-		"findingsPosted": "{{count}} Posted",
+		"previousReview_one": "Previous Review ({{count}} finding)",
+		"previousReview_other": "Previous Review ({{count}} findings)",
+		"findingsPosted_one": "{{count}} Posted",
+		"findingsPosted_other": "{{count}} Posted",
 		"followupInProgress": "Follow-up Analysis in Progress...",
 		"severity": {
 			"critical": "Blocker",
@@ -446,8 +453,8 @@
 		"failedPostBlockedStatus": "Failed to post status",
 		"branchSynced_one": "Branch synced ({{count}} commit from base)",
 		"branchSynced_other": "Branch synced ({{count}} commits from base)",
-		"newCommitsOverlap_one": "{{count}} new commit ({{files}} finding file(s) modified)",
-		"newCommitsOverlap_other": "{{count}} new commits ({{files}} finding file(s) modified)",
+		"newCommitsOverlap_one": "{{count}} new commit (finding files modified: {{files}})",
+		"newCommitsOverlap_other": "{{count}} new commits (finding files modified: {{files}})",
 		"newCommitsNoOverlap_one": "{{count}} new commit (no overlap with findings)",
 		"newCommitsNoOverlap_other": "{{count}} new commits (no overlap with findings)",
 		"verifyChanges": "Verify Changes",
@@ -1146,11 +1153,13 @@
 				"recent": "Latest release {{days}} days ago.",
 				"stale": "No release for {{days}} days: possibly abandoned.",
 				"deprecated": "Deprecated by its publisher.",
-				"vulnerable": "{{count}} known vulnerabilities for this version.",
+				"vulnerable_one": "{{count}} known vulnerability for this version.",
+				"vulnerable_other": "{{count}} known vulnerabilities for this version.",
 				"noKnownVulnerability": "No known vulnerability for version {{version}}.",
 				"changed": "New maintainers since the first check: {{names}}.",
 				"noSource": "The package names no source repository.",
-				"stable": "Same {{count}} maintainers as at the first check.",
+				"stable_one": "Same maintainer as at the first check.",
+				"stable_other": "Same {{count}} maintainers as at the first check.",
 				"codeUnknown": "Its code has not been read yet.",
 				"codeClean": "Nothing risky found in the {{files}} source files of version {{version}}.",
 				"undeclaredCommands": "Its code starts other programs, while none of its tools says it runs commands.",
@@ -1301,13 +1310,16 @@
 	"pluginMarketplace": {
 		"title": "Plugin Marketplace",
 		"subtitle": "Ready-made skills for your agents: install one and it lands in the project's .agents/skills (and .claude/skills), usable as a / command in the Kanban and by Codex, Claude Code and pi.",
-		"installedBadge": "{{count}} installed",
+		"installedBadge_one": "{{count}} installed",
+		"installedBadge_other": "{{count}} installed",
 		"searchPlaceholder": "Search plugins...",
 		"noResults": "No plugins match your search",
-		"resultsCount": "{{count}} plugins",
+		"resultsCount_one": "{{count}} plugin",
+		"resultsCount_other": "{{count}} plugins",
 		"noInstalledPlugins": "No plugins installed yet",
 		"browseToInstall": "Browse the catalog to install your first plugin into this project",
-		"installedCount": "{{count}} plugins installed",
+		"installedCount_one": "{{count}} plugin installed",
+		"installedCount_other": "{{count}} plugins installed",
 		"tabs": {
 			"catalog": "Catalog",
 			"installed": "Installed",
@@ -1432,7 +1444,8 @@
 		"deleteFailed": "The conversation could not be deleted.",
 		"today": "Today",
 		"yesterday": "Yesterday",
-		"daysAgo": "{{count}} days ago",
+		"daysAgo_one": "{{count}} day ago",
+		"daysAgo_other": "{{count}} days ago",
 		"messageCount_one": "{{count}} message",
 		"messageCount_other": "{{count}} messages",
 		"rename": "Rename",
@@ -1543,21 +1556,9 @@
 				"label": "Open Scheduler Settings",
 				"description": "Cron-like task scheduling, chains, priority queues"
 			},
-			"toggle_theme": {
-				"label": "Toggle Theme",
-				"description": "Switch between light and dark theme"
-			},
 			"new_terminal": {
 				"label": "New Terminal",
 				"description": "Open a new terminal tab"
-			},
-			"keyboard_shortcuts": {
-				"label": "Keyboard Shortcuts",
-				"description": "Show all keyboard shortcuts"
-			},
-			"export_report": {
-				"label": "Export Report",
-				"description": "Export project report as JSON or CSV"
 			}
 		},
 		"beta": "beta"
@@ -1762,7 +1763,8 @@
 		"notConnectedDescription": "Configure your GitHub token and repository in project settings to sync issues."
 	},
 	"prLogs": {
-		"entries": "({{count}} entries)",
+		"entries_one": "({{count}} entry)",
+		"entries_other": "({{count}} entries)",
 		"live": "Live",
 		"pending": "Pending",
 		"complete": "Complete",

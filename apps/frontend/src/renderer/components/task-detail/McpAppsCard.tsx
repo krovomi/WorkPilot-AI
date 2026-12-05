@@ -27,11 +27,10 @@ export function McpAppsCard({ task }: McpAppsCardProps) {
 	const [openId, setOpenId] = useState<string | null>(null);
 	const [hostVersion, setHostVersion] = useState("unknown");
 
+	// The preload always exposes these methods.
 	const load = useCallback(async () => {
-		const api = globalThis.electronAPI;
-		if (typeof api?.listMcpAppViews !== "function") return;
 		try {
-			const result = await api.listMcpAppViews(task.id);
+			const result = await globalThis.electronAPI.listMcpAppViews(task.id);
 			if (result.success && result.data) setViews(result.data);
 		} catch {
 			// Best-effort: the next view event reloads the list.
@@ -41,21 +40,15 @@ export function McpAppsCard({ task }: McpAppsCardProps) {
 	useEffect(() => {
 		const api = globalThis.electronAPI;
 		void load();
-		if (typeof api?.getAppVersion === "function") {
-			void api
-				.getAppVersion()
-				.then(setHostVersion)
-				.catch(() => {
-					/* the view is told "unknown" */
-				});
-		}
-		const unsubscribe =
-			typeof api?.onMcpAppView === "function"
-				? api.onMcpAppView((taskId) => {
-						if (taskId === task.id) void load();
-					})
-				: undefined;
-		return () => unsubscribe?.();
+		void api
+			.getAppVersion()
+			.then(setHostVersion)
+			.catch(() => {
+				/* the view is told "unknown" */
+			});
+		return api.onMcpAppView((taskId) => {
+			if (taskId === task.id) void load();
+		});
 	}, [load, task.id]);
 
 	if (views.length === 0) return null;
