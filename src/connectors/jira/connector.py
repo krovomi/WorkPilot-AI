@@ -19,6 +19,7 @@ from src.connectors.jira.models import (
     JiraComment,
     JiraIssue,
     JiraProject,
+    JiraTransition,
 )
 
 logger = logging.getLogger(__name__)
@@ -424,6 +425,83 @@ class JiraConnector:
         logger.info("Updated issue '%s'.", issue_key)
 
     # ── Transition / Status sync operations ──────────────────────────
+
+    def get_transitions(self, issue_key: str) -> list[JiraTransition]:
+        """Get available transitions for an issue.
+
+        Args:
+            issue_key: The issue key.
+
+        Returns:
+            A list of JiraTransition objects.
+
+        Raises:
+            JiraIssueNotFoundError: If the issue does not exist.
+            JiraAPIError: If the API call fails.
+        """
+        logger.info("Getting transitions for '%s'.", issue_key)
+
+        data = self._client.get(f"/rest/api/3/issue/{issue_key}/transitions")
+        transitions = [
+            JiraTransition.from_api_response(t) for t in data.get("transitions", [])
+        ]
+
+        logger.info("Found %d transitions for '%s'.", len(transitions), issue_key)
+        return transitions
+
+    def transition_issue(
+        self,
+        issue_key: str,
+        transition_id: str,
+        comment: str | None = None,
+    ) -> None:
+        """Execute a transition on an issue (change status).
+
+        Args:
+            issue_key: The issue key.
+            transition_id: The transition ID to execute.
+            comment: Optional comment to add with the transition.
+
+        Raises:
+            JiraIssueNotFoundError: If the issue does not exist.
+            JiraAPIError: If the transition fails.
+        """
+        logger.info(
+            "Transitioning issue '%s' via transition '%s'.",
+            issue_key,
+            transition_id,
+        )
+
+        payload: dict[str, Any] = {
+            "transition": {"id": transition_id},
+        }
+
+        if comment:
+            payload["update"] = {
+                "comment": [
+                    {
+                        "add": {
+                            "body": {
+                                "type": "doc",
+                                "version": 1,
+                                "content": [
+                                    {
+                                        "type": "paragraph",
+                                        "content": [{"type": "text", "text": comment}],
+                                    }
+                                ],
+                            }
+                        }
+                    }
+                ]
+            }
+
+        self._client.post(
+            f"/rest/api/3/issue/{issue_key}/transitions",
+            json_data=payload,
+        )
+
+        logger.info("Transitioned issue '%s'.", issue_key)
 
     # ── Comment operations ───────────────────────────────────────────
 

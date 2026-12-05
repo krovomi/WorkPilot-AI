@@ -273,6 +273,63 @@ class TestCreateIssue:
 # ── Transition tests ─────────────────────────────────────────────
 
 
+class TestTransitions:
+    """Tests for get_transitions and transition_issue."""
+
+    def test_get_transitions(self, connector, mock_jira_client):
+        """get_transitions() returns available transitions."""
+        mock_jira_client.get.return_value = {
+            "transitions": [
+                {
+                    "id": "11",
+                    "name": "Start Progress",
+                    "to": {
+                        "name": "In Progress",
+                        "id": "3",
+                        "statusCategory": {"key": "indeterminate"},
+                    },
+                },
+                {
+                    "id": "21",
+                    "name": "Done",
+                    "to": {
+                        "name": "Done",
+                        "id": "5",
+                        "statusCategory": {"key": "done"},
+                    },
+                },
+            ]
+        }
+
+        result = connector.get_transitions("PROJ-1")
+
+        assert len(result) == 2
+        assert all(isinstance(t, JiraTransition) for t in result)
+        assert result[0].name == "Start Progress"
+        assert result[0].to_status.name == "In Progress"
+
+    def test_transition_issue(self, connector, mock_jira_client):
+        """transition_issue() posts the transition."""
+        mock_jira_client.post.return_value = {}
+
+        connector.transition_issue("PROJ-1", "11")
+
+        mock_jira_client.post.assert_called_once()
+        call_args = mock_jira_client.post.call_args
+        assert "/transitions" in call_args.args[0]
+
+    def test_transition_issue_with_comment(self, connector, mock_jira_client):
+        """transition_issue() includes comment when provided."""
+        mock_jira_client.post.return_value = {}
+
+        connector.transition_issue("PROJ-1", "11", comment="Auto transition")
+
+        call_args = mock_jira_client.post.call_args
+        payload = call_args.kwargs["json_data"]
+        assert "update" in payload
+        assert "comment" in payload["update"]
+
+
 # ── QA integration tests ────────────────────────────────────────
 
 
