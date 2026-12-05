@@ -241,7 +241,8 @@ describe("alerts", () => {
 
 describe("watch", () => {
 	it("checks a minute after start, then on every interval, and starts once", () => {
-		vi.useFakeTimers();
+		// The usages are dated in NOW's month: the clock must be in it too.
+		vi.useFakeTimers({ now: NOW });
 		budgets.setBudget("claude:work", 1);
 		world.usages.set("/p1", [usage("claude:work", 0.9)]);
 		startAccountBudgetWatch();

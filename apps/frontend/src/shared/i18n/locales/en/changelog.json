@@ -171,6 +171,7 @@
 		"pasteImages": "Paste images into the description to save them to the changelog",
 		"placeholder": "Generated changelog will appear here...",
 		"empty": "Click \"Generate Changelog\" to create release notes.",
+		"imageNeedsProject": "Images of a local project only",
 		"imageNotFound": "Image not found",
 		"copied": "Copied!",
 		"copyShort": "Copy",
