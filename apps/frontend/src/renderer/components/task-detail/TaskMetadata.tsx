@@ -57,6 +57,7 @@ import {
 } from "./acceptance-criteria-draft";
 import { extractAcceptanceCriteriaFromDescription } from "../../../shared/utils/acceptance-criteria";
 import { TaskBlockers } from "./TaskBlockers";
+import { TrackerLinksSection } from "../tracker-links/TrackerLinksSection";
 import { TaskCicdRun } from "./TaskCicdRun";
 import { TaskStack } from "./TaskStack";
 import { TaskKindBadge } from "./TaskKindBadge";
@@ -892,6 +893,9 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 								</ul>
 							</div>
 						)}
+
+					{/* Tickets of the trackers the card is linked to (Jira, Azure DevOps, forges) */}
+					<TrackerLinksSection task={task} editable={editable} />
 
 					{/* Pull Request */}
 					{task.metadata.prUrl && (

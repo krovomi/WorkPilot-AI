@@ -369,6 +369,12 @@ export const IPC_CHANNELS = {
 	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
 	JIRA_GET_PROJECT_META: "jira:getProjectMeta",
 
+	// A card linked to a ticket of any tracker (shared/tracker-links.ts)
+	TRACKER_LINKS_AVAILABLE: "trackerLinks:available",
+	TRACKER_LINKS_LOOKUP: "trackerLinks:lookup",
+	TRACKER_LINKS_LINK: "trackerLinks:link",
+	TRACKER_LINKS_UNLINK: "trackerLinks:unlink",
+
 	// Figma: the token is written, never read back
 	FIGMA_TOKEN_STATUS: "figma:tokenStatus",
 	FIGMA_SET_TOKEN: "figma:setToken",

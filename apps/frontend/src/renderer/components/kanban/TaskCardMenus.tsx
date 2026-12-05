@@ -13,6 +13,7 @@ import { canMoveTaskTo, manualMoveTargets } from "../../lib/kanban-columns";
 import { useAbandonRequestStore } from "../../stores/abandon-request-store";
 import { useFlagRequestStore } from "../../stores/flag-request-store";
 import { useLabelRequestStore } from "../../stores/label-request-store";
+import { useTrackerLinkRequestStore } from "../../stores/tracker-link-request-store";
 import { unflagTask } from "../../stores/task-flag-actions";
 import { extractTextFromHtml } from "../../lib/utils";
 import { openSmartEstimation } from "../../stores/smart-estimation-store";
@@ -106,6 +107,7 @@ export function TaskCardMenus({
 			onSetSprint: (sprintId: string | null) =>
 				void save({ sprintId: sprintId ?? undefined }, t("tasks:kanban.sprints.undoLabel")),
 			onEditLabels: () => useLabelRequestStore.getState().request(task.id),
+			onLinkTicket: () => useTrackerLinkRequestStore.getState().request(task.id),
 			moves: onStatusChange && {
 				targets: manualMoveTargets({
 					status: task.status,

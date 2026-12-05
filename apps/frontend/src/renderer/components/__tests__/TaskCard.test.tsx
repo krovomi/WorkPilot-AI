@@ -37,6 +37,7 @@ import { useAbandonRequestStore } from "../../stores/abandon-request-store";
 import { useFlagRequestStore } from "../../stores/flag-request-store";
 import { useKanbanBlockerStore } from "../../stores/kanban-blocker-store";
 import { useLabelRequestStore } from "../../stores/label-request-store";
+import { useTrackerLinkRequestStore } from "../../stores/tracker-link-request-store";
 import { useKanbanConflictStore } from "../../stores/kanban-conflict-store";
 import { useProjectStore } from "../../stores/project-store";
 import { useSmartEstimationStore } from "../../stores/smart-estimation-store";
@@ -827,6 +828,10 @@ describe("TaskCard — options menu", () => {
 		await user.click(await screen.findByRole("menuitem", { name: "Labels…" }));
 		expect(useLabelRequestStore.getState().taskId).toBe("task-1");
 		useLabelRequestStore.getState().close();
+		await openMenu();
+		await user.click(await screen.findByRole("menuitem", { name: "Link to a ticket…" }));
+		expect(useTrackerLinkRequestStore.getState().taskId).toBe("task-1");
+		useTrackerLinkRequestStore.getState().close();
 		unmount();
 		useFlagRequestStore.getState().close();
 		useAbandonRequestStore.getState().close();

@@ -5,6 +5,7 @@
 import { AbandonRequestDialog } from "./AbandonRequestDialog";
 import { FlagRequestDialog } from "./FlagRequestDialog";
 import { LabelsDialog } from "./labels/LabelsDialog";
+import { TrackerLinkRequestDialog } from "../tracker-links/TrackerLinkRequestDialog";
 
 export function BoardDialogs() {
 	return (
@@ -12,6 +13,7 @@ export function BoardDialogs() {
 			<AbandonRequestDialog />
 			<FlagRequestDialog />
 			<LabelsDialog />
+			<TrackerLinkRequestDialog />
 		</>
 	);
 }

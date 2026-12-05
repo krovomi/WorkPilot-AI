@@ -32,6 +32,7 @@ from src.connectors.jira.models import (
     JiraTransition,
     _extract_adf_text,
 )
+from src.connectors.jira.wiki import escape_wiki
 
 logger = logging.getLogger(__name__)
 
@@ -738,6 +739,26 @@ class JiraConnector:
         )
 
         return JiraComment.from_api_response(data)
+
+    def add_text_comment(self, issue_key: str, text: str) -> str:
+        """Comments ``text`` as it is written and gives the comment's id.
+
+        Cloud gets one ADF paragraph, which Jira shows as plain text. Data
+        Center renders a comment as wiki markup: its markup characters are
+        escaped, so the text links, mentions and formats nothing.
+        """
+        body = text if self._client.api != "/rest/api/2" else escape_wiki(text)
+        return self.add_comment(issue_key, body).comment_id
+
+    def delete_comment(self, issue_key: str, comment_id: str) -> bool:
+        """Removes the comment; False when Jira no longer has it (or the issue)."""
+        try:
+            self._client.delete(
+                f"{self._client.api}/issue/{issue_key}/comment/{comment_id}"
+            )
+        except JiraIssueNotFoundError:
+            return False
+        return True
 
     # ── QA integration ───────────────────────────────────────────────
 
