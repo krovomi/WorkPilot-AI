@@ -9,6 +9,7 @@
  */
 
 import {
+	existsSync,
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
@@ -318,6 +319,37 @@ describe("project-env-file", () => {
 			).toBe(0);
 			expect(readFileSync(rootEnv(), "utf-8")).toBe("PORT=3000\n");
 			expect(() => readFileSync(envPath, "utf-8")).toThrow();
+		});
+	});
+
+	describe("clearProjectEnvKeys", () => {
+		it("empties only the named keys, comments, exports and line ends kept", async () => {
+			const { clearEnvKeys } = await load();
+			expect(
+				clearEnvKeys(
+					"# GITHUB_REPO=a/b\r\nexport GITHUB_REPO = a/b\r\nGITHUB_REPO_X=c\nBITBUCKET_REPO=r",
+					["GITHUB_REPO", "BITBUCKET_REPO"],
+				),
+			).toBe("# GITHUB_REPO=a/b\r\nexport GITHUB_REPO =\r\nGITHUB_REPO_X=c\nBITBUCKET_REPO=");
+		});
+
+		it("rewrites the file owner-only only when a value changed, never creates one", async () => {
+			const { clearProjectEnvKeys } = await load();
+			expect(clearProjectEnvKeys(envPath, ["GITHUB_REPO"])).toBe(false);
+			expect(existsSync(envPath)).toBe(false);
+
+			mkdirSync(path.dirname(envPath), { recursive: true });
+			writeFileSync(envPath, "GITHUB_REPO=a/b\nDEFAULT_BRANCH=main\n");
+			expect(clearProjectEnvKeys(envPath, ["GITHUB_REPO"])).toBe(true);
+			expect(readFileSync(envPath, "utf-8")).toBe("GITHUB_REPO=\nDEFAULT_BRANCH=main\n");
+			if (!isWindows()) expect(statSync(envPath).mode & 0o777).toBe(0o600);
+			expect(clearProjectEnvKeys(envPath, ["GITHUB_REPO"])).toBe(false);
+		});
+
+		it("lets any other read failure through", async () => {
+			const { clearProjectEnvKeys } = await load();
+			mkdirSync(envPath, { recursive: true });
+			expect(() => clearProjectEnvKeys(envPath, ["GITHUB_REPO"])).toThrow();
 		});
 	});
 });

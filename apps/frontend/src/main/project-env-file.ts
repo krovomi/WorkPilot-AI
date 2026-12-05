@@ -349,3 +349,38 @@ export function migrateRootEnvCicdKeys(
 	}
 	return moved;
 }
+
+/** An assignment line: indent and `export`, key, `=`, value, line end. */
+const ASSIGNMENT_LINE = /^(\s*(?:export\s+)?)([A-Za-z_][A-Za-z0-9_]*)(\s*=)[^\r\n]*(\r?\n)?$/;
+
+/** `content` with each of `keys` set to an empty value, every other line as written. */
+export function clearEnvKeys(content: string, keys: readonly string[]): string {
+	const wanted = new Set(keys);
+	return content
+		.split(/(?<=\n)/)
+		.map((line) => {
+			const match = ASSIGNMENT_LINE.exec(line);
+			if (!match || !wanted.has(match[2])) return line;
+			return `${match[1]}${match[2]}${match[3]}${match[4] ?? ""}`;
+		})
+		.join("");
+}
+
+/**
+ * Empties `keys` in a project's `.env` (`KEY=`): an empty value stays one, so
+ * nothing falls back to another source. Returns whether the file changed;
+ * a missing file is left missing.
+ */
+export function clearProjectEnvKeys(envPath: string, keys: readonly string[]): boolean {
+	let content: string;
+	try {
+		content = readFileSync(envPath, "utf-8");
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
+		throw error;
+	}
+	const cleared = clearEnvKeys(content, keys);
+	if (cleared === content) return false;
+	writeProjectEnvFile(envPath, cleared);
+	return true;
+}

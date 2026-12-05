@@ -15,11 +15,12 @@
  * a saved one that matches none of the project's remotes is reported as a
  * mismatch, with the remotes' repositories as fixes the settings page offers;
  * one saved in a project with no remote at all is reported too (`noRemote`).
- * Nothing is rewritten without the person: a fork may legitimately track an
- * upstream it has no remote for.
+ * Nothing here is rewritten without the person: a fork may legitimately track
+ * an upstream it has no remote for. Only a certain copy (another registered
+ * project's or the app's own repository) is cleared, by `copied-repo-repair.ts`.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import type { ProjectEnvConfig } from "../../shared/types";
 import type {
 	ForgeBinding,
@@ -83,6 +84,26 @@ export function listGitRemotes(projectPath: string): GitRemote[] {
 	}
 	remoteCache.set(projectPath, { at: Date.now(), remotes });
 	return remotes;
+}
+
+/** `listGitRemotes` without blocking the main process (same cache). */
+export function listGitRemotesAsync(projectPath: string): Promise<GitRemote[]> {
+	const cached = remoteCache.get(projectPath);
+	if (cached && Date.now() - cached.at < REMOTE_CACHE_MS) {
+		return Promise.resolve(cached.remotes);
+	}
+	return new Promise((resolve) => {
+		execFile(
+			getToolPath("git"),
+			["remote", "-v"],
+			{ cwd: projectPath, encoding: "utf-8", timeout: 5000 },
+			(error, stdout) => {
+				const remotes = error ? [] : parseGitRemoteList(stdout);
+				remoteCache.set(projectPath, { at: Date.now(), remotes });
+				resolve(remotes);
+			},
+		);
+	});
 }
 
 /** Forgets the cached remotes (after the remote was changed from the app). */
