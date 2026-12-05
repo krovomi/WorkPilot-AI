@@ -186,11 +186,65 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 </tr>
 </table>
 
+**Jira, and tickets linked to tasks** ([Jira](docs/architecture/jira-integration.md), [linked tickets](docs/architecture/tracker-links.md)): Jira Cloud, Data Center and Server, with an API token (scoped ones too) or a personal access token, saved once in Settings > Forge and Jira accounts and picked per project. The import panel lets Jira run the search (your words, « My tickets », « Current sprint », « Unfinished », your own JQL, « Load more »); an imported ticket keeps its story points, sprint, epic, parent, labels and component, a ticket already on the board reads « Imported », and « Refresh from Jira » reads it again. When the task's PR opens, the ticket gets the PR's link, an optional comment and the status you chose, and another at the merge. Any task can also be linked by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue: the ticket is read before the link, a comment on it names the task (removed when you unlink), and the card shows its key. The same works on a team server, with each member's own token, and from the phone; agents given « jira » get the project's Jira as an MCP server, read-only unless the settings allow writes.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Task detail**: the plan split into subtasks with the files each touches, the « Guide the agent » box to steer the running agent, logs, changed files, the change graph, the before/after captures and the emulator.
+<a href=".github/assets/showcase/jira-import.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/jira-import-light.png">
+  <img alt="The Jira panel beside the board: Jira's own search, quick filters, and each ticket's points, sprint and epic; the card that came from SHOP-142 reads « Imported »" src=".github/assets/showcase/jira-import.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/tracker-link.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/tracker-link-light.png">
+  <img alt="Link a task to a ticket: Jira, GitHub or Azure DevOps, the ticket read before the link, and the comment that will name the task on it" src=".github/assets/showcase/tracker-link.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+**Right now, and scheduled tasks** ([task panel](docs/architecture/frontend-task-panel.md), [automations](docs/architecture/automations.md)): while a task runs, its Overview opens on « Right now »: the phase and since when, what the agent is working on, the subtasks done, and a way to its logs or to « Guide the agent »; its linked tickets sit below. Settings > Scheduling lists the scheduled tasks of every project: days and a time or a five-field cron expression (with its next three runs), paused or deleted from there, and a **chain of cards** (Lint, then Test, then Build…) where each card waits for the previous one, with its progress. The scheduler can start with the app or by hand and checks the clock every 5 to 120 seconds; on a team server, the server runs a project's schedules.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/task-now.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-now-light.png">
+  <img alt="A running task's Overview: « Right now » says the phase, the subtask at work and the subtasks done, with its linked Jira and GitHub tickets below" src=".github/assets/showcase/task-now.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/scheduler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
+  <img alt="Settings > Scheduling: the scheduler running, and the scheduled tasks of every project, one a chain of three cards" src=".github/assets/showcase/scheduler.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Task detail**: the plan split into subtasks with the files each touches, the « Right now » card while it runs, the « Guide the agent » box to steer the running agent, its linked tickets, logs, changed files, the change graph, the before/after captures and the emulator.
 
 ![Task detail with its subtasks](.github/assets/showcase/task-detail.png)
 
@@ -354,15 +408,17 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 - **Visual to Code**, **Import Design**, **pipeline generator** (GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket, CircleCI) and a **voice assistant** (Ctrl+Shift+Space, a foot pedal on F13–F24, or an optional wake word) that can listen continuously, answer aloud with your system's voices, follow a running task and pass your spoken guidance to its agent, and stop the running agents after their current step when you say “stop”.
 
 **Integrations**
+- **Jira** Cloud, Data Center and Server (API token, scoped token or personal access token): an account saved once and picked per project, Jira's own search in the import panel (words, my tickets, current sprint, unfinished, JQL, more pages), imported tickets that keep their points, sprint, epic, parent, labels and component and are never imported twice, « Refresh from Jira », the PR's link, a comment and a status change sent back to the ticket when the PR opens and when it merges, and an MCP server built from the project's Jira for the agents (read-only unless allowed). The same on a team server, with each member's token, and on the phone ([Jira](docs/architecture/jira-integration.md)).
+- **Linked tickets**: link a Kanban task by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue (its key, number or address), read before the link; a comment on the ticket names the task and goes away when you unlink; the card shows a badge per ticket and the board's search finds it by key; on the desktop, a team server and the phone ([linked tickets](docs/architecture/tracker-links.md)).
 - GitHub, GitLab, Azure DevOps, Bitbucket Cloud, Jira and Linear: import issues, investigate them, review pull requests. Several accounts per forge, registered once, each project naming its own, and each project reads the repository of its own git remotes; GitHub triage compares issues by meaning with Hugging Face embeddings ([forge accounts](docs/architecture/forge-accounts.md), [Bitbucket](docs/architecture/bitbucket.md)).
 - **AI PR review that learns**: accept, reject or mark each finding not applicable, with a reason; a kind of remark your project keeps rejecting is downgraded, then no longer raised, on every provider, in follow-up reviews too; security and critical findings never are. A per-project view shows the acceptance rate by category, resets a learned rule and writes `.workpilot/review-conventions.md`. On a server project, a member's rejection waits for the project owner. Before its verdict, a review merges a remark it made twice at one place ([review feedback](docs/architecture/review-feedback.md)).
-- **Automations** turn an event (an issue labelled, CI red, a time of day, a production incident from Sentry) into a draft card; **CI/CD Triggers** start your pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) when an agent opens a task's PR or the PR is merged, then **watch the deployment** (health check and Prometheus metrics against their level before it) and offer, or start, a **rollback** to the last run that succeeded; a bad verdict brings an **incident report** (the numbers, then a few sentences from your model), a notification, and on request a **revert PR** of the deployed commit on your forge.
+- **Automations** turn an event (an issue labelled, CI red, a time of day or a cron expression, a production incident from Sentry) into a draft card, or a chain of cards that start one after the other, all scheduled ones gathered in Settings > Scheduling; **CI/CD Triggers** start your pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) when an agent opens a task's PR or the PR is merged, then **watch the deployment** (health check and Prometheus metrics against their level before it) and offer, or start, a **rollback** to the last run that succeeded; a bad verdict brings an **incident report** (the numbers, then a few sentences from your model), a notification, and on request a **revert PR** of the deployed commit on your forge.
 - MCP marketplace and custom MCP servers with pinned tool descriptions; each catalog server shows a **security score** out of 100 (publisher, tool permissions, pinned version, release date, known vulnerabilities from OSV, maintainer changes, a static scan of the code it runs), installed servers are checked again daily with alerts to acknowledge, and a project can restrict what may be installed (`.workpilot/mcp-policy.json`) and run a low-score server **confined** in the OS sandbox, with only the hosts it lists on the network, whatever the provider; on a server project the team leaves its own reviews of each catalog server; the **workpilot-board** MCP server gives Claude Code, Codex, Gemini CLI, Copilot, Cursor and others your Kanban.
 - Notifications on Slack, Teams, Discord, Google Chat, webhooks, ntfy and Telegram.
 
 **Team**
 - **Server mode**: one server for the team, every feature shared live, organisations isolated, roles, groups and admins, JWT, Microsoft Entra or any OpenID Connect sign-in (Okta, Google, Keycloak...), a forgotten password reset from the sign-in screen (by email, or a link an administrator issues), spec approval by someone other than the card's author, by as many approvers as the card's criticality needs, approvals lent for a holiday, a second group of approvers told when a plan waits too long, and each audited action tied to the sign-in it was made under, refused sign-ins and started jobs included; each person's token use and active days kept for a configurable time, then erased, and page activity (off until an organization turns it on) ([what is kept, for the GDPR register](docs/server-usage-data.md)); hosted where each team can (a VPS with HTTPS, a machine of the local network, or one computer, chosen by `deploy/configure.py`), with per-organisation quotas including a monthly token budget, a health page for the operator, Prometheus metrics and OpenTelemetry request spans (no person in either) ([setup and usage guide](docs/server-guide.md), [operations guide](docs/server-operations.md)).
-- **Mobile app** for iOS and Android: project tabs, a « For you » inbox across projects, board search, filters and quick actions, a tablet layout, team chat, ask the board, a card's captures before and after, your default AI account and usage, the organization's overview for administrators, invitation-only sign-up.
+- **Mobile app** for iOS and Android: project tabs, a « For you » inbox across projects, board search, filters and quick actions, a tablet layout, team chat, ask the board, a card's captures before and after, Jira search and import, a task's linked tickets, the runs a server restart interrupted to resume, your default AI account and usage, the organization's overview for administrators, invitation-only sign-up.
 
 **Cost and monitoring**
 - Cost budgets enforced while tasks run: a project budget per period and a limit per task, checked before every agent session on every provider; the task pauses at its limit, can step down to a lighter model of the same provider, and a task that spends without progress is paused too.
@@ -390,10 +446,11 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 | **GitHub Copilot** | GitHub sign-in (Copilot subscription) |
 | **Windsurf** | API key, or the key of the installed Windsurf IDE |
 | **OpenRouter**, **Hugging Face** | API key: hundreds of models behind one gateway, the live list limited to models that call tools, price and context read from the gateway ([gateways](docs/architecture/gateway-providers.md)) |
+| **Azure OpenAI** | The resource's endpoint, its key and the names of its deployments; one account per resource, the key only ever sent to its own endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Local models** | Ollama, LM Studio or llama.cpp, no key |
 | **Agent CLIs** | Codex, OpenCode, Antigravity, pi, Hermes: installed and updated in one click from the **CLI Tools** sidebar |
 
-Several accounts per provider can be registered: several keys for each API-key provider (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf; AWS as a key pair and region), Claude's sign-in profiles, and one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account, switched from its popover; each account shows its spend against an optional monthly budget, and a project or a single Kanban card can pin its own account. On a team server, each member keeps their own accounts ([AI accounts](docs/architecture/ai-accounts.md)). With automatic failover on, a task stopped by a rate limit, a spent quota, a refused key or a lost connection first resumes on the other accounts of its provider, then on the next entry of the chain you order (Claude accounts, API profiles, Copilot, OpenAI, Mistral, Ollama…), at the phase where it stopped. The usage breakdown names each account's plan as the provider reports it (Claude Pro or Max, ChatGPT Plus or Pro, Copilot…) or says it is billed by API key. Keys are stored in the OS keyring and shown masked; the interface never receives their value. Meta, AWS and Cursor can be configured but have no agent client yet: their builds run on Claude, and the task says so. Variables and defaults: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Several accounts per provider can be registered: several keys for each API-key provider (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI with its endpoint; AWS as a key pair and region), Claude's sign-in profiles, and one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account, switched from its popover; each account shows its spend against an optional monthly budget, and a project or a single Kanban card can pin its own account. On a team server, each member keeps their own accounts ([AI accounts](docs/architecture/ai-accounts.md)). With automatic failover on, a task stopped by a rate limit, a spent quota, a refused key or a lost connection first resumes on the other accounts of its provider, then on the next entry of the chain you order (Claude accounts, API profiles, Copilot, OpenAI, Mistral, Ollama…), at the phase where it stopped. The usage breakdown names each account's plan as the provider reports it (Claude Pro or Max, ChatGPT Plus or Pro, Copilot…) or says it is billed by API key. Keys are stored in the OS keyring and shown masked; the interface never receives their value. Meta, AWS and Cursor can be configured but have no agent client yet: their builds run on Claude, and the task says so. Variables and defaults: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ---
 

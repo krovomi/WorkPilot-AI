@@ -188,11 +188,65 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
+**Jira, et les tickets liés aux tâches** ([Jira](docs/architecture/jira-integration.md), [tickets liés](docs/architecture/tracker-links.md)) : Jira Cloud, Data Center et Server, avec un jeton d'API (à portées compris) ou un jeton d'accès personnel, enregistré une fois dans Paramètres > Comptes des forges et Jira et choisi par projet. Le panneau d'import laisse Jira faire la recherche (vos mots, « Mes tickets », « Sprint en cours », « Non terminés », votre propre JQL, « Charger plus ») ; un ticket importé garde ses story points, son sprint, son épopée, son parent, ses étiquettes et son composant, un ticket déjà sur le tableau porte « Importé », et « Actualiser depuis Jira » le relit. Quand la PR de la tâche s'ouvre, le ticket reçoit le lien de la PR, un commentaire (désactivable) et le statut choisi, puis un autre à la fusion. Toute tâche se lie aussi à la main à un ticket Jira, un work item Azure DevOps ou une issue GitHub ou GitLab : le ticket est lu avant le lien, un commentaire y nomme la tâche (retiré quand on délie), et la carte montre sa clé. La même chose marche sur un serveur d'équipe, avec le jeton de chaque membre, et depuis le téléphone ; les agents à qui l'on donne « jira » reçoivent le Jira du projet en serveur MCP, en lecture seule sauf si les réglages autorisent l'écriture.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la zone « Guider l'agent » pour orienter l'agent en cours, les logs, les fichiers modifiés, le graphe des modifications, les captures avant/après et l'émulateur.
+<a href=".github/assets/showcase/jira-import.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/jira-import-light.png">
+  <img alt="Le panneau Jira à côté du tableau : la recherche de Jira, les filtres rapides, et les points, le sprint et l'épopée de chaque ticket ; la carte venue de SHOP-142 porte « Importé »" src=".github/assets/showcase/jira-import.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/tracker-link.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/tracker-link-light.png">
+  <img alt="Lier une tâche à un ticket : Jira, GitHub ou Azure DevOps, le ticket lu avant le lien, et le commentaire qui y nommera la tâche" src=".github/assets/showcase/tracker-link.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+**En ce moment, et les tâches planifiées** ([panneau de tâche](docs/architecture/frontend-task-panel.md), [automatisations](docs/architecture/automations.md)) : pendant qu'une tâche tourne, son onglet Avancement s'ouvre sur « En ce moment » : la phase et depuis quand, ce que traite l'agent, les sous-tâches terminées, et un accès à ses logs ou à « Guider l'agent » ; ses tickets liés sont juste en dessous. Paramètres > Planification liste les tâches planifiées de tous les projets : des jours et une heure ou une expression cron à cinq champs (avec ses trois prochains passages), mises en pause ou supprimées de là, et une **chaîne de cartes** (Lint, puis Test, puis Build…) où chaque carte attend la précédente, avec son avancement. Le planificateur démarre avec l'app ou à la main et regarde l'horloge toutes les 5 à 120 secondes ; sur un serveur d'équipe, c'est le serveur qui tient les plannings d'un projet.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/task-now.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-now-light.png">
+  <img alt="L'onglet Avancement d'une tâche qui tourne : « En ce moment » dit la phase, la sous-tâche en cours et les sous-tâches terminées, avec ses tickets Jira et GitHub liés en dessous" src=".github/assets/showcase/task-now.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/scheduler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
+  <img alt="Paramètres > Planification : le planificateur en marche, et les tâches planifiées de tous les projets, dont une chaîne de trois cartes" src=".github/assets/showcase/scheduler.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, les fichiers modifiés, le graphe des modifications, les captures avant/après et l'émulateur.
 
 ![Détail d'une tâche et ses sous-tâches](.github/assets/showcase/task-detail.png)
 
@@ -356,15 +410,17 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 - **Visuel vers Code**, **Import Design**, **générateur de pipelines** (GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket, CircleCI) et un **assistant vocal** (Ctrl+Maj+Espace, une pédale sur F13–F24, ou un mot d'éveil optionnel) qui peut écouter en continu, répondre à voix haute avec les voix du système, suivre une tâche en cours et transmettre vos consignes parlées à son agent, et arrêter les agents en cours après leur étape quand on dit « stop ».
 
 **Intégrations**
+- **Jira** Cloud, Data Center et Server (jeton d'API, jeton à portées ou jeton d'accès personnel) : un compte enregistré une fois et choisi par projet, la recherche de Jira dans le panneau d'import (mots, mes tickets, sprint en cours, non terminés, JQL, pages suivantes), des tickets importés qui gardent leurs points, sprint, épopée, parent, étiquettes et composant et ne sont jamais importés deux fois, « Actualiser depuis Jira », le lien de la PR, un commentaire et un changement de statut renvoyés au ticket à l'ouverture et à la fusion de la PR, et un serveur MCP construit depuis le Jira du projet pour les agents (lecture seule sauf autorisation). La même chose sur un serveur d'équipe, avec le jeton de chaque membre, et sur le téléphone ([Jira](docs/architecture/jira-integration.md)).
+- **Tickets liés** : lier à la main une tâche du Kanban à un ticket Jira, un work item Azure DevOps ou une issue GitHub ou GitLab (sa clé, son numéro ou son adresse), lu avant le lien ; un commentaire sur le ticket nomme la tâche et disparaît quand on délie ; la carte porte un badge par ticket et la recherche du tableau la retrouve par sa clé ; sur le bureau, un serveur d'équipe et le téléphone ([tickets liés](docs/architecture/tracker-links.md)).
 - GitHub, GitLab, Azure DevOps, Bitbucket Cloud, Jira et Linear : importer des tickets, les investiguer, relire des pull requests. Plusieurs comptes par forge, enregistrés une fois, chaque projet nommant le sien, et chaque projet lit le dépôt de ses propres remotes git ; le tri des issues GitHub les compare par le sens avec des embeddings Hugging Face ([comptes de forge](docs/architecture/forge-accounts.md), [Bitbucket](docs/architecture/bitbucket.md)).
 - **Revue de PR par l'IA qui apprend** : accepter, rejeter ou marquer non applicable chaque résultat, avec une raison ; un type de remarque que le projet rejette sans cesse est rétrogradé, puis n'est plus remonté, sur tous les providers, revues de suivi comprises ; jamais un résultat de sécurité ou critique. Une vue par projet donne le taux d'acceptation par catégorie, réinitialise une règle apprise et écrit `.workpilot/review-conventions.md`. Sur un projet serveur, le rejet d'un membre attend le propriétaire du projet. Avant son verdict, une revue fond une remarque faite deux fois au même endroit ([retours de revue](docs/architecture/review-feedback.md)).
-- Les **automatisations** transforment un événement (un ticket étiqueté, une CI rouge, une heure de la journée, un incident de production venu de Sentry) en carte brouillon ; les **déclencheurs CI/CD** lancent votre pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) quand un agent ouvre la PR d'une tâche ou quand elle est fusionnée, puis **surveillent le déploiement** (health check et métriques Prometheus comparés à leur niveau d'avant) et proposent, ou lancent, un **rollback** vers la dernière exécution réussie ; un mauvais verdict donne un **rapport d'incident** (les chiffres, puis quelques phrases de votre modèle), une notification et, sur demande, une **PR de revert** du commit déployé sur votre forge.
+- Les **automatisations** transforment un événement (un ticket étiqueté, une CI rouge, une heure de la journée ou une expression cron, un incident de production venu de Sentry) en carte brouillon, ou en chaîne de cartes qui démarrent l'une après l'autre, toutes les planifiées réunies dans Paramètres > Planification ; les **déclencheurs CI/CD** lancent votre pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) quand un agent ouvre la PR d'une tâche ou quand elle est fusionnée, puis **surveillent le déploiement** (health check et métriques Prometheus comparés à leur niveau d'avant) et proposent, ou lancent, un **rollback** vers la dernière exécution réussie ; un mauvais verdict donne un **rapport d'incident** (les chiffres, puis quelques phrases de votre modèle), une notification et, sur demande, une **PR de revert** du commit déployé sur votre forge.
 - Marketplace MCP et serveurs MCP personnalisés avec descriptions d'outils épinglées ; chaque serveur du catalogue affiche un **score de sécurité** sur 100 (éditeur, permissions des outils, version épinglée, date de version, vulnérabilités connues via OSV, changement de mainteneurs, analyse statique du code lancé), les serveurs installés sont revérifiés chaque jour avec des alertes à acquitter, et un projet peut restreindre ce qui s'installe (`.workpilot/mcp-policy.json`) et faire tourner un serveur à score faible **confiné** dans le bac à sable de l'OS, avec seulement les hôtes qu'il liste sur le réseau, quel que soit le provider ; sur un projet du serveur, l'équipe laisse ses avis sur chaque serveur du catalogue ; le serveur MCP **workpilot-board** donne votre Kanban à Claude Code, Codex, Gemini CLI, Copilot, Cursor et d'autres.
 - Notifications sur Slack, Teams, Discord, Google Chat, webhooks, ntfy et Telegram.
 
 **Équipe**
 - **Mode serveur** : un serveur pour l'équipe, toutes les features partagées en direct, organisations isolées, rôles, groupes et administrateurs, connexion JWT, Microsoft Entra ou tout fournisseur OpenID Connect (Okta, Google, Keycloak…), mot de passe oublié réinitialisé depuis l'écran de connexion (par e-mail, ou par un lien qu'un administrateur émet), spec approuvée par une autre personne que l'auteur de la carte, par autant d'approbateurs que sa criticité en demande, approbations prêtées pendant une absence, un second groupe d'approbateurs prévenu quand un plan attend trop, et chaque action du journal rattachée à la connexion sous laquelle elle a été faite, connexions refusées et jobs lancés compris ; la consommation et les jours d'activité de chacun gardés une durée réglable, puis effacés, et l'activité par page (désactivée tant qu'une organisation ne l'active pas) ([ce qui est gardé, pour le registre RGPD](docs/server-usage-data.md)) ; hébergé là où chaque équipe le peut (un VPS en HTTPS, une machine du réseau local ou un seul ordinateur, au choix de `deploy/configure.py`), avec des quotas par organisation dont un budget mensuel de tokens, une page de santé pour l'opérateur, des métriques Prometheus et des spans OpenTelemetry des requêtes (sans personne dans les uns ni les autres) ([guide de mise en place et d'usage](docs/server-guide.md), [guide d'exploitation](docs/server-operations.md)).
-- **App mobile** pour iOS et Android : onglets par projet, une boîte « Pour vous » sur tous les projets, recherche, filtres et actions rapides sur le tableau, une mise en page tablette, chat d'équipe, interroger le tableau, les captures d'une carte avant et après, votre compte IA par défaut et votre utilisation, la vue d'ensemble de l'organisation pour les administrateurs, inscription sur invitation uniquement.
+- **App mobile** pour iOS et Android : onglets par projet, une boîte « Pour vous » sur tous les projets, recherche, filtres et actions rapides sur le tableau, une mise en page tablette, chat d'équipe, interroger le tableau, les captures d'une carte avant et après, la recherche et l'import Jira, les tickets liés d'une tâche, les runs qu'un redémarrage du serveur a interrompus à reprendre, votre compte IA par défaut et votre utilisation, la vue d'ensemble de l'organisation pour les administrateurs, inscription sur invitation uniquement.
 
 **Coûts et suivi**
 - Budgets de coût appliqués pendant l'exécution : un budget du projet par période et un plafond par tâche, vérifiés avant chaque session d'agent sur tous les fournisseurs ; la tâche se met en pause à son plafond, peut passer à un modèle plus léger du même fournisseur, et une tâche qui dépense sans avancer est mise en pause elle aussi.
@@ -392,10 +448,11 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 | **GitHub Copilot** | Connexion GitHub (abonnement Copilot) |
 | **Windsurf** | Clé d'API, ou la clé de l'IDE Windsurf installé |
 | **OpenRouter**, **Hugging Face** | Clé d'API : des centaines de modèles derrière une seule passerelle, la liste en direct limitée aux modèles qui appellent des outils, prix et fenêtre lus chez la passerelle ([passerelles](docs/architecture/gateway-providers.md)) |
+| **Azure OpenAI** | L'endpoint de la ressource, sa clé et les noms de ses déploiements ; un compte par ressource, la clé n'étant envoyée qu'à son propre endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Modèles locaux** | Ollama, LM Studio ou llama.cpp, sans clé |
 | **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI** |
 
-Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
+Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI avec son endpoint ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
 
 ---
 

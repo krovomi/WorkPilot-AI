@@ -328,6 +328,14 @@ const FRAME_TITLES = {
 	"ai-accounts": "WorkPilot AI — AI accounts",
 	sandbox: "WorkPilot AI — Sandbox",
 	"code-migration": "WorkPilot AI — Code migration",
+	"jira-import": "WorkPilot AI — Import from Jira",
+	"jira-import-light": "WorkPilot AI — Import from Jira",
+	"task-now": "WorkPilot AI — Task, right now",
+	"task-now-light": "WorkPilot AI — Task, right now",
+	"tracker-link": "WorkPilot AI — Link a ticket",
+	"tracker-link-light": "WorkPilot AI — Link a ticket",
+	scheduler: "WorkPilot AI — Scheduled tasks",
+	"scheduler-light": "WorkPilot AI — Scheduled tasks",
 	"menu-customize": "WorkPilot AI — Customize the menu",
 };
 
