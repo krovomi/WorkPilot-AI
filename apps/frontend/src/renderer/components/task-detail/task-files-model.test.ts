@@ -96,6 +96,17 @@ describe("resolveTaskFiles", () => {
 		expect(result.error).toBe("fatal: bad revision 'main'");
 	});
 
+	it("reports a failure with no detail as an empty detail, never an English placeholder", () => {
+		const result = resolveTaskFiles({
+			diff: { success: false },
+			worktreePath,
+			projectPath: "/repo",
+			subtasks: [],
+		});
+		expect(result.files).toEqual([]);
+		expect(result.error).toBe("");
+	});
+
 	it("is quietly empty for a task that has no worktree yet", () => {
 		const result = resolveTaskFiles({
 			diff: { success: false, error: "No worktree found for this task" },
@@ -113,7 +124,7 @@ describe("resolveTaskFiles", () => {
 });
 
 describe("resolveTaskFiles, partial answers", () => {
-	it("reads a subtask or a diff without a file list as empty, and names an unexplained failure", () => {
+	it("reads a subtask or a diff without a file list as empty, and keeps an unexplained failure without detail", () => {
 		expect(filesFromSubtasks([{}, { files: ["a.ts"] }] as never)).toEqual([
 			{ path: "a.ts", status: "unknown" },
 		]);
@@ -123,7 +134,7 @@ describe("resolveTaskFiles, partial answers", () => {
 			projectPath: "/repo",
 			subtasks: [],
 		});
-		expect(result).toEqual({ files: [], root: "/repo/wt", source: "none", error: "Unknown error" });
+		expect(result).toEqual({ files: [], root: "/repo/wt", source: "none", error: "" });
 		expect(
 			resolveTaskFiles({ diff: { success: true }, worktreePath: null, projectPath: "/repo", subtasks: [] }).source,
 		).toBe("none");

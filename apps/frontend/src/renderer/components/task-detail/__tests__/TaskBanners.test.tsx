@@ -254,7 +254,7 @@ describe("PlanConflictBadge", () => {
 		renderBadge(makeTask());
 
 		const badge = await screen.findByLabelText(
-			"Potential conflict: 3 shared file(s) with Login page, Session store",
+			"Potential conflict: 3 shared files with Login page, Session store",
 		);
 		expect(badge).toHaveTextContent("Conflict 2");
 		expect(check).toHaveBeenCalledWith("task-1");

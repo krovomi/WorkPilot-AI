@@ -2,10 +2,10 @@
  * @vitest-environment jsdom
  */
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import "../../../shared/i18n";
+import i18n from "../../../shared/i18n";
 import type { BestOfNArbiter, BestOfNState } from "../../../shared/types";
 import { BestOfNArbiterPanel } from "./BestOfNArbiterPanel";
 
@@ -140,6 +140,31 @@ describe("BestOfNArbiterPanel", () => {
 		});
 		render(<BestOfNArbiterPanel taskId="001-login" state={stateWith(verdict)} busy={false} call={call} />);
 		fireEvent.click(screen.getByRole("button", { name: "Track record" }));
-		expect(await screen.findByText("November 2026: 4 arbitrated, followed 75%, 1 merges proposed")).toBeInTheDocument();
+		expect(await screen.findByText("November 2026: 4 arbitrated, followed 75%, 1 merge proposed")).toBeInTheDocument();
+	});
+
+	it("puts each count of the track record in the right plural, in English and French", async () => {
+		api.getBestOfNArbiterMetrics.mockResolvedValue({
+			success: true,
+			data: [
+				{ month: "2026-10", arbitrations: 1, followedPercent: 100, merges: 0, choices: 1, meanConfidence: 0.9 },
+				{ month: "2026-11", arbitrations: 3, followedPercent: 66, merges: 2, choices: 1, meanConfidence: 0.7 },
+			],
+		});
+		const { unmount } = render(<BestOfNArbiterPanel taskId="001-login" state={stateWith(verdict)} busy={false} call={call} />);
+		fireEvent.click(screen.getByRole("button", { name: "Track record" }));
+		expect(await screen.findByText("November 2026: 3 arbitrated, followed 66%, 2 merges proposed")).toBeInTheDocument();
+		expect(screen.getByText("October 2026: 1 arbitrated, followed 100%, 0 merges proposed")).toBeInTheDocument();
+		unmount();
+
+		await act(() => i18n.changeLanguage("fr"));
+		try {
+			render(<BestOfNArbiterPanel taskId="001-login" state={stateWith(verdict)} busy={false} call={call} />);
+			fireEvent.click(screen.getByRole("button", { name: "Bilan" }));
+			expect(await screen.findByText(/^octobre 2026 : 1 arbitré, suivi à 100 %, 0 fusion proposée$/i)).toBeInTheDocument();
+			expect(screen.getByText(/^novembre 2026 : 3 arbitrés, suivis à 66 %, 2 fusions proposées$/i)).toBeInTheDocument();
+		} finally {
+			await act(() => i18n.changeLanguage("en"));
+		}
 	});
 });
