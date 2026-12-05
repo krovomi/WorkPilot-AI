@@ -10,6 +10,7 @@ import {
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectEnvConfig } from "../../../../shared/types";
+import { jiraErrorText } from "../../../lib/jira-errors";
 import { GUIDE_ANCHORS } from "../../guided-tour/anchors";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
@@ -27,7 +28,7 @@ interface JiraSyncStatus {
 }
 
 /**
- * Jira Cloud integration settings component.
+ * Jira integration settings component.
  * Manages Jira instance URL, email, API token, and project configuration.
  *
  * Connects to the backend JIRA connector at src/connectors/jira/.
@@ -61,7 +62,6 @@ export function JiraIntegration({
 	const jiraEmail = envConfig.jiraEmail ?? "";
 	const jiraApiToken = envConfig.jiraApiToken ?? "";
 	const jiraProjectKey = envConfig.jiraProjectKey ?? "";
-	const jiraAutoSync = envConfig.jiraAutoSync ?? false;
 
 	const handleTestConnection = async () => {
 		setIsTestingConnection(true);
@@ -91,10 +91,10 @@ export function JiraIntegration({
 				instanceUrl: jiraInstanceUrl,
 				email: jiraEmail,
 				apiToken: jiraApiToken,
+				projectKey: jiraProjectKey,
 			});
-			setConnectionStatus(
-				result.data || { connected: false, error: result.error },
-			);
+			const status = result.data || { connected: false, error: result.error };
+			setConnectionStatus({ ...status, error: jiraErrorText(status.error, t) });
 		} catch (err) {
 			setConnectionStatus({
 				connected: false,
@@ -250,25 +250,6 @@ export function JiraIntegration({
 						<p className="text-xs text-muted-foreground">
 							{t("jira.projectKeyDescription", { ns: "settings" })}
 						</p>
-					</div>
-
-					{/* Auto-sync Toggle */}
-					<div className="flex items-center justify-between">
-						<div className="space-y-0.5">
-							<Label className="text-sm">
-								{t("jira.autoSync", { ns: "settings" })}
-							</Label>
-							<p className="text-xs text-muted-foreground">
-								{t("jira.autoSyncDescription", { ns: "settings" })}
-							</p>
-						</div>
-						<Switch
-							aria-label={t("jira.autoSync", { ns: "settings" })}
-							checked={jiraAutoSync}
-							onCheckedChange={(checked) =>
-								updateEnvConfig({ jiraAutoSync: checked })
-							}
-						/>
 					</div>
 
 					<Separator />
