@@ -42,6 +42,8 @@ vi.mock("../../project-store", () => ({
 }));
 
 vi.mock("../../settings-utils", () => ({ readSettingsFile: () => ({}) }));
+// The scheduler starts waiting cards through the task handlers (not run here).
+vi.mock("../task/execution-handlers", () => ({ getTaskControl: () => null }));
 
 const server = vi.hoisted(() => ({
 	projects: new Map<string, unknown>(),

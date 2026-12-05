@@ -29,7 +29,9 @@ class Deps:
     async def read_source(self, rule, ledger) -> SourceResult:
         return SourceResult(events=self.events)
 
-    async def create_card(self, rule, event: Event) -> str:
+    async def create_card(
+        self, rule, event: Event, link: dict[str, Any] | None = None
+    ) -> str:
         if "create" in self.failures:
             raise self.failures["create"]
         self.created.append(event.key)
