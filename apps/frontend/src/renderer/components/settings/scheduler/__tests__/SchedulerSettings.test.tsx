@@ -216,16 +216,18 @@ describe("the scheduled tasks", () => {
 		expect(within(audit).getByText(/at 22:00/)).toBeInTheDocument();
 		expect(within(audit).getByText("Paused")).toBeInTheDocument();
 		expect(within(audit).getByText("Drafts")).toBeInTheDocument();
-		expect(within(audit).getAllByText("—").length).toBeGreaterThan(0);
+		expect(within(audit).getByText("No next run")).toBeInTheDocument();
+		expect(within(audit).getByText(/^Last /)).toBeInTheDocument();
 
 		const train = within(table).getByText("Release train").closest("tr") as HTMLElement;
 		expect(within(train).getByText("Server")).toBeInTheDocument();
-		expect(within(train).getByText(/0 9 \* \* 1-5/)).toBeInTheDocument();
+		expect(within(train).getByText("0 9 * * 1-5", { selector: "code" })).toBeInTheDocument();
 		expect(within(train).getByText(/Chain of 3 cards/)).toBeInTheDocument();
 		expect(within(train).getByText(/Starts by itself/)).toBeInTheDocument();
 		expect(within(train).getByText("Error")).toBeInTheDocument();
 		expect(within(train).getByText(/\(window closed\)/)).toBeInTheDocument();
-		expect(within(train).getByText("Never")).toBeInTheDocument();
+		expect(within(train).getByText("Never run yet")).toBeInTheDocument();
+		expect(within(train).getByText(/^Next /)).toBeInTheDocument();
 
 		expect(within(table).queryByText("Labelled issues")).not.toBeInTheDocument();
 		expect(screen.getByText("Old: its scheduled tasks could not be read (no such project).")).toBeInTheDocument();

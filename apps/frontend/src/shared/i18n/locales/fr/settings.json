@@ -584,8 +584,7 @@
 				"task": "Tâche",
 				"when": "Quand",
 				"status": "Statut",
-				"lastRun": "Dernier passage",
-				"nextRun": "Prochain passage",
+				"runs": "Passages",
 				"actions": "Actions"
 			},
 			"server": "Serveur",
@@ -598,12 +597,14 @@
 				"paused": "En pause",
 				"error": "Erreur"
 			},
-			"never": "Jamais",
-			"noNextRun": "—",
+			"never": "Jamais lancée",
+			"noNextRun": "Pas de prochain passage",
 			"confirmDelete": {
 				"title": "Supprimer « {{name}} » ?",
 				"description": "La tâche est retirée de {{project}}. Les cartes qu'elle a déjà créées restent sur le tableau."
-			}
+			},
+			"nextRun": "Prochain {{at}}",
+			"lastRun": "Dernier {{at}}"
 		},
 		"editor": {
 			"addTitle": "Nouvelle tâche planifiée",

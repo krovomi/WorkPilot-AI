@@ -584,8 +584,7 @@
 				"task": "Task",
 				"when": "When",
 				"status": "Status",
-				"lastRun": "Last run",
-				"nextRun": "Next run",
+				"runs": "Runs",
 				"actions": "Actions"
 			},
 			"server": "Server",
@@ -598,12 +597,14 @@
 				"paused": "Paused",
 				"error": "Error"
 			},
-			"never": "Never",
-			"noNextRun": "—",
+			"never": "Never run yet",
+			"noNextRun": "No next run",
 			"confirmDelete": {
 				"title": "Delete « {{name}} »?",
 				"description": "The task is removed from {{project}}. The cards it already created stay on the board."
-			}
+			},
+			"nextRun": "Next {{at}}",
+			"lastRun": "Last {{at}}"
 		},
 		"editor": {
 			"addTitle": "New scheduled task",

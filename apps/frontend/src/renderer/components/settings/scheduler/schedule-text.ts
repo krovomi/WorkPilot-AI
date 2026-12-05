@@ -3,7 +3,6 @@
  * expression, and the next slots of what is being edited.
  */
 import type { TFunction } from "i18next";
-import type { ScheduleTrigger } from "../../../../shared/types";
 import { nextCronSlot, parseCron } from "../../../../shared/utils/cron";
 import { formatAppDate } from "../../../lib/date-format";
 
@@ -16,13 +15,9 @@ export function dayName(day: number): string {
 	return formatAppDate(new Date(2023, 0, 1 + day), { weekday: "short" });
 }
 
-export function scheduleWhen(t: TFunction, trigger: ScheduleTrigger): string {
-	return trigger.cron !== undefined
-		? t("automations.summary.scheduleCron", { cron: trigger.cron })
-		: t("automations.summary.schedule", {
-				time: trigger.time,
-				days: trigger.days.map(dayName).join(", "),
-			});
+/** « Mon, Fri at 22:00 » for a schedule of days and a time. */
+export function daysWhen(t: TFunction, time: string, days: number[]): string {
+	return t("automations.summary.schedule", { time, days: days.map(dayName).join(", ") });
 }
 
 /** The cron expression that fires at `time` (HH:MM) on `days`, or "" without a day. */

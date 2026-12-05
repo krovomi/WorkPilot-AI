@@ -7,11 +7,10 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { AutomationReason } from "../../../../shared/types";
 import { formatAppDateTime } from "../../../lib/date-format";
-import { SHORT } from "./schedule-text";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
 import { Switch } from "../../ui/switch";
-import { scheduleWhen } from "./schedule-text";
+import { daysWhen, SHORT } from "./schedule-text";
 import type { ScheduleRow } from "./useSchedules";
 
 /** Reasons whose raw message says more than the translated line. */
@@ -47,8 +46,7 @@ export function ScheduleList({ rows, editing, onToggle, onEdit, onDelete }: Sche
 						<th className="px-3 py-2 font-medium">{t("planner.list.columns.task")}</th>
 						<th className="px-3 py-2 font-medium">{t("planner.list.columns.when")}</th>
 						<th className="px-3 py-2 font-medium">{t("planner.list.columns.status")}</th>
-						<th className="px-3 py-2 font-medium">{t("planner.list.columns.lastRun")}</th>
-						<th className="px-3 py-2 font-medium">{t("planner.list.columns.nextRun")}</th>
+						<th className="px-3 py-2 font-medium">{t("planner.list.columns.runs")}</th>
 						<th className="px-3 py-2 text-right font-medium">
 							<span className="sr-only">{t("planner.list.columns.actions")}</span>
 						</th>
@@ -75,7 +73,13 @@ export function ScheduleList({ rows, editing, onToggle, onEdit, onDelete }: Sche
 									</div>
 								</td>
 								<td className="px-3 py-2">
-									<div>{scheduleWhen(t, rule.trigger)}</div>
+									<div>
+										{rule.trigger.cron !== undefined ? (
+											<code className="whitespace-nowrap">{rule.trigger.cron}</code>
+										) : (
+											daysWhen(t, rule.trigger.time, rule.trigger.days)
+										)}
+									</div>
 									<div className="text-muted-foreground">
 										{chained > 0 && (
 											<>
@@ -100,10 +104,16 @@ export function ScheduleList({ rows, editing, onToggle, onEdit, onDelete }: Sche
 									)}
 								</td>
 								<td className="px-3 py-2 text-muted-foreground">
-									{status?.lastRunAt ? formatAppDateTime(status.lastRunAt, SHORT) : t("planner.list.never")}
-								</td>
-								<td className="px-3 py-2 text-muted-foreground">
-									{next ? formatAppDateTime(next, SHORT) : t("planner.list.noNextRun")}
+									<div>
+										{next
+											? t("planner.list.nextRun", { at: formatAppDateTime(next, SHORT) })
+											: t("planner.list.noNextRun")}
+									</div>
+									<div>
+										{status?.lastRunAt
+											? t("planner.list.lastRun", { at: formatAppDateTime(status.lastRunAt, SHORT) })
+											: t("planner.list.never")}
+									</div>
 								</td>
 								<td className="px-3 py-2">
 									<div className="flex items-center justify-end gap-1">
