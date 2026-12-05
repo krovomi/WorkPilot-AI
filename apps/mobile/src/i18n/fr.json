@@ -40,7 +40,10 @@
 			"TRACKER_INVALID_KEY": "Ce n'est pas une clé de ticket de ce tracker.",
 			"TRACKER_NOT_LINKED": "La tâche n'est plus liée à un ticket de ce tracker. Tirez pour actualiser.",
 			"TRACKER_SAVE_FAILED": "Le tracker n'a pas confirmé le commentaire.",
-			"TRACKER_FORBIDDEN": "Votre rôle ne permet pas de modifier ce tracker."
+			"TRACKER_FORBIDDEN": "Votre rôle, ou votre jeton sur le tracker, ne le permet pas.",
+			"TRACKER_TICKET_NOT_FOUND": "Aucun ticket n'a ce numéro dans le tracker, ou votre jeton ne le voit pas.",
+			"TRACKER_TOKEN_MISSING": "Ajoutez votre jeton pour ce tracker dans Réglages → Mes jetons sur le serveur.",
+			"TRACKER_UNREACHABLE": "Le tracker n'a pas répondu comme prévu. Réessayez plus tard."
 		}
 	},
 	"signIn": {
@@ -1439,6 +1442,7 @@
 		"tracker": "Tracker",
 		"key": "Clé du ticket",
 		"keyPlaceholder": "WP-12 ou l'adresse du ticket",
+		"numberPlaceholder": "42, #42 ou l'adresse du ticket",
 		"read": "Lire le ticket",
 		"confirm": "Lier {{key}}",
 		"replaces": "La tâche est liée à {{key}} : lier un autre ticket le remplace.",

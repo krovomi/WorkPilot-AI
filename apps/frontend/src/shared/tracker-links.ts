@@ -29,6 +29,7 @@ export const TRACKER_LINK_ERROR_CODES = [
 	"TRACKER_SAVE_FAILED",
 	"TRACKER_TOKEN_MISSING",
 	"TRACKER_FORBIDDEN",
+	"TRACKER_UNREACHABLE",
 ] as const;
 export type TrackerLinkErrorCode = (typeof TRACKER_LINK_ERROR_CODES)[number];
 

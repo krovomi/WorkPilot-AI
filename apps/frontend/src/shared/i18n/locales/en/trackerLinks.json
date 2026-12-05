@@ -74,6 +74,7 @@
 		"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker.",
 		"TRACKER_SAVE_FAILED": "The task could not be saved.",
 		"TRACKER_TOKEN_MISSING": "Add your token for this tracker in your tokens on the server.",
-		"TRACKER_FORBIDDEN": "Your role on the server does not allow this."
+		"TRACKER_FORBIDDEN": "Your role on the server, or your token on the tracker, does not allow this.",
+		"TRACKER_UNREACHABLE": "The tracker did not answer as expected. Try again later."
 	}
 }

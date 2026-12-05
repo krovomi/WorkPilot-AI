@@ -41,6 +41,7 @@ class JiraTrackerAdapter:
     #: Reading the issue and writing on it are the integration's, as the
     #: import's reading is (``shared_features/jira.py``).
     permission = "integration.read"
+    comment_permission = "integration.read"
 
     async def available(self, db: AsyncSession, scope: ProjectScope) -> bool:
         row = await db.get(ProjectJiraConfig, scope.project_id)

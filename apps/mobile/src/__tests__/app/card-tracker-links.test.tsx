@@ -160,6 +160,7 @@ describe("a card's linked tickets", () => {
 		await openApp("/projects/p1/cards/007-search");
 		expect(await screen.findByText("No ticket linked to this task.")).toBeTruthy();
 		await fireEvent.press(screen.getByRole("button", { name: "Link to a ticket" }));
+		expect(screen.getByPlaceholderText("WP-12 or the ticket's address")).toBeTruthy();
 		await fireEvent.changeText(screen.getByLabelText("Ticket key"), "SHOP-2");
 		await fireEvent.press(screen.getByRole("button", { name: "Read the ticket" }));
 		expect(await screen.findByText("Search by SKU")).toBeTruthy();
@@ -168,6 +169,8 @@ describe("a card's linked tickets", () => {
 
 		await fireEvent.press(screen.getByRole("radio", { name: "GitHub" }));
 		expect(screen.queryByText("Search by SKU")).toBeNull();
+		// A forge's issue is a number.
+		expect(screen.getByPlaceholderText("42, #42 or the issue's address")).toBeTruthy();
 		await fireEvent.press(screen.getByRole("button", { name: "Read the ticket" }));
 		expect(await screen.findByText("This is not a ticket key of this tracker.")).toBeTruthy();
 		expect(server.called("POST /api/board/tracker-links/github/lookup")).toHaveLength(1);
