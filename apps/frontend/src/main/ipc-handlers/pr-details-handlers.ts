@@ -250,67 +250,57 @@ export async function getAzureDevOpsPRDetails(
 	prUrl: string,
 	project: Project | null,
 ): Promise<IPCResult<PRDetailsResult>> {
-	try {
-		if (!project) {
-			return {
-				success: false,
-				error: "Project is required for Azure DevOps PR details",
-			};
-		}
-
-		const urlMatch = AZURE_DEVOPS_PR_URL_REGEX.exec(prUrl);
-		if (!urlMatch) {
-			return {
-				success: false,
-				error: "Invalid Azure DevOps PR URL format",
-			};
-		}
-
-		const [, , , , prNumFromUrl] = urlMatch;
-
-		// Validate PR number matches URL
-		if (Number.parseInt(prNumFromUrl, 10) !== prNumber) {
-			return {
-				success: false,
-				error: `PR number mismatch: requested ${prNumber} but URL contains ${prNumFromUrl}`,
-			};
-		}
-
-		// No fallback: a PR the connector could not read is an error the user
-		// sees, never invented details (author, files, labels) shown as real.
-		let failure = "Azure DevOps did not return this pull request";
-		try {
-			const result = await callAzureDevOpsPythonWithExistingConfig(
-				project,
-				prNumber,
-				prUrl,
-			);
-
-			if (result && !result.error) {
-				return transformAzureDevOpsData(result.data, prUrl);
-			}
-			console.warn("[PR_DETAILS] Python call returned error:", result?.error);
-			if (result?.traceback) {
-				console.error("[PR_DETAILS] Python traceback:", result.traceback);
-			}
-			if (typeof result?.error === "string" && result.error) {
-				failure = result.error;
-			}
-		} catch (error) {
-			console.error("[PR_DETAILS] Azure DevOps API call failed:", error);
-			if (error instanceof Error && error.message) failure = error.message;
-		}
-		return { success: false, error: failure };
-	} catch (error) {
-		console.error("[PR_DETAILS] Azure DevOps error:", error);
+	// Nothing here throws: the script call reports its own failure below.
+	if (!project) {
 		return {
 			success: false,
-			error:
-				error instanceof Error
-					? error.message
-					: "Failed to fetch Azure DevOps PR details",
+			error: "Project is required for Azure DevOps PR details",
 		};
 	}
+
+	const urlMatch = AZURE_DEVOPS_PR_URL_REGEX.exec(prUrl);
+	if (!urlMatch) {
+		return {
+			success: false,
+			error: "Invalid Azure DevOps PR URL format",
+		};
+	}
+
+	const [, , , , prNumFromUrl] = urlMatch;
+
+	// Validate PR number matches URL
+	if (Number.parseInt(prNumFromUrl, 10) !== prNumber) {
+		return {
+			success: false,
+			error: `PR number mismatch: requested ${prNumber} but URL contains ${prNumFromUrl}`,
+		};
+	}
+
+	// No fallback: a PR the connector could not read is an error the user
+	// sees, never invented details (author, files, labels) shown as real.
+	let failure = "Azure DevOps did not return this pull request";
+	try {
+		const result = await callAzureDevOpsPythonWithExistingConfig(
+			project,
+			prNumber,
+			prUrl,
+		);
+
+		if (result && !result.error) {
+			return transformAzureDevOpsData(result.data, prUrl);
+		}
+		console.warn("[PR_DETAILS] Python call returned error:", result?.error);
+		if (result?.traceback) {
+			console.error("[PR_DETAILS] Python traceback:", result.traceback);
+		}
+		if (typeof result?.error === "string" && result.error) {
+			failure = result.error;
+		}
+	} catch (error) {
+		console.error("[PR_DETAILS] Azure DevOps API call failed:", error);
+		if (error instanceof Error && error.message) failure = error.message;
+	}
+	return { success: false, error: failure };
 }
 
 /**
@@ -340,20 +330,16 @@ function handlePythonSuccess(
 	resolve: (value: unknown) => void,
 	reject: (reason: unknown) => void,
 ): void {
-	try {
-		const result = extractJsonFromOutput(output);
-		if (result) {
-			resolve(result);
-		} else {
-			console.error(
-				"[PR_DETAILS] No valid JSON found in Python output:",
-				output,
-			);
-			reject(new Error("No valid JSON found in Python output"));
-		}
-	} catch (error) {
-		console.error("[PR_DETAILS] Failed to parse Python output:", output);
-		reject(new Error(`Failed to parse Python output: ${error}`));
+	// extractJsonFromOutput skips a line that is not JSON: it never throws.
+	const result = extractJsonFromOutput(output);
+	if (result) {
+		resolve(result);
+	} else {
+		console.error(
+			"[PR_DETAILS] No valid JSON found in Python output:",
+			output,
+		);
+		reject(new Error("No valid JSON found in Python output"));
 	}
 }
 

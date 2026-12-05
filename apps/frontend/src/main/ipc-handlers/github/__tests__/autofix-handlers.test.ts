@@ -17,6 +17,9 @@ type RunOptions = {
 	args: string[];
 	env?: Record<string, string>;
 	onProgress?: (percent: number, message: string) => void;
+	onStdout?: (line: string) => void;
+	onStderr?: (line: string) => void;
+	onAuthFailure?: (info: unknown) => void;
 	onComplete?: (stdout: string, stderr: string) => unknown;
 };
 
@@ -161,6 +164,20 @@ describe("GITHUB_AUTOFIX_CHECK_NEW", () => {
 		state.validation = { valid: true, backendPath: "/backend" };
 		state.run = { exitCode: 1, stdout: "", error: "" };
 		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_NEW)).rejects.toThrow("Failed to check for new issues");
+	});
+
+	it("tells the window about a Claude sign-in failure, and checks without a window too", async () => {
+		enable();
+		state.run.stdout = "[]";
+		const failure = { profileId: "default", message: "401" };
+		state.onRun = (options) => options.onAuthFailure?.(failure);
+		await invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_NEW);
+		expect(send).toHaveBeenCalledWith(IPC_CHANNELS.CLAUDE_AUTH_FAILURE, failure);
+
+		mainWindow = null;
+		state.onRun = undefined;
+		await expect(invoke(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_NEW)).resolves.toEqual([]);
+		expect(state.runs.at(-1)?.onAuthFailure).toBeUndefined();
 	});
 });
 
@@ -328,6 +345,26 @@ describe("GITHUB_AUTOFIX_ANALYZE_PREVIEW", () => {
 		state.run = { exitCode: 1, stdout: "", error: "" };
 		preview();
 		await vi.waitFor(() => expect(errors()).toEqual([[{ error: "Failed to analyze issues" }]]));
+	});
+
+	it("says why the GitHub runner cannot run, and logs the runner's lines", async () => {
+		state.validation = { valid: false, error: "GitHub CLI not found" };
+		preview();
+		await vi.waitFor(() => expect(errors()).toEqual([[{ error: "GitHub CLI not found" }]]));
+		expect(state.runs).toHaveLength(0);
+
+		send.mockReset();
+		state.validation = { valid: true, backendPath: "/backend" };
+		state.run.stdout = '{"success": true}';
+		const failure = { profileId: "default", message: "401" };
+		state.onRun = (options) => {
+			options.onStdout?.("analyzing 1/3");
+			options.onStderr?.("warning");
+			options.onAuthFailure?.(failure);
+		};
+		preview();
+		await vi.waitFor(() => expect(sent(IPC_CHANNELS.GITHUB_AUTOFIX_ANALYZE_PREVIEW_COMPLETE)).toHaveLength(1));
+		expect(send).toHaveBeenCalledWith(IPC_CHANNELS.CLAUDE_AUTH_FAILURE, failure);
 	});
 
 	it("does nothing without a window", async () => {

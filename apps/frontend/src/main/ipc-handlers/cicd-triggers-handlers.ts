@@ -267,7 +267,9 @@ function loadRuns(projectDir: string): object[] {
 	const logPath = getRunsLogPath(projectDir);
 	if (!fs.existsSync(logPath)) return [];
 	try {
-		return JSON.parse(fs.readFileSync(logPath, "utf-8"));
+		// A log that is not a list is no log: a trigger must still record its run.
+		const runs: unknown = JSON.parse(fs.readFileSync(logPath, "utf-8"));
+		return Array.isArray(runs) ? runs : [];
 	} catch {
 		return [];
 	}

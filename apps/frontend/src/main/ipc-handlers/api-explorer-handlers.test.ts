@@ -257,4 +257,59 @@ public class ${controller}Controller : ControllerBase
 			"Rag.Admin / Users",
 		]);
 	});
+
+	it("keeps what a route documents: description, deprecation, response schema, path placeholders", async () => {
+		const project = mkdtempSync(path.join(tmpdir(), "workpilot-docs-"));
+		tempProjects.push(project);
+		writeFileSync(
+			path.join(project, "Shop.csproj"),
+			'<Project Sdk="Microsoft.NET.Sdk.Web"></Project>',
+		);
+		writeFileSync(
+			path.join(project, "Program.cs"),
+			`var app = builder.Build();
+app.MapGet("/legacy", () => "old").WithDescription("Kept for old clients");`,
+		);
+		mkdirSync(path.join(project, "Controllers"));
+		writeFileSync(
+			path.join(project, "Controllers", "OrdersController.cs"),
+			`public record OrderDto(string Reference);
+
+[ApiController]
+[Route("api/[controller]")]
+public class OrdersController : ControllerBase
+{
+    [Obsolete]
+    [HttpGet]
+    [ProducesResponseType(typeof(OrderDto), StatusCodes.Status200OK)]
+    public IActionResult List() => Ok();
+}`,
+		);
+		writeFileSync(
+			path.join(project, "server.js"),
+			`const express = require("express");
+const app = express();
+app.get("/items/:id", (req, res) => res.send(req.params.id));`,
+		);
+		writeFileSync(
+			path.join(project, "package.json"),
+			JSON.stringify({ dependencies: { express: "4.0.0" } }),
+		);
+
+		const result = await scan(project, "");
+		const paths = result.data.paths;
+		expect((result.data as unknown as { info: { title: string } }).info.title).toBe("Project");
+		expect(paths["/legacy"].get.description).toBe("Kept for old clients");
+		expect(paths["/api/Orders"].get.deprecated).toBe(true);
+		expect(paths["/api/Orders"].get.responses).toMatchObject({
+			"200": {
+				content: {
+					"application/json": { schema: { $ref: "#/components/schemas/OrderDto" } },
+				},
+			},
+		});
+		expect(paths["/items/{id}"].get.parameters).toEqual([
+			{ name: "id", in: "path", required: true, schema: { type: "string" } },
+		]);
+	});
 });

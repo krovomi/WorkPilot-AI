@@ -211,24 +211,22 @@ export async function attachGitHubIssueImages(
 	specDir: string,
 	fetchImpl: typeof fetch = fetch,
 ): Promise<string[]> {
-	try {
-		const images = await downloadIssueImages(
-			body ?? "",
-			"https://github.com/",
-			{
-				host: "github.com",
-				headers: {
-					Authorization: `Bearer ${token}`,
-					"User-Agent": "WorkPilot-AI",
-				},
+	// Ni le téléchargement ni l'écriture ne lèvent : une image qui échoue est
+	// une image de moins.
+	const images = await downloadIssueImages(
+		body ?? "",
+		"https://github.com/",
+		{
+			host: "github.com",
+			headers: {
+				Authorization: `Bearer ${token}`,
+				"User-Agent": "WorkPilot-AI",
 			},
-			`github-${issueNumber}`,
-			fetchImpl,
-		);
-		return saveIssueImages(images, specDir);
-	} catch {
-		return [];
-	}
+		},
+		`github-${issueNumber}`,
+		fetchImpl,
+	);
+	return saveIssueImages(images, specDir);
 }
 
 const GITLAB_UPLOAD = /\/uploads\/([0-9a-f]{16,64})\/([^/?#]+)$/i;

@@ -1,5 +1,5 @@
 import { EventEmitter } from "node:events";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../env-utils", () => ({
 	getAugmentedEnv: vi.fn(() => ({ PATH: "/usr/bin" })),
@@ -26,15 +26,20 @@ vi.mock("node:child_process", async (importOriginal) => ({
 	}),
 }));
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import type { AgentCliStatus, AgentCliTool } from "../../shared/types/agent-cli";
-import { findExecutable } from "../platform";
+import { getAugmentedEnv } from "../env-utils";
+import { findExecutable, isWindows } from "../platform";
 import {
 	type InstallHost,
 	installAgentCli,
 	isForeignWindowsPath,
 	isPermissionError,
 	planAgentCliInstall,
+	readHost,
+	refreshWindowsPath,
+	runStep,
+	tail,
 	userPrefixRetry,
 	versionAtLeast,
 } from "./agent-cli-install";
@@ -204,5 +209,150 @@ describe("installAgentCli", () => {
 		vi.mocked(findExecutable).mockReturnValue(null);
 		const result = await installAgentCli("gemini-cli", check);
 		expect(result).toEqual({ tool: "gemini-cli", success: false, error: "node_required" });
+	});
+});
+
+describe("runStep", () => {
+	type Child = ReturnType<typeof fakeChild>;
+	/** A child that stays open until the test closes it. */
+	function openChild(): Child {
+		const child = new EventEmitter() as Child;
+		child.stdout = new EventEmitter();
+		child.stderr = new EventEmitter();
+		child.kill = vi.fn();
+		return child;
+	}
+
+	beforeEach(() => vi.mocked(spawn).mockReset());
+	afterEach(() => vi.useRealTimers());
+
+	it("keeps both outputs and quotes a shell command holding a space", async () => {
+		const child = openChild();
+		vi.mocked(spawn).mockReturnValueOnce(child as never);
+		const done = runStep({ command: "C:\\Program Files\\nodejs\\npm.cmd", args: ["-v"], shell: true }, { PATH: "x" });
+		child.stdout.emit("data", Buffer.from("out "));
+		child.stderr.emit("data", Buffer.from("err"));
+		child.emit("close", 0);
+		expect(await done).toEqual({ ok: true, output: "out err" });
+		expect(vi.mocked(spawn).mock.calls[0][0]).toBe('"C:\\Program Files\\nodejs\\npm.cmd"');
+		expect(vi.mocked(spawn).mock.calls[0][2]).toMatchObject({
+			shell: true,
+			env: { PATH: "x", CI: "1", npm_config_yes: "true" },
+		});
+	});
+
+	it("stops a step after ten minutes and ignores its late exit", async () => {
+		vi.useFakeTimers();
+		const child = openChild();
+		vi.mocked(spawn).mockReturnValueOnce(child as never);
+		const done = runStep({ command: "npm", args: [], shell: false }, {});
+		child.stdout.emit("data", Buffer.from("downloading"));
+		vi.advanceTimersByTime(10 * 60 * 1000);
+		child.emit("close", 0);
+		expect(await done).toEqual({ ok: false, output: "downloading\nTimed out after 10 minutes." });
+		expect(child.kill).toHaveBeenCalled();
+	});
+
+	it("fails a step that cannot start", async () => {
+		const child = openChild();
+		vi.mocked(spawn).mockReturnValueOnce(child as never);
+		const done = runStep({ command: "npm", args: [], shell: false }, {});
+		child.emit("error", new Error("spawn npm ENOENT"));
+		expect(await done).toEqual({ ok: false, output: "\nspawn npm ENOENT" });
+	});
+
+	it("keeps only the end of a long output", () => {
+		const long = `start${"x".repeat(5000)}end`;
+		const kept = tail(`  ${long}  `);
+		expect(kept.startsWith("…")).toBe(true);
+		expect(kept.endsWith("end")).toBe(true);
+		expect(kept.length).toBeLessThan(long.length);
+		expect(tail(" short ")).toBe("short");
+	});
+});
+
+describe("readHost", () => {
+	beforeEach(() => vi.mocked(execFile).mockClear());
+
+	it("leaves out a Windows npm and node seen from WSL", async () => {
+		vi.mocked(findExecutable).mockImplementation((name: string) => `/mnt/c/Program Files/nodejs/${name}`);
+		expect(await readHost({ PATH: "/mnt/c/x" })).toMatchObject({ npm: null, nodeVersion: null });
+		expect(execFile).not.toHaveBeenCalled();
+	});
+
+	it("reads no Node.js version when node fails or prints none", async () => {
+		vi.mocked(findExecutable).mockImplementation((name: string) => `/usr/bin/${name}`);
+		vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
+			(args.at(-1) as (error: Error) => void)(new Error("killed"));
+		}) as never);
+		expect((await readHost({})).nodeVersion).toBeNull();
+		vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
+			(args.at(-1) as (e: null, out: { stdout: string }) => void)(null, { stdout: "weird" });
+		}) as never);
+		expect((await readHost({ PATH: "/usr/bin" })).nodeVersion).toBeNull();
+	});
+});
+
+describe("refreshWindowsPath", () => {
+	const saved = process.env.PATH;
+	beforeEach(() => vi.mocked(execFile).mockClear());
+	afterEach(() => {
+		process.env.PATH = saved;
+		vi.mocked(isWindows).mockReturnValue(false);
+	});
+
+	function registryPath(stdout: string | Error) {
+		vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
+			const callback = args.at(-1) as (e: Error | null, out?: { stdout: string }) => void;
+			if (stdout instanceof Error) callback(stdout);
+			else callback(null, { stdout });
+		}) as never);
+	}
+
+	it("does nothing off Windows", async () => {
+		await refreshWindowsPath();
+		expect(execFile).not.toHaveBeenCalled();
+	});
+
+	it("adds the registry's new PATH entries, once each, whatever their case", async () => {
+		vi.mocked(isWindows).mockReturnValue(true);
+		process.env.PATH = "C:\\Windows;C:\\Tools";
+		registryPath("c:\\tools; C:\\Users\\me\\.opencode\\bin ;;\r\n");
+		await refreshWindowsPath();
+		expect(process.env.PATH).toBe("C:\\Windows;C:\\Tools;C:\\Users\\me\\.opencode\\bin");
+		expect(vi.mocked(execFile).mock.calls[0][0]).toBe("powershell.exe");
+	});
+
+	it("leaves PATH alone when the registry adds nothing or cannot be read", async () => {
+		vi.mocked(isWindows).mockReturnValue(true);
+		process.env.PATH = "C:\\Windows";
+		registryPath("C:\\Windows");
+		await refreshWindowsPath();
+		expect(process.env.PATH).toBe("C:\\Windows");
+		registryPath(new Error("powershell missing"));
+		await refreshWindowsPath();
+		expect(process.env.PATH).toBe("C:\\Windows");
+		delete process.env.PATH;
+		registryPath("C:\\Windows");
+		await refreshWindowsPath();
+		expect(process.env.PATH).toBe("C:\\Windows");
+	});
+});
+
+describe("installAgentCli, one at a time", () => {
+	it("refuses a second install of the same CLI while the first runs", async () => {
+		vi.mocked(findExecutable).mockImplementation((name: string) =>
+			name === "npm" ? "/usr/bin/npm" : name === "node" ? "/usr/bin/node" : null,
+		);
+		vi.mocked(getAugmentedEnv).mockReturnValueOnce({});
+		vi.mocked(spawn).mockReset().mockImplementation((() => fakeChild(0)) as never);
+		const check = vi.fn(async (tool: AgentCliTool) => ({ tool, installed: true }));
+		const first = installAgentCli("gemini-cli", check);
+		expect(await installAgentCli("gemini-cli", check)).toEqual({
+			tool: "gemini-cli",
+			success: false,
+			error: "busy",
+		});
+		expect(await first).toMatchObject({ success: true });
 	});
 });
