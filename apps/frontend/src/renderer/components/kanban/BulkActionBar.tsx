@@ -96,7 +96,7 @@ export function BulkActionBar({
 				className="flex items-center gap-3 px-4 py-3 rounded-2xl border border-border bg-card shadow-lg backdrop-blur-sm"
 			>
 				<span className="text-sm font-medium text-foreground">
-					{t("tasks:kanban.selectedCountOther", { count })}
+					{t("tasks:kanban.selectedTasks", { count })}
 				</span>
 				<div className="w-px h-5 bg-border" />
 

@@ -2015,7 +2015,9 @@
 		"presets": "Presets d'échelle",
 		"presetsDescription": "Options d'échelle rapides pour les préférences courantes",
 		"resetToDefault": "Revenir à la valeur par défaut (100 %)",
-		"applyChanges": "Appliquer le changement d'échelle"
+		"applyChanges": "Appliquer le changement d'échelle",
+		"decrease": "Réduire l'échelle de {{step}} %",
+		"increase": "Augmenter l'échelle de {{step}} %"
 	},
 	"terminalFonts": {
 		"configActions": "Configuration :",
@@ -2731,6 +2733,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},
@@ -3123,6 +3126,7 @@
 		"noRemoteTitle": "Ce projet pointe sur {{saved}}, mais il n'a aucun remote git",
 		"noRemoteDescription": "Rien n'indique que ce dépôt est celui du projet : il a peut-être été recopié depuis un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
 		"clearSaved": "Effacer le dépôt",
+		"clearSavedAzureDevOps": "Effacer le projet et le dépôt",
 		"useRemote": "Utiliser {{repo}}",
 		"detected": "Aucun dépôt enregistré : ce projet utilise celui de son remote git, {{repo}}.",
 		"saveDetected": "L'enregistrer dans les réglages"

@@ -394,10 +394,9 @@ export function registerEnvHandlers(
 		) {
 			existingVars[GITLAB_ENV_KEYS.INSTANCE_URL] = config.gitlabInstanceUrl;
 		}
-		if (
-			config.gitlabProject !== undefined &&
-			(config.gitlabProject || !existingVars[GITLAB_ENV_KEYS.PROJECT])
-		) {
+		// Like the GitHub repository: no secret, and an empty one is the
+		// settings page clearing a GitLab project that is not the project's own.
+		if (config.gitlabProject !== undefined) {
 			existingVars[GITLAB_ENV_KEYS.PROJECT] = config.gitlabProject;
 		}
 		if (config.gitlabAutoSync !== undefined) {
@@ -435,18 +434,12 @@ export function registerEnvHandlers(
 		) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.ORG_URL] = config.azureDevOpsOrgUrl;
 		}
-		if (
-			config.azureDevOpsProject !== undefined &&
-			(config.azureDevOpsProject ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT])
-		) {
+		// The project and repository are no secrets: an empty one is the
+		// settings page clearing values copied from another project.
+		if (config.azureDevOpsProject !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT] = config.azureDevOpsProject;
 		}
-		if (
-			config.azureDevOpsRepository !== undefined &&
-			(config.azureDevOpsRepository ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY])
-		) {
+		if (config.azureDevOpsRepository !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY] =
 				config.azureDevOpsRepository;
 		}

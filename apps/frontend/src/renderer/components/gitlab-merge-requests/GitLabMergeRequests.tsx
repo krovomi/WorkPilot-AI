@@ -1,5 +1,6 @@
 import { AlertCircle, Plus } from "lucide-react";
 import { useState } from "react";
+import { ForgeRepoWarning } from "../forge-binding/ForgeRepoWarning";
 import { Button } from "../ui/button";
 import { CreateMergeRequestDialog } from "./components/CreateMergeRequestDialog";
 import { MergeRequestList } from "./components/MergeRequestList";
@@ -41,6 +42,8 @@ export function GitLabMergeRequests({
 		postReview,
 		mergeMR,
 		approveMR,
+		projectPath,
+		repoBinding,
 	} = useGitLabMRs(projectId, { stateFilter });
 
 	const handleCreateSuccess = async (mrIid: number) => {
@@ -70,7 +73,13 @@ export function GitLabMergeRequests({
 	}
 
 	return (
-		<div className="flex h-full">
+		<div className="flex h-full flex-col">
+			<ForgeRepoWarning
+				binding={repoBinding}
+				repoName={projectPath}
+				onOpenSettings={onOpenSettings}
+			/>
+			<div className="flex min-h-0 flex-1">
 			{/* List Panel */}
 			<div className="w-1/2 border-r border-border flex flex-col">
 				<MergeRequestList
@@ -118,6 +127,7 @@ export function GitLabMergeRequests({
 						{t("gitlab:mergeRequests.selectMR")}
 					</div>
 				)}
+			</div>
 			</div>
 
 			{/* Create Dialog */}
