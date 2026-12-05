@@ -72,9 +72,6 @@ export const GATEWAY_PROVIDERS: readonly GatewayProvider[] = [
 	},
 ];
 
-export const GATEWAY_PROVIDER_IDS: readonly GatewayProviderId[] =
-	GATEWAY_PROVIDERS.map((gateway) => gateway.id);
-
 export function isGatewayProvider(id: string | undefined | null): id is GatewayProviderId {
 	return GATEWAY_PROVIDERS.some((gateway) => gateway.id === id);
 }

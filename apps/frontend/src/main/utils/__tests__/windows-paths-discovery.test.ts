@@ -5,7 +5,7 @@
  * child_process boundary, with the paths it prints checked on that disk.
  */
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import os, { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -98,6 +98,9 @@ describe("install folders", () => {
 		vi.stubEnv("ProgramFiles", "");
 		vi.stubEnv("ProgramFiles(x86)", "");
 		vi.stubEnv("USERPROFILE", "");
+		// Without USERPROFILE a Windows host's own os.homedir() throws: the home
+		// folder the code falls back to is stood in for.
+		vi.spyOn(os, "homedir").mockReturnValue(path.join(root, "home"));
 		expect(getWindowsExecutablePaths({ ...TOOL, patterns: ["%PROGRAMFILES%\\Nope", "%PROGRAMFILES(X86)%\\Nope", "%USERPROFILE%\\Nope"] })).toEqual([]);
 		expect(console.warn).not.toHaveBeenCalled();
 	});

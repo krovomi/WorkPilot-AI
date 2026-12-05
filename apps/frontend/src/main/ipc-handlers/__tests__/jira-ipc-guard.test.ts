@@ -114,6 +114,8 @@ describe("what the renderer may send to Jira", () => {
 		expect(test({ ...fields, deployment: "datacenter" })).toBe(true);
 		expect(test({ ...fields, deployment: undefined })).toBe(true);
 		expect(test({ ...fields, deployment: "mainframe" })).toBe(false);
+		expect(test({ ...fields, accountId: "acc-1" })).toBe(true);
+		expect(test({ ...fields, accountId: 7 })).toBe(false);
 		expect(test({ ...fields, email: "x".repeat(4097) })).toBe(false);
 		expect(test([fields])).toBe(false);
 		expect(test(null)).toBe(false);

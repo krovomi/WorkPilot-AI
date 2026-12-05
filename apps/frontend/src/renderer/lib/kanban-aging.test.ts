@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import i18n from "../../shared/i18n";
 import type { Task, TaskStatus } from "../../shared/types";
 import {
-	countAgingTasks,
 	formatAgingDuration,
 	getTaskAgingHours,
 	getTaskAgingLevel,
@@ -101,15 +100,3 @@ describe("listAgingTasks", () => {
 	});
 });
 
-describe("countAgingTasks", () => {
-	it("tallies aging and stuck cards", () => {
-		const tasks = [
-			makeTask("in_progress", 1), // none
-			makeTask("in_progress", 5), // aging
-			makeTask("in_progress", 13), // stuck
-			makeTask("build_failed", 30), // stuck
-			makeTask("done", 1000), // none
-		];
-		expect(countAgingTasks(tasks, NOW)).toEqual({ aging: 1, stuck: 2 });
-	});
-});

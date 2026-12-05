@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
 	env: {} as Record<string, string>,
 	envThrows: false,
 	projects: new Map<string, Record<string, unknown>>(),
+	accounts: new Map<string, Record<string, unknown>>(),
 }));
 
 vi.mock("electron", () => ({
@@ -37,6 +38,12 @@ vi.mock("../../project-env-file", () => ({
 		if (state.envThrows) throw new Error("unreadable");
 		return state.env;
 	},
+}));
+vi.mock("../../forge/forge-accounts", () => ({
+	forgeAccountStore: () => ({
+		get: (id: string) => state.accounts.get(id),
+		tokenOf: (id: string) => (state.accounts.has(id) && id !== "acc-empty" ? `token-of-${id}` : undefined),
+	}),
 }));
 vi.mock("../../updater/path-resolver", () => ({
 	getEffectiveSourcePath: () => "/app/backend",
@@ -97,6 +104,16 @@ beforeEach(() => {
 	state.env = { ...CONFIGURED };
 	state.envThrows = false;
 	state.projects.clear();
+	state.accounts.clear();
+	state.accounts.set("acc-dc", {
+		id: "acc-dc",
+		forge: "jira",
+		label: "Corp",
+		host: "https://jira.corp.example",
+		deployment: "datacenter",
+		hasToken: true,
+	});
+	state.accounts.set("acc-gl", { id: "acc-gl", forge: "gitlab", label: "GL", host: "https://gitlab.com", hasToken: true });
 	state.projects.set("p1", { id: "p1", path: "/work/repo", autoBuildPath: ".workpilot" });
 	state.projects.set("bare", { id: "bare", path: "/work/bare", autoBuildPath: "" });
 	registerJiraHandlers({} as Parameters<typeof registerJiraHandlers>[0], () => null);
@@ -144,6 +161,19 @@ describe("jira:checkConnection", () => {
 		});
 		expect(runnerCall().options.env).toMatchObject({ JIRA_DEPLOYMENT: "auto", JIRA_URL: "https://jira.example.com" });
 		expect(runnerCall().options.env.JIRA_EMAIL).toBeUndefined();
+	});
+
+	it("reads Jira with the saved account the project names", async () => {
+		state.env = { JIRA_ACCOUNT_ID: "acc-dc", JIRA_PROJECT_KEY: "OPS" };
+		connectorAnswers({ stdout: JSON.stringify({ data: { projectKey: "OPS" } }) });
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toMatchObject({
+			data: { connected: true, instanceUrl: "https://jira.corp.example" },
+		});
+		expect(runnerCall().options.env).toMatchObject({
+			JIRA_URL: "https://jira.corp.example",
+			JIRA_API_TOKEN: "token-of-acc-dc",
+			JIRA_DEPLOYMENT: "datacenter",
+		});
 	});
 
 	it("passes the stored deployment, and reads an unknown one as automatic", async () => {
@@ -415,6 +445,52 @@ describe("jira:testConnection", () => {
 		await expect(
 			call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { instanceUrl: "", email: "", apiToken: "pat" }),
 		).resolves.toEqual({ success: false, error: "JIRA_NOT_CONFIGURED" });
+	});
+
+	it("tests a saved Jira account the screen picked, with the key the screen shows", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ data: { projectKey: "OPS" } }) });
+		await expect(
+			call(IPC_CHANNELS.JIRA_TEST_CONNECTION, {
+				instanceUrl: "",
+				email: "",
+				apiToken: "",
+				projectId: "p1",
+				projectKey: "ops",
+				accountId: "acc-dc",
+			}),
+		).resolves.toEqual({
+			success: true,
+			data: { connected: true, instanceUrl: "https://jira.corp.example", projectKey: "OPS" },
+		});
+		expect(runnerCall().options.env).toMatchObject({
+			JIRA_URL: "https://jira.corp.example",
+			JIRA_API_TOKEN: "token-of-acc-dc",
+			JIRA_DEPLOYMENT: "datacenter",
+			JIRA_PROJECT_KEY: "ops",
+		});
+		expect(runnerCall().options.env.JIRA_EMAIL).toBeUndefined();
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { instanceUrl: "", email: "", apiToken: "", accountId: "acc-dc" });
+		expect(runnerCall(1).options.env.JIRA_PROJECT_KEY).toBeUndefined();
+		// An account without a token (not decryptable now) is not a configuration.
+		state.accounts.set("acc-empty", { id: "acc-empty", forge: "jira", label: "E", host: "https://e.test" });
+		for (const accountId of ["gone", "acc-gl", "acc-empty"]) {
+			await expect(
+				call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { instanceUrl: "", email: "", apiToken: "", accountId }),
+			).resolves.toEqual({ success: false, error: "JIRA_NOT_CONFIGURED" });
+		}
+	});
+
+	it("keeps the project's own token behind the mask, never its account's", async () => {
+		state.env = { ...CONFIGURED, JIRA_ACCOUNT_ID: "acc-dc" };
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, {
+			instanceUrl: CONFIGURED.JIRA_INSTANCE_URL,
+			email: CONFIGURED.JIRA_EMAIL,
+			apiToken: "",
+			projectId: "p1",
+		});
+		expect(runnerCall().options.env.JIRA_API_TOKEN).toBe(CONFIGURED.JIRA_API_TOKEN);
 	});
 
 	it("tests the deployment the screen chose, the stored one otherwise", async () => {

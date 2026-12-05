@@ -37,7 +37,7 @@ const isConnectionTest = (value: unknown) =>
 	!Array.isArray(value) &&
 	Object.entries(value).every(
 		([key, field]) =>
-			((key === "projectId" || key === "projectKey") && optional(isField)(field)) ||
+			((key === "projectId" || key === "projectKey" || key === "accountId") && optional(isField)(field)) ||
 			((key === "instanceUrl" || key === "email" || key === "apiToken") && isField(field)) ||
 			(key === "deployment" && optional(isJiraDeployment)(field)),
 	);

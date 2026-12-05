@@ -756,6 +756,7 @@ ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
 ${envLine(existingVars, JIRA_ENV_KEYS.DEPLOYMENT, "auto")}
+${envLine(existingVars, "JIRA_ACCOUNT_ID")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair

@@ -441,14 +441,6 @@ export function getFeaturesByPhase(
 	return roadmap.features.filter((f) => f.phaseId === phaseId);
 }
 
-export function getFeaturesByPriority(
-	roadmap: Roadmap | null,
-	priority: string,
-): RoadmapFeature[] {
-	if (!roadmap) return [];
-	return roadmap.features.filter((f) => f.priority === priority);
-}
-
 export function getFeatureStats(roadmap: Roadmap | null): {
 	total: number;
 	byPriority: Record<string, number>;
