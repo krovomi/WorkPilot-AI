@@ -171,6 +171,7 @@
 		"pasteImages": "Collez des images dans la description pour les enregistrer dans le changelog",
 		"placeholder": "Le changelog généré apparaîtra ici...",
 		"empty": "Cliquez sur « Générer le changelog » pour créer les notes de version.",
+		"imageNeedsProject": "Images d’un projet local seulement",
 		"imageNotFound": "Image introuvable",
 		"copied": "Copié !",
 		"copyShort": "Copier",
