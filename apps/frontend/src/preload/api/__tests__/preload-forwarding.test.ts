@@ -50,7 +50,6 @@ import { createOnboardingAgentAPI } from "../modules/onboarding-agent-api";
 import { createRegressionGuardianAPI } from "../modules/regression-guardian-api";
 import { createSandboxAPI } from "../modules/sandbox-api";
 import { createMobileAPI } from "../modules/mobile-api";
-import { createSwarmAPI } from "../modules/swarm-api";
 import { createAppUpdateAPI } from "../app-update-api";
 import { createSecureStorageAPI } from "../secure-storage-api";
 import { createAutomationsAPI } from "../modules/automations-api";
@@ -90,7 +89,6 @@ const MODULES: Array<[string, Factory]> = [
 	["modules/regression-guardian-api.ts", createRegressionGuardianAPI],
 	["modules/sandbox-api.ts", createSandboxAPI],
 	["modules/mobile-api.ts", createMobileAPI],
-	["modules/swarm-api.ts", createSwarmAPI],
 	["app-update-api.ts", createAppUpdateAPI],
 	["secure-storage-api.ts", createSecureStorageAPI],
 	["modules/automations-api.ts", createAutomationsAPI],

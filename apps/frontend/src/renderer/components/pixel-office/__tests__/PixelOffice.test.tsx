@@ -1,6 +1,5 @@
 /**
- * The office view: who is in the room (terminals, tasks, swarm subtasks and the
- * queue), what the toolbar and keyboard do, and where each bubble action lands.
+ * The office view: who is in the room (terminals, tasks and the queue), what the toolbar and keyboard do, and where each bubble action lands.
  * The canvas itself has its own test; here it is replaced by a probe that
  * reports the size it was given and lets a test click an agent.
  */
@@ -8,10 +7,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import i18n from "i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Task } from "../../../../shared/types";
-import type { SwarmStatus } from "../../../../shared/types/swarm";
 import { usePixelOfficeStore } from "../../../stores/pixel-office-store";
 import { useProjectStore } from "../../../stores/project-store";
-import { useSwarmStore } from "../../../stores/swarm-store";
 import { useTaskStore } from "../../../stores/task-store";
 import { type Terminal, useTerminalStore } from "../../../stores/terminal-store";
 import { TooltipProvider } from "../../ui/tooltip";
@@ -44,7 +41,6 @@ const initial = {
 	office: usePixelOfficeStore.getState(),
 	terminals: useTerminalStore.getState(),
 	tasks: useTaskStore.getState(),
-	swarm: useSwarmStore.getState(),
 	projects: useProjectStore.getState(),
 };
 
@@ -144,7 +140,6 @@ afterEach(() => {
 	usePixelOfficeStore.setState(initial.office, true);
 	useTerminalStore.setState(initial.terminals, true);
 	useTaskStore.setState(initial.tasks, true);
-	useSwarmStore.setState(initial.swarm, true);
 	useProjectStore.setState(initial.projects, true);
 });
 
@@ -247,19 +242,6 @@ describe("PixelOffice room", () => {
 			(c) => (c.parentElement as HTMLElement).style.animationDelay,
 		);
 		expect(bobs).toEqual(["0s", "0.4s"]);
-	});
-
-	it("draws a character for each swarm subtask while the run lasts", () => {
-		room({ tasks: [task({})] });
-		mount();
-		const nodes = {
-			s1: { id: "s1", description: "Parse cart", state: "running", waveIndex: 0 },
-			s2: { id: "s2", description: "Price cart", state: "running", waveIndex: 0 },
-		};
-		act(() => useSwarmStore.setState({ status: { nodes } as unknown as SwarmStatus }));
-		expect(screen.getByText("2 subtasks")).toBeTruthy();
-		act(() => useSwarmStore.setState({ status: { nodes: {} } as unknown as SwarmStatus }));
-		expect(screen.queryByText(/subtask/)).toBeNull();
 	});
 
 	it("sizes the canvas to the room area it is drawn in", () => {

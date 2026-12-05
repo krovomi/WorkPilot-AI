@@ -17,7 +17,6 @@ import type { TerminalManager } from "../terminal-manager";
 import { registerAccessibilityHandlers } from "./accessibility-handlers";
 import { registerAutomationsHandlers } from "./automations-handlers";
 import { getAutoBuildSourcePath } from "./context/utils";
-import { registerSwarmHandlers } from "./swarm-handlers";
 import { registerAgentDebuggerHandlers } from "./agent-debugger-handlers";
 import { registerAgenteventsHandlers } from "./agent-events-handlers";
 import { registerTaskSandboxHandlers } from "./task-sandbox-handlers";
@@ -707,13 +706,6 @@ export function setupIpcHandlers(
 
 	// Offline Mode handlers (Feature 12 — local model routing + confidentiality)
 	registerOfflineModeHandlers();
-
-	// Swarm handlers (parallel subtask execution in dependency waves)
-	registerSwarmHandlers(
-		() => pythonEnvManager.getPythonPath(),
-		getBackendSourcePath,
-		getMainWindow,
-	);
 
 	// Automations: an event (issue labelled, CI red, schedule) creates a card
 	registerAutomationsHandlers(agentManager, getMainWindow);

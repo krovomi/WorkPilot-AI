@@ -2,7 +2,7 @@
  * AgentBubble — Interactive comic-style speech bubble overlay.
  *
  * Appears when the user clicks an agent in the Pixel Office canvas.
- * Handles terminal agents, Kanban task agents and swarm subtask agents.
+ * Handles terminal agents and Kanban task agents.
  */
 
 import {
@@ -421,8 +421,6 @@ function TaskPanel({
 	// Only a task that is executing can be stopped. "waiting" covers a paused
 	// task and a task in human review (done, waiting for the person): offering
 	// "Stop" there was offering to stop something that had already finished.
-	// A swarm subtask has no card of its own: nothing to open, nothing to stop
-	// from here — it belongs to the run its parent task is driving.
 	const hasCard = taskId !== "";
 	const canStop =
 		hasCard &&
@@ -756,7 +754,6 @@ export function AgentBubble({
 	);
 
 	const isTaskAgent = agent.type === "task";
-	const isSwarmAgent = agent.type === "swarm";
 	const isPending = agent.activity === "pending";
 
 	// Header: what the agent is doing, and the icon that says it at a glance.
@@ -775,7 +772,6 @@ export function AgentBubble({
 		headerLabel = t(`pixelOffice:activity.${agent.activity}`);
 	}
 
-	// A swarm subtask has no card: its taskId is empty.
 	const taskId = agent.taskId ?? "";
 
 	// Determine which panel to render based on agent state
@@ -790,9 +786,7 @@ export function AgentBubble({
 			);
 		}
 
-		// A swarm subtask has progress and logs like a task, but no Kanban card of
-		// its own to jump to — it belongs to the run its parent task is driving.
-		if (isTaskAgent || isSwarmAgent) {
+		if (isTaskAgent) {
 			return (
 				<TaskPanel
 					agent={agent}
@@ -875,16 +869,7 @@ export function AgentBubble({
 								{t("pixelOffice:bubble.kanbanBadge")}
 							</Badge>
 						)}
-						{isSwarmAgent && (
-							<Badge
-								variant="outline"
-								className="text-xs px-2 py-0.5 border-violet-500/50 text-violet-300 shrink-0"
-							>
-								<GitBranch className="h-3 w-3 mr-1" />
-								{t("pixelOffice:bubble.swarmBadge")}
-							</Badge>
-						)}
-						{agent.isClaudeMode && !isTaskAgent && !isSwarmAgent && (
+						{agent.isClaudeMode && !isTaskAgent && (
 							<Badge
 								variant="outline"
 								className="text-xs px-2 py-0.5 border-orange-500/50 text-orange-400 shrink-0"
