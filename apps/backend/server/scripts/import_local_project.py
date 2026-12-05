@@ -12,7 +12,10 @@ Usage (from apps/backend, with server-mode env vars set):
         --repo-url https://dev.azure.com/ebp/MeCa/_git/MeCa \
         --local-path C:/Users/me/Repositories/MeCa \
         --owner-email admin@ebp.fr \
-        [--default-branch develop]
+        [--default-branch develop] [--org <slug>]
+
+The project lands in the organization named by ``--org`` (its slug), the
+default organization when none is named.
 
 Prerequisite: the local repo's work (branches, commits) must already be
 pushed to the remote; only ``.workpilot/`` metadata is copied here.
@@ -34,10 +37,18 @@ async def _main() -> int:
     parser.add_argument("--local-path", required=True, type=Path)
     parser.add_argument("--owner-email", required=True)
     parser.add_argument("--default-branch", default="main")
+    parser.add_argument("--org", default=None, help="Organization slug")
     args = parser.parse_args()
 
     from server.db.engine import dispose_engine, get_session_factory, init_db
-    from server.db.models import Project, ProjectMember, ProjectRole, User
+    from server.db.models import (
+        Organization,
+        Project,
+        ProjectMember,
+        ProjectRole,
+        User,
+    )
+    from server.db.seed import DEFAULT_ORG_SLUG
     from server.services.repos import RepoError, clone_project
     from server.services.spec_indexer import reindex_project
     from sqlalchemy import select
@@ -58,7 +69,18 @@ async def _main() -> int:
                 )
                 return 1
 
+            org_slug = args.org or DEFAULT_ORG_SLUG
+            org = await db.scalar(
+                select(Organization).where(Organization.slug == org_slug)
+            )
+            if org is None:
+                print(f"Error: no organization {org_slug}", file=sys.stderr)
+                return 1
+
+            # Every project belongs to an organization (projects.org_id is
+            # NOT NULL): without one the import could never be saved.
             project = Project(
+                org_id=org.id,
                 name=args.name,
                 repo_url=args.repo_url,
                 default_branch=args.default_branch,

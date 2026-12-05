@@ -25,6 +25,7 @@
 		"scrollRight": "Scroll right"
 	},
 	"accessibility": {
+		"resizePanelsAriaLabel": "Resize the panels",
 		"deleteFeatureAriaLabel": "Delete feature",
 		"closeFeatureDetailsAriaLabel": "Close feature details",
 		"regenerateRoadmapAriaLabel": "Regenerate Roadmap",
@@ -315,13 +316,6 @@
 		"openCount_one": "{{count}} open",
 		"openCount_other": "{{count}} open",
 		"selectPRToView": "Select a pull request to view details",
-		"repoBinding": {
-			"noRemoteTitle": "{{repo}} may not be this project's repository",
-			"noRemoteDescription": "This project has no git remote: nothing says this repository is its own. It may have been copied from another project.",
-			"mismatchTitle": "{{repo}} is not one of this project's remotes",
-			"mismatchDescription": "The pull requests listed come from another repository than the project's own remote.",
-			"fixInSettings": "Check in the settings"
-		},
 		"loadingPRs": "Loading pull requests...",
 		"noOpenPRs": "No open pull requests",
 		"notConnected": "GitHub Not Connected",
@@ -523,6 +517,13 @@
 				"write_failed": "The feedback could not be saved."
 			}
 		}
+	},
+	"forgeRepoBinding": {
+		"noRemoteTitle": "{{repo}} may not be this project's repository",
+		"noRemoteDescription": "This project has no git remote: nothing says this repository is its own. It may have been copied from another project.",
+		"mismatchTitle": "{{repo}} is not one of this project's remotes",
+		"mismatchDescription": "What this page lists comes from another repository than the project's own remote.",
+		"fixInSettings": "Check in the settings"
 	},
 	"downloads": {
 		"toggleExpand": "Toggle download details",
