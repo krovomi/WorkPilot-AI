@@ -7,7 +7,8 @@
  * "Team Site" on a fake GitHub and "Team Docs" on a fake GitLab
  * (`fake_forge.py`); Carol in the second. The app's screens are served from its web bundle
  * (`dist/`, `expo export --platform web`) on localhost:3000, an origin the
- * server's CORS allows, and driven at a phone's size.
+ * world adds to the server's CORS (`WORKPILOT_EXTRA_CORS_ORIGINS`), and driven
+ * at a phone's size.
  *
  * What it proves: a person signs in through the sign-in screen, finds the
  * project, creates a card that the board lists through `GET /api/board/cards`,
