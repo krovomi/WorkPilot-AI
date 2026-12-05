@@ -154,8 +154,8 @@ export function ContextAwareSnippetsDialog({
 	}, [streamingOutput]);
 
 	const handleGenerate = useCallback(() => {
-		// Generate is disabled without both; this only narrows the type.
-		if (!selectedProjectId || !description.trim()) return;
+		if (!selectedProjectId) return;
+		if (!description.trim()) return;
 
 		// Failures are reported through the store; nothing to await here.
 		void startSnippetGeneration(selectedProjectId);
