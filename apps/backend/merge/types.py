@@ -179,18 +179,6 @@ class SemanticChange:
             metadata=data.get("metadata", {}),
         )
 
-    def overlaps_with(self, other: SemanticChange) -> bool:
-        """Check if this change overlaps with another in location."""
-        # Same location means potential conflict
-        if self.location == other.location:
-            return True
-
-        # Check line overlap
-        if self.line_end >= other.line_start and other.line_end >= self.line_start:
-            return True
-
-        return False
-
     @property
     def is_additive(self) -> bool:
         """Check if this is a purely additive change."""
@@ -505,10 +493,3 @@ def compute_content_hash(content: str | None) -> str:
     if content is None:
         content = ""
     return hashlib.sha256(content.encode("utf-8")).hexdigest()[:16]
-
-
-def sanitize_path_for_storage(file_path: str) -> str:
-    """Convert a file path to a safe storage name."""
-    # Replace path separators and special chars
-    safe = file_path.replace("/", "_").replace("\\", "_").replace(".", "_")
-    return safe

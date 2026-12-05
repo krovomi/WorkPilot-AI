@@ -197,15 +197,6 @@ class PolicyEngine:
                 )
         return results
 
-    def get_violation_stats(self) -> dict[str, int]:
-        """Return counts of violations by action type."""
-        stats: dict[str, int] = {"block": 0, "warn": 0, "require_approval": 0}
-        for v in self._violation_log:
-            key = v.verdict.value
-            if key in stats:
-                stats[key] += 1
-        return stats
-
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------

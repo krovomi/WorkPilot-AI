@@ -62,27 +62,3 @@ class LogEntry:
     def to_dict(self) -> dict:
         """Convert to dictionary, excluding None values."""
         return {k: v for k, v in asdict(self).items() if v is not None}
-
-
-@dataclass
-class PhaseLog:
-    """Logs for a single phase."""
-
-    phase: str
-    status: str  # "pending", "active", "completed", "failed"
-    started_at: str | None = None
-    completed_at: str | None = None
-    entries: list = None
-
-    def __post_init__(self):
-        if self.entries is None:
-            self.entries = []
-
-    def to_dict(self) -> dict:
-        return {
-            "phase": self.phase,
-            "status": self.status,
-            "started_at": self.started_at,
-            "completed_at": self.completed_at,
-            "entries": self.entries,
-        }

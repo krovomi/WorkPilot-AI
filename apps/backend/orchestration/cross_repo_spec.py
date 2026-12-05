@@ -119,13 +119,6 @@ class MultiRepoManifest:
         """Get list of repos that have completed successfully."""
         return [sub.repo for sub in self.repos if sub.status == "completed"]
 
-    def get_overall_progress(self) -> float:
-        """Calculate overall orchestration progress (0-100)."""
-        if not self.repos:
-            return 0.0
-        total = sum(sub.progress for sub in self.repos)
-        return total / len(self.repos)
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "task_description": self.task_description,

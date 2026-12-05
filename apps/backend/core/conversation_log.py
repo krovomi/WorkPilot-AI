@@ -451,34 +451,6 @@ def archive_all_logs(spec_dir: Path, tag: str = "archived") -> int:
     return moved
 
 
-def clear_log(
-    spec_dir: Path,
-    provider: str | None = None,
-    model: str | None = None,
-) -> None:
-    """Delete conversation log(s) so the next run isn't replayed against stale
-    history.
-
-    With ``provider``+``model``, deletes only that model's log. Without them,
-    deletes EVERY conversation log for the spec (legacy single file + all
-    per-model files) — the "reset the whole task" behavior.
-    """
-    try:
-        if provider and model:
-            conversation_log_path(spec_dir, provider, model).unlink(missing_ok=True)
-            return
-        # Whole-task reset: legacy file + every per-model log.
-        legacy = spec_dir / CONVERSATION_LOG_FILENAME
-        legacy.unlink(missing_ok=True)
-        for path in spec_dir.glob(f"{_LOG_PREFIX}.*{_LOG_SUFFIX}"):
-            try:
-                path.unlink(missing_ok=True)
-            except OSError as e:
-                logger.warning(f"Could not delete conversation log {path}: {e}")
-    except OSError as e:
-        logger.warning(f"Could not delete conversation log(s) in {spec_dir}: {e}")
-
-
 def replace_with_summary(
     spec_dir: Path,
     provider: str | None,

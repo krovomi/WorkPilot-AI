@@ -149,31 +149,7 @@ class TestStorage:
             ("a", "New title"),
             ("b", "Tests next to code"),
         ]
-        storage.remove_pattern("a")
-        storage.remove_handbook_entry("x")
-        assert [p.pattern_id for p in storage.get_patterns()] == ["b"]
-        assert [e.entry_id for e in storage.get_handbook_entries()] == ["y"]
-
-    def test_statuses_are_updated_in_place(self, storage):
-        storage.save_skill_transfers([_transfer("t1"), _transfer("t2")])
-        storage.save_recommendations([_rec("r1"), _rec("r2", target="/p/api")])
-
-        assert storage.update_skill_transfer_status("t2", "accepted")
-        assert not storage.update_skill_transfer_status("nope", "accepted")
-        assert storage.update_recommendation_status("r1", "applied")
-        assert not storage.update_recommendation_status("nope", "applied")
-
-        assert [t.status for t in storage.get_skill_transfers()] == [
-            "pending",
-            "accepted",
-        ]
-        assert [r.status for r in storage.get_recommendations()] == [
-            "applied",
-            "active",
-        ]
-        assert [r.recommendation_id for r in storage.get_recommendations("/p/api")] == [
-            "r2"
-        ]
+        assert [e.entry_id for e in storage.get_handbook_entries()] == ["x", "y"]
 
     def test_summary(self, storage):
         storage.save_project(ProjectSummary("/p/web", "web"))

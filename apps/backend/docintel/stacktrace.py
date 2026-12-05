@@ -441,10 +441,6 @@ def parse_stacktrace(text: str) -> StackTrace | None:
     return StackTrace(language=language, exception=exception, frames=frames)
 
 
-def looks_like_stacktrace(text: str) -> bool:
-    return parse_stacktrace(text) is not None
-
-
 # ---------------------------------------------------------------------------
 # The repository side
 # ---------------------------------------------------------------------------

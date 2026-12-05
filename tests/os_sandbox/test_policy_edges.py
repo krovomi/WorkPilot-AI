@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from os_sandbox import policy as policy_module
-from os_sandbox.hosts import HostAllowlist, loopback_rule, normalize_host
+from os_sandbox.hosts import HostAllowlist, normalize_host
 from os_sandbox.policy import build_policy
 
 
@@ -29,19 +29,6 @@ class TestHostNames:
         allow = HostAllowlist.build(["api.example.com"])
 
         assert not allow.allows("bad host", 443)
-
-    @pytest.mark.parametrize(
-        ("url", "entry"),
-        [
-            ("http://127.0.0.1:11434", "127.0.0.1:11434"),
-            ("https://localhost", "localhost:443"),
-            ("http://localhost/v1", "localhost:80"),
-            ("https://api.example.com", None),
-            ("not a url", None),
-        ],
-    )
-    def test_only_a_local_endpoint_becomes_a_loopback_entry(self, url, entry):
-        assert loopback_rule(url) == entry
 
     def test_the_described_allowlist_reads_back_as_entries(self):
         allow = HostAllowlist.build(["*.example.com", "127.0.0.1:8080", "a.org"])

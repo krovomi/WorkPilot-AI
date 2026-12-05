@@ -258,37 +258,6 @@ def test_read_log_skips_malformed_lines(tmp_path: Path) -> None:
     assert entries[0]["content"][0]["text"] == "ok"
 
 
-def test_clear_log_per_model_vs_all(tmp_path: Path) -> None:
-    """clear_log(provider, model) removes one model's log; clear_log() removes
-    every conversation log (the whole-task reset)."""
-    from core.conversation_log import append_message, clear_log, conversation_log_path
-
-    for prov, mdl, txt in [
-        ("ollama", "qwen2.5-coder:latest", "q"),
-        ("ollama", "llama3.1", "l"),
-    ]:
-        append_message(
-            tmp_path,
-            _msg("assistant", [{"type": "text", "text": txt}]),
-            phase="coding",
-            provider=prov,
-            model=mdl,
-        )
-
-    # Targeted clear: only qwen.
-    clear_log(tmp_path, "ollama", "qwen2.5-coder:latest")
-    assert not conversation_log_path(
-        tmp_path, "ollama", "qwen2.5-coder:latest"
-    ).exists()
-    assert conversation_log_path(tmp_path, "ollama", "llama3.1").exists()
-
-    # Whole-task clear: everything gone.
-    clear_log(tmp_path)
-    assert not conversation_log_path(tmp_path, "ollama", "llama3.1").exists()
-    # Idempotent.
-    clear_log(tmp_path)
-
-
 def test_archive_all_logs_moves_active_logs(tmp_path: Path) -> None:
     """archive_all_logs renames active per-model logs aside (prompt-too-long
     escape hatch) and skips already-archived files."""

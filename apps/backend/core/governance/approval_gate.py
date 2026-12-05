@@ -139,9 +139,6 @@ class ApprovalGate:
         logger.info("Approval request denied: %s by %s", request_id, denied_by)
         return req
 
-    def get_request(self, request_id: str) -> ApprovalRequest | None:
-        return self._requests.get(request_id)
-
     def list_pending(self) -> list[ApprovalRequest]:
         """Return all pending requests."""
         return [
@@ -154,23 +151,6 @@ class ApprovalGate:
     def is_approved(self, request_id: str) -> bool:
         req = self._requests.get(request_id)
         return req is not None and req.status == ApprovalStatus.APPROVED
-
-    def is_denied(self, request_id: str) -> bool:
-        req = self._requests.get(request_id)
-        return req is not None and req.status == ApprovalStatus.DENIED
-
-    def clear_resolved(self) -> int:
-        """Remove all resolved (approved/denied) requests. Return count removed."""
-        to_remove = [
-            rid
-            for rid, r in self._requests.items()
-            if r.status
-            in (ApprovalStatus.APPROVED, ApprovalStatus.DENIED, ApprovalStatus.EXPIRED)
-        ]
-        for rid in to_remove:
-            del self._requests[rid]
-        self._persist()
-        return len(to_remove)
 
     # ------------------------------------------------------------------
     # Internal

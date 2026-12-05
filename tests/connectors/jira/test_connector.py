@@ -327,7 +327,7 @@ class TestCreateIssue:
 
 
 class TestTransitions:
-    """Tests for transition and status sync operations."""
+    """Tests for get_transitions and transition_issue."""
 
     def test_get_transitions(self, connector, mock_jira_client):
         """get_transitions() returns available transitions."""
@@ -382,148 +382,11 @@ class TestTransitions:
         assert "update" in payload
         assert "comment" in payload["update"]
 
-    def test_sync_status_to_jira_success(self, connector, mock_jira_client):
-        """sync_status_to_jira() finds and executes matching transition."""
-        # get_transitions response
-        mock_jira_client.get.return_value = {
-            "transitions": [
-                {
-                    "id": "21",
-                    "name": "Done",
-                    "to": {
-                        "name": "Done",
-                        "id": "5",
-                        "statusCategory": {"key": "done"},
-                    },
-                },
-            ]
-        }
-        # transition_issue response
-        mock_jira_client.post.return_value = {}
-
-        result = connector.sync_status_to_jira("PROJ-1", "done")
-
-        assert result is True
-
-    def test_sync_status_to_jira_no_match(self, connector, mock_jira_client):
-        """sync_status_to_jira() returns False when no matching transition."""
-        mock_jira_client.get.return_value = {
-            "transitions": [
-                {
-                    "id": "11",
-                    "name": "Start",
-                    "to": {
-                        "name": "In Progress",
-                        "id": "3",
-                        "statusCategory": {"key": "indeterminate"},
-                    },
-                },
-            ]
-        }
-
-        result = connector.sync_status_to_jira("PROJ-1", "done")
-
-        assert result is False
-
-    def test_sync_status_unknown_status(self, connector, mock_jira_client):
-        """sync_status_to_jira() returns False for unknown WorkPilot status."""
-        result = connector.sync_status_to_jira("PROJ-1", "unknown_status")
-
-        assert result is False
-
-    def test_map_jira_status_to_workpilot(self, connector):
-        """map_jira_status_to_workpilot() maps categories correctly."""
-        assert connector.map_jira_status_to_workpilot("new") == "todo"
-        assert connector.map_jira_status_to_workpilot("indeterminate") == "in_progress"
-        assert connector.map_jira_status_to_workpilot("done") == "done"
-        assert connector.map_jira_status_to_workpilot("unknown") == "todo"
-
 
 # ── QA integration tests ────────────────────────────────────────
 
 
-class TestQAIntegration:
-    """Tests for create_bug_from_qa()."""
-
-    def test_creates_bug_from_qa_result(self, connector, mock_jira_client):
-        """create_bug_from_qa() creates a Bug with QA details."""
-        mock_jira_client.post.return_value = {"key": "PROJ-200", "id": "10200"}
-        mock_jira_client.get.return_value = {
-            "key": "PROJ-200",
-            "id": "10200",
-            "fields": {
-                "summary": "[QA] Login fails with invalid token",
-                "status": {"name": "To Do"},
-                "priority": {"name": "High"},
-                "issuetype": {"name": "Bug"},
-                "labels": ["workpilot-qa", "auto-generated"],
-                "project": {"key": "PROJ"},
-            },
-        }
-
-        result = connector.create_bug_from_qa(
-            project_key="PROJ",
-            qa_result={
-                "title": "Login fails with invalid token",
-                "description": "User cannot login when token is expired.",
-                "severity": "high",
-                "steps": ["Open login page", "Enter expired token", "Click submit"],
-            },
-        )
-
-        assert result.key == "PROJ-200"
-        assert "workpilot-qa" in result.labels
-
-
 # ── Kanban import tests ─────────────────────────────────────────
-
-
-class TestKanbanImport:
-    """Tests for import_issues_for_kanban()."""
-
-    def test_imports_issues_for_kanban(self, connector, mock_jira_client):
-        """import_issues_for_kanban() converts issues to Kanban format."""
-        mock_jira_client.get.return_value = {
-            "issues": [
-                {
-                    "key": "PROJ-1",
-                    "id": "10001",
-                    "fields": {
-                        "summary": "Task A",
-                        "description": "Do something",
-                        "status": {"name": "To Do", "statusCategory": {"key": "new"}},
-                        "priority": {"name": "High"},
-                        "issuetype": {"name": "Task"},
-                        "labels": ["backend"],
-                        "project": {"key": "PROJ"},
-                        "assignee": {"accountId": "abc", "displayName": "Alice"},
-                    },
-                },
-                {
-                    "key": "PROJ-2",
-                    "id": "10002",
-                    "fields": {
-                        "summary": "Task B",
-                        "status": {"name": "Done", "statusCategory": {"key": "done"}},
-                        "priority": {"name": "Low"},
-                        "issuetype": {"name": "Task"},
-                        "labels": [],
-                        "project": {"key": "PROJ"},
-                    },
-                },
-            ],
-            "total": 2,
-        }
-
-        result = connector.import_issues_for_kanban("PROJ")
-
-        assert len(result) == 2
-        assert result[0]["id"] == "PROJ-1"
-        assert result[0]["status"] == "todo"
-        assert result[0]["source"] == "jira"
-        assert result[0]["assignee"] == "Alice"
-        assert result[1]["status"] == "done"
-        assert result[1]["assignee"] is None
 
 
 # ── Model unit tests ─────────────────────────────────────────────

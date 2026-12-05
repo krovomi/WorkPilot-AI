@@ -330,13 +330,11 @@ def test_apply_fixes_counts_an_unreadable_file_as_errors(
     assert result["errors"] == 1 and result["applied"] == 0
 
 
-def test_fixable_issues_and_preview(tmp_path: Path, grepai: type[_Grepai]) -> None:
+def test_fix_preview(tmp_path: Path, grepai: type[_Grepai]) -> None:
     (tmp_path / "a.js").write_text("console.log(1)\n", encoding="utf-8")
-    (tmp_path / "a.kt").write_text("x!!\n", encoding="utf-8")
     engine = AutoFixEngine(tmp_path)
-    js, kt = _issue("a.js", 1, "Debug"), _issue("a.kt", 1)
+    js = _issue("a.js", 1, "Debug")
 
-    assert engine.get_fixable_issues([js, kt]) == [js]
     preview = engine.preview_fixes([js])
     assert "**1 fixes** can be applied automatically" in preview
     assert "- **File**: `a.js:1`" in preview

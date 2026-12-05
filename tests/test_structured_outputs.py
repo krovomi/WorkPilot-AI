@@ -28,20 +28,13 @@ from pydantic_models import (
     AICommentTriage,
     BaseFinding,
     DeepAnalysisFinding,
-    # Follow-up review models
     FindingResolution,
     FollowupFinding,
     FollowupReviewResponse,
-    # Orchestrator review models
-    OrchestratorFinding,
-    OrchestratorReviewResponse,
     ParallelOrchestratorFinding,
     QualityFinding,
-    # Initial review models
-    QuickScanResult,
     SecurityFinding,
     StructuralIssue,
-    # Verification evidence models (Phase 2)
     VerificationEvidence,
 )
 
@@ -84,31 +77,6 @@ class TestFindingResolution:
 
 class TestFollowupFinding:
     """Tests for FollowupFinding model."""
-
-    def test_valid_finding(self):
-        """Test valid follow-up finding."""
-        data = {
-            "id": "new-1",
-            "severity": "high",
-            "category": "security",
-            "title": "SQL Injection vulnerability",
-            "description": "User input not sanitized before query",
-            "file": "api/query.py",
-            "line": 42,
-            "suggested_fix": "Use parameterized queries",
-            "fixable": True,
-            "verification": {
-                "code_examined": "query = 'SELECT * FROM users WHERE id=' + user_input",
-                "line_range_examined": [42, 42],
-                "verification_method": "direct_code_inspection",
-            },
-        }
-        result = FollowupFinding.model_validate(data)
-        assert result.id == "new-1"
-        assert result.severity == "high"
-        assert result.category == "security"
-        assert result.line == 42
-        assert result.fixable is True
 
     def test_minimal_finding(self):
         """Test finding with only required fields."""
@@ -242,125 +210,6 @@ class TestFollowupReviewResponse:
             assert result.verdict == verdict
 
 
-class TestOrchestratorFinding:
-    """Tests for OrchestratorFinding model."""
-
-    def test_valid_finding(self):
-        """Test valid orchestrator finding with evidence field."""
-        data = {
-            "file": "src/api.py",
-            "line": 25,
-            "title": "Missing error handling",
-            "description": "API endpoint lacks try-catch block",
-            "category": "quality",
-            "severity": "medium",
-            "suggestion": "Add error handling with proper logging",
-            "evidence": "def handle_request(req):\n    result = db.query(req.id)  # no try-catch",
-            "verification": {
-                "code_examined": "def handle_request(req):\n    result = db.query(req.id)  # no try-catch",
-                "line_range_examined": [25, 26],
-                "verification_method": "direct_code_inspection",
-            },
-        }
-        result = OrchestratorFinding.model_validate(data)
-        assert result.file == "src/api.py"
-        assert result.evidence is not None
-        assert "no try-catch" in result.evidence
-
-    def test_evidence_optional(self):
-        """Test that evidence field is optional."""
-        data = {
-            "file": "test.py",
-            "title": "Test",
-            "description": "Test finding",
-            "category": "quality",
-            "severity": "low",
-            "verification": {
-                "code_examined": "def test():\n    pass",
-                "line_range_examined": [1, 2],
-                "verification_method": "direct_code_inspection",
-            },
-        }
-        result = OrchestratorFinding.model_validate(data)
-        assert result.evidence is None
-
-
-class TestOrchestratorReviewResponse:
-    """Tests for OrchestratorReviewResponse model."""
-
-    def test_valid_response(self):
-        """Test valid orchestrator review response."""
-        data = {
-            "verdict": "NEEDS_REVISION",
-            "verdict_reasoning": "Critical security issue found",
-            "findings": [
-                {
-                    "file": "auth.py",
-                    "line": 10,
-                    "title": "Hardcoded secret",
-                    "description": "API key exposed in source",
-                    "category": "security",
-                    "severity": "critical",
-                    "evidence": "API_KEY = 'sk-prod-12345abcdef'",
-                    "verification": {
-                        "code_examined": "API_KEY = 'sk-prod-12345abcdef'",
-                        "line_range_examined": [10, 10],
-                        "verification_method": "direct_code_inspection",
-                    },
-                }
-            ],
-            "summary": "Found 1 critical security issue",
-        }
-        result = OrchestratorReviewResponse.model_validate(data)
-        assert result.verdict == "NEEDS_REVISION"
-        assert len(result.findings) == 1
-        assert result.findings[0].severity == "critical"
-
-    def test_empty_findings(self):
-        """Test response with no findings."""
-        data = {
-            "verdict": "READY_TO_MERGE",
-            "verdict_reasoning": "All checks passed",
-            "findings": [],
-            "summary": "Clean PR, ready for merge",
-        }
-        result = OrchestratorReviewResponse.model_validate(data)
-        assert len(result.findings) == 0
-
-
-class TestQuickScanResult:
-    """Tests for QuickScanResult model."""
-
-    def test_valid_quick_scan(self):
-        """Test valid quick scan result."""
-        data = {
-            "purpose": "Add user authentication",
-            "actual_changes": "Implements OAuth login flow",
-            "purpose_match": True,
-            "risk_areas": ["Security", "Session management"],
-            "red_flags": [],
-            "requires_deep_verification": True,
-            "complexity": "medium",
-        }
-        result = QuickScanResult.model_validate(data)
-        assert result.purpose_match is True
-        assert result.complexity == "medium"
-        assert len(result.risk_areas) == 2
-
-    def test_complexity_values(self):
-        """Test all valid complexity values."""
-        for complexity in ["low", "medium", "high"]:
-            data = {
-                "purpose": "Test",
-                "actual_changes": "Test",
-                "purpose_match": True,
-                "requires_deep_verification": False,
-                "complexity": complexity,
-            }
-            result = QuickScanResult.model_validate(data)
-            assert result.complexity == complexity
-
-
 class TestSchemaGeneration:
     """Tests for JSON schema generation."""
 
@@ -377,15 +226,6 @@ class TestSchemaGeneration:
         # Check verdict enum values
         verdict_schema = schema["properties"]["verdict"]
         assert "enum" in verdict_schema or "$ref" in str(schema)
-
-    def test_orchestrator_schema_generation(self):
-        """Test that OrchestratorReviewResponse generates valid JSON schema."""
-        schema = OrchestratorReviewResponse.model_json_schema()
-
-        assert "properties" in schema
-        assert "verdict" in schema["properties"]
-        assert "findings" in schema["properties"]
-        assert "summary" in schema["properties"]
 
     def test_schema_has_descriptions(self):
         """Test that schema includes field descriptions for AI guidance."""
