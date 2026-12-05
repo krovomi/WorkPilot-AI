@@ -18,6 +18,7 @@ import { schedulerCheckSeconds } from "../../shared/utils/scheduler-settings";
 import type { AgentManager } from "../agent";
 import { appLog } from "../app-logger";
 import { readMergedProjectEnv } from "../ci-pipeline-service";
+import { getTaskControl } from "../ipc-handlers/task/execution-handlers";
 import { resolvePipelineProvider } from "../ci-pipeline-providers";
 import {
 	getGitHubConfig,
@@ -138,8 +139,6 @@ export function liveDeps(
 		cardState: (project, specId) =>
 			chainStepState(findCard(projectStore.getTasks(project.id), specId)),
 		async startWaitingCard(project, specId) {
-			// Loaded on use: the task handlers pull in the whole execution stack.
-			const { getTaskControl } = await import("../ipc-handlers/task/execution-handlers");
 			const control = getTaskControl();
 			const started = control ? await control.start(specId) : false;
 			if (!started) throw new Error("The card could not start (is the app window open?)");
