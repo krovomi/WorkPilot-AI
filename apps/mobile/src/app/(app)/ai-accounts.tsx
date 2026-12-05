@@ -4,14 +4,24 @@
  * they start use instead of the server's. The phone sends a key once and
  * never reads it back: the server says only that it is saved, and when.
  * Without `settings.account.write` the list is read-only (the server
- * refuses the changes anyway).
+ * refuses the changes anyway). An Azure OpenAI account also names its
+ * resource and deployments; the server binds its key to that endpoint.
  */
 
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { Choice } from "../../admin/Choice";
-import { type AiAccount, MAX_KEY_LENGTH, MAX_NAME_LENGTH, providersWithAccounts } from "../../ai-accounts/types";
+import {
+	type AccountTarget,
+	type AiAccount,
+	ENDPOINT_PROVIDERS,
+	endpointHost,
+	MAX_ENDPOINT_LENGTH,
+	MAX_KEY_LENGTH,
+	MAX_NAME_LENGTH,
+	providersWithAccounts,
+} from "../../ai-accounts/types";
 import { useApi, useSession } from "../../auth/session";
 import { useLoad } from "../../hooks/useLoad";
 import { describeError } from "../../i18n";
@@ -25,6 +35,54 @@ const SERVER = "server";
 function useProviderName(): (provider: string) => string {
 	const { t } = useTranslation();
 	return (provider) => t(`aiAccounts.providers.${provider}`, { defaultValue: provider });
+}
+
+/** The line under an account: when its key was saved, and an Azure account's resource. */
+function accountDetail(account: AiAccount, saved: string): string {
+	const parts = [saved];
+	if (account.endpoint) parts.push(endpointHost(account.endpoint));
+	if (account.deployments?.length) parts.push(account.deployments.join(", "));
+	return parts.join(" · ");
+}
+
+/** The endpoint and deployment fields of an Azure OpenAI account. */
+function TargetFields({
+	endpoint,
+	deployments,
+	onEndpoint,
+	onDeployments,
+}: {
+	endpoint: string;
+	deployments: string;
+	onEndpoint: (value: string) => void;
+	onDeployments: (value: string) => void;
+}) {
+	const { t } = useTranslation();
+	const theme = useTheme();
+	return (
+		<>
+			<Field
+				label={t("aiAccounts.endpoint")}
+				placeholder="https://my-resource.openai.azure.com"
+				value={endpoint}
+				onChangeText={onEndpoint}
+				autoCapitalize="none"
+				autoCorrect={false}
+				keyboardType="url"
+				maxLength={MAX_ENDPOINT_LENGTH}
+			/>
+			<Field
+				label={t("aiAccounts.deployments")}
+				placeholder={t("aiAccounts.deploymentsPlaceholder")}
+				value={deployments}
+				onChangeText={onDeployments}
+				autoCapitalize="none"
+				autoCorrect={false}
+				maxLength={MAX_ENDPOINT_LENGTH}
+			/>
+			<Text style={[TYPE.small, { color: theme.textMuted }]}>{t("aiAccounts.endpointHelp")}</Text>
+		</>
+	);
 }
 
 /** Runs one change at a time and keeps its error. */
@@ -108,7 +166,7 @@ function ProviderSection({
 		...accounts.map((a) => ({
 			value: a.id,
 			label: a.name,
-			detail: t("aiAccounts.keySaved", { date: formatDate(a.key_set_at, i18n.language) }),
+			detail: accountDetail(a, t("aiAccounts.keySaved", { date: formatDate(a.key_set_at, i18n.language) })),
 		})),
 		{ value: SERVER, label: t("aiAccounts.serverAccount"), detail: t("aiAccounts.serverAccountDetail") },
 	];
@@ -133,12 +191,17 @@ function AccountActions({ account, onChanged }: { account: AiAccount; onChanged:
 	const [editing, setEditing] = useState(false);
 	const [name, setName] = useState(account.name);
 	const [key, setKey] = useState("");
+	const target = ENDPOINT_PROVIDERS.includes(account.provider);
+	const [endpoint, setEndpoint] = useState(account.endpoint ?? "");
+	const [deployments, setDeployments] = useState(account.deployments?.join(", ") ?? "");
 
 	const save = async () => {
-		const change: { name?: string; key?: string } = {};
+		const change: { name?: string; key?: string } & AccountTarget = {};
 		if (name.trim() && name.trim() !== account.name) change.name = name.trim();
 		if (key.trim()) change.key = key.trim();
-		if (!change.name && !change.key) {
+		if (target && endpoint.trim() && endpoint.trim() !== account.endpoint) change.endpoint = endpoint.trim();
+		if (target && deployments !== (account.deployments?.join(", ") ?? "")) change.deployments = deployments;
+		if (Object.keys(change).length === 0) {
 			setEditing(false);
 			return;
 		}
@@ -179,6 +242,14 @@ function AccountActions({ account, onChanged }: { account: AiAccount; onChanged:
 						autoCorrect={false}
 						maxLength={MAX_KEY_LENGTH}
 					/>
+					{target ? (
+						<TargetFields
+							endpoint={endpoint}
+							deployments={deployments}
+							onEndpoint={setEndpoint}
+							onDeployments={setDeployments}
+						/>
+					) : null}
 					<View style={styles.line}>
 						<View style={{ flex: 1 }}>
 							<Button label={t("common.cancel")} variant="secondary" onPress={() => setEditing(false)} />
@@ -223,12 +294,18 @@ function AddAccount({ providers, onAdded }: { providers: string[]; onAdded: () =
 	const [provider, setProvider] = useState<string | null>(null);
 	const [name, setName] = useState("");
 	const [key, setKey] = useState("");
+	const [endpoint, setEndpoint] = useState("");
+	const [deployments, setDeployments] = useState("");
+	const target = provider !== null && ENDPOINT_PROVIDERS.includes(provider);
 
 	const add = async (chosen: string) => {
-		if (await run(() => api.addAiAccount(chosen, name.trim(), key.trim()))) {
+		const extra = target ? { endpoint: endpoint.trim(), deployments } : {};
+		if (await run(() => api.addAiAccount(chosen, name.trim(), key.trim(), extra))) {
 			setProvider(null);
 			setName("");
 			setKey("");
+			setEndpoint("");
+			setDeployments("");
 		}
 	};
 
@@ -259,10 +336,18 @@ function AddAccount({ providers, onAdded }: { providers: string[]; onAdded: () =
 						autoCorrect={false}
 						maxLength={MAX_KEY_LENGTH}
 					/>
+					{target ? (
+						<TargetFields
+							endpoint={endpoint}
+							deployments={deployments}
+							onEndpoint={setEndpoint}
+							onDeployments={setDeployments}
+						/>
+					) : null}
 					<Button
 						label={t("aiAccounts.add")}
 						busy={busy}
-						disabled={!name.trim() || !key.trim()}
+						disabled={!name.trim() || !key.trim() || (target && !endpoint.trim())}
 						onPress={() => void add(provider)}
 					/>
 				</>

@@ -622,7 +622,8 @@
 			"grok": "Grok",
 			"meta": "Meta Llama",
 			"openrouter": "OpenRouter",
-			"huggingface": "Hugging Face"
+			"huggingface": "Hugging Face",
+			"azure-openai": "Azure OpenAI"
 		},
 		"keySaved": "Key saved {{date}}",
 		"serverAccount": "The server's account",
@@ -637,6 +638,10 @@
 		"namePlaceholder": "Personal, Client X…",
 		"key": "API key",
 		"newKey": "New key (leave empty to keep the current one)",
+		"endpoint": "Endpoint of the Azure OpenAI resource",
+		"deployments": "Deployments",
+		"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+		"endpointHelp": "The key only goes to this resource: a new endpoint takes a new key. The first deployment is the default; without any, the server's are used.",
 		"claudeToken": "Claude Code token (claude setup-token)",
 		"save": "Save",
 		"addTitle": "Add an account",
