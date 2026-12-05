@@ -3126,6 +3126,7 @@
 		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
 		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
 		"clearSaved": "Clear the repository",
+		"clearSavedAzureDevOps": "Clear the project and the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"
