@@ -11,7 +11,7 @@ not started: the run says why, from a closed list.
 
 A step is taken when a person asks (``POST .../run/step``, which the views do
 when they open) and when a run of the project ends on the server
-(``run_manager.set_run_ended_listener``): the step is then taken as the
+(``run_manager.add_run_ended_listener``): the step is then taken as the
 person who started the wave run, whose rights are read again first. Steps of
 one project never overlap. A card's ``merge`` run that ends also times its
 merge conflict (``conflict_times``).
