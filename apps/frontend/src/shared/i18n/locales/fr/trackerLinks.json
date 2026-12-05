@@ -41,7 +41,7 @@
 		"link": "Lier",
 		"linking": "Liaison…",
 		"cancel": "Annuler",
-		"noTracker": "Aucun tracker n'est configuré pour ce projet. Réglez Jira, Azure DevOps, GitHub, GitLab ou Bitbucket dans les réglages du projet."
+		"noTracker": "Aucun tracker n'est configuré pour ce projet. Réglez Jira, Azure DevOps, GitHub ou GitLab dans les réglages du projet."
 	},
 	"unlink": {
 		"title": "Délier {{key}} ?",
@@ -69,6 +69,7 @@
 		"TRACKER_NOT_CONFIGURED": "Ce tracker n'est pas configuré pour ce projet.",
 		"TRACKER_NOT_SUPPORTED": "Ce tracker ne peut pas encore être lié depuis l'app.",
 		"TRACKER_INVALID_KEY": "Cette clé de ticket n'est pas valide.",
+		"TRACKER_TICKET_NOT_FOUND": "Aucun ticket ne porte ce numéro dans ce tracker, ou ce n'est pas une issue.",
 		"TRACKER_TASK_NOT_FOUND": "La tâche n'existe plus.",
 		"TRACKER_NOT_LINKED": "La tâche n'est pas liée à un ticket de ce tracker.",
 		"TRACKER_SAVE_FAILED": "La tâche n'a pas pu être enregistrée."
