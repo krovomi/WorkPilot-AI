@@ -93,6 +93,7 @@ const JIRA_ENV_KEYS = {
 	EMAIL: "JIRA_EMAIL",
 	API_TOKEN: "JIRA_API_TOKEN",
 	PROJECT_KEY: "JIRA_PROJECT_KEY",
+	DEPLOYMENT: "JIRA_DEPLOYMENT",
 } as const;
 
 // Microsoft Teams environment variable keys
@@ -479,6 +480,11 @@ export function registerEnvHandlers(
 		) {
 			existingVars[JIRA_ENV_KEYS.PROJECT_KEY] = config.jiraProjectKey;
 		}
+		if (config.jiraDeployment !== undefined) {
+			// `auto` is the default: the line stays commented out.
+			existingVars[JIRA_ENV_KEYS.DEPLOYMENT] =
+				config.jiraDeployment === "auto" ? "" : config.jiraDeployment;
+		}
 		// CI/CD pipeline loop (« Build rouge »)
 		if (config.cicdProvider !== undefined) {
 			existingVars[CICD_ENV_KEYS.PROVIDER] = config.cicdProvider;
@@ -749,6 +755,8 @@ ${envLine(existingVars, JIRA_ENV_KEYS.INSTANCE_URL, "https://your-domain.atlassi
 ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
+${envLine(existingVars, JIRA_ENV_KEYS.DEPLOYMENT, "auto")}
+${envLine(existingVars, "JIRA_ACCOUNT_ID")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair
@@ -1047,6 +1055,10 @@ ${otherLines.join("\n")}
 			}
 			if (vars[JIRA_ENV_KEYS.PROJECT_KEY]) {
 				config.jiraProjectKey = vars[JIRA_ENV_KEYS.PROJECT_KEY];
+			}
+			const jiraDeployment = vars[JIRA_ENV_KEYS.DEPLOYMENT];
+			if (jiraDeployment === "cloud" || jiraDeployment === "datacenter") {
+				config.jiraDeployment = jiraDeployment;
 			}
 
 			// CI/CD pipeline loop (« Build rouge »)

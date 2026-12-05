@@ -15,6 +15,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+from src.connectors.jira.client import JiraClient
 from src.connectors.jira.connector import JiraConnector
 from src.connectors.jira.models import (
     JiraIssue,
@@ -33,6 +34,11 @@ def mock_jira_client():
     """Create a mock JiraClient."""
     client = MagicMock()
     client.is_connected = True
+    client.deployment = "cloud"
+    client.api = "/rest/api/3"
+    client.rich_text.side_effect = JiraClient(
+        base_url="https://x.atlassian.net", email="e", token="t"
+    ).rich_text
     return client
 
 

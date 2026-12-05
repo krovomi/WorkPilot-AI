@@ -66,8 +66,9 @@ export async function testSavedForgeAccount(
 	const account = store.get(checked);
 	if (!account) return { success: false, error: "Account not found" };
 	const result = await testForgeAccount(account, store.tokenOf(checked));
-	// Bitbucket's username is the one its token signs in with: kept as typed.
-	if (result.ok && result.username && account.forge !== "bitbucket") {
+	// Bitbucket's username and a Jira account's e-mail are the ones its token
+	// signs in with: kept as typed.
+	if (result.ok && result.username && account.forge !== "bitbucket" && account.forge !== "jira") {
 		store.setUsername(checked, result.username);
 	}
 	return { success: true, data: result };

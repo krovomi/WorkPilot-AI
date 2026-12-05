@@ -37,6 +37,7 @@ import type { MyUsage, UsageNotice } from "../usage/types";
 import type { AiAccount, AiAccounts } from "../ai-accounts/types";
 import type { CaptureSideName, CardCaptures } from "../captures/types";
 import type { InterruptedRun } from "../interrupted/types";
+import type { JiraConfig, JiraConfigInput, JiraImportResult, JiraIssue } from "../jira/types";
 import { decided, type MemoryDecision, type MemoryLifecycle } from "../context/lifecycle";
 import type { EngineOption, SettingsPayload } from "../new-card/engine";
 import type { AnalysisKind, CostSummary, DashboardSnapshot, WorkSession } from "../insights/types";
@@ -68,7 +69,15 @@ function runsPath(projectId: string, specId: string, rest = ""): string {
 }
 
 /** The personal tokens the server keeps for a person (`server/services/secrets.py`). */
-export const SECRET_KINDS = ["github_token", "gitlab_token", "azure_pat", "jira_token", "linear_api_key", "sentry_token"] as const;
+export const SECRET_KINDS = [
+	"github_token",
+	"gitlab_token",
+	"azure_pat",
+	"jira_token",
+	"jira_email",
+	"linear_api_key",
+	"sentry_token",
+] as const;
 export type SecretKind = (typeof SECRET_KINDS)[number];
 
 export interface NewCard {
@@ -294,6 +303,22 @@ export function api(client: ServerClient) {
 			client.request<WaveRunAnswer>("DELETE", featurePath("execution-waves", "/run", projectId)),
 		waveHistory: (projectId: string) =>
 			client.request<WaveHistory>("GET", featurePath("execution-waves", "/history", projectId)),
+		/** The project's Jira: where it is, never a credential (`shared_features/jira.py`). */
+		jiraConfig: (projectId: string) => client.request<JiraConfig>("GET", featurePath("jira", "/config", projectId)),
+		saveJiraConfig: (projectId: string, config: JiraConfigInput) =>
+			client.request<JiraConfig>("PUT", featurePath("jira", "/config", projectId), config),
+		/** The project's newest issues, read with the person's own token. */
+		jiraIssues: async (projectId: string, maxResults = 50) =>
+			(await client.request<{ items: JiraIssue[] }>("POST", featurePath("jira", "/issues", projectId), { maxResults }))
+				.items,
+		/** Each issue as a card, unless the board has one already. */
+		importJiraIssues: async (projectId: string, issueKeys: string[]) =>
+			(
+				await client.request<{ results: JiraImportResult[] }>("POST", featurePath("jira", "/import", projectId), {
+					issueKeys,
+					requireReview: true,
+				})
+			).results,
 		secretKinds: async () => (await client.request<{ kinds: string[] }>("GET", "/users/me/secrets")).kinds,
 		setSecret: (kind: SecretKind, value: string) =>
 			client.request<{ saved: boolean }>("PUT", "/users/me/secrets", { kind, value }),

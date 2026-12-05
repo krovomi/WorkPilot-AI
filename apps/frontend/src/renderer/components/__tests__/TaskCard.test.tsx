@@ -854,6 +854,37 @@ describe("TaskCard — options menu", () => {
 		);
 	});
 
+	it("reads an imported card's Jira issue again from its menu", async () => {
+		const user = userEvent.setup();
+		api.restore();
+		api = installRendererApi({
+			getJiraIssuesByKey: vi.fn(async () => ({
+				success: true,
+				data: {
+					items: [{ id: "PROJ-7", title: "t", state: "Done", stateCategory: "done", workItemType: "Story", tags: [] }],
+					missing: [],
+				},
+			})),
+		});
+		renderCard({ task: makeTask({ metadata: { jiraIdentifier: "PROJ-7" } as never }) });
+		await user.click(screen.getByRole("button", { name: "Task actions" }));
+		await user.click(await screen.findByRole("menuitem", { name: "Refresh from Jira" }));
+		await waitFor(() =>
+			expect(api.fn("updateTask")).toHaveBeenCalledWith("task-1", {
+				metadata: expect.objectContaining({ jiraState: "Done", jiraStateCategory: "done" }),
+			}),
+		);
+		expect(api.fn("getJiraIssuesByKey")).toHaveBeenCalledWith("project-1", ["PROJ-7"]);
+	});
+
+	it("offers no Jira refresh on a card that is not from Jira", async () => {
+		const user = userEvent.setup();
+		renderCard({ task: makeTask() });
+		await user.click(screen.getByRole("button", { name: "Task actions" }));
+		await screen.findByRole("menuitem", { name: "Edit…" });
+		expect(screen.queryByRole("menuitem", { name: "Refresh from Jira" })).toBeNull();
+	});
+
 	it("pauses a running task from its menu", async () => {
 		const user = userEvent.setup();
 		renderCard({ task: makeTask({ status: "in_progress" }) });

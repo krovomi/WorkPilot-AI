@@ -146,6 +146,16 @@ describe("ENV_GET masking and the webhook test", () => {
 		expect((await getConfig()).memoryConflictNotify).toBeUndefined();
 	});
 
+	it("writes and reads the Jira instance type, auto staying the commented default", async () => {
+		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", { jiraDeployment: "datacenter" });
+		expect(envFile()).toContain("\nJIRA_DEPLOYMENT=datacenter\n");
+		expect((await getConfig()).jiraDeployment).toBe("datacenter");
+
+		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", { jiraDeployment: "auto" });
+		expect(envFile()).toContain("# JIRA_DEPLOYMENT=auto");
+		expect((await getConfig()).jiraDeployment).toBeUndefined();
+	});
+
 	it("keeps every token when the whole masked config comes back", async () => {
 		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", {
 			claudeOAuthToken: "sk-ant-oat01-secret",

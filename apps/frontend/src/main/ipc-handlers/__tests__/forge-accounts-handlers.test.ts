@@ -119,4 +119,17 @@ describe("forge accounts IPC", () => {
 		await call(IPC_CHANNELS.FORGE_ACCOUNTS_TEST, gh.id);
 		expect(store.get(gh.id)?.username).toBeUndefined();
 	});
+
+	it("keeps a Jira account's e-mail as typed", async () => {
+		const { id } = store.save({
+			forge: "jira",
+			label: "j",
+			host: "https://x.atlassian.net",
+			username: "me@example.com",
+			token: "pat-test-0000",
+		});
+		testForgeAccount.mockResolvedValue({ ok: true, username: "Me" });
+		await call(IPC_CHANNELS.FORGE_ACCOUNTS_TEST, id);
+		expect(store.get(id)?.username).toBe("me@example.com");
+	});
 });

@@ -5,6 +5,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectEnvConfig } from "../../../../../shared/types";
+import { useForgeAccountsStore } from "../../../../stores/forge-accounts-store";
 import { JiraIntegration } from "../JiraIntegration";
 
 const testJiraConnection = vi.fn();
@@ -39,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	delete api.testJiraConnection;
+	useForgeAccountsStore.setState({ accounts: [], loaded: false, error: null });
 });
 
 describe("JiraIntegration — form", () => {
@@ -57,7 +59,7 @@ describe("JiraIntegration — form", () => {
 	});
 
 	it("saves every field as it is typed", () => {
-		show({ jiraEnabled: true });
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://old.atlassian.net" });
 		const typeIn = (label: RegExp, value: string) =>
 			fireEvent.change(screen.getByLabelText(label), { target: { value } });
 		typeIn(/Jira Instance URL/, "https://x.atlassian.net");
@@ -74,6 +76,63 @@ describe("JiraIntegration — form", () => {
 			"href",
 			"https://id.atlassian.com/manage-profile/security/api-tokens",
 		);
+	});
+
+	it("asks Data Center for a personal access token and no e-mail", async () => {
+		testJiraConnection.mockResolvedValue({ success: true, data: { connected: true } });
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://jira.acme.test", jiraApiToken: "pat" });
+		expect(screen.queryByLabelText(/^Email/)).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/^Personal access token/)).toHaveAttribute("type", "password");
+		expect(screen.getByText("Detected from the address: Jira Data Center / Server")).toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "Atlassian API Tokens" })).not.toBeInTheDocument();
+		const button = testButton();
+		expect(button).toBeEnabled();
+		await act(async () => {
+			fireEvent.click(button);
+		});
+		expect(testJiraConnection).toHaveBeenCalledWith(expect.objectContaining({ deployment: "auto", email: "" }));
+	});
+
+	it("saves the instance type, and names Cloud an address Atlassian does not host", () => {
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://jira.acme.test", jiraDeployment: "cloud" });
+		expect(screen.getByLabelText(/^Email/)).toBeInTheDocument();
+		expect(screen.getByText(/expires after one year at most/)).toBeInTheDocument();
+		fireEvent.change(screen.getByLabelText("Instance type"), { target: { value: "datacenter" } });
+		expect(update).toHaveBeenLastCalledWith({ jiraDeployment: "datacenter" });
+		update.mockClear();
+		fireEvent.change(screen.getByLabelText("Instance type"), { target: { value: "mainframe" } });
+		expect(update).not.toHaveBeenCalled();
+	});
+
+	it("uses a saved Jira account in place of the address and token fields", async () => {
+		useForgeAccountsStore.setState({
+			loaded: true,
+			error: null,
+			accounts: [
+				{ id: "acc-1", forge: "jira", label: "Corp", host: "https://jira.corp.test", hasToken: true, createdAt: "" },
+				{ id: "acc-2", forge: "gitlab", label: "GL", host: "https://gitlab.com", hasToken: true, createdAt: "" },
+			],
+		});
+		testJiraConnection.mockResolvedValue({ success: true, data: { connected: true } });
+		const { unmount } = show({ jiraEnabled: true });
+		const picker = screen.getByLabelText("Account");
+		expect([...picker.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+			"This project's own token",
+			"Corp",
+		]);
+		fireEvent.change(picker, { target: { value: "acc-1" } });
+		expect(update).toHaveBeenLastCalledWith({ jiraAccountId: "acc-1" });
+		unmount();
+
+		show({ jiraEnabled: true, jiraAccountId: "acc-1", jiraProjectKey: "OPS" });
+		expect(screen.queryByLabelText(/Jira Instance URL/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(/^API Token/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("Instance type")).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/Default Project Key/)).toHaveValue("OPS");
+		await act(async () => {
+			fireEvent.click(testButton());
+		});
+		expect(testJiraConnection).toHaveBeenCalledWith(expect.objectContaining({ accountId: "acc-1", projectKey: "OPS" }));
 	});
 
 	it("masks the token until asked, and asks the parent to flip it", () => {

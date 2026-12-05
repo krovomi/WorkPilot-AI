@@ -17,9 +17,14 @@ import {
 	isCustomModelSentinel,
 	isHostedOnlyModel,
 	isLocalProvider,
-	isSameLocalModel,
 	resolveLocalModel,
 } from "../local-models";
+
+/** Two names for the same local model, as the catalog compares them. */
+function isSameLocalModel(a: string | undefined | null, b: string | undefined | null): boolean {
+	const left = canonicalLocalModelName(a);
+	return left.length > 0 && left === canonicalLocalModelName(b);
+}
 
 const HOSTED_ONLY = [
 	"claude-opus-4-5-20251101",

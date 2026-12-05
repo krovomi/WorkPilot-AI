@@ -123,6 +123,12 @@ ROUTE_OVERRIDES: dict[tuple[str, str], str] = {
     # "Execute in optimal order" starts the cards of a wave as the caller.
     ("POST", "/api/features/execution-waves/run"): "agent.execute",
     ("POST", "/api/features/execution-waves/run/step"): "agent.execute",
+    # A server project's Jira: testing the connection and listing its issues
+    # read Jira with the caller's token; importing an issue writes a card
+    # (the route also asks for ``integration.read``).
+    ("POST", "/api/features/jira/test"): "integration.read",
+    ("POST", "/api/features/jira/issues"): "integration.read",
+    ("POST", "/api/features/jira/import"): "task.write",
     # Audit trail is append-only and its exports carry personal data.
     ("GET", "/api/audit-trail/export/soc2"): "audit.export",
     ("GET", "/api/audit-trail/export/gdpr"): "audit.export",

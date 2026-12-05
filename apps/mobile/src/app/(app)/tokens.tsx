@@ -47,6 +47,8 @@ function TokenRow({ kind, isSet, onChanged }: { kind: SecretKind; isSet: boolean
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const name = t(`tokens.kinds.${kind}`);
+	// The Jira e-mail is an address, typed in the open; every other kind is a token.
+	const isEmail = kind === "jira_email";
 
 	const run = async (action: () => Promise<unknown>) => {
 		setBusy(true);
@@ -81,10 +83,11 @@ function TokenRow({ kind, isSet, onChanged }: { kind: SecretKind; isSet: boolean
 			{editing ? (
 				<>
 					<Field
-						label={t("tokens.value", { name })}
+						label={isEmail ? name : t("tokens.value", { name })}
 						value={value}
 						onChangeText={setValue}
-						secureTextEntry
+						secureTextEntry={!isEmail}
+						keyboardType={isEmail ? "email-address" : "default"}
 						autoCapitalize="none"
 						autoCorrect={false}
 						maxLength={4096}

@@ -295,14 +295,6 @@ export function deriveLandingCandidates(
 	});
 }
 
-/** La meilleure adresse, ou `null` quand la tâche n'en suggère aucune. */
-export function deriveLandingPath(
-	files: readonly EmulatorChangedFile[],
-	options: { framework?: string; launchPath?: string } = {},
-): LandingGuess | null {
-	return deriveLandingCandidates(files, options)[0] ?? null;
-}
-
 /** Un chemin utilisable dans une URL : « / » en tête, jamais en queue. */
 export function normalizeLandingPath(value: string | undefined | null): string | null {
 	if (!value) return null;

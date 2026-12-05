@@ -24,6 +24,8 @@ export class ApiError extends Error {
 	constructor(
 		readonly status: number,
 		message: string,
+		/** The server's code for what went wrong (`{"detail": {"code"}}`), when it gave one. */
+		readonly code: string | null = null,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -53,11 +55,25 @@ export function errorMessage(status: number, text: string): string {
 		if (parsed && typeof parsed === "object" && "detail" in parsed) {
 			const detail = (parsed as { detail: unknown }).detail;
 			if (typeof detail === "string" && detail) return detail.slice(0, MAX_ERROR);
+			const message = detail && typeof detail === "object" ? (detail as { message?: unknown }).message : null;
+			if (typeof message === "string" && message) return message.slice(0, MAX_ERROR);
 		}
 	} catch {
 		// Not JSON: fall through to the status.
 	}
 	return `HTTP ${status}`;
+}
+
+/** A code the server gives in `{"detail": {"code": "…"}}`: letters, digits and `_` only. */
+export function errorCode(text: string): string | null {
+	try {
+		const parsed: unknown = JSON.parse(text);
+		const detail = parsed && typeof parsed === "object" ? (parsed as { detail?: unknown }).detail : null;
+		const code = detail && typeof detail === "object" ? (detail as { code?: unknown }).code : null;
+		return typeof code === "string" && /^[A-Z][A-Z0-9_]{0,63}$/.test(code) ? code : null;
+	} catch {
+		return null;
+	}
 }
 
 export class ServerClient {
@@ -121,7 +137,7 @@ export class ServerClient {
 
 	private async parse<T>(res: Response): Promise<T> {
 		const text = await res.text();
-		if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, text));
+		if (!res.ok) throw new ApiError(res.status, errorMessage(res.status, text), errorCode(text));
 		return (text ? JSON.parse(text) : null) as T;
 	}
 
