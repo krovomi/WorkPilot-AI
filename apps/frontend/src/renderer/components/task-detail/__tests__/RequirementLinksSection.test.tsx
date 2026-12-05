@@ -35,6 +35,7 @@ vi.mock("../../../stores/spec-traceability-store", () => ({
 		}),
 }));
 
+import { RequirementLinksSection } from "../RequirementLinksSection";
 import { SpecTraceabilityCard } from "../SpecTraceabilityCard";
 
 const task = { id: "t1", specId: "001-orders" } as unknown as Task;
@@ -112,5 +113,20 @@ describe("SpecTraceabilityCard — requirement links", () => {
 		store.data = payload(null);
 		const again = render(<SpecTraceabilityCard task={task} projectPath="/p" />);
 		expect(again.container).toBeEmptyDOMElement();
+	});
+});
+
+describe("RequirementLinksSection, a requirement no file implements", () => {
+	it("says no file is linked yet", () => {
+		render(
+			<RequirementLinksSection
+				links={{
+					...LINKS,
+					requirements: [{ ...LINKS.requirements[1], files: [], untested: [] }],
+					earlier: [],
+				}}
+			/>,
+		);
+		expect(screen.getByText("traceability:links.none")).toBeInTheDocument();
 	});
 });

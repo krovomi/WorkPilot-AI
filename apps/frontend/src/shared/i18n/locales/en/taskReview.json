@@ -133,7 +133,8 @@
 				"passed": "passed",
 				"failed": "failed",
 				"skipped": "skipped"
-			}
+			},
+			"retryFailed": "The visual proof could not be run again."
 		},
 		"actions": {
 			"retry": "Retry",
@@ -305,7 +306,10 @@
 		"moreConflicts_one": "+ {{count}} more",
 		"moreConflicts_other": "+ {{count}} more",
 		"errors": {
-			"unknown": "An unexpected error occurred during sync"
+			"unknown": "An unexpected error occurred during sync",
+			"noProjectPath": "The project folder is not available.",
+			"loadFailed": "The branches could not be loaded.",
+			"noBranches": "No branches found in this repository."
 		},
 		"local": "Local",
 		"remote": "Remote"
