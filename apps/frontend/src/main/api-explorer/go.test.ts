@@ -81,4 +81,23 @@ func routes() {
 			"POST /admin/purge",
 		]);
 	});
+
+	it("takes the innermost of nested Route blocks, and passes an empty file", () => {
+		const project = createProject({
+			"empty.go": "",
+			"router.go": `package main
+
+func routes() {
+	r := chi.NewRouter()
+	r.Route("/admin", func(r chi.Router) {
+		r.Route("/users", func(r chi.Router) {
+			r.Delete("/{id}", remove)
+		})
+		r.Get("/stats", stats)
+	})
+}`,
+		});
+
+		expect(routesOf(project)).toEqual(["DELETE /admin/users/{id}", "GET /admin/stats"]);
+	});
 });

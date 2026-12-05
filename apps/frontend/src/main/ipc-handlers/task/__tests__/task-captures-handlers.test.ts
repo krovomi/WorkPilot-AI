@@ -164,6 +164,18 @@ describe("TASK_CAPTURES_IMAGE", () => {
 	});
 });
 
+describe("TASK_CAPTURES_IMAGE refusals", () => {
+	it("refuses a bad id, and a task with no publication to list from", async () => {
+		expect(await invoke(IPC_CHANNELS.TASK_CAPTURES_IMAGE, 42, "a.png")).toEqual({
+			success: false,
+			error: "Invalid task id",
+		});
+		expect(
+			await invoke(IPC_CHANNELS.TASK_CAPTURES_IMAGE, "task-1", "captures/published/task/web--orders.png"),
+		).toEqual({ success: false, error: "not-listed" });
+	});
+});
+
 describe("TASK_CAPTURES_IMAGE of a server card", () => {
 	// Not in the project store: the server card is found by its id alone.
 	const CARD = `srv:proj-9:${SPEC}`;
@@ -244,5 +256,22 @@ describe("TASK_CAPTURES_ACTION", () => {
 			error: "server-project",
 		});
 		expect(() => call()).toThrow();
+	});
+
+	it("refuses an unknown task, and says the runner refused, after reading the captures again", async () => {
+		expect(await invoke(IPC_CHANNELS.TASK_CAPTURES_ACTION, "task-9", "sync")).toEqual({
+			success: false,
+			error: "Task not found",
+		});
+		writePublication();
+		writeFileSync(
+			path.join(backend(), "runners", "pr_captures_runner.py"),
+			'process.stdout.write(JSON.stringify({ error: "push refused" }) + "\\n");\n',
+		);
+		expect(await invoke(IPC_CHANNELS.TASK_CAPTURES_ACTION, "task-1", "sync")).toEqual({
+			success: false,
+			error: "runner-refused",
+		});
+		expect(sent[0]?.[2]).toMatchObject({ captures: { publish: "review" } });
 	});
 });

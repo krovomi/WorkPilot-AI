@@ -31,6 +31,7 @@ import {
 	bitbucketFetch,
 	bitbucketFetchAll,
 	getBitbucketConfig,
+	getBitbucketRepoBinding,
 	repoPath,
 } from "./utils";
 
@@ -66,10 +67,14 @@ async function checkConnection(projectId: string): Promise<IPCResult<BitbucketSy
 			has_issues?: unknown;
 			links?: { html?: { href?: unknown } };
 		};
+		// Whether that repository is this project's own: one saved by hand, or
+		// copied from another project, connects as well.
+		const repoBinding = await getBitbucketRepoBinding(project);
 		return {
 			success: true,
 			data: {
 				connected: true,
+				...(repoBinding ? { repoBinding } : {}),
 				workspace: config.workspace,
 				repo: config.repo,
 				fullName: typeof repo.full_name === "string" ? repo.full_name.slice(0, 300) : `${config.workspace}/${config.repo}`,

@@ -328,9 +328,14 @@ def detect_project_type(project_dir: Path) -> str:
         try:
             with open(package_json, encoding="utf-8") as f:
                 pkg = json.load(f)
-            deps = pkg.get("dependencies", {})
-            dev_deps = pkg.get("devDependencies", {})
-            all_deps = {**deps, **dev_deps}
+            if not isinstance(pkg, dict):
+                return "nodejs"
+            all_deps = {
+                name: version
+                for section in ("dependencies", "devDependencies")
+                if isinstance(pkg.get(section), dict)
+                for name, version in pkg[section].items()
+            }
 
             if "electron" in all_deps:
                 return "electron"
@@ -353,9 +358,9 @@ def detect_project_type(project_dir: Path) -> str:
         # Try to detect API framework
         deps_text = ""
         if requirements.exists():
-            deps_text = requirements.read_text(encoding="utf-8").lower()
+            deps_text = _read(requirements).lower()
         if pyproject.exists():
-            deps_text += pyproject.read_text(encoding="utf-8").lower()
+            deps_text += _read(pyproject).lower()
 
         if "fastapi" in deps_text or "flask" in deps_text or "django" in deps_text:
             return "python_api"

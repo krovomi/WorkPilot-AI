@@ -24,12 +24,14 @@ class ConfigParser:
         self.project_dir = Path(project_dir).resolve()
 
     def read_json(self, filename: str) -> dict | None:
-        """Read a JSON file from project root."""
+        """Read a JSON object from project root; None when it is not one."""
         try:
             with open(self.project_dir / filename, encoding="utf-8") as f:
-                return json.load(f)
-        except (FileNotFoundError, json.JSONDecodeError):
+                data = json.load(f)
+        except (OSError, ValueError):
+            # Missing, unreadable, not UTF-8 or not JSON: no config to read.
             return None
+        return data if isinstance(data, dict) else None
 
     def read_toml(self, filename: str) -> dict | None:
         """Read a TOML file from project root."""
@@ -49,7 +51,7 @@ class ConfigParser:
         try:
             with open(self.project_dir / filename, encoding="utf-8") as f:
                 return f.read()
-        except (OSError, FileNotFoundError):
+        except (OSError, UnicodeDecodeError):
             return None
 
     def file_exists(self, *paths: str) -> bool:

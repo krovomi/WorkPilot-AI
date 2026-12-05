@@ -135,12 +135,8 @@ export function parsePRJsonOutput(stdout: string): ParsedPRResult | null {
 	}
 
 	try {
+		// An object: the match starts with "{".
 		const parsed = JSON.parse(jsonMatch);
-
-		// Validate parsed JSON has expected shape
-		if (typeof parsed !== "object" || parsed === null) {
-			return null;
-		}
 
 		// Extract and validate fields with proper type checking
 		// Handle both snake_case (from Python) and camelCase field names
@@ -211,14 +207,10 @@ export async function updateTaskStatusAfterPRCreation(
 	const planPath = path.join(specDir, AUTO_BUILD_PATHS.IMPLEMENTATION_PLAN);
 	const metadataPath = path.join(specDir, "task_metadata.json");
 
-	// Await status persistence to ensure completion before resolving
-	try {
-		const persisted = await persistPlanStatus(planPath, "done", undefined, "user");
-		result.mainProjectStatus = persisted;
-		debug("Main project status persisted to done:", persisted);
-	} catch (err) {
-		debug("Failed to persist main project status:", err);
-	}
+	// Await status persistence to ensure completion before resolving. It
+	// answers false on any failure, never throws.
+	result.mainProjectStatus = await persistPlanStatus(planPath, "done", undefined, "user");
+	debug("Main project status persisted to done:", result.mainProjectStatus);
 
 	// Update metadata with prUrl in main project
 	result.mainProjectMetadata = updateTaskMetadataPrUrl(metadataPath, prUrl);
@@ -244,13 +236,8 @@ export async function updateTaskStatusAfterPRCreation(
 			"task_metadata.json",
 		);
 
-		try {
-			const persisted = await persistPlanStatus(worktreePlanPath, "done");
-			result.worktreeStatus = persisted;
-			debug("Worktree status persisted to done:", persisted);
-		} catch (err) {
-			debug("Failed to persist worktree status:", err);
-		}
+		result.worktreeStatus = await persistPlanStatus(worktreePlanPath, "done");
+		debug("Worktree status persisted to done:", result.worktreeStatus);
 
 		result.worktreeMetadata = updateTaskMetadataPrUrl(
 			worktreeMetadataPath,
