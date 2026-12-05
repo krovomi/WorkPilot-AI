@@ -34,7 +34,7 @@ import type { Channel, ChannelSettings, Moment, NeedsYouOverview, TestResult } f
 import type { Memory } from "../context/index-file";
 import type { AskAnswer } from "../board-ask/types";
 import type { MyUsage, UsageNotice } from "../usage/types";
-import type { AiAccount, AiAccounts } from "../ai-accounts/types";
+import type { AccountTarget, AiAccount, AiAccounts } from "../ai-accounts/types";
 import type { CaptureSideName, CardCaptures } from "../captures/types";
 import type { InterruptedRun } from "../interrupted/types";
 import type {
@@ -339,10 +339,11 @@ export function api(client: ServerClient) {
 			client.request<{ deleted: boolean }>("DELETE", `/users/me/secrets/${enc(kind)}`),
 		/** The person's AI accounts on the server; never a key. */
 		aiAccounts: () => client.request<AiAccounts>("GET", "/users/me/ai-accounts"),
-		addAiAccount: (provider: string, name: string, key: string) =>
-			client.request<AiAccount>("POST", "/users/me/ai-accounts", { provider, name, key }),
-		/** Rename an account, replace its key, or both. */
-		updateAiAccount: (accountId: string, change: { name?: string; key?: string }) =>
+		/** `target`: an Azure OpenAI account's resource and deployments. */
+		addAiAccount: (provider: string, name: string, key: string, target: AccountTarget) =>
+			client.request<AiAccount>("POST", "/users/me/ai-accounts", { provider, name, key, ...target }),
+		/** Rename an account, replace its key, or both (an Azure account: its endpoint and deployments too). */
+		updateAiAccount: (accountId: string, change: { name?: string; key?: string } & AccountTarget) =>
 			client.request<AiAccount>("PATCH", `/users/me/ai-accounts/${enc(accountId)}`, change),
 		deleteAiAccount: (accountId: string) =>
 			client.request<{ deleted: boolean; was_default: boolean }>("DELETE", `/users/me/ai-accounts/${enc(accountId)}`),

@@ -202,8 +202,8 @@ première d'un provider devient son défaut, une par défaut au plus.
 | Route | Permission | Ce qu'elle fait |
 |---|---|---|
 | `GET /users/me/ai-accounts` | `settings.account.read` | les comptes (sans clé : `has_key`, dates), le défaut de chaque provider, les providers connus |
-| `POST /users/me/ai-accounts` | `settings.account.write` | ajoute un compte (`provider`, `name`, `key`) |
-| `PATCH /users/me/ai-accounts/{id}` | `settings.account.write` | renomme, remplace la clé, ou les deux |
+| `POST /users/me/ai-accounts` | `settings.account.write` | ajoute un compte (`provider`, `name`, `key` ; Azure OpenAI : `endpoint`, `deployments`) |
+| `PATCH /users/me/ai-accounts/{id}` | `settings.account.write` | renomme, remplace la clé, ou les deux (Azure : l'endpoint, avec une nouvelle clé, et les déploiements) |
 | `DELETE /users/me/ai-accounts/{id}` | `settings.account.write` | supprime ; un défaut supprimé n'est remplacé par aucun autre compte |
 | `PUT /users/me/ai-accounts/defaults/{provider}` | `settings.account.write` | `{"account_id": id}` ou `null` (retour aux identifiants du déploiement) |
 
@@ -217,7 +217,11 @@ première d'un provider devient son défaut, une par défaut au plus.
 - **Le run** (`run_manager._build_env`, donc aussi les jobs de `project_jobs`) reçoit la clé du
   défaut de chaque provider de la personne qui l'a lancé, à la place de celle du déploiement
   (`PROVIDER_ENV` : `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`,
-  `GROK_API_KEY`, `META_API_KEY`, `OPENROUTER_API_KEY`, `HUGGINGFACE_API_KEY` et `HF_TOKEN`). Un
+  `GROK_API_KEY`, `META_API_KEY`, `OPENROUTER_API_KEY`, `HUGGINGFACE_API_KEY` et `HF_TOKEN`,
+  `AZURE_OPENAI_API_KEY`). Un compte Azure OpenAI y ajoute son endpoint (`AZURE_OPENAI_BASE_URL`)
+  et ses déploiements (colonnes `endpoint` et `deployments`, révision `0052`) ; sans endpoint,
+  il ne donne rien au run. Le contrôle de l'endpoint est celui du bureau
+  (`azure_openai_provider.normalize_endpoint`), et un nouvel endpoint demande une nouvelle clé. Un
   provider sans défaut garde ce que l'opérateur a posé. `claude` prend un jeton longue durée de
   Claude Code (`claude setup-token`) dans `CLAUDE_CODE_OAUTH_TOKEN`, que `core.auth` lit en premier.
   Une clé que le coffre ne sait plus déchiffrer (clé maîtresse changée) laisse le run sur les
