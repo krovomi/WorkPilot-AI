@@ -32,7 +32,7 @@ pywin32>=312; sys_platform == "win32"
 tzdata>=2026.6
 
 # Pydantic for structured output schemas
-pydantic>=2.14.3
+pydantic>=2.14.4
 
 # Rich for beautiful CLI formatting (intent recognition)
 rich>=15.0.0
