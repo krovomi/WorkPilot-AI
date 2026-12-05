@@ -21,6 +21,8 @@ const { chromium } = require(
 	require.resolve("@playwright/test", { paths: [FRONTEND] }),
 );
 
+const trackerShots = require("./shots-trackers.cjs");
+
 const OUT =
 	process.env.OUT || path.join(REPO, ".github", "assets", "screenshots");
 const PORT = Number(process.env.PREVIEW_PORT || 5179);
@@ -242,6 +244,7 @@ function interruptedBoard() {
 const INIT = {
 	"interrupted-cards": interruptedBoard,
 	"interrupted-tasks": interruptedBoard,
+	...trackerShots.INIT,
 };
 
 const SHOTS = {
@@ -329,6 +332,8 @@ const SHOTS = {
 		await page.getByText("Customize the menu", { exact: true }).first().click();
 		await page.waitForTimeout(1500);
 	},
+	// Jira, linked tickets, « Right now », Scheduling (shots-trackers.cjs).
+	...trackerShots.shots({ openSettingsSection: (page, label) => openSettingsSection(page, label) }),
 };
 
 /** Opens the planning view of Sprint 13 from the « Sprints » menu. */

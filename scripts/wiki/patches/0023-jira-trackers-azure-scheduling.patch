@@ -1,0 +1,154 @@
+From 304eb0612d6138060a99583e0369895d7862d5a0 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sat, 5 Dec 2026 21:29:05 +0000
+Subject: [PATCH 1/2] docs(wiki): Jira end to end, linked tickets, Azure
+ OpenAI, Right now and Scheduling
+
+---
+ AI-Providers.fr.md   |  6 ++++++
+ AI-Providers.md      |  4 ++++
+ Integrations.fr.md   | 18 +++++++++++++-----
+ Integrations.md      | 16 ++++++++++++++++
+ User-Interface.fr.md | 13 +++++++++++++
+ User-Interface.md    | 13 +++++++++++++
+ 6 files changed, 65 insertions(+), 5 deletions(-)
+
+diff --git a/AI-Providers.fr.md b/AI-Providers.fr.md
+index cf4e90a..3bffed9 100644
+--- a/AI-Providers.fr.md
++++ b/AI-Providers.fr.md
+@@ -169,6 +169,12 @@ OpenRouter et Hugging Face Inference Providers sont des providers à part entiè
+ 
+ ---
+ 
++## ☁️ Azure OpenAI
++
++Azure OpenAI est un provider à part entière : dans Paramètres > Comptes IA > Azure OpenAI, saisir l'endpoint de la ressource, sa clé et les noms de ses déploiements (une clé d'API ne peut pas les lister). « Tester » essaie la clé et le premier déploiement, et les déploiements apparaissent dans tous les choix de modèles. Un compte par ressource : celui par défaut, ou celui épinglé sur un projet ou une carte, sert aux tâches, et une clé ne part que vers l'endpoint pour lequel elle a été saisie ; changer l'endpoint redemande la clé. Variables : `AZURE_OPENAI_BASE_URL`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENTS`. Sur un serveur d'équipe, chaque membre enregistre ses propres comptes Azure OpenAI, depuis le bureau ou le téléphone. Conception : [azure-openai.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/azure-openai.md).
++
++---
++
+ ## 🔌 Endpoint custom OpenAI-compatible
+ 
+ Vous pouvez utiliser **n'importe quel service** qui expose une API compatible OpenAI :
+diff --git a/AI-Providers.md b/AI-Providers.md
+index 15284b6..ec53301 100644
+--- a/AI-Providers.md
++++ b/AI-Providers.md
+@@ -63,6 +63,10 @@ The **Auto failover** tab orders a chain of entries: each Claude account, each A
+ 
+ OpenRouter and Hugging Face Inference Providers are providers of their own, driven by the OpenAI-compatible client like Mistral, DeepSeek and Grok: one key (`OPENROUTER_API_KEY`, `HUGGINGFACE_API_KEY` or `HF_TOKEN`), hundreds of models. The model list is read live, without a key, and keeps only the models that call tools; price and context window come from the gateway, effort goes through `reasoning.effort`, and the key is tested on the account, never on the list. OpenRouter adds fallbacks, a provider order and a privacy setting; a Hub model can be tried in the cloud before it is picked. GitHub issue triage can compare issues by meaning with Hugging Face embeddings. Design: [gateway-providers.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/gateway-providers.md).
+ 
++## Azure OpenAI
++
++Azure OpenAI is a provider of its own: in Settings > AI accounts > Azure OpenAI, enter the resource's endpoint, its key and the names of its deployments (an API key cannot list them). « Test » tries the key and the first deployment, and the deployments appear in every model choice. One account per resource: the default one, or the one pinned on a project or a card, serves the tasks, and a key only ever travels to the endpoint it was saved for, so changing the endpoint asks for the key again. Variables: `AZURE_OPENAI_BASE_URL`, `AZURE_OPENAI_API_KEY`, `AZURE_OPENAI_DEPLOYMENTS`. On a team server, each member saves their own Azure OpenAI accounts, from the desktop or the phone. Design: [azure-openai.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/azure-openai.md).
++
+ ---
+ 
+ ➡️ Continue: [Memory system](Memory-System)
+diff --git a/Integrations.fr.md b/Integrations.fr.md
+index 664969d..76aa846 100644
+--- a/Integrations.fr.md
++++ b/Integrations.fr.md
+@@ -97,11 +97,19 @@ Chaque ticket importé devient une tâche du Kanban avec lien bidirectionnel.
+ 
+ ## 🎫 Jira
+ 
+-Gestion des issues Jira Cloud et Jira Server/Data Center :
+-- Import avec JQL custom
+-- Mise à jour du statut lors du changement de colonne Kanban
+-- Ajout de commentaires sur ticket depuis WorkPilot AI
+-- Liaison automatique PR ↔ ticket Jira
++**Jira Cloud, Data Center et Server.** Un compte Jira s'enregistre une fois dans Paramètres > Comptes des forges et Jira (un jeton d'API avec son e-mail Atlassian, un jeton d'API à portées, qui passe par la passerelle d'Atlassian, ou un jeton d'accès personnel Data Center) et chaque projet choisit le sien, comme pour les forges ; le jeton reste chiffré sur l'ordinateur et ne sert qu'aux appels Jira.
++
++**Import.** Le panneau Jira à côté du tableau laisse Jira faire la recherche : vos mots, le type et le statut, « Mes tickets », « Sprint en cours », « Non terminés », votre propre JQL et « Charger plus ». Un ticket importé garde ses story points (utilisés par les sprints quand la carte n'a pas d'estimation), son sprint (la carte rejoint le sprint du tableau du même nom, créé « planifié » s'il manque), son épopée et son parent, ses étiquettes et son premier composant ; ses images jointes suivent. Un ticket déjà sur le tableau porte « Importé » et n'est jamais importé deux fois, et « Actualiser depuis Jira » relit le ticket d'une carte sans la changer de colonne.
++
++![Panneau d'import Jira](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/jira-import.png)
++
++**Retour vers Jira.** Quand la PR d'une carte importée de Jira s'ouvre, le ticket reçoit le lien de la PR, un commentaire (désactivable) et le statut choisi, lu dans les workflows du projet Jira ; à la fusion, le statut de fusion. Les agents à qui l'on donne « jira » reçoivent un serveur MCP construit depuis les réglages Jira du projet (le serveur d'Atlassian pour Cloud, mcp-atlassian pour Data Center), en lecture seule sauf si les réglages autorisent les agents à modifier Jira.
++
++**Tickets liés.** Toute tâche du Kanban se lie à la main à un ticket Jira, un work item Azure DevOps ou une issue GitHub ou GitLab : « Lier un ticket » dans le détail de la tâche ou le menu de la carte prend une clé, un numéro ou une adresse, lit le ticket avant de lier, et peut y écrire un commentaire qui nomme la tâche (retiré quand on délie). La carte porte un badge par ticket et la recherche du tableau la retrouve par sa clé.
++
++![Lier un ticket](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/tracker-link.png)
++
++**Serveur d'équipe et téléphone.** Un projet du serveur décrit son Jira une fois (site Cloud, ou hôte Data Center autorisé par `WORKPILOT_JIRA_HOSTS`, clé de projet) ; chaque membre cherche, importe, lie et renvoie l'avancement avec son propre jeton, et les runs du serveur suivent la PR jusque dans Jira. L'app mobile cherche dans Jira, importe jusqu'à 20 tickets à la fois et montre et modifie les tickets liés d'une tâche. Conception : [jira-integration.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/jira-integration.md), [tracker-links.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/tracker-links.md).
+ 
+ ---
+ 
+diff --git a/Integrations.md b/Integrations.md
+index 99aeab8..2d25cb4 100644
+--- a/Integrations.md
++++ b/Integrations.md
+@@ -44,6 +44,22 @@ WorkPilot AI connects to the services a team already uses, both to pull work in
+ 
+ **Several accounts per forge**: GitHub, GitLab, Azure DevOps and Bitbucket accounts are registered once for the app, tokens encrypted in the main process, and each project names its own in its `.workpilot/.env`. Each project reads its issues, PRs and pipelines from the repository of its own git remotes; an empty repository, or one that is none of the remotes, is flagged with the right one a click away. Design: [forge-accounts.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/forge-accounts.md), [forge-repositories.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/forge-repositories.md).
+ 
++## Jira end to end and linked tickets
++
++**Jira Cloud, Data Center and Server.** A Jira account is saved once in Settings > Forge and Jira accounts (an API token with its Atlassian email, a scoped API token, which goes through Atlassian's gateway, or a Data Center personal access token) and each project picks its own, as for the forges; the token stays encrypted on the computer and only serves Jira calls.
++
++**Import.** The Jira panel beside the board lets Jira run the search: your words, type and status, « My tickets », « Current sprint », « Unfinished », your own JQL and « Load more ». An imported ticket keeps its story points (used by sprints when the card has no estimate), its sprint (the card joins the board's sprint of that name, created as planned if missing), its epic and parent, its labels and first component; images attached to it come along. A ticket already on the board reads « Imported » and is never imported twice, and « Refresh from Jira » reads a card's ticket again without moving the card.
++
++![Jira import panel](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/jira-import.png)
++
++**Write-back.** When the PR of a card imported from Jira opens, the ticket gets the PR's link, a comment (can be turned off) and the status you chose, read from the project's Jira workflows; at the merge, the merge status. Agents given « jira » get an MCP server built from the project's Jira settings (Atlassian's own server for Cloud, mcp-atlassian for Data Center), read-only unless the settings allow agents to change Jira.
++
++**Linked tickets.** Any Kanban task can be linked by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue: « Link a ticket » in the task's detail or the card's menu takes a key, a number or an address, reads the ticket before the link, and can write a comment on it that names the task (removed when you unlink). The card shows a badge per ticket and the board's search finds it by key.
++
++![Link a ticket](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/tracker-link.png)
++
++**Team server and phone.** A server project describes its Jira once (Cloud site or Data Center host allowed by `WORKPILOT_JIRA_HOSTS`, project key); each member searches, imports, links and writes back with their own token, and the server's runs follow the PR to Jira. The mobile app searches Jira, imports up to 20 tickets at a time and shows and edits a task's linked tickets. Design: [jira-integration.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/jira-integration.md), [tracker-links.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/tracker-links.md).
++
+ ---
+ 
+ ➡️ Continue: [AI providers](AI-Providers)
+diff --git a/User-Interface.fr.md b/User-Interface.fr.md
+index 6ccccea..c234bd8 100644
+--- a/User-Interface.fr.md
++++ b/User-Interface.fr.md
+@@ -321,6 +321,19 @@ Avant chaque session d'agent, le worktree de la tâche est enregistré comme un
+ 
+ ![Bac à sable](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/sandbox.png)
+ 
++### En ce moment
++
++Pendant qu'une tâche tourne, son onglet Avancement s'ouvre sur « En ce moment » : la phase et depuis quand, ce que traite l'agent, les sous-tâches terminées, et un accès à ses logs ou à « Guider l'agent ». Ses tickets liés sont juste en dessous.
++
++![En ce moment](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-now.png)
++
++### Planification
++
++Paramètres > Planification liste les tâches planifiées de tous les projets : des jours et une heure, ou une expression cron à cinq champs avec ses trois prochains passages ; chacune s'y modifie, se met en pause ou se supprime. Une tâche planifiée peut créer une **chaîne de cartes** (Lint, puis Test, puis Build…) où chaque carte attend la précédente, et la page montre l'avancement de la chaîne. Le planificateur démarre avec l'app ou à la main et regarde l'horloge toutes les 5 à 120 secondes (30 par défaut) ; les plannings d'un projet d'équipe sont tenus par le serveur. Conception : [automations.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/automations.md).
++
++![Planification](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/scheduler.png)
++
++
+ ---
+ 
+ ## 🧭 Onboarding guidé
+diff --git a/User-Interface.md b/User-Interface.md
+index 2dca0d7..b5ca5cb 100644
+--- a/User-Interface.md
++++ b/User-Interface.md
+@@ -316,6 +316,19 @@ Before each agent session the task's worktree is saved as a hidden git commit; a
+ 
+ ![Sandbox](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/sandbox.png)
+ 
++### Right now
++
++While a task runs, its Overview opens on « Right now »: the phase and since when, what the agent is working on, the subtasks done, and a way to its logs or to « Guide the agent ». Its linked tickets sit below.
++
++![Right now](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-now.png)
++
++### Scheduling
++
++Settings > Scheduling lists the scheduled tasks of every project: days and a time, or a five-field cron expression with its next three runs; each can be edited, paused or deleted there. A scheduled task can create a **chain of cards** (Lint, then Test, then Build…) where each card waits for the previous one, and the page shows the chain's progress. The scheduler can start with the app or by hand and checks the clock every 5 to 120 seconds (30 by default); a team project's schedules are run by the server. Design: [automations.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/automations.md).
++
++![Scheduling](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/scheduler.png)
++
++
+ ---
+ 
+ ## Next step
+-- 
+2.43.0
+
