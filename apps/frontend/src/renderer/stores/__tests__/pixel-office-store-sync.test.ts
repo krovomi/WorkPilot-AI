@@ -1,12 +1,11 @@
 /**
- * The Pixel Office room as it follows the app: what each terminal, Kanban
- * task and swarm subtask is shown doing, the chime when one starts waiting or
+ * The Pixel Office room as it follows the app: what each terminal and Kanban
+ * task is shown doing, the chime when one starts waiting or
  * fails, keyboard selection, and which preferences survive a restart.
  *
  * @vitest-environment jsdom
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { SubtaskNode } from "../../../shared/types/swarm";
 import type { Task } from "../../../shared/types/task";
 import { onOfficeSignal, usePixelOfficeStore } from "../pixel-office-store";
 import type { Terminal } from "../terminal-store";
@@ -20,24 +19,6 @@ function terminal(id: string, extra: Partial<Terminal> = {}): Terminal {
 
 function task(id: string, extra: Partial<Task> = {}): Task {
 	return { id, title: id, status: "in_progress", subtasks: [], ...extra } as unknown as Task;
-}
-
-function node(id: string, state: SubtaskNode["state"], extra: Partial<SubtaskNode> = {}): SubtaskNode {
-	return {
-		id,
-		phaseName: "p",
-		description: `do ${id}`,
-		filesToModify: [],
-		filesToCreate: [],
-		dependsOn: [],
-		state,
-		waveIndex: 0,
-		worktreePath: null,
-		error: null,
-		retryCount: 0,
-		durationSeconds: null,
-		...extra,
-	} as SubtaskNode;
 }
 
 beforeEach(() => {
@@ -134,60 +115,6 @@ describe("Kanban tasks", () => {
 		const after = store().agents.find((a) => a.id === "task:k");
 		expect(after).toMatchObject({ characterIndex: before?.characterIndex, seatIndex: before?.seatIndex, fullName: "renamed" });
 		expect(store().nextCharacterIndex).toBe(2);
-	});
-});
-
-describe("swarm subtasks", () => {
-	it.each([
-		["pending", "pending"],
-		["queued", "pending"],
-		["running", "typing"],
-		["completed", "idle"],
-		["failed", "exited"],
-		["retrying", "running"],
-		["skipped", "exited"],
-		["unknown", "waiting"],
-	] as const)("a %s subtask is shown %s", (state, activity) => {
-		store().syncSwarmAgents({ s1: node("s1", state as never) });
-		expect(activityOf("swarm:s1")).toBe(activity);
-	});
-
-	it("names a subtask by its description, or its id", () => {
-		store().syncSwarmAgents({ s1: node("s1", "running", { waveIndex: 2 }), s2: node("s2", "running", { description: "" }) });
-		expect(store().agents.map((a) => a.fullName)).toEqual(["do s1", "s2"]);
-		expect(store().agents[0]).toMatchObject({ swarmWaveIndex: 2, swarmSubtaskId: "s1", isClaudeMode: true });
-	});
-
-	it("keeps the swarm when terminals and tasks sync, and the rest when the swarm does", () => {
-		store().syncAll([terminal("t")], []);
-		store().syncSwarmAgents({ s1: node("s1", "running") });
-		store().syncAll([terminal("t"), terminal("u")], []);
-		expect(store().agents.map((a) => a.id).sort()).toEqual(["swarm:s1", "t", "u"]);
-		store().syncSwarmAgents({ s1: node("s1", "completed"), s2: node("s2", "running") });
-		expect(store().agents.map((a) => a.id).sort()).toEqual(["swarm:s1", "swarm:s2", "t", "u"]);
-		const seats = store().agents.map((a) => a.seatIndex).sort();
-		expect(seats).toEqual([0, 1, 2, 3]);
-	});
-
-	it("clears the swarm desks, and changes nothing when there is no swarm", () => {
-		store().syncAll([terminal("t")], []);
-		const agents = store().agents;
-		store().clearSwarmAgents();
-		expect(store().agents).toBe(agents);
-		store().syncSwarmAgents({ s1: node("s1", "running") });
-		store().clearSwarmAgents();
-		expect(store().agents.map((a) => a.id)).toEqual(["t"]);
-	});
-
-	it("chimes when a running subtask fails, not when a queued one is skipped", () => {
-		const heard = vi.fn();
-		const off = onOfficeSignal(heard);
-		store().syncAll([terminal("t")], []);
-		store().syncSwarmAgents({ s1: node("s1", "running"), s2: node("s2", "pending") });
-		store().syncSwarmAgents({ s1: node("s1", "failed"), s2: node("s2", "skipped") });
-		off();
-		expect(heard).toHaveBeenCalledOnce();
-		expect(heard).toHaveBeenCalledWith("failed", expect.objectContaining({ id: "swarm:s1" }));
 	});
 });
 

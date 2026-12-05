@@ -306,7 +306,8 @@ boucle ne part pas en local, un projet en échec n'arrête pas les autres) ;
 - `apps/backend/continuous_ai/` et `runners/continuous_ai_runner.py`.
 - Côté app : `continuous-ai-handlers.ts`, son store, son écran de réglages, ses
   huit canaux IPC et son espace i18n `continuousAI`.
-  `ipc-bridge-guards.test.ts` ne garde plus que le pont du swarm.
+  `ipc-bridge-guards.test.ts`, qui ne gardait plus que le pont du swarm, est
+  parti avec le côté bureau du swarm (store, pont et handlers que rien ne lançait).
 - La sentinelle de dépendances écrivait
   `.workpilot/continuous-ai/deps/latest_scan.json`, que `longevity/` lit.
   Personne ne le rafraîchit plus, donc `longevity` ne compte un scan que s'il

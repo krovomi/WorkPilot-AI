@@ -183,6 +183,21 @@ describe("killProcessGracefully", () => {
 			expect(mockProcess.kill).toHaveBeenCalledWith("SIGTERM");
 		});
 
+		it("never signals a spawn that failed: its pid 0 would reach our whole process group", () => {
+			for (const pid of [undefined, 0]) {
+				const neverStarted = Object.assign(new EventEmitter(), {
+					pid,
+					killed: false,
+					kill: vi.fn(),
+				}) as unknown as ChildProcess;
+
+				killProcessGracefully(neverStarted);
+				vi.advanceTimersByTime(GRACEFUL_KILL_TIMEOUT_MS);
+
+				expect(neverStarted.kill).not.toHaveBeenCalled();
+			}
+		});
+
 		it("sends SIGKILL after timeout if process not killed", () => {
 			killProcessGracefully(mockProcess);
 

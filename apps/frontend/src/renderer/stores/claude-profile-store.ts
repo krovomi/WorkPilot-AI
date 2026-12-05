@@ -10,9 +10,6 @@ interface ClaudeProfileState {
 	// Actions
 	setProfiles: (settings: ClaudeProfileSettings) => void;
 	setActiveProfile: (profileId: string) => void;
-	addProfile: (profile: ClaudeProfile) => void;
-	updateProfile: (profile: ClaudeProfile) => void;
-	removeProfile: (profileId: string) => void;
 	setLoading: (loading: boolean) => void;
 	setSwitching: (switching: boolean) => void;
 }
@@ -32,24 +29,6 @@ export const useClaudeProfileStore = create<ClaudeProfileState>((set) => ({
 
 	setActiveProfile: (profileId: string) => {
 		set({ activeProfileId: profileId });
-	},
-
-	addProfile: (profile: ClaudeProfile) => {
-		set((state) => ({
-			profiles: [...state.profiles, profile],
-		}));
-	},
-
-	updateProfile: (profile: ClaudeProfile) => {
-		set((state) => ({
-			profiles: state.profiles.map((p) => (p.id === profile.id ? profile : p)),
-		}));
-	},
-
-	removeProfile: (profileId: string) => {
-		set((state) => ({
-			profiles: state.profiles.filter((p) => p.id !== profileId),
-		}));
 	},
 
 	setLoading: (loading: boolean) => {

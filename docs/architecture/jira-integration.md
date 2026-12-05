@@ -191,6 +191,25 @@ Un run démarré sur le projet reçoit, en plus du jeton de son lanceur (`JIRA_A
 comme sur le bureau. Ce que le processus du serveur aurait sous ces noms n'est jamais transmis
 (`run_env.RUN_ENV`).
 
+### Retour vers Jira d'un run du serveur
+
+La sortie d'un run du serveur ne va nulle part : un run `pr` écrit son résultat dans un fichier de
+son dossier temporaire (`run.py --create-pr --pr-result-file`), et le gestionnaire de runs n'en
+garde que l'adresse de la PR, en https (`run_manager.created_pr_url`). Il la passe, avec le
+lanceur du run, à ses écouteurs de fin de run (`add_run_ended_listener`). La carte reçoit alors
+son `prUrl`, comme sur le bureau.
+
+`shared_features/jira_write_back.py` écoute ces fins de run. Sur une carte importée de Jira
+(`importSource: "jira"`, `jiraIdentifier`), un run `pr` réussi lie le ticket à la PR
+(`link_pull_request`, avec un commentaire si `pr_comment`) et le passe au statut `status_on_pr` ;
+un run `merge` réussi le passe à `status_on_merge`. La carte garde, dans ses deux copies, les
+marqueurs du bureau avec les mêmes valeurs : la PR liée (`jiraPrLinked`), le statut appliqué
+(`jiraMovedOnPr`, `jiraMovedOnMerge`). Une étape ne se refait que pour une autre PR ou un statut
+nouvellement choisi, et un ticket déjà au statut voulu est marqué comme fait. Les appels partent
+avec le jeton du membre qui a lancé le run, vers un hôte encore autorisé, hors projet en hors-ligne
+strict, et seulement si le runner offre l'opération. Un refus est journalisé par son seul code et
+retenté au run suivant.
+
 ## Retour vers Jira
 
 Une carte importée de Jira (`jiraIdentifier`) écrit sur son ticket, depuis le main

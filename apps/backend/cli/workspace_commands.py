@@ -1329,6 +1329,18 @@ def handle_create_pr_command(
         return result
 
 
+def write_pr_result(path: Path, result: CreatePRResult) -> None:
+    """Write the --create-pr result to ``path`` too (``--pr-result-file``).
+
+    The team server reads the PR's address from it, its run's output going
+    nowhere. A file that cannot be written loses only that address.
+    """
+    try:
+        path.write_text(json.dumps(result), encoding="utf-8")
+    except OSError as e:
+        debug_error(MODULE, f"Could not write --pr-result-file: {e}")
+
+
 def handle_find_pr_command(
     project_dir: Path,
     spec_name: str,
