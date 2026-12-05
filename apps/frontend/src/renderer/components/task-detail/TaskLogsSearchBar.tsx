@@ -127,10 +127,10 @@ export function TaskLogsSearchBar({
 					total,
 				})
 			: isSearching
-				? t("tasks:logs.search.results", "{{count}} résultat(s)", {
+				? t("tasks:logs.search.results", {
 						count: total,
 					})
-				: t("tasks:logs.search.entries", "{{count}} entrée(s)", {
+				: t("tasks:logs.search.entries", {
 						count: total,
 					});
 

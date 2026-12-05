@@ -155,7 +155,9 @@ function ResultPanel({ result }: { readonly result: InjectionScanResult }): Reac
 								{t(`severities.${f.severity}`, { defaultValue: f.severity })}
 							</Chip>
 							<span className="wp-meta shrink-0">{t(`layers.${f.layer}`, { defaultValue: f.layer })}</span>
-							<span className="min-w-0 flex-1 truncate">{f.description}</span>
+							<span className="min-w-0 flex-1 truncate" title={f.description}>
+								{f.description}
+							</span>
 							<span className="wp-meta font-mono">{(f.confidence * 100).toFixed(0)}%</span>
 						</li>
 					))}

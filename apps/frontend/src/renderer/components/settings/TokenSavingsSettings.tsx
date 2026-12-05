@@ -71,6 +71,7 @@ export function TokenSavingsSettings({
 					</p>
 				</div>
 				<Switch
+					aria-label={t("rtk:settings.enabled")}
 					checked={enabled}
 					onCheckedChange={(checked) => onUpdate("rtkEnabled", checked)}
 				/>
@@ -86,6 +87,7 @@ export function TokenSavingsSettings({
 					</p>
 				</div>
 				<Switch
+					aria-label={t("rtk:settings.modelFacing")}
 					checked={enabled && tokenSavings?.rtkModelFacing !== false}
 					disabled={!enabled}
 					onCheckedChange={(checked) => onUpdate("rtkModelFacing", checked)}

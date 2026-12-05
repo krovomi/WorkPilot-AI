@@ -398,3 +398,50 @@ def test_no_cache_says_nothing(monkeypatch, tmp_path):
     monkeypatch.setattr(registry, "CACHE_PATH", tmp_path / "absent.json")
     assert registry.cached_tool_call("gpt-7") is None
     assert registry.cached_context_window("gpt-7") is None
+
+
+# -- the edges of the cache and the download ----------------------------------
+
+
+def test_a_record_without_modalities_is_read_as_text():
+    assert registry._handles_text(None, "input") is True
+
+
+def test_a_cache_whose_providers_are_not_a_mapping_is_ignored(monkeypatch, tmp_path):
+    _serve(monkeypatch, tmp_path, lambda r: httpx.Response(200, json=DOCUMENT))
+    (tmp_path / "registry.json").write_text(
+        json.dumps({"fetched_at": 1.0, "providers": ["anthropic"]}), encoding="utf-8"
+    )
+    assert registry._read_cache() is None
+
+
+def test_a_registry_that_is_not_an_object_is_no_registry(monkeypatch, tmp_path):
+    _serve(monkeypatch, tmp_path, lambda r: httpx.Response(200, json=["anthropic"]))
+    assert registry.models_for("anthropic") is None
+    assert registry._backoff.last_failure_at > 0
+
+
+def test_a_cache_another_request_just_wrote_is_used(monkeypatch, tmp_path):
+    def unreachable(_request):
+        raise AssertionError("the fresh cache must be used")
+
+    _serve(monkeypatch, tmp_path, unreachable)
+    fresh = {
+        "fetched_at": registry.time.time(),
+        "providers": {"anthropic": [{"id": "claude-opus-5-5"}]},
+    }
+    reads = iter([None, fresh])
+    monkeypatch.setattr(registry, "_read_cache", lambda: next(reads))
+    models, _when = registry.models_for("anthropic")
+    assert [m["id"] for m in models] == ["claude-opus-5-5"]
+
+
+def test_a_cache_that_cannot_be_written_leaves_no_temporary_file(monkeypatch, tmp_path):
+    _serve(monkeypatch, tmp_path, lambda r: httpx.Response(200, json=DOCUMENT))
+
+    def refused(_src, _dst):
+        raise PermissionError("read-only")
+
+    monkeypatch.setattr(registry.os, "replace", refused)
+    assert registry.models_for("anthropic") is not None
+    assert sorted(p.name for p in tmp_path.iterdir()) == []
