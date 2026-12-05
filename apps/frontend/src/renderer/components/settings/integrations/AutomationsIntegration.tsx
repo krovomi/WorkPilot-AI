@@ -7,7 +7,6 @@ import type {
 	AutomationTriggerType,
 	AutomationsState,
 	EngineTrio,
-	ScheduleChainStep,
 	TaskKind,
 } from "../../../../shared/types";
 import { TASK_KINDS } from "../../../../shared/types/task";
@@ -30,6 +29,7 @@ import { Textarea } from "../../ui/textarea";
 import { dateLocale } from "@shared/utils/date-format";
 
 import { NativeSelect } from "../../ui/native-select";
+import { type Draft, WEEKDAYS, draftOf, emptyDraft, ruleInput } from "./automation-draft";
 interface AutomationsIntegrationProps {
 	readonly projectId: string;
 }
@@ -41,7 +41,6 @@ const TRIGGERS: AutomationTriggerType[] = [
 	"pr_opened",
 	"prod_incident",
 ];
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 /** Reasons whose raw message says more than the translated line. */
 const RAW_DETAIL = new Set<AutomationReason>([
 	"source_failed",
@@ -49,122 +48,6 @@ const RAW_DETAIL = new Set<AutomationReason>([
 	"not_started",
 	"review_failed",
 ]);
-
-interface Draft {
-	id?: string;
-	name: string;
-	enabled: boolean;
-	type: AutomationTriggerType;
-	label: string;
-	branch: string;
-	base: string;
-	time: string;
-	days: number[];
-	/** `schedule`: a cron expression instead of the time and days, when the rule has one. */
-	cron: string;
-	/** `schedule`: the cards that follow the first one (Settings › Planner). */
-	chain: ScheduleChainStep[];
-	title: string;
-	prompt: string;
-	/** `prod_incident`: the Sentry organisation, project and host; empty for the inbox only. */
-	sentryOrg: string;
-	sentryProject: string;
-	sentryHost: string;
-	kind: TaskKind | "";
-	engine: EngineTrio | null;
-	draft: boolean;
-	dailyCap: number;
-}
-
-function emptyDraft(): Draft {
-	return {
-		name: "",
-		enabled: true,
-		type: "issue_labeled",
-		label: "",
-		branch: "",
-		base: "",
-		time: "09:00",
-		days: [1, 2, 3, 4, 5],
-		cron: "",
-		chain: [],
-		title: "",
-		prompt: "",
-		sentryOrg: "",
-		sentryProject: "",
-		sentryHost: "",
-		kind: "",
-		engine: null,
-		draft: true,
-		dailyCap: 3,
-	};
-}
-
-function draftOf(rule: AutomationRule): Draft {
-	const draft = emptyDraft();
-	const trigger = rule.trigger;
-	return {
-		...draft,
-		id: rule.id,
-		name: rule.name,
-		enabled: rule.enabled,
-		type: trigger.type,
-		label: trigger.type === "issue_labeled" ? trigger.label : "",
-		branch: trigger.type === "ci_failed" ? (trigger.branch ?? "") : "",
-		base: trigger.type === "pr_opened" ? (trigger.base ?? "") : "",
-		...(trigger.type === "schedule" && {
-			...(trigger.cron !== undefined
-				? { cron: trigger.cron }
-				: { time: trigger.time, days: trigger.days }),
-			chain: trigger.chain ?? [],
-			title: trigger.title,
-			prompt: trigger.prompt,
-		}),
-		...(trigger.type === "prod_incident" && {
-			sentryOrg: trigger.org ?? "",
-			sentryProject: trigger.project ?? "",
-			sentryHost: trigger.host ?? "",
-		}),
-		kind: rule.kind ?? "",
-		engine: rule.engine ?? null,
-		draft: rule.draft,
-		dailyCap: rule.dailyCap,
-	};
-}
-
-function ruleInput(draft: Draft): Record<string, unknown> {
-	const trigger =
-		draft.type === "issue_labeled"
-			? { type: draft.type, label: draft.label }
-			: draft.type === "ci_failed"
-				? { type: draft.type, branch: draft.branch }
-				: draft.type === "pr_opened"
-					? { type: draft.type, base: draft.base }
-					: draft.type === "prod_incident"
-						? {
-								type: draft.type,
-								org: draft.sentryOrg.trim(),
-								project: draft.sentryProject.trim(),
-								host: draft.sentryHost.trim(),
-							}
-						: {
-							type: draft.type,
-							...(draft.cron ? { cron: draft.cron } : { time: draft.time, days: draft.days }),
-							title: draft.title,
-							prompt: draft.prompt,
-							...(draft.chain.length > 0 && { chain: draft.chain }),
-						};
-	return {
-		...(draft.id && { id: draft.id }),
-		name: draft.name,
-		enabled: draft.enabled,
-		trigger,
-		...(draft.kind && { kind: draft.kind }),
-		...(draft.engine && { engine: draft.engine }),
-		draft: draft.draft,
-		dailyCap: draft.dailyCap,
-	};
-}
 
 /**
  * Automations of a project: a rule turns an event into a Kanban card, or a
