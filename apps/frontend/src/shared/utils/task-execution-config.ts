@@ -25,6 +25,8 @@ export function isImportedTask(task: Task): boolean {
 	if (!m) return false;
 	if (m.importSource) return true;
 	if (m.sourceType && IMPORTED_SOURCE_TYPES.has(m.sourceType)) return true;
+	// A card linked to a ticket by hand was written here, not imported.
+	if (m.trackerLinks && Object.keys(m.trackerLinks).length > 0) return false;
 	return Boolean(
 		m.azureDevOpsIdentifier ||
 			m.jiraIdentifier ||

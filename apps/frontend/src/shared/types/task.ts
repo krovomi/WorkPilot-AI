@@ -2,6 +2,7 @@
  * Task-related types
  */
 
+import type { TrackerKind, TrackerLinkRecord } from "../tracker-links";
 import type { BlockedKind, HumanResolution } from "../utils/subtask-unblock";
 import type { BudgetPauseDetail } from "./cost-budget";
 import type { GeneratedReviewSource } from "./generated-review";
@@ -568,6 +569,14 @@ export interface TaskMetadata {
 	jiraComponents?: string[];
 	/** When the card last read its issue again (ISO date). */
 	jiraRefreshedAt?: string;
+
+	/**
+	 * What linking the card to a ticket by hand added, per tracker
+	 * (`shared/tracker-links.ts`): the ticket's identity stays in the fields
+	 * above, this keeps its title, when it was linked and the comment written
+	 * on the ticket.
+	 */
+	trackerLinks?: Partial<Record<TrackerKind, TrackerLinkRecord>>;
 
 	// Tracker d'origine de l'import (pilote le post-traitement : strip HTML,
 	// inlining des images en pièce jointe, etc.).

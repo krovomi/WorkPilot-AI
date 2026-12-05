@@ -111,7 +111,7 @@ class TestClient:
         assert jira.last("POST", "/rest/api/3/thing")["json"] == {"a": 1}
         assert jira.last("PUT", "/rest/api/3/thing")["json"] == {"b": 2}
 
-    @pytest.mark.parametrize("method", ["get", "post", "put"])
+    @pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
     def test_a_transport_failure_names_the_endpoint(self, client, monkeypatch, method):
         def broken(*_a, **_k):
             raise requests.exceptions.ConnectionError("reset")
@@ -121,7 +121,7 @@ class TestClient:
         with pytest.raises(JiraAPIError, match="Request to /rest/api/3/x failed"):
             getattr(client, method)("/rest/api/3/x")
 
-    @pytest.mark.parametrize("method", ["get", "post", "put"])
+    @pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
     def test_calls_before_connect_are_refused(self, method):
         built = JiraClient(base_url="https://x.atlassian.net", email=EMAIL, token=TOKEN)
 

@@ -122,7 +122,7 @@ export function runnerEnv(config: ConfiguredJira): Record<string, string> {
 }
 
 /** The code the screen translates, or the failure's own words. */
-function failureOf(error: unknown): string {
+export function failureOf(error: unknown): string {
 	if (error instanceof JiraCallError && isJiraErrorCode(error.code)) return error.code;
 	return error instanceof Error ? error.message : String(error);
 }

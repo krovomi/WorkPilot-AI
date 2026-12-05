@@ -24,6 +24,7 @@ import { createIdeationAPI, type IdeationAPI } from "./modules/ideation-api";
 import { createInsightsAPI, type InsightsAPI } from "./modules/insights-api";
 import { createFigmaAPI, type FigmaAPI } from "./modules/figma-api";
 import { createJiraAPI, type JiraAPI } from "./modules/jira-api";
+import { createTrackerLinksAPI, type TrackerLinksAPI } from "./modules/tracker-links-api";
 import { createLinearAPI, type LinearAPI } from "./modules/linear-api";
 import {
 	createPromptOptimizerAPI,
@@ -46,6 +47,7 @@ export interface AgentAPI
 		GitLabAPI,
 		AzureDevOpsAPI,
 		JiraAPI,
+		TrackerLinksAPI,
 		FigmaAPI,
 		ShellAPI,
 		PromptOptimizerAPI {}
@@ -65,6 +67,7 @@ export const createAgentAPI = (): AgentAPI => {
 	const gitlabAPI = createGitLabAPI();
 	const azureDevOpsAPI = createAzureDevOpsAPI();
 	const jiraAPI = createJiraAPI();
+	const trackerLinksAPI = createTrackerLinksAPI();
 	const figmaAPI = createFigmaAPI();
 	const shellAPI = createShellAPI();
 	const promptOptimizerAPI = createPromptOptimizerAPI();
@@ -97,6 +100,9 @@ export const createAgentAPI = (): AgentAPI => {
 		// Jira Integration API
 		...jiraAPI,
 
+		// A card linked to a ticket of any tracker
+		...trackerLinksAPI,
+
 		// Figma token (write-only)
 		...figmaAPI,
 
@@ -119,6 +125,7 @@ export type {
 	GitLabAPI,
 	AzureDevOpsAPI,
 	JiraAPI,
+	TrackerLinksAPI,
 	FigmaAPI,
 	ShellAPI,
 	PromptOptimizerAPI,

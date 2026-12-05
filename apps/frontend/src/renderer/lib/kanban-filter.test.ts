@@ -152,3 +152,23 @@ describe("the labels and quick filters", () => {
 		expect(hasActiveFilters(both)).toBe(true);
 	});
 });
+
+describe("the search", () => {
+	const card = (metadata: Task["metadata"]) =>
+		({ id: "1", specId: "1", title: "Checkout", description: "", metadata }) as unknown as Task;
+	const search = (text: string) => ({ ...EMPTY_FILTERS, search: text });
+
+	it("finds a card by the key of any ticket it is linked to", () => {
+		const linked = card({
+			jiraIdentifier: "WP-12",
+			githubIssueNumber: 42,
+			azureDevOpsIdentifier: "ADO-777",
+			linearIdentifier: "LIN-3",
+		});
+		for (const text of ["wp-12", "#42", "42", "ADO-777", "777", "lin-3", "checkout"]) {
+			expect(taskMatchesFilters(linked, search(text))).toBe(true);
+		}
+		expect(taskMatchesFilters(linked, search("WP-99"))).toBe(false);
+		expect(taskMatchesFilters(card(undefined), search("#42"))).toBe(false);
+	});
+});

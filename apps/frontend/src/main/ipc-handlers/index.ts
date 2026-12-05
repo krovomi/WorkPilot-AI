@@ -99,6 +99,7 @@ import { registerIdeationHandlers } from "./ideation-handlers";
 import { registerInsightsHandlers } from "./insights-handlers";
 import { registerFigmaHandlers } from "./figma-handlers";
 import { registerJiraHandlers } from "./jira-handlers";
+import { registerTrackerLinkHandlers } from "./tracker-link-handlers";
 import { registerLearningLoopHandlers } from "./learning-loop-handlers";
 import { registerMcpPinsHandlers } from "./mcp-pins-handlers";
 import { registerLinearHandlers } from "./linear-handlers";
@@ -238,6 +239,7 @@ export { registerI18nAgentHandlers } from "./i18n-agent-handlers";
 export { registerIdeationHandlers } from "./ideation-handlers";
 export { registerInsightsHandlers } from "./insights-handlers";
 export { registerJiraHandlers } from "./jira-handlers";
+export { registerTrackerLinkHandlers } from "./tracker-link-handlers";
 export { registerLearningLoopHandlers } from "./learning-loop-handlers";
 export { registerMcpPinsHandlers } from "./mcp-pins-handlers";
 export { registerLinearHandlers } from "./linear-handlers";
@@ -402,6 +404,8 @@ export function setupIpcHandlers(
 
 	// Jira integration handlers
 	registerJiraHandlers(agentManager, getMainWindow);
+	// A card linked to a ticket of any tracker
+	registerTrackerLinkHandlers();
 	registerFigmaHandlers();
 
 	// GitHub integration handlers

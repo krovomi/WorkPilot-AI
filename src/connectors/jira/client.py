@@ -488,6 +488,30 @@ class JiraClient:
 
         return response.json()
 
+    def delete(self, endpoint: str, timeout: int = 30) -> None:
+        """Make an authenticated DELETE request to the Jira API.
+
+        Raises:
+            JiraIssueNotFoundError: For HTTP 404 on an issue endpoint.
+            JiraAuthenticationError: If credentials are invalid.
+            JiraAPIError: For other HTTP errors.
+            JiraConfigurationError: If not connected.
+        """
+        self._ensure_connected()
+
+        url = f"{self.base_url}{endpoint}"
+        logger.debug("DELETE %s", url)
+
+        try:
+            response = self._session.delete(  # type: ignore[union-attr]
+                url,
+                timeout=timeout,
+            )
+        except requests.exceptions.RequestException as exc:
+            raise JiraAPIError(f"Request to {endpoint} failed: {exc}") from exc
+
+        self._handle_error_response(response, endpoint)
+
     def disconnect(self) -> None:
         """Close the HTTP session.
 

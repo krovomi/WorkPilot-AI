@@ -36,8 +36,6 @@ import { SuitePlacementBadge, shownSuiteState } from "./suite-placement/SuitePla
 import { TaskLockBadge } from "./collaboration/TaskLockBadge";
 import { useFormatRelativeTime } from "@/hooks/useFormatRelativeTime";
 import { toast } from "../hooks/use-toast";
-import AzureDevOpsLogo from "../assets/logos/azure-devops.svg";
-import JiraLogo from "../assets/logos/jira.svg";
 import {
 	EXECUTION_PHASE_BADGE_COLORS,
 	EXECUTION_PHASE_LABEL_KEYS,
@@ -90,6 +88,7 @@ import {
 	type MenuPoint,
 } from "./kanban/PointerMenu";
 import { TaskCardMenus } from "./kanban/TaskCardMenus";
+import { TrackerBadges } from "./tracker-links/TrackerBadges";
 import { InlineTitleEditor } from "./kanban/InlineTitleEditor";
 import { TaskPermissionPrompt } from "./task-permission/TaskPermissionPrompt";
 import { SyncFromBranchDialog } from "./task-detail/task-review/SyncFromBranchDialog";
@@ -221,60 +220,6 @@ const PipelineBadge: React.FC<{ task: Task; t: TFunction }> = ({ task, t }) => {
 				</Button>
 			)}
 		</div>
-	);
-};
-
-/**
- * Tracker reference badge — shows the originating work-item number for tasks
- * imported from Azure DevOps or Jira (the "US number" the user asked for).
- * Clicking the badge opens the work item in the external tracker.
- */
-const TrackerBadge: React.FC<{ task: Task; t: TFunction }> = ({ task, t }) => {
-	const m = task.metadata;
-
-	let logo: string;
-	let alt: string;
-	let identifier: string;
-	let url: string | undefined;
-
-	if (m?.azureDevOpsIdentifier) {
-		logo = AzureDevOpsLogo;
-		alt = "Azure DevOps";
-		// Azure work-item ids are bare numbers — prefix with # for readability.
-		identifier = `#${m.azureDevOpsIdentifier}`;
-		url = m.azureDevOpsUrl;
-	} else if (m?.jiraIdentifier) {
-		logo = JiraLogo;
-		alt = "Jira";
-		// Jira keys already read like "PROJ-123".
-		identifier = m.jiraIdentifier;
-		url = m.jiraUrl;
-	} else {
-		return null;
-	}
-
-	const href = url;
-	const open = href
-		? (e: React.MouseEvent) => {
-				e.stopPropagation();
-				// biome-ignore lint/suspicious/noExplicitAny: electronAPI shape is dynamic
-				(globalThis as any).electronAPI?.openExternal?.(href);
-			}
-		: undefined;
-
-	return (
-		<Badge
-			variant="outline"
-			className={cn(
-				"text-3xs px-1.5 py-0.5 flex w-fit items-center gap-1 bg-muted/40 text-muted-foreground border-border font-mono",
-				url && "cursor-pointer hover:bg-muted hover:text-foreground",
-			)}
-			onClick={open}
-			title={t("labels.openInTracker", { tracker: alt })}
-		>
-			<img src={logo} alt={alt} className="h-3 w-3" />
-			{identifier}
-		</Badge>
 	);
 };
 
@@ -1607,8 +1552,8 @@ export const TaskCard = memo(function TaskCard({
 					)}
 
 					<div className={cn("flex-1 min-w-0", !isSelectable && "w-full")}>
-						{/* Tracker reference (Azure DevOps / Jira work-item number) */}
-						<TrackerBadge task={task} t={t} />
+						{/* The tickets the card is linked to (Jira, Azure DevOps, forges) */}
+						<TrackerBadges task={task} t={t} />
 						{/* Created by an automation rule (on a server: the Automations account) */}
 						<AutomationBadge task={task} />
 						{/* Server card: whose claim holds it (server mode) */}
