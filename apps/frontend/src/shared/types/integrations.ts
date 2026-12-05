@@ -116,6 +116,8 @@ export interface JiraWorkItem {
 	title: string;
 	description?: string;
 	state: string; // e.g., 'To Do', 'In Progress', 'Done'
+	/** Jira's status category, the same in every language: new, indeterminate or done. */
+	stateCategory?: "new" | "indeterminate" | "done" | null;
 	workItemType: string; // e.g., 'Bug', 'Task', 'Story', 'Epic'
 	assignedTo?: string;
 	tags: string[]; // labels

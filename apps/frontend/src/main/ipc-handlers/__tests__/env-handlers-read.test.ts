@@ -222,7 +222,6 @@ describe("ENV_GET", () => {
 			jiraEmail: "dev@example.com",
 			jiraApiToken: MASKED_SECRET,
 			jiraProjectKey: "SHOP",
-			jiraAutoSync: true,
 			cicdProvider: "jenkins",
 			cicdAutoFix: false,
 			cicdPollSeconds: 45,

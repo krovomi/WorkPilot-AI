@@ -33,6 +33,8 @@ vi.mock("node:child_process", async (importOriginal) => ({
 	spawn: state.spawn,
 }));
 
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "python" }));
+vi.mock("../../python-detector", () => ({ parsePythonCommand: (command: string) => [command, []] }));
 vi.mock("../../project-store", () => ({
 	projectStore: { getProject: () => undefined, getProjects: () => [] },
 }));
@@ -67,7 +69,7 @@ describe("jira:testConnection with a masked token", () => {
 		]) {
 			await expect(handler({}, input)).resolves.toEqual({
 				success: false,
-				error: "Jira credentials are required",
+				error: "JIRA_NOT_CONFIGURED",
 			});
 		}
 		expect(state.spawn).not.toHaveBeenCalled();

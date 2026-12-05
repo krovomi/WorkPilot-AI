@@ -1161,10 +1161,9 @@ describe("KanbanBoard — importing work items", () => {
 			category: "bug_fix",
 			attachedImages: [{ path: "/a.png" }],
 		});
-		expect(api.fn("createTask").mock.calls[3][3]).toMatchObject({
-			priority: "low",
-			category: "documentation",
-		});
+		// A type it does not know leaves the category to the classifier.
+		expect(api.fn("createTask").mock.calls[3][3]).toMatchObject({ priority: "low" });
+		expect(api.fn("createTask").mock.calls[3][3]).not.toHaveProperty("category");
 		expect(warn).toHaveBeenCalled();
 		await waitFor(() => expect(api.fn("getTasks")).toHaveBeenCalled());
 		warn.mockRestore();

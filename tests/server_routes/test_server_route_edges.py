@@ -442,6 +442,32 @@ async def test_a_git_command_past_its_time_is_stopped(tmp_path) -> None:
         await _run_git(["--version"], cwd=tmp_path, timeout=0)
 
 
+async def test_a_git_command_that_ends_as_its_time_runs_out_is_a_timeout(
+    tmp_path, monkeypatch
+) -> None:
+    """The kill finds no process (it ended meanwhile): still a RepoError."""
+    import asyncio
+
+    from server.services import repos
+
+    class _Ended:
+        async def communicate(self):
+            await asyncio.sleep(3600)
+
+        def kill(self) -> None:
+            raise ProcessLookupError
+
+    async def spawn(*_args, **_kwargs):
+        return _Ended()
+
+    monkeypatch.setattr(repos.asyncio, "create_subprocess_exec", spawn)
+
+    with pytest.raises(
+        repos.RepoError, match=r"git fetch origin timed out after 0.01s"
+    ):
+        await repos._run_git(["fetch", "origin"], cwd=tmp_path, timeout=0.01)
+
+
 # -- the principal in local mode -------------------------------------------------------------
 
 

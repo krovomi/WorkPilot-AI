@@ -68,8 +68,8 @@ describe("JiraIntegration — form", () => {
 		expect(update).toHaveBeenLastCalledWith({ jiraApiToken: "t0k" });
 		typeIn(/Default Project Key/, "WP");
 		expect(update).toHaveBeenLastCalledWith({ jiraProjectKey: "WP" });
-		fireEvent.click(screen.getByRole("switch", { name: "Auto-sync issues" }));
-		expect(update).toHaveBeenLastCalledWith({ jiraAutoSync: true });
+		// Nothing read an « auto-sync » switch: it is gone.
+		expect(screen.queryByRole("switch", { name: "Auto-sync issues" })).not.toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Atlassian API Tokens" })).toHaveAttribute(
 			"href",
 			"https://id.atlassian.com/manage-profile/security/api-tokens",
@@ -102,8 +102,7 @@ describe("JiraIntegration — connection test", () => {
 				answer = resolve;
 			}),
 		);
-		show({ ...filled, jiraAutoSync: true });
-		expect(screen.getByRole("switch", { name: "Auto-sync issues" })).toBeChecked();
+		show({ ...filled });
 		fireEvent.click(testButton());
 		expect(testButton()).toBeDisabled();
 		await act(async () =>
@@ -146,6 +145,19 @@ describe("JiraIntegration — connection test", () => {
 		await act(async () => fireEvent.click(testButton()));
 		expect(screen.getByText("Connection failed")).toBeInTheDocument();
 		expect(screen.getByText("Project WP not found")).toBeInTheDocument();
+	});
+
+	it("words a refusal the main process named, and tests the key on screen", async () => {
+		testJiraConnection.mockResolvedValue({
+			success: true,
+			data: { connected: false, error: "JIRA_AUTH_FAILED" },
+		});
+		show({ ...filled, jiraProjectKey: "WP" });
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText(/Jira refuses these credentials/)).toBeInTheDocument();
+		expect(testJiraConnection).toHaveBeenLastCalledWith(
+			expect.objectContaining({ projectKey: "WP" }),
+		);
 	});
 
 	it("shows why the bridge itself failed", async () => {

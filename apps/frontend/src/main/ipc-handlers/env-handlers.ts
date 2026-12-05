@@ -93,7 +93,6 @@ const JIRA_ENV_KEYS = {
 	EMAIL: "JIRA_EMAIL",
 	API_TOKEN: "JIRA_API_TOKEN",
 	PROJECT_KEY: "JIRA_PROJECT_KEY",
-	AUTO_SYNC: "JIRA_AUTO_SYNC",
 } as const;
 
 // Microsoft Teams environment variable keys
@@ -480,11 +479,6 @@ export function registerEnvHandlers(
 		) {
 			existingVars[JIRA_ENV_KEYS.PROJECT_KEY] = config.jiraProjectKey;
 		}
-		if (config.jiraAutoSync !== undefined) {
-			existingVars[JIRA_ENV_KEYS.AUTO_SYNC] = config.jiraAutoSync
-				? "true"
-				: "false";
-		}
 		// CI/CD pipeline loop (« Build rouge »)
 		if (config.cicdProvider !== undefined) {
 			existingVars[CICD_ENV_KEYS.PROVIDER] = config.cicdProvider;
@@ -755,7 +749,6 @@ ${envLine(existingVars, JIRA_ENV_KEYS.INSTANCE_URL, "https://your-domain.atlassi
 ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
-${existingVars[JIRA_ENV_KEYS.AUTO_SYNC] ? `${JIRA_ENV_KEYS.AUTO_SYNC}=${existingVars[JIRA_ENV_KEYS.AUTO_SYNC]}` : `# ${JIRA_ENV_KEYS.AUTO_SYNC}=false`}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair
@@ -1054,9 +1047,6 @@ ${otherLines.join("\n")}
 			}
 			if (vars[JIRA_ENV_KEYS.PROJECT_KEY]) {
 				config.jiraProjectKey = vars[JIRA_ENV_KEYS.PROJECT_KEY];
-			}
-			if (vars[JIRA_ENV_KEYS.AUTO_SYNC]?.toLowerCase() === "true") {
-				config.jiraAutoSync = true;
 			}
 
 			// CI/CD pipeline loop (« Build rouge »)
