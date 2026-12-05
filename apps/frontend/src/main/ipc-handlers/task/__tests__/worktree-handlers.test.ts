@@ -336,21 +336,19 @@ describe("TASK_WORKTREE_DISCARD", () => {
 		expect(state.manualStatus).toEqual([]);
 	});
 
-	it("refuses a worktree outside the project's worktree folder, and returns a thrown error", async () => {
-		// A legacy worktree (.worktrees/) is found, but cleanup only deletes
-		// inside .workpilot/worktrees/tasks.
+	it("discards a worktree of the legacy .worktrees folder too, and returns a thrown error", async () => {
+		// findTaskWorktree still finds legacy worktrees (.worktrees/); cleanup
+		// deletes them like those of .workpilot/worktrees/tasks.
 		const legacy = path.join(state.root, ".worktrees", SPEC);
 		git(state.root, "worktree", "add", "-q", "-b", `workpilot/${SPEC}`, legacy);
 		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-		expect(await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD, "task-1")).toEqual({
-			success: false,
-			error: "Failed to discard worktree: Invalid worktree path",
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		expect((await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD, "task-1")).data).toEqual({
+			success: true,
+			message: "Worktree discarded successfully",
 		});
-		expect(await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD_ORPHAN, "p1", SPEC)).toEqual({
-			success: false,
-			error: "Invalid worktree path",
-		});
-		expect(existsSync(legacy)).toBe(true);
+		expect(existsSync(legacy)).toBe(false);
+		warn.mockRestore();
 
 		state.storeError = true;
 		expect(await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD, "task-1")).toEqual({

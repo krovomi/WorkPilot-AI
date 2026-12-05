@@ -87,3 +87,19 @@ class TestIndicatorEndpoint:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+def test_a_build_that_fails_is_an_answer(
+    client: TestClient, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from progress_indicator import api
+
+    def broken(_spec_dir):
+        raise RuntimeError("disk gone at /secret/path")
+
+    monkeypatch.setattr(api, "build_progress_indicator", broken)
+    body = client.get(
+        "/api/progress-indicator/", params={"spec_dir": str(tmp_path)}
+    ).json()
+    assert body["success"] is False
+    assert "/secret/path" not in body["error"]

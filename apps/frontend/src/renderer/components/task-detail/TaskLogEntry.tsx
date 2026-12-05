@@ -127,37 +127,37 @@ export function LogEntry({ entry, matcher = null }: LogEntryProps) {
 			case "Read":
 				return {
 					icon: FileText,
-					label: "Reading",
+					label: t("tasks:logs.tools.read"),
 					color: "text-blue-500 bg-blue-500/10",
 				};
 			case "Glob":
 				return {
 					icon: FolderSearch,
-					label: "Searching files",
+					label: t("tasks:logs.tools.glob"),
 					color: "text-warning bg-warning/10",
 				};
 			case "Grep":
 				return {
 					icon: Search,
-					label: "Searching code",
+					label: t("tasks:logs.tools.grep"),
 					color: "text-success bg-success/10",
 				};
 			case "Edit":
 				return {
 					icon: Pencil,
-					label: "Editing",
+					label: t("tasks:logs.tools.edit"),
 					color: "text-purple-500 bg-purple-500/10",
 				};
 			case "Write":
 				return {
 					icon: FileCode,
-					label: "Writing",
+					label: t("tasks:logs.tools.write"),
 					color: "text-cyan-500 bg-cyan-500/10",
 				};
 			case "Bash":
 				return {
 					icon: Terminal,
-					label: "Running",
+					label: t("tasks:logs.tools.bash"),
 					color: "text-orange-500 bg-orange-500/10",
 				};
 			default:
@@ -166,15 +166,6 @@ export function LogEntry({ entry, matcher = null }: LogEntryProps) {
 					label: toolName,
 					color: "text-muted-foreground bg-muted",
 				};
-		}
-	};
-
-	const formatTime = (timestamp: string) => {
-		try {
-			const date = new Date(timestamp);
-			return formatAppDateTime(date);
-		} catch {
-			return "";
 		}
 	};
 
@@ -338,7 +329,8 @@ export function LogEntry({ entry, matcher = null }: LogEntryProps) {
 		<div className="flex flex-col">
 			<div className="flex items-start gap-2 text-xs text-muted-foreground py-0.5">
 				<span className="text-3xs text-muted-foreground/60 tabular-nums shrink-0">
-					{formatTime(entry.timestamp)}
+					{/* "" for a timestamp that is not a date. */}
+					{formatAppDateTime(entry.timestamp)}
 				</span>
 				<span className="break-words whitespace-pre-wrap flex-1">
 					{content}

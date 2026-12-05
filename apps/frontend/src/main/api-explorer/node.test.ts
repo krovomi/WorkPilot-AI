@@ -145,3 +145,27 @@ const data = await axios.get('https://example.com/things');`,
 		expect(routesOf(project)).toEqual(["GET /ping"]);
 	});
 });
+
+describe("detectNode — what it cannot read", () => {
+	it("skips tests, declarations, empty files, mounts and routes without a path literal, and a decorator with no class", () => {
+		const project = createProject({
+			"src/empty.ts": "",
+			"src/app.test.ts": `app.get("/from-test", handler);`,
+			"src/types.d.ts": `declare const x: string;`,
+			"src/server.ts": `import express from "express";
+const app = express();
+const api = express.Router();
+const PATH = "/hidden";
+app.use(api);
+app.use(PATH, api);
+app.get(PATH, handler);
+app.get("/shown", handler);
+api.get("/inside", handler);`,
+			"src/orphan.ts": `@Controller("orphan")`,
+			"src/bodyless.ts": `@Controller("bodyless")
+export declare class Bodyless;`,
+		});
+
+		expect(routesOf(project)).toEqual(["GET /inside", "GET /shown"]);
+	});
+});

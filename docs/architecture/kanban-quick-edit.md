@@ -184,6 +184,15 @@ Rien n'est supprimé si la fenêtre se ferme avant. Une carte qui n'a pas pu êt
 revient, et un toast le dit. Toute autre carte garde le dialogue de confirmation et l'annulation
 d'avant (`restoreTask`, qui recrée la carte).
 
+Confirmer la suppression d'une carte en cours l'arrête d'abord (`TASK_DELETE` appelle
+`haltTaskAndWait`, qui attend au plus 10 s la fin du processus pour que ses fichiers soient
+libérés), puis la supprime ; avant le 4 décembre 2026, la suppression était refusée et le toast
+ne disait que « Failed to delete 1 task(s) ». Un worktree de l'ancien dossier `.worktrees/`, que
+`findTaskWorktree` trouve encore, est nettoyé comme ceux de `.workpilot/worktrees/tasks/`. Chaque
+carte est tentée même si une autre échoue ; `deleteTasks` rend `failures` (id, titre, raison) et
+`lib/task-delete-error.ts` affiche « « titre » : raison » dans la langue de l'app, à partir des
+raisons de `shared/constants/task-delete.ts` (une réponse du serveur d'équipe reste telle quelle).
+
 ### Ctrl+Z
 
 `stores/board-undo-store.ts` garde les 20 dernières modifications du projet affiché (vidée au
