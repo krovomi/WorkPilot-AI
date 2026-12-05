@@ -14,6 +14,7 @@ import asyncio
 import json
 import os
 import textwrap
+import time
 from pathlib import Path
 
 import pytest
@@ -107,13 +108,17 @@ def calls(world) -> list[dict]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-async def until(predicate, what: str):
-    for _ in range(300):
+async def until(predicate, what: str, timeout: float = 60.0):
+    # A deadline, not a count of polls: the runs are Python processes, and a
+    # busy Windows or macOS runner can take well over 15 s to start two.
+    deadline = time.monotonic() + timeout
+    while True:
         value = await predicate()
         if value:
             return value
+        if time.monotonic() > deadline:
+            raise AssertionError(f"never happened: {what}")
         await asyncio.sleep(0.05)
-    raise AssertionError(f"never happened: {what}")
 
 
 def url(world, path: str = "", side: str = "a") -> str:
