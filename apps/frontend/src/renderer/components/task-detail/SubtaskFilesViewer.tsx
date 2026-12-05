@@ -69,9 +69,7 @@ export function matchDiffFile(
 	return undefined;
 }
 
-function getFileIcon(path: string, isFolder: boolean) {
-	if (isFolder) return null;
-
+function getFileIcon(path: string) {
 	const ext = path.split(".").pop()?.toLowerCase();
 	const iconClass = "h-4 w-4";
 
@@ -191,10 +189,12 @@ function FileTreeItem({
 	const canShowDiff = !node.isFolder;
 	const hasPatch = !!diff?.patch && diff.patch.trim() !== "";
 
+	// A folder always holds what made it a folder: a node without children
+	// is a file.
 	const handleClick = () => {
 		if (hasChildren) {
 			onToggle(node.path);
-		} else if (!node.isFolder) {
+		} else {
 			onToggleDiff(node);
 		}
 	};
@@ -218,16 +218,12 @@ function FileTreeItem({
 				)}
 				style={{ paddingLeft: `${12 + level * 16}px` }}
 			>
-				{hasChildren || canShowDiff ? (
-					<ChevronDown
-						className={cn(
-							"h-4 w-4 text-muted-foreground transition-transform flex-shrink-0",
-							!(hasChildren ? isExpanded : isDiffOpen) && "-rotate-90",
-						)}
-					/>
-				) : (
-					<div className="h-4 w-4 flex-shrink-0" />
-				)}
+				<ChevronDown
+					className={cn(
+						"h-4 w-4 text-muted-foreground transition-transform flex-shrink-0",
+						!(hasChildren ? isExpanded : isDiffOpen) && "-rotate-90",
+					)}
+				/>
 
 				{node.isFolder ? (
 					isExpanded ? (
@@ -236,7 +232,7 @@ function FileTreeItem({
 						<Folder className="h-4 w-4 text-warning flex-shrink-0" />
 					)
 				) : (
-					getFileIcon(node.path, false)
+					getFileIcon(node.path)
 				)}
 
 				<span className="truncate flex-1 text-left font-medium text-xs">
@@ -470,9 +466,10 @@ export function SubtaskFilesViewer({
 		const allFolders: Record<string, boolean> = {};
 		const collect = (nodes: FileTreeNode[]) => {
 			for (const node of nodes) {
-				if (node.isFolder) {
+				// A folder is a node with children.
+				if (node.children) {
 					allFolders[node.path] = true;
-					if (node.children) collect(node.children);
+					collect(node.children);
 				}
 			}
 		};

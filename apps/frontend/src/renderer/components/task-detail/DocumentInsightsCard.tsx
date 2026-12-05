@@ -223,6 +223,11 @@ export function DocumentInsightsCard({
 	);
 }
 
+/** The last segment of a `/`-separated path (the whole path when it has none). */
+function baseName(path: string): string {
+	return path.slice(path.lastIndexOf("/") + 1);
+}
+
 function reasonLabel(
 	t: (key: string, options?: Record<string, unknown>) => string,
 	reason: string,
@@ -234,7 +239,7 @@ function reasonLabel(
 
 function DocumentRow({ doc }: { readonly doc: DocintelDocument }) {
 	const { t } = useTranslation(["tasks"]);
-	const name = doc.path.split("/").pop() ?? doc.path;
+	const name = baseName(doc.path);
 	const kinds = doc.secrets.join(", ");
 
 	let detail: string;
@@ -399,7 +404,6 @@ function CodeChecks({
 	readonly apiTests: readonly DocintelApiTestSummary[];
 }) {
 	const { t } = useTranslation(["tasks"]);
-	const name = (path: string) => path.split("/").pop() ?? path;
 	return (
 		<section>
 			<h4 className="text-xs font-medium">{t("tasks:docintel.code.title")}</h4>
@@ -409,10 +413,10 @@ function CodeChecks({
 						{erd.findings > 0
 							? t("tasks:docintel.code.erdFindings", {
 									count: erd.findings,
-									diagram: name(erd.diagrams[0]?.path ?? ""),
+									diagram: baseName(erd.diagrams[0]?.path ?? ""),
 								})
 							: t("tasks:docintel.code.erdClean", {
-									diagram: name(erd.diagrams[0]?.path ?? ""),
+									diagram: baseName(erd.diagrams[0]?.path ?? ""),
 								})}
 						{erd.ambiguous > 0 &&
 							` — ${t("tasks:docintel.code.erdAmbiguous", { count: erd.ambiguous })}`}
@@ -421,7 +425,7 @@ function CodeChecks({
 				{sequences.map((sequence) => (
 					<li key={sequence.path}>
 						{t("tasks:docintel.code.sequence", {
-							diagram: name(sequence.path),
+							diagram: baseName(sequence.path),
 							verified: sequence.verified,
 							total: sequence.checkable,
 						})}
