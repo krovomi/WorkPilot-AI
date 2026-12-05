@@ -15,7 +15,8 @@
 		"tooLong": "Texte trop long (limite : {{max}} caractères)",
 		"clearAll": "Tout effacer",
 		"selectAll": "Tout sélectionner",
-		"selected": "{{count}} sélectionné(s)",
+		"selected_one": "{{count}} sélectionné",
+		"selected_other": "{{count}} sélectionnés",
 		"none": "Aucun",
 		"status": "Statut",
 		"violations": "violation(s)",
@@ -416,8 +417,10 @@
 		"violationsTitle": "Violations",
 		"warningsTitle": "Avertissements",
 		"noBaseline": "Aucune référence enregistrée : enregistrez-en une, puis comparez.",
-		"baselineSaved": "Référence enregistrée ({{count}} constats).",
-		"filesAnalyzed": "{{count}} fichiers analysés"
+		"baselineSaved_one": "Référence enregistrée ({{count}} constat).",
+		"baselineSaved_other": "Référence enregistrée ({{count}} constats).",
+		"filesAnalyzed_one": "{{count}} fichier analysé",
+		"filesAnalyzed_other": "{{count}} fichiers analysés"
 	},
 	"genTests": {
 		"title": "Tests générationnels",

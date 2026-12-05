@@ -18,6 +18,7 @@ import {
 	loadBitbucketIssues,
 	useBitbucketIssuesStore,
 } from "../../stores/bitbucket-issues-store";
+import { ForgeRepoWarning } from "../forge-binding/ForgeRepoWarning";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Checkbox } from "../ui/checkbox";
@@ -72,8 +73,20 @@ export function BitbucketIssues({ projectId, onOpenSettings }: BitbucketIssuesPr
 	if (!view.syncStatus.connected) {
 		return <NotConnected error={view.syncStatus.error} onOpenSettings={onOpenSettings} />;
 	}
+	const warning = (
+		<ForgeRepoWarning
+			binding={view.syncStatus.repoBinding}
+			repoName={view.syncStatus.fullName}
+			onOpenSettings={onOpenSettings}
+		/>
+	);
 	if (!view.issuesEnabled) {
-		return <EmptyState icon={Inbox} title={t("issues.trackerOff")} description={t("issues.trackerOffDescription")} />;
+		return (
+			<div className="flex h-full flex-col">
+				{warning}
+				<EmptyState icon={Inbox} title={t("issues.trackerOff")} description={t("issues.trackerOffDescription")} />
+			</div>
+		);
 	}
 
 	const choose = (issue: BitbucketIssue) => {
@@ -82,7 +95,9 @@ export function BitbucketIssues({ projectId, onOpenSettings }: BitbucketIssuesPr
 	};
 
 	return (
-		<div className="flex h-full">
+		<div className="flex h-full flex-col">
+			{warning}
+			<div className="flex min-h-0 flex-1">
 			<div className="w-1/2 border-r border-border flex flex-col min-w-0">
 				<div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
 					<NativeSelect
@@ -179,6 +194,7 @@ export function BitbucketIssues({ projectId, onOpenSettings }: BitbucketIssuesPr
 				) : (
 					<EmptyState icon={Inbox} description={t("issues.select")} />
 				)}
+			</div>
 			</div>
 		</div>
 	);

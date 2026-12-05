@@ -7,16 +7,26 @@ import type { Edge, EdgeChange, Node, NodeChange } from "reactflow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
-vi.mock("react-i18next", () => ({
-	useTranslation: () => ({
-		t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
-			const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
-			const raw = typeof fallback === "string" && fallback ? fallback : key;
-			return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
-		},
-		i18n: { language: "fr" },
-	}),
-}));
+// A key without a French fallback is read from the French pack, with the
+// plural the real `t` picks (French « one » covers 0 and 1).
+vi.mock("react-i18next", async () => {
+	const fr: Record<string, unknown> = (await import("../../../../shared/i18n/locales/fr/visualProgramming.json"))
+		.default;
+	const fromPack = (key: string, count: unknown) => {
+		const plural = typeof count === "number" ? fr[`${key}_${count < 2 ? "one" : "other"}`] : undefined;
+		return typeof plural === "string" ? plural : key;
+	};
+	return {
+		useTranslation: () => ({
+			t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
+				const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
+				const raw = typeof fallback === "string" && fallback ? fallback : fromPack(key, vars.count);
+				return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
+			},
+			i18n: { language: "fr" },
+		}),
+	};
+});
 
 /**
  * ReactFlow needs a measured pane; here it is a list of the blocks it was
@@ -768,7 +778,7 @@ describe("CanvasPanel — AI runs", () => {
 		);
 		expect(blocks()).toEqual(["API", "Web"]);
 		expect(flow.props.edges).toEqual([expect.objectContaining({ source: "imported-1", target: "api" })]);
-		expect(lastToast()).toMatchObject({ title: "Diagramme généré !", description: "Deux blocs — 1 connexion(s) ignorée(s)" });
+		expect(lastToast()).toMatchObject({ title: "Diagramme généré !", description: "Deux blocs — 1 connexion ignorée" });
 
 		act(() =>
 			useVisualToCodeStore.setState({ pendingDiagram: { nodes: [], edges: [], summary: "Vide" } } as never),
