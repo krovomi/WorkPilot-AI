@@ -294,6 +294,12 @@ describe("githubFetch", () => {
 		expect(fetchMock.mock.calls[0][0]).toBe("https://api.github.com/user/repos?page=2");
 	});
 
+	it("answers null for a call GitHub answers without content", async () => {
+		fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+		await expect(githubFetch("pat-test-0000", "/repos/acme/shop/issues/comments/7", { method: "DELETE" })).resolves.toBeNull();
+	});
+
 	it("throws GitHub's answer when the call fails", async () => {
 		fetchMock.mockResolvedValue(
 			new Response("Bad credentials", { status: 401, statusText: "Unauthorized" }),

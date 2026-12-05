@@ -299,7 +299,8 @@ async function request(
 				`GitLab API error: ${response.status} ${response.statusText} - ${errorBody}`,
 			);
 		}
-		return { response, data: await response.json() };
+		// No content (a DELETE): nothing to parse.
+		return { response, data: response.status === 204 ? null : await response.json() };
 	} catch (error) {
 		if (error instanceof Error && error.name === "AbortError") {
 			throw new Error(
