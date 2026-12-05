@@ -7,6 +7,8 @@
  * - Persists width to localStorage
  * - Visual feedback on hover and drag
  * - Touch support for mobile devices
+ * - Keyboard: the divider is a focusable separator moved with the arrow keys,
+ *   Home and End
  */
 
 import {
@@ -16,7 +18,11 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
+
+/** How far one arrow key press moves the divider, in percent. */
+const KEYBOARD_STEP = 2;
 
 interface ResizablePanelsProps {
 	leftPanel: ReactNode;
@@ -37,6 +43,7 @@ export function ResizablePanels({
 	storageKey,
 	className,
 }: ResizablePanelsProps) {
+	const { t } = useTranslation("common");
 	// Load initial width from storage or use default
 	const [leftWidth, setLeftWidth] = useState(() => {
 		if (storageKey) {
@@ -82,6 +89,18 @@ export function ResizablePanels({
 		e.preventDefault();
 		setIsDragging(true);
 	}, []);
+
+	const handleKeyDown = (e: React.KeyboardEvent) => {
+		const next: Record<string, number> = {
+			ArrowLeft: leftWidth - KEYBOARD_STEP,
+			ArrowRight: leftWidth + KEYBOARD_STEP,
+			Home: minLeftWidth,
+			End: maxLeftWidth,
+		};
+		if (!(e.key in next)) return;
+		e.preventDefault();
+		setLeftWidth(Math.max(minLeftWidth, Math.min(maxLeftWidth, next[e.key])));
+	};
 
 	useEffect(() => {
 		if (!isDragging) return;
@@ -151,21 +170,29 @@ export function ResizablePanels({
 				{leftPanel}
 			</div>
 
-			{/* Resizable divider */}
-			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: resize drag handle */}
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: resize drag handle */}
-			<div
-				className={cn(
-					"w-1 flex-shrink-0 relative cursor-col-resize touch-none",
-					"bg-border transition-colors duration-150",
-					"hover:bg-primary/40",
-					isDragging && "bg-primary/60",
-				)}
-				onMouseDown={handleMouseDown}
-				onTouchStart={handleTouchStart}
-			>
-				{/* Wider invisible hit area for easier grabbing */}
-				<div className="absolute inset-y-0 -left-1 -right-1 z-10" />
+			{/* Resizable divider: a focusable separator with a wider hit area than the bar it shows */}
+			<div className="relative w-1 flex-shrink-0">
+				<hr
+					aria-orientation="vertical"
+					aria-label={t("accessibility.resizePanelsAriaLabel")}
+					aria-valuenow={Math.round(leftWidth)}
+					aria-valuemin={minLeftWidth}
+					aria-valuemax={maxLeftWidth}
+					tabIndex={0}
+					data-dragging={isDragging}
+					className="peer absolute inset-y-0 -left-1 -right-1 z-10 m-0 h-full w-auto cursor-col-resize touch-none border-0 bg-transparent outline-none"
+					onMouseDown={handleMouseDown}
+					onTouchStart={handleTouchStart}
+					onKeyDown={handleKeyDown}
+				/>
+				<span
+					aria-hidden="true"
+					className={cn(
+						"pointer-events-none absolute inset-0 bg-border transition-colors duration-150",
+						"peer-hover:bg-primary/40 peer-focus-visible:bg-primary/60",
+						isDragging && "bg-primary/60",
+					)}
+				/>
 			</div>
 
 			{/* Right panel */}
