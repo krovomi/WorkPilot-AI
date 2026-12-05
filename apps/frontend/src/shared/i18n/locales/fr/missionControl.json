@@ -181,7 +181,8 @@
 			"dropped": "{{role}} retiré",
 			"model": "{{role}} : {{from}} → {{to}}"
 		},
-		"apply": "Créer {{count}} agents",
+		"apply_one": "Créer {{count}} agent",
+		"apply_other": "Créer {{count}} agents",
 		"agentName": "{{role}} {{n}}",
 		"warnings": {
 			"vague_input": "La description est trop vague : une équipe générique est proposée. Ajoutez des détails ou choisissez un modèle de session.",

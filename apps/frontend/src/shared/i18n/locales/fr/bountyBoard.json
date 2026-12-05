@@ -12,7 +12,8 @@
 		"noSpecs": "Ce projet n'a encore aucune spec : créez d'abord une tâche."
 	},
 	"contestants": "Participants",
-	"contestantsCount": "{{count}} participants",
+	"contestantsCount_one": "{{count}} participant",
+	"contestantsCount_other": "{{count}} participants",
 	"addContestant": "Ajouter un participant",
 	"remove": "Supprimer le participant",
 	"start": "Lancer la bounty",

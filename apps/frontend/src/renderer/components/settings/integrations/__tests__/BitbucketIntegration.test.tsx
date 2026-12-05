@@ -18,6 +18,7 @@ import { BitbucketIntegration } from "../BitbucketIntegration";
 
 let api: {
 	detectRepoProvider: ReturnType<typeof vi.fn>;
+	getForgeBindings: ReturnType<typeof vi.fn>;
 	listForgeAccounts: ReturnType<typeof vi.fn>;
 	bitbucket: { checkConnection: ReturnType<typeof vi.fn> };
 };
@@ -35,6 +36,9 @@ function renderIt(envConfig: ProjectEnvConfig | null, projectPath: string | unde
 	);
 	return { updateEnvConfig, ...view };
 }
+
+const NONE = { status: "none", saved: null, candidates: [] };
+const bindings = (bitbucket: unknown) => ({ github: NONE, gitlab: NONE, azureDevOps: NONE, bitbucket });
 
 beforeEach(async () => {
 	await i18n.changeLanguage("en");
@@ -69,6 +73,7 @@ beforeEach(async () => {
 		bitbucket: {
 			checkConnection: vi.fn().mockResolvedValue({ success: true, data: { connected: true, fullName: "acme/web" } }),
 		},
+		getForgeBindings: vi.fn().mockResolvedValue({ success: true, data: bindings(NONE) }),
 	};
 	(window as unknown as { electronAPI: unknown }).electronAPI = api;
 });
@@ -202,5 +207,32 @@ describe("BitbucketIntegration", () => {
 		expect(screen.queryByLabelText("Username or email")).not.toBeInTheDocument();
 		expect(screen.queryByLabelText("Token")).not.toBeInTheDocument();
 		expect(screen.getByLabelText("Workspace")).toHaveValue("acme");
+	});
+
+	it("offers to clear a repository saved where the project has no remote", async () => {
+		api.getForgeBindings.mockResolvedValue({
+			success: true,
+			data: bindings({ status: "noRemote", saved: "acme/web", candidates: [] }),
+		});
+		const { updateEnvConfig } = renderIt(config({ bitbucketWorkspace: "acme", bitbucketRepo: "web" }));
+
+		fireEvent.click(await screen.findByRole("button", { name: "Clear the repository" }));
+		expect(updateEnvConfig).toHaveBeenCalledWith({ bitbucketWorkspace: "", bitbucketRepo: "" });
+		expect(api.getForgeBindings).toHaveBeenCalledWith("p1", { bitbucketWorkspace: "acme", bitbucketRepo: "web" });
+	});
+
+	it("offers the repository of the project's own remote for one that is none of them", async () => {
+		api.getForgeBindings.mockResolvedValue({
+			success: true,
+			data: bindings({
+				status: "mismatch",
+				saved: "other/site",
+				candidates: [{ label: "acme/web", fix: { bitbucketWorkspace: "acme", bitbucketRepo: "web" } }],
+			}),
+		});
+		const { updateEnvConfig } = renderIt(config({ bitbucketWorkspace: "other", bitbucketRepo: "site" }));
+
+		fireEvent.click(await screen.findByRole("button", { name: "Use acme/web" }));
+		expect(updateEnvConfig).toHaveBeenCalledWith({ bitbucketWorkspace: "acme", bitbucketRepo: "web" });
 	});
 });

@@ -22,9 +22,10 @@ from __future__ import annotations
 
 import logging
 import os
-import sys
 from pathlib import Path
 from typing import Any
+
+from foundation.platform import is_windows
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +43,7 @@ def hermes_home() -> Path:
     override = os.environ.get("HERMES_HOME", "").strip()
     if override:
         return Path(override).expanduser()
-    if sys.platform == "win32":
+    if is_windows():
         local = os.environ.get("LOCALAPPDATA", "").strip()
         base = Path(local) if local else Path.home() / "AppData" / "Local"
         return base / "hermes"

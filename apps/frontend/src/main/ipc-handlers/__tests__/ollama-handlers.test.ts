@@ -12,6 +12,7 @@
  * running pulls.
  */
 
+import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 type Handler = (event: unknown, ...args: unknown[]) => unknown;
@@ -123,6 +124,9 @@ vi.mock("../../services/ollama-portable", () => ({
 }));
 
 import { IPC_CHANNELS } from "../../../shared/constants";
+
+/** Joined by the handler with the platform separators. */
+const PACKAGED_DETECTOR = path.join("/opt/app/resources", "backend", "ollama_model_detector.py");
 
 const STALLED =
 	"Le téléchargement ne progresse plus. Vérifiez que le serveur Ollama tourne, votre connexion et l'espace disque disponible, puis relancez.";
@@ -266,8 +270,8 @@ describe("OLLAMA_LIST_MODELS", () => {
 		state.packaged = true;
 		Object.defineProperty(process, "resourcesPath", { value: "/opt/app/resources", configurable: true });
 		const pending = call(IPC_CHANNELS.OLLAMA_LIST_MODELS);
-		expect(state.checked[0]).toBe("/opt/app/resources/backend/ollama_model_detector.py");
-		expect(state.spawned[0].args).toEqual(["-u", "/opt/app/resources/backend/ollama_model_detector.py", "list-models"]);
+		expect(state.checked[0]).toBe(PACKAGED_DETECTOR);
+		expect(state.spawned[0].args).toEqual(["-u", PACKAGED_DETECTOR, "list-models"]);
 		child().emit("close", 1);
 		await pending;
 	});
@@ -430,7 +434,7 @@ describe("how a pull ends", () => {
 		state.packaged = true;
 		Object.defineProperty(process, "resourcesPath", { value: "/opt/app/resources", configurable: true });
 		const pending = pull("m");
-		expect(state.spawned[0].args[1]).toBe("/opt/app/resources/backend/ollama_model_detector.py");
+		expect(state.spawned[0].args[1]).toBe(PACKAGED_DETECTOR);
 		child().emit("close", 1);
 		await pending;
 	});

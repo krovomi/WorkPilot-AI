@@ -20,7 +20,8 @@
 	"patterns": {
 		"title": "Cross-Project Patterns ({{count}})",
 		"confidence": "Confidence",
-		"occurrences": "{{count}} occurrence(s)",
+		"occurrences_one": "{{count}} occurrence",
+		"occurrences_other": "{{count}} occurrences",
 		"sourceProjects": "Found in",
 		"targetProjects": "Applicable to",
 		"migrationHint": "Migration hint",
@@ -68,7 +69,8 @@
 		"languages": "Languages",
 		"frameworks": "Frameworks",
 		"lastAnalyzed": "Last analyzed",
-		"patternCount": "{{count}} pattern(s)",
+		"patternCount_one": "{{count}} pattern",
+		"patternCount_other": "{{count}} patterns",
 		"never": "Never",
 		"addProject": "Add Project",
 		"removeProject": "Remove"

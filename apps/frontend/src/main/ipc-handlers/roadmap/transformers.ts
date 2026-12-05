@@ -136,17 +136,7 @@ function normalizeFeatureStatus(
 ): RoadmapFeature["status"] {
 	if (!status) return "under_review";
 
-	const normalized = STATUS_MAP[status.toLowerCase()];
-
-	if (!normalized) {
-		// Debug log for unmapped statuses to aid future mapping additions
-		if (process.env.NODE_ENV === "development") {
-			// noop
-		}
-		return "under_review";
-	}
-
-	return normalized;
+	return STATUS_MAP[status.toLowerCase()] ?? "under_review";
 }
 
 function transformFeature(raw: RawRoadmapFeature): RoadmapFeature {
