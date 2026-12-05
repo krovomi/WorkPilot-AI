@@ -100,27 +100,22 @@ export function TaskVisualProof({ task }: TaskVisualProofProps) {
 	useEffect(() => {
 		const api = globalThis.electronAPI;
 		let cancelled = false;
-		if (typeof api?.getVisualProofStatus === "function") {
-			void api
-				.getVisualProofStatus(task.id)
-				.then((result) => {
-					if (!cancelled && result.success && result.data) {
-						setIsRunning(result.data.running);
-					}
-				})
-				.catch(() => {
-					// Best-effort: the running broadcast still keeps the tab in sync.
-				});
-		}
-		const unsubscribe =
-			typeof api?.onVisualProofRunning === "function"
-				? api.onVisualProofRunning((taskId, running) => {
-						if (taskId === task.id) setIsRunning(running);
-					})
-				: undefined;
+		void api
+			.getVisualProofStatus(task.id)
+			.then((result) => {
+				if (!cancelled && result.success && result.data) {
+					setIsRunning(result.data.running);
+				}
+			})
+			.catch(() => {
+				// Best-effort: the running broadcast still keeps the tab in sync.
+			});
+		const unsubscribe = api.onVisualProofRunning((taskId, running) => {
+			if (taskId === task.id) setIsRunning(running);
+		});
 		return () => {
 			cancelled = true;
-			unsubscribe?.();
+			unsubscribe();
 		};
 	}, [task.id]);
 
@@ -186,10 +181,8 @@ export function TaskVisualProof({ task }: TaskVisualProofProps) {
 	// works fine while unlinked, so a failed/absent PR probe never surfaces an
 	// error to the user.
 	const syncToPr = useCallback(async () => {
-		const api = globalThis.electronAPI;
-		if (typeof api?.syncVisualProof !== "function") return;
 		try {
-			const result = await api.syncVisualProof(task.id);
+			const result = await globalThis.electronAPI.syncVisualProof(task.id);
 			if (!result.success || !result.data?.prUrl) return;
 			if (!isMountedRef.current) return;
 			const { prUrl: linkedPrUrl, visualProof } = result.data;

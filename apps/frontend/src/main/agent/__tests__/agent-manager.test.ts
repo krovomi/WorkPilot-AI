@@ -5,6 +5,7 @@
  * swap. The process manager and the queue are replaced by recorders; the
  * state, the swap pins and the env helpers are the real ones.
  */
+import { EventEmitter } from "node:events";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -557,6 +558,49 @@ describe("haltTask", () => {
 		h.unregisterThrows = true;
 		manager.haltTask("t1");
 		expect(manager.restartTask("t1")).toBe(false);
+	});
+});
+
+describe("haltTaskAndWait", () => {
+	const track = (child: unknown) =>
+		(manager as unknown as { state: { addProcess: (id: string, p: unknown) => void } }).state.addProcess("t1", {
+			taskId: "t1",
+			process: child,
+			startedAt: new Date(),
+			spawnId: 1,
+		});
+	const child = (exitCode: number | null = null) =>
+		Object.assign(new EventEmitter(), { exitCode, signalCode: null });
+
+	it("halts the task and waits for its process to exit", async () => {
+		const running = child();
+		track(running);
+		let done = false;
+		const waiting = manager.haltTaskAndWait("t1").then(() => {
+			done = true;
+		});
+		await Promise.resolve();
+		expect(h.killed).toEqual(["t1"]);
+		expect(done).toBe(false);
+		running.emit("exit", 0);
+		await waiting;
+		expect(done).toBe(true);
+	});
+
+	it("stops waiting after the timeout", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout"] });
+		track(child());
+		const waiting = manager.haltTaskAndWait("t1", 500);
+		await vi.advanceTimersByTimeAsync(500);
+		await waiting;
+		expect(h.killed).toEqual(["t1"]);
+	});
+
+	it("does not wait for a process that already exited, or none", async () => {
+		track(child(0));
+		await manager.haltTaskAndWait("t1");
+		await manager.haltTaskAndWait("t2");
+		expect(h.killed).toEqual(["t1", "t2"]);
 	});
 });
 

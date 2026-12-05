@@ -7,9 +7,10 @@
  */
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { ipcMain } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -39,7 +40,7 @@ vi.mock("../worktree-git-refs", () => ({
 	resolveDiffRefs: () => ({ baseRef: "main", headRef: "HEAD", usingRemoteHead: false }),
 }));
 
-import { reviewGroups } from "../review-groups-handlers";
+import { registerReviewGroupsHandlers, reviewGroups } from "../review-groups-handlers";
 
 function git(...args: string[]): string {
 	return execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.com", ...args], {
@@ -130,5 +131,63 @@ describe("TASK_REVIEW_GROUPS", () => {
 	it("leaves a server card to the flat diff", async () => {
 		state.card = { cardId: "c" };
 		expect(await reviewGroups("task-1")).toEqual({ success: false, error: "local_only" });
+	});
+
+	it("needs the task's worktree", async () => {
+		state.repo = "";
+		expect(await reviewGroups("task-1")).toEqual({ success: false, error: "no_worktree" });
+	});
+
+	it("groups by commit when the build recorded nothing and there is no plan", async () => {
+		rmSync(state.specDir, { recursive: true });
+		const result = await reviewGroups("task-1");
+		expect(result.data?.groups.map((g) => [g.kind, g.title])).toEqual([
+			["commit", "subtask-1"],
+			["commit", "docs by hand"],
+			["commit", "subtask-2"],
+			["uncommitted", ""],
+		]);
+	});
+
+	it("answers git_failed, never an empty review, when git fails", async () => {
+		git("branch", "-q", "-D", "main");
+		const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		expect(await reviewGroups("task-1")).toEqual({ success: false, error: "git_failed" });
+		errors.mockRestore();
+	});
+
+	it("shows a very long branch by its last 400 commits", async () => {
+		// 401 commits in one git call, each changing log.txt.
+		const head = git("rev-parse", "HEAD");
+		let stream = "";
+		for (let i = 1; i <= 401; i++) {
+			const content = `line ${i}\n`;
+			stream += `commit refs/heads/workpilot/001-orders\ncommitter t <t@example.com> ${i} +0000\ndata ${`c${i}`.length}\nc${i}\n`;
+			if (i === 1) stream += `from ${head}\n`;
+			stream += `M 100644 inline log.txt\ndata ${content.length}\n${content}\n`;
+		}
+		execFileSync("git", ["fast-import", "--quiet"], { cwd: state.repo, input: stream });
+		git("reset", "-q", "--hard");
+		writeFileSync(
+			path.join(state.specDir, "memory", "build_commits.json"),
+			JSON.stringify({ commits: [{ hash: git("rev-parse", "HEAD"), subtask_id: "subtask-2" }] }),
+			"utf-8",
+		);
+
+		const result = await reviewGroups("task-1");
+
+		expect(result.data?.approximate).toBe(true);
+		// 404 commits on the branch: the first ones (api.ts, README.md…) are out of the window.
+		expect(result.data?.groups.map((g) => [g.kind, g.files.map((f) => f.path)])).toEqual([
+			["subtask", ["log.txt"]],
+			["uncommitted", ["notes.md"]],
+		]);
+		expect(result.data?.groups[0].files[0].patch).toMatch(/-line 1\n\+line 401/);
+	});
+
+	it("registers its channel", async () => {
+		registerReviewGroupsHandlers();
+		const [, handler] = vi.mocked(ipcMain.handle).mock.calls[0];
+		expect(await handler({} as never, 42)).toEqual({ success: false, error: "task_not_found" });
 	});
 });
