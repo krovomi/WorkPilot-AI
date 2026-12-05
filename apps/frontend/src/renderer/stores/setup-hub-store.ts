@@ -10,14 +10,12 @@ import { create } from "zustand";
 interface SetupHubState {
 	isOpen: boolean;
 	openSetupHub: () => void;
-	closeSetupHub: () => void;
 	setSetupHubOpen: (open: boolean) => void;
 }
 
 export const useSetupHubStore = create<SetupHubState>((set) => ({
 	isOpen: false,
 	openSetupHub: () => set({ isOpen: true }),
-	closeSetupHub: () => set({ isOpen: false }),
 	setSetupHubOpen: (open) => set({ isOpen: open }),
 }));
 

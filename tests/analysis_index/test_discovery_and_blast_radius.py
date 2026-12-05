@@ -167,7 +167,6 @@ def test_jenkinsfile_stages(tmp_path: Path) -> None:
         ("Build", False, []),
         ("Test", True, ["make", "cargo test"]),
     ]
-    assert ci_discovery.get_ci_system(tmp_path) == "jenkins"
 
 
 @pytest.mark.parametrize(
@@ -201,9 +200,7 @@ def test_no_ci_and_the_cache(tmp_path: Path) -> None:
     discovery = CIDiscovery()
 
     assert discovery.discover(tmp_path) is None
-    assert ci_discovery.discover_ci(tmp_path / "nowhere") is None
     assert ci_discovery.get_ci_test_commands(tmp_path / "nowhere") == {}
-    assert ci_discovery.get_ci_system(tmp_path / "nowhere") is None
 
     _write(tmp_path, {"Jenkinsfile": "stage('x') {}\n"})
     assert discovery.discover(tmp_path) is None  # cached

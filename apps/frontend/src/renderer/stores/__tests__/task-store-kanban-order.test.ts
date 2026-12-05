@@ -523,29 +523,6 @@ describe("Task Store — Kanban Order Management", () => {
 		});
 	});
 
-	describe("clearTaskOrder", () => {
-		it("should clear task order from state and localStorage", () => {
-			const order = {
-				backlog: ["t1"],
-				queue: [],
-				in_progress: [],
-				ai_review: [],
-				human_review: [],
-				build_failed: [],
-				done: [],
-				pr_created: [],
-				error: [],
-			};
-			useTaskStore.setState({ taskOrder: order });
-			localStorage.setItem("task-order-state-project-1", JSON.stringify(order));
-
-			useTaskStore.getState().clearTaskOrder("project-1");
-
-			expect(useTaskStore.getState().taskOrder).toBeNull();
-			expect(localStorage.getItem("task-order-state-project-1")).toBeNull();
-		});
-	});
-
 	describe("Task status listener registration", () => {
 		it("should register and unregister status change listeners", () => {
 			const listener = vi.fn();

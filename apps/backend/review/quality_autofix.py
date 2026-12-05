@@ -216,15 +216,6 @@ class AutoFixEngine:
             "dry_run": dry_run,
         }
 
-    def get_fixable_issues(self, issues: list[QualityIssue]) -> list[QualityIssue]:
-        """Retourne les issues qui peuvent être fixées automatiquement."""
-        fixable = []
-        for issue in issues:
-            fix = self._generate_fix_for_issue(issue)
-            if fix and fix.confidence >= 0.7:
-                fixable.append(issue)
-        return fixable
-
     def preview_fixes(self, issues: list[QualityIssue]) -> str:
         """Génère un aperçu des fixes qui seraient appliqués."""
         fixes = self.generate_fixes(issues)

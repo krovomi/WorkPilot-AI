@@ -27,9 +27,6 @@ interface KanbanSettingsState {
 	/** Column display order (drag-to-reorder) */
 	columnOrder: TaskStatusColumn[];
 
-	// Actions
-	/** Initialize column preferences (call on mount) */
-	initializePreferences: () => void;
 	/** Set column width */
 	setColumnWidth: (column: TaskStatusColumn, width: number) => void;
 	/** Toggle column collapsed state */
@@ -38,8 +35,6 @@ interface KanbanSettingsState {
 	setColumnCollapsed: (column: TaskStatusColumn, isCollapsed: boolean) => void;
 	/** Toggle column locked state */
 	toggleColumnLocked: (column: TaskStatusColumn) => void;
-	/** Set column locked state explicitly */
-	setColumnLocked: (column: TaskStatusColumn, isLocked: boolean) => void;
 	/** Set (or clear, with `undefined`) the soft WIP limit for a column */
 	setColumnWipLimit: (
 		column: TaskStatusColumn,
@@ -51,10 +46,6 @@ interface KanbanSettingsState {
 	loadPreferences: (projectId: string) => void;
 	/** Save preferences to localStorage (sync cache) and main process (debounced IPC) */
 	savePreferences: (projectId: string) => boolean;
-	/** Reset preferences to defaults */
-	resetPreferences: (projectId: string) => void;
-	/** Get preferences for a single column */
-	getColumnPreferences: (column: TaskStatusColumn) => ColumnPreferences;
 }
 
 // ============================================
@@ -285,13 +276,6 @@ export const useKanbanSettingsStore = create<KanbanSettingsState>(
 		columnPreferences: null,
 		columnOrder: [...TASK_STATUS_COLUMNS],
 
-		initializePreferences: () => {
-			const state = get();
-			if (!state.columnPreferences) {
-				set({ columnPreferences: createDefaultPreferences() });
-			}
-		},
-
 		setColumnOrder: (order, projectId) => {
 			set({ columnOrder: order });
 			if (projectId) {
@@ -382,22 +366,6 @@ export const useKanbanSettingsStore = create<KanbanSettingsState>(
 						[column]: {
 							...state.columnPreferences[column],
 							isLocked: !state.columnPreferences[column].isLocked,
-						},
-					},
-				};
-			});
-		},
-
-		setColumnLocked: (column, isLocked) => {
-			set((state) => {
-				if (!state.columnPreferences) return state;
-
-				return {
-					columnPreferences: {
-						...state.columnPreferences,
-						[column]: {
-							...state.columnPreferences[column],
-							isLocked,
 						},
 					},
 				};
@@ -549,36 +517,5 @@ export const useKanbanSettingsStore = create<KanbanSettingsState>(
 			}
 		},
 
-		resetPreferences: (projectId) => {
-			try {
-				const key = getKanbanSettingsKey(projectId);
-				localStorage.removeItem(key);
-				const orderKey = getColumnOrderKey(projectId);
-				localStorage.removeItem(orderKey);
-				set({
-					columnPreferences: createDefaultPreferences(),
-					columnOrder: [...TASK_STATUS_COLUMNS],
-				});
-
-				// Also save reset state to main process
-				saveKanbanPreferencesToMain(projectId);
-			} catch {
-				// Reset failed, non-critical
-			}
-		},
-
-		getColumnPreferences: (column) => {
-			const state = get();
-
-			if (!state.columnPreferences) {
-				return {
-					width: DEFAULT_COLUMN_WIDTH,
-					isCollapsed: false,
-					isLocked: false,
-				};
-			}
-
-			return state.columnPreferences[column];
-		},
 	}),
 );

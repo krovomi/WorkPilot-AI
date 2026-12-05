@@ -671,35 +671,6 @@ class TestUtilities:
             "src/connectors/jira/connector.py"
         )
 
-    def test_path_to_module(self, agent):
-        """_path_to_module() converts path to module string."""
-        result = agent._path_to_module("src/connectors/jira/connector.py")
-        assert result == "src.connectors.jira.connector"
-
-    def test_parse_user_story_with_given_when_then(self, agent):
-        """_parse_user_story() parses Given/When/Then format."""
-        story = (
-            "Login flow\n"
-            "Given a registered user\n"
-            "When they enter valid credentials\n"
-            "Then they should be logged in"
-        )
-
-        scenarios = agent._parse_user_story(story)
-
-        assert len(scenarios) == 1
-        assert scenarios[0]["title"] == "Login flow"
-        assert len(scenarios[0]["steps"]) == 3
-
-    def test_parse_user_story_with_bullets(self, agent):
-        """_parse_user_story() parses bullet-point format."""
-        story = "Feature test\n- Open the page\n- Click the button\n- Verify result"
-
-        scenarios = agent._parse_user_story(story)
-
-        assert len(scenarios) == 1
-        assert len(scenarios[0]["steps"]) == 3
-
 
 # ── _extract_json robustness ────────────────────────────────────
 

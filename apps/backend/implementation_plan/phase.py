@@ -77,11 +77,6 @@ class Phase:
         """Get subtasks that can be worked on."""
         return [s for s in self.subtasks if s.status == SubtaskStatus.PENDING]
 
-    # Backwards compatibility alias
-    def get_pending_chunks(self) -> list[Subtask]:
-        """Alias for get_pending_subtasks (backwards compatibility)."""
-        return self.get_pending_subtasks()
-
     def get_progress(self) -> tuple[int, int]:
         """Get (completed, total) subtask counts."""
         done = sum(1 for s in self.subtasks if s.status == SubtaskStatus.COMPLETED)

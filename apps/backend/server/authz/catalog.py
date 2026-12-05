@@ -203,10 +203,6 @@ PRIVILEGED_PERMISSION_KEYS: frozenset[str] = frozenset(
 )
 
 
-def is_valid(key: str) -> bool:
-    return key in PERMISSIONS
-
-
 def validate_keys(keys: object) -> list[str]:
     """Normalize and validate a role's permission list.
 
@@ -225,11 +221,6 @@ def validate_keys(keys: object) -> list[str]:
     if unknown:
         raise ValueError(f"Unknown permission keys: {', '.join(unknown)}")
     return sorted(set(cleaned))
-
-
-def expand_domain(domain: str) -> frozenset[str]:
-    """Every permission in a domain. Handy for building roles."""
-    return frozenset(k for k, p in PERMISSIONS.items() if p.domain == domain)
 
 
 def catalog_payload() -> list[dict]:

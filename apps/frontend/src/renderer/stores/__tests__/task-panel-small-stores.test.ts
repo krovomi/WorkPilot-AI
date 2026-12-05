@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const fetchDocintel = vi.hoisted(() => vi.fn());
 vi.mock("../../lib/agent-tools-api", () => ({ fetchDocintel }));
 
-import { openDependencySentinelDialog, useDependencySentinelStore } from "../dependency-sentinel-store";
 import { useDocintelStore } from "../docintel-store";
 import {
 	setupSmartEstimationListeners,
@@ -169,13 +168,3 @@ describe("smart estimation", () => {
 	});
 });
 
-describe("dependency sentinel dialog", () => {
-	it("opens from the menu and closes", () => {
-		openDependencySentinelDialog();
-		expect(useDependencySentinelStore.getState().isOpen).toBe(true);
-		useDependencySentinelStore.getState().closeDialog();
-		expect(useDependencySentinelStore.getState().isOpen).toBe(false);
-		useDependencySentinelStore.getState().setIsDialogOpen(true);
-		expect(useDependencySentinelStore.getState().isOpen).toBe(true);
-	});
-});

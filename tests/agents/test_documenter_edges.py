@@ -101,7 +101,6 @@ def test_diagrams_of_a_module_a_file_and_nothing(tmp_path: Path) -> None:
     assert "Cart" in from_file.diagram_content and from_file.symbols_analyzed == 1
     assert "Order" in from_source.diagram_content
     assert empty.symbols_analyzed == 0
-    assert agent.get_history() == [module, from_file, from_source, empty]
 
 
 def test_a_file_deleted_while_its_folder_is_read_is_left_out(tmp_path: Path) -> None:

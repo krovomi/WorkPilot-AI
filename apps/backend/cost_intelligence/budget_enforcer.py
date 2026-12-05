@@ -245,21 +245,6 @@ class BudgetEnforcer:
 
         return status
 
-    def get_recommended_model(
-        self, scope: str, scope_id: str, preferred_provider: str = "anthropic"
-    ) -> dict[str, str] | None:
-        """Get the recommended model based on current degradation tier."""
-        key = f"{scope}:{scope_id}"
-        status = self._statuses.get(key)
-        tier = status.current_tier if status else DegradationTier.FLAGSHIP
-        models = DEFAULT_TIER_MODELS.get(tier, [])
-
-        # Prefer the user's provider
-        for m in models:
-            if m["provider"] == preferred_provider:
-                return m
-        return models[0] if models else None
-
     # ------------------------------------------------------------------
     # Internal
     # ------------------------------------------------------------------

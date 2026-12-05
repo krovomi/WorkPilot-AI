@@ -168,15 +168,4 @@ describe("permissions store", () => {
 		});
 	});
 
-	describe("canAny", () => {
-		it("is true when at least one permission is held", async () => {
-			usePermissionsStore.setState({
-				unrestricted: false,
-				permissions: new Set(["audit.read"]),
-			});
-			const state = usePermissionsStore.getState();
-			expect(state.canAny("org.role.read", "audit.read")).toBe(true);
-			expect(state.canAny("org.role.read", "org.quota.read")).toBe(false);
-		});
-	});
 });

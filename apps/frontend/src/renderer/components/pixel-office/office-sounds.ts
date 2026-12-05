@@ -55,7 +55,7 @@ const PEAK_GAIN = 0.06;
 /**
  * Shortest gap between two chimes, in ms.
  *
- * A swarm wave finishing lands a dozen `turn-done` transitions in the same tick.
+ * Several agents finishing together land their `turn-done` transitions in the same tick.
  * Twelve overlapping chimes is a buzzer, not a notification, so the run is
  * announced once and the rest are dropped.
  */

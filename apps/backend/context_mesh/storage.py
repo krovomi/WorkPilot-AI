@@ -166,11 +166,6 @@ class ContextMeshStorage:
             patterns.append(pattern)
         return self.save_patterns(patterns)
 
-    def remove_pattern(self, pattern_id: str) -> bool:
-        patterns = self.get_patterns()
-        patterns = [p for p in patterns if p.pattern_id != pattern_id]
-        return self.save_patterns(patterns)
-
     # ── Handbook ─────────────────────────────────────────────────
 
     def get_handbook_entries(self) -> list[HandbookEntry]:
@@ -191,11 +186,6 @@ class ContextMeshStorage:
             entries.append(entry)
         return self.save_handbook_entries(entries)
 
-    def remove_handbook_entry(self, entry_id: str) -> bool:
-        entries = self.get_handbook_entries()
-        entries = [e for e in entries if e.entry_id != entry_id]
-        return self.save_handbook_entries(entries)
-
     # ── Skill Transfers ──────────────────────────────────────────
 
     def get_skill_transfers(self) -> list[SkillTransfer]:
@@ -207,14 +197,6 @@ class ContextMeshStorage:
         return self._write_json(
             self._transfers_file, {"transfers": [s.to_dict() for s in transfers]}
         )
-
-    def update_skill_transfer_status(self, transfer_id: str, status: str) -> bool:
-        transfers = self.get_skill_transfers()
-        for t in transfers:
-            if t.transfer_id == transfer_id:
-                t.status = status
-                return self.save_skill_transfers(transfers)
-        return False
 
     # ── Recommendations ──────────────────────────────────────────
 
@@ -237,14 +219,6 @@ class ContextMeshStorage:
             self._recommendations_file,
             {"recommendations": [r.to_dict() for r in recommendations]},
         )
-
-    def update_recommendation_status(self, recommendation_id: str, status: str) -> bool:
-        recs = self.get_recommendations()
-        for r in recs:
-            if r.recommendation_id == recommendation_id:
-                r.status = status
-                return self.save_recommendations(recs)
-        return False
 
     # ── Reports ──────────────────────────────────────────────────
 

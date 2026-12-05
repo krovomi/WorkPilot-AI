@@ -18,7 +18,6 @@ from dataclasses import dataclass, field
 from server.authz.catalog import (
     ALL_PERMISSION_KEYS,
     PRIVILEGED_PERMISSION_KEYS,
-    expand_domain,
 )
 
 ORG_SCOPE = "org"
@@ -211,7 +210,6 @@ __all__ = [
     "SYSTEM_ROLES",
     "SYSTEM_ROLE_SLUGS",
     "RoleDef",
-    "expand_domain",
     "privileged_in",
     "system_role",
 ]
