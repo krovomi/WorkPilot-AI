@@ -2015,7 +2015,9 @@
 		"presets": "Presets d'échelle",
 		"presetsDescription": "Options d'échelle rapides pour les préférences courantes",
 		"resetToDefault": "Revenir à la valeur par défaut (100 %)",
-		"applyChanges": "Appliquer le changement d'échelle"
+		"applyChanges": "Appliquer le changement d'échelle",
+		"decrease": "Réduire l'échelle de {{step}} %",
+		"increase": "Augmenter l'échelle de {{step}} %"
 	},
 	"terminalFonts": {
 		"configActions": "Configuration :",
@@ -2731,6 +2733,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},

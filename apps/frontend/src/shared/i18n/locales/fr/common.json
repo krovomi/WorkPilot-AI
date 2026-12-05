@@ -25,6 +25,7 @@
 		"scrollRight": "Défiler vers la droite"
 	},
 	"accessibility": {
+		"resizePanelsAriaLabel": "Redimensionner les panneaux",
 		"deleteFeatureAriaLabel": "Supprimer la fonctionnalité",
 		"closeFeatureDetailsAriaLabel": "Fermer les détails de la fonctionnalité",
 		"regenerateRoadmapAriaLabel": "Régénérer la feuille de route",

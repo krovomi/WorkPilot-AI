@@ -709,7 +709,9 @@
 		"comfortable": "Comfortable",
 		"large": "Large",
 		"resetToDefault": "Reset to default (100%)",
-		"applyChanges": "Apply scale changes"
+		"applyChanges": "Apply scale changes",
+		"decrease": "Decrease the scale by {{step}}%",
+		"increase": "Increase the scale by {{step}}%"
 	},
 	"logOrder": {
 		"label": "Log Order",
@@ -2731,6 +2733,7 @@
 		"edit": "Edit"
 	},
 	"insightsModel": {
+		"trigger": "Model: {{model}}",
 		"custom": "Custom...",
 		"customDescription": "Choose model & thinking level"
 	},
