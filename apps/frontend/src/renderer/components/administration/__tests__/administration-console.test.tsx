@@ -633,7 +633,7 @@ describe("RolesTab", () => {
 		for (const box of screen.getAllByRole("checkbox")) expect(box).toBeDisabled();
 		expect(screen.getByRole("img", { name: "Privileged action" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Delete this role" })).toBeNull();
-		expect(screen.getAllByText("1 permissions")).toHaveLength(2);
+		expect(screen.getAllByText("1 permission")).toHaveLength(2);
 	});
 
 	it("keeps a custom role read-only without the write permission", async () => {

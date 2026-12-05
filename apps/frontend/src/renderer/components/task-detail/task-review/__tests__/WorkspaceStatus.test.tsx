@@ -440,3 +440,47 @@ describe("merge progress", () => {
 		expect(unsubscribe).toHaveBeenCalled();
 	});
 });
+
+describe("edges", () => {
+	it("counts no commit and no line when the worktree reports none", () => {
+		renderStatus({
+			worktreeStatus: { ...STATUS, commitCount: undefined, additions: undefined, deletions: undefined },
+		});
+		expect(screen.getAllByText(/^0$/)).toHaveLength(3);
+	});
+
+	it("spins the refresh while a new preview loads", () => {
+		renderStatus({ mergePreview: preview(), isLoadingPreview: true });
+		expect(screen.getByTitle("Refresh").querySelector(".animate-spin")).not.toBeNull();
+	});
+
+	it("holds the merge while the task's suites run, with a link to them", async () => {
+		const { update } = renderStatus({ mergePreview: preview(), suiteHold: { webUrl: "https://ci/run/1" } });
+		expect(screen.getByText(/The full suite is running on the CI/)).toBeInTheDocument();
+		expect(button(/Merge/)).toBeDisabled();
+		await userEvent.click(button("Open the run"));
+		expect(api.fn("openExternal")).toHaveBeenCalledWith("https://ci/run/1");
+		update({ suiteHold: {} });
+		expect(screen.queryByRole("button", { name: "Open the run" })).toBeNull();
+	});
+
+	it("stops waiting to hide the progress once closed", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		let emit: (taskId: string, p: MergeProgress) => void = () => undefined;
+		api.restore();
+		api = installRendererApi({
+			onMergeProgress: vi.fn((callback: typeof emit) => {
+				emit = callback;
+				return vi.fn();
+			}),
+		});
+		const { update, unmount } = renderStatus({ mergePreview: preview() });
+		update({ isMerging: true });
+		act(() => emit("t1", { stage: "complete", percent: 100, message: "Done" }));
+		update({ isMerging: false });
+		const clear = vi.spyOn(globalThis, "clearTimeout");
+		unmount();
+		expect(clear).toHaveBeenCalled();
+		clear.mockRestore();
+	});
+});

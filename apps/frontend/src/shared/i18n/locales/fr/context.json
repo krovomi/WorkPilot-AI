@@ -84,11 +84,7 @@
 		"patterns": "Schémas",
 		"gotchas": "Pièges",
 		"searchTitle": "Rechercher dans les Mémoires",
-		"result": "résultat",
-		"found": "trouvé",
 		"browserTitle": "Navigateur de Mémoires",
-		"of": "sur",
-		"memories": "mémoires",
 		"noMemoriesYet": "Aucune mémoire pour le moment. Les builds, les sessions QA et les revues de PR écrivent ce qu'ils apprennent dans le cerveau partagé.",
 		"noMatchingMemories": "Aucune mémoire ne correspond au filtre sélectionné.",
 		"showAll": "Afficher toutes les mémoires",
@@ -98,7 +94,12 @@
 		"onServer": "Sur le serveur, propre à ce projet",
 		"reasons.serverBrainNotCreated": "Aucun build de ce projet n'a encore rien appris sur le serveur",
 		"serverBrainHint": "Chaque build de ce projet sur le serveur écrit ce qu'il apprend dans le cerveau propre au projet, sur le serveur. Chaque membre du projet le lit ici.",
-		"score": "Score : {{score}}"
+		"score": "Score : {{score}}",
+		"filterAll": "Toutes",
+		"resultsFound_one": "{{count}} résultat trouvé",
+		"resultsFound_other": "{{count}} résultats trouvés",
+		"shownOf_one": "{{shown}} sur {{count}} mémoire",
+		"shownOf_other": "{{shown}} sur {{count}} mémoires"
 	},
 	"memoryCard": {
 		"collapse": "Replier",
@@ -111,12 +112,14 @@
 		"gotchas": "Pièges",
 		"changedFiles": "Fichiers modifiés",
 		"fileInsights": "Observations sur les fichiers",
-		"subtasksCompleted": "Sous-tâches terminées"
+		"subtasksCompleted": "Sous-tâches terminées",
+		"session": "Session n° {{number}}"
 	},
 	"prReviewCard": {
 		"findings_one": "{{count}} constat",
 		"findings_other": "{{count}} constats",
-		"moreFindings": "+{{count}} autres constats",
+		"moreFindings_one": "+{{count}} autre constat",
+		"moreFindings_other": "+{{count}} autres constats",
 		"title": "Revue de PR",
 		"details": "Détails",
 		"keyFindings": "Constats principaux",
@@ -194,9 +197,11 @@
 			"empty": "Rien d'oublié.",
 			"restore": "Restaurer",
 			"until": "Restaurable jusqu'au {{date}}",
-			"expiring": "{{count}} mémoires oubliées seront supprimées dans les 7 jours : restaure celles qui comptent encore.",
+			"expiring_one": "{{count}} mémoire oubliée sera supprimée dans les 7 jours : restaure-la si elle compte encore.",
+			"expiring_other": "{{count}} mémoires oubliées seront supprimées dans les 7 jours : restaure celles qui comptent encore.",
 			"restored": "Mémoire restaurée.",
-			"contradicts": "Mémoire restaurée, mais elle contredit {{count}} mémoire(s) actuelle(s) : vérifie avant de t'y fier."
+			"contradicts_one": "Mémoire restaurée, mais elle contredit {{count}} mémoire actuelle : vérifie avant de t'y fier.",
+			"contradicts_other": "Mémoire restaurée, mais elle contredit {{count}} mémoires actuelles : vérifie avant de t'y fier."
 		},
 		"journal": {
 			"title": "Journal",
@@ -298,14 +303,19 @@
 		},
 		"metrics": {
 			"title": "Comportement du cycle de vie",
-			"restores": "{{count}} mémoires restaurées cette semaine",
-			"automaticForgets": "{{count}} retirées automatiquement cette semaine",
+			"restores_one": "{{count}} mémoire restaurée cette semaine",
+			"restores_other": "{{count}} mémoires restaurées cette semaine",
+			"automaticForgets_one": "{{count}} retirée automatiquement cette semaine",
+			"automaticForgets_other": "{{count}} retirées automatiquement cette semaine",
 			"pinRate": "{{rate}} % épinglées ({{pinned}} sur {{live}})",
-			"conflicts": "{{count}} conflits en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
+			"conflicts_one": "{{count}} conflit en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
+			"conflicts_other": "{{count}} conflits en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
 			"resolution": "{{hours}} h en moyenne avant qu'une personne tranche",
-			"views": "{{count}} historiques ouverts sur cet ordinateur",
+			"views_one": "{{count}} historique ouvert sur cet ordinateur",
+			"views_other": "{{count}} historiques ouverts sur cet ordinateur",
 			"tooAggressive": "Beaucoup de mémoires ont été restaurées cette semaine : les retraits automatiques sont peut-être trop agressifs.",
-			"consensus": "{{count}} notes de consensus écrites en 30 jours, {{live}} toujours en usage"
+			"consensus_one": "{{count}} note de consensus écrite en 30 jours, {{live}} toujours en usage",
+			"consensus_other": "{{count}} notes de consensus écrites en 30 jours, {{live}} toujours en usage"
 		},
 		"maintainers": {
 			"list": "Mainteneurs : {{names}}",
@@ -339,5 +349,19 @@
 			"badge": "Non vérifiée",
 			"badgeHint": "Sa dernière modification n'est signée par aucune clé de confiance : tenue hors des prompts des agents."
 		}
+	},
+	"memoryTypes": {
+		"session_insight": "Leçon de session",
+		"codebase_discovery": "Découverte du code",
+		"codebase_map": "Carte du code",
+		"pattern": "Schéma",
+		"gotcha": "Piège",
+		"task_outcome": "Issue de tâche",
+		"qa_result": "Résultat de QA",
+		"historical_context": "Contexte historique",
+		"pr_review": "Revue de PR",
+		"pr_finding": "Constat de PR",
+		"pr_pattern": "Schéma de PR",
+		"pr_gotcha": "Piège de PR"
 	}
 }

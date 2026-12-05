@@ -1,6 +1,7 @@
 import { AlertTriangle, Crosshair, FileCode2, Radar, Target } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { useBlastRadiusStore } from "../../stores/blast-radius-store";
 import {
 	CharterButton,
@@ -32,11 +33,32 @@ interface Props {
 	readonly projectRoot?: string;
 }
 
-/** Which files a change to the targets reaches, and the tests that cover them. */
+/**
+ * Which files a change to the targets reaches, and the tests that cover them.
+ * The form starts again on the project's root when the project changes.
+ */
 export function BlastRadiusView({ projectRoot }: Props) {
+	return <BlastRadiusSession key={projectRoot ?? ""} projectRoot={projectRoot} />;
+}
+
+function BlastRadiusSession({ projectRoot }: Props) {
 	const { t } = useTranslation(["blastRadius", "navigation"]);
-	const { report, loading, error, analyze } = useBlastRadiusStore();
+	const { root, analyze, ...latest } = useBlastRadiusStore(
+		useShallow((s) => ({
+			root: s.root,
+			report: s.report,
+			loading: s.loading,
+			error: s.error,
+			analyze: s.analyze,
+		})),
+	);
 	const [rootInput, setRootInput] = useState(projectRoot ?? "");
+	// The last analysis is shown only for the root it read: another project's
+	// report, or one of a root typed earlier, would answer the wrong question.
+	const ours = root !== null && root === rootInput.trim();
+	const report = ours ? latest.report : null;
+	const error = ours ? latest.error : null;
+	const loading = latest.loading;
 	const [targetsInput, setTargetsInput] = useState("");
 
 	const handleAnalyze = () => {
@@ -106,13 +128,13 @@ export function BlastRadiusView({ projectRoot }: Props) {
 					title={t("blastRadius:impactTitle")}
 					tone={report ? SCORE_TONES[report.score] : "muted"}
 				>
-					{error && (
+					{error !== null && (
 						<Notice tone="red" icon={AlertTriangle} role="alert">
-							{error}
+							{error || t("blastRadius:failed")}
 						</Notice>
 					)}
 					{loading && <ScanLine label={t("blastRadius:analyzing")} />}
-					{!loading && !report && !error && (
+					{!loading && !report && error === null && (
 						<EmptyStage icon={Crosshair} title={t("blastRadius:emptyTitle")}>
 							{t("blastRadius:emptyHint")}
 						</EmptyStage>

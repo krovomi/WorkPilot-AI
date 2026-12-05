@@ -13,10 +13,12 @@
 		"badges": {
 			"model": "modèle :",
 			"provider": "fournisseur :",
-			"chars": "{{count}} caractères",
+			"chars_one": "{{count}} caractère",
+			"chars_other": "{{count}} caractères",
 			"claudeMd": "CLAUDE.md",
 			"domainAddendum": "addendum de domaine (+{{count}}car)",
-			"tools": "{{count}} outils"
+			"tools_one": "{{count}} outil",
+			"tools_other": "{{count}} outils"
 		},
 		"allowedTools": "Outils autorisés ({{count}})",
 		"defaultModel": "par défaut"
@@ -29,7 +31,8 @@
 		"loading": "Inspection de la spec…",
 		"close": "Fermer",
 		"restart": "Redémarrer",
-		"willDelete": "Supprimera {{count}} fichier(s) :",
+		"willDelete_one": "Supprimera {{count}} fichier :",
+		"willDelete_other": "Supprimera {{count}} fichiers :",
 		"modes": {
 			"qa": {
 				"title": "Redémarrer QA uniquement",
