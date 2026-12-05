@@ -24,7 +24,7 @@ ai_analyzer/
 ### Module Responsibilities
 
 #### `models.py`
-- Data models: `AnalyzerType`, `CostEstimate`, `AnalysisResult`
+- Data models: `AnalyzerType`, `CostEstimate`
 - Type definitions for vulnerabilities, bottlenecks, and code smells
 - Centralized type safety
 

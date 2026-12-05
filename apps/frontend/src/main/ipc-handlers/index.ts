@@ -17,7 +17,6 @@ import type { TerminalManager } from "../terminal-manager";
 import { registerAccessibilityHandlers } from "./accessibility-handlers";
 import { registerAutomationsHandlers } from "./automations-handlers";
 import { getAutoBuildSourcePath } from "./context/utils";
-import { registerSwarmHandlers } from "./swarm-handlers";
 import { registerAgentDebuggerHandlers } from "./agent-debugger-handlers";
 import { registerAgenteventsHandlers } from "./agent-events-handlers";
 import { registerTaskSandboxHandlers } from "./task-sandbox-handlers";
@@ -100,6 +99,7 @@ import { registerIdeationHandlers } from "./ideation-handlers";
 import { registerInsightsHandlers } from "./insights-handlers";
 import { registerFigmaHandlers } from "./figma-handlers";
 import { registerJiraHandlers } from "./jira-handlers";
+import { registerTrackerLinkHandlers } from "./tracker-link-handlers";
 import { registerLearningLoopHandlers } from "./learning-loop-handlers";
 import { registerMcpPinsHandlers } from "./mcp-pins-handlers";
 import { registerLinearHandlers } from "./linear-handlers";
@@ -239,6 +239,7 @@ export { registerI18nAgentHandlers } from "./i18n-agent-handlers";
 export { registerIdeationHandlers } from "./ideation-handlers";
 export { registerInsightsHandlers } from "./insights-handlers";
 export { registerJiraHandlers } from "./jira-handlers";
+export { registerTrackerLinkHandlers } from "./tracker-link-handlers";
 export { registerLearningLoopHandlers } from "./learning-loop-handlers";
 export { registerMcpPinsHandlers } from "./mcp-pins-handlers";
 export { registerLinearHandlers } from "./linear-handlers";
@@ -403,6 +404,8 @@ export function setupIpcHandlers(
 
 	// Jira integration handlers
 	registerJiraHandlers(agentManager, getMainWindow);
+	// A card linked to a ticket of any tracker
+	registerTrackerLinkHandlers();
 	registerFigmaHandlers();
 
 	// GitHub integration handlers
@@ -707,13 +710,6 @@ export function setupIpcHandlers(
 
 	// Offline Mode handlers (Feature 12 — local model routing + confidentiality)
 	registerOfflineModeHandlers();
-
-	// Swarm handlers (parallel subtask execution in dependency waves)
-	registerSwarmHandlers(
-		() => pythonEnvManager.getPythonPath(),
-		getBackendSourcePath,
-		getMainWindow,
-	);
 
 	// Automations: an event (issue labelled, CI red, schedule) creates a card
 	registerAutomationsHandlers(agentManager, getMainWindow);

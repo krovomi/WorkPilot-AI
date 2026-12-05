@@ -97,39 +97,16 @@ class TestReads:
         assert await connector.get_file("KEY") == {"name": "Shop"}
         assert figma[-1].headers["X-Figma-Token"] == TOKEN
 
-    async def test_get_file_nodes_joins_the_ids(self, figma, connector):
-        _route(figma, "GET", f"{FIGMA_API_BASE}/files/KEY/nodes", {"nodes": {}})
-
-        assert await connector.get_file_nodes("KEY", ["1:2", "3:4"]) == {"nodes": {}}
-        assert figma[-1].url.params["ids"] == "1:2,3:4"
-
     async def test_an_http_error_is_raised(self, figma, connector):
         _route(
             figma,
             "GET",
-            f"{FIGMA_API_BASE}/files/KEY/styles",
+            f"{FIGMA_API_BASE}/files/KEY",
             httpx.Response(403, json={"err": "forbidden"}),
         )
 
         with pytest.raises(httpx.HTTPStatusError):
-            await connector.get_file_styles("KEY")
-
-    async def test_components_and_comments(self, figma, connector):
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY/components",
-            {"meta": {"components": [{"name": "Button"}]}},
-        )
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY/comments",
-            {"comments": [{"message": "ok"}]},
-        )
-
-        assert await connector.get_file_components("KEY") == [{"name": "Button"}]
-        assert await connector.get_comments("KEY") == [{"message": "ok"}]
+            await connector.get_file("KEY")
 
 
 class TestExport:
@@ -155,92 +132,6 @@ class TestExport:
 
         with pytest.raises(ValueError, match="No image URL returned for node 1:2"):
             await connector.export_node_image("KEY", "1:2")
-
-    async def test_several_nodes_keep_their_order(self, figma, connector):
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/images/KEY",
-            {"images": {"a": "https://cdn/a.png"}},
-        )
-
-        results = await connector.export_multiple_nodes("KEY", ["a", "b"])
-
-        assert [(r.node_id, r.image_url) for r in results] == [
-            ("a", "https://cdn/a.png"),
-            ("b", ""),
-        ]
-        assert figma[-1].url.params["ids"] == "a,b"
-
-
-class TestDesignTokens:
-    async def test_each_style_type_maps_to_a_category(self, figma, connector):
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY/styles",
-            {
-                "meta": {
-                    "styles": [
-                        {
-                            "style_type": "FILL",
-                            "name": "Color/Primary/500",
-                            "key": "k1",
-                        },
-                        {"style_type": "TEXT", "name": "Heading XL", "key": "k2"},
-                        {"style_type": "EFFECT", "name": "Shadow_Soft", "key": "k3"},
-                        {"style_type": "GRID", "name": "/Grid 8/", "key": "k4"},
-                        {"style_type": "OTHER", "name": "Ignored", "key": "k5"},
-                    ]
-                }
-            },
-        )
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY",
-            {"styles": {"k1": {"name": "Primary 500"}, "k3": {}}},
-        )
-
-        tokens = await connector.extract_design_tokens("KEY")
-
-        assert tokens == [
-            FigmaDesignToken("color-primary-500", "figma:Primary 500", "color", "k1"),
-            FigmaDesignToken("heading-xl", "", "typography", "k2"),
-            FigmaDesignToken("shadow-soft", "figma:shadow-soft", "effect", "k3"),
-            FigmaDesignToken("grid-8", "", "spacing", "k4"),
-        ]
-
-    async def test_unresolved_values_still_return_the_tokens(self, figma, connector):
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY/styles",
-            {"meta": {"styles": [{"style_type": "FILL", "name": "Red", "key": "r"}]}},
-        )
-        _route(
-            figma, "GET", f"{FIGMA_API_BASE}/files/KEY", httpx.Response(500, text="x")
-        )
-
-        tokens = await connector.extract_design_tokens("KEY")
-
-        assert [(t.name, t.value) for t in tokens] == [("red", "")]
-
-    async def test_a_failing_style_list_gives_no_tokens(self, figma, connector):
-        _route(
-            figma,
-            "GET",
-            f"{FIGMA_API_BASE}/files/KEY/styles",
-            httpx.Response(401, text="no"),
-        )
-
-        assert await connector.extract_design_tokens("KEY") == []
-
-    async def test_a_file_without_styles_skips_resolution(self, figma, connector):
-        _route(figma, "GET", f"{FIGMA_API_BASE}/files/KEY/styles", {"meta": {}})
-
-        assert await connector.extract_design_tokens("KEY") == []
-        assert len(figma) == 1
 
 
 class TestComments:

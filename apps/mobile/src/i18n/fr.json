@@ -32,8 +32,18 @@
 			"JIRA_ISSUE_NOT_FOUND": "Jira ne connaît pas ce ticket, ou votre compte ne le voit pas.",
 			"JIRA_INVALID_PROJECT_KEY": "Ce n'est pas une clé de projet Jira (lettres, chiffres et _ seulement, en commençant par une lettre).",
 			"JIRA_INVALID_ISSUE_KEY": "Ce n'est pas une clé de ticket Jira.",
+			"JIRA_INVALID_QUERY": "Jira n'accepte pas cette recherche.",
 			"JIRA_PROJECT_KEY_REQUIRED": "Indiquez d'abord la clé Jira du projet.",
-			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant."
+			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant.",
+			"TRACKER_NOT_CONFIGURED": "Ce tracker n'est pas configuré pour le projet.",
+			"TRACKER_NOT_SUPPORTED": "Le serveur ne peut pas lier une tâche à ce tracker.",
+			"TRACKER_INVALID_KEY": "Ce n'est pas une clé de ticket de ce tracker.",
+			"TRACKER_NOT_LINKED": "La tâche n'est plus liée à un ticket de ce tracker. Tirez pour actualiser.",
+			"TRACKER_SAVE_FAILED": "Le tracker n'a pas confirmé le commentaire.",
+			"TRACKER_FORBIDDEN": "Votre rôle, ou votre jeton sur le tracker, ne le permet pas.",
+			"TRACKER_TICKET_NOT_FOUND": "Aucun ticket n'a ce numéro dans le tracker, ou votre jeton ne le voit pas.",
+			"TRACKER_TOKEN_MISSING": "Ajoutez votre jeton pour ce tracker dans Réglages → Mes jetons sur le serveur.",
+			"TRACKER_UNREACHABLE": "Le tracker n'a pas répondu comme prévu. Réessayez plus tard."
 		}
 	},
 	"signIn": {
@@ -621,7 +631,8 @@
 			"grok": "Grok",
 			"meta": "Meta Llama",
 			"openrouter": "OpenRouter",
-			"huggingface": "Hugging Face"
+			"huggingface": "Hugging Face",
+			"azure-openai": "Azure OpenAI"
 		},
 		"keySaved": "Clé enregistrée le {{date}}",
 		"serverAccount": "Le compte du serveur",
@@ -636,6 +647,10 @@
 		"namePlaceholder": "Perso, Client X…",
 		"key": "Clé d'API",
 		"newKey": "Nouvelle clé (vide pour garder l'actuelle)",
+		"endpoint": "Endpoint de la ressource Azure OpenAI",
+		"deployments": "Déploiements",
+		"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+		"endpointHelp": "La clé ne part que vers cette ressource : un nouvel endpoint demande une nouvelle clé. Le premier déploiement est celui par défaut ; sans déploiement, ceux du serveur servent.",
 		"claudeToken": "Jeton Claude Code (claude setup-token)",
 		"save": "Enregistrer",
 		"addTitle": "Ajouter un compte",
@@ -1380,7 +1395,14 @@
 		"edit": "Changer le Jira du projet",
 		"issuesTitle": "Tickets",
 		"search": "Chercher un ticket",
-		"searchPlaceholder": "Clé ou mots du titre",
+		"searchPlaceholder": "Clé ou mots",
+		"searchJira": "Chercher dans Jira",
+		"mine": "Mes tickets",
+		"currentSprint": "Sprint en cours",
+		"openOnly": "Tickets ouverts seulement",
+		"more": "Plus de tickets",
+		"points_one": "{{count}} point",
+		"points_other": "{{count}} points",
 		"empty": "Jira n'a aucun ticket dans ce projet.",
 		"noMatch": "Aucun ticket ne correspond.",
 		"onBoard": "Sur le tableau",
@@ -1399,5 +1421,34 @@
 		"email": "E-mail Atlassian (Jira Cloud, facultatif)",
 		"token": "Jeton Jira",
 		"saveToken": "Enregistrer mon jeton"
+	},
+	"trackerLinks": {
+		"title": "Tickets liés",
+		"none": "Aucun ticket lié à cette tâche.",
+		"imported": "Importé",
+		"trackers": {
+			"jira": "Jira",
+			"azure-devops": "Azure DevOps",
+			"github": "GitHub",
+			"gitlab": "GitLab",
+			"bitbucket": "Bitbucket"
+		},
+		"open": "Ouvrir {{key}}",
+		"unlink": "Délier",
+		"unlinkTitle": "Délier {{key}} ?",
+		"unlinkBody": "La tâche ne nommera plus ce ticket.",
+		"unlinkBodyComment": "La tâche ne nommera plus ce ticket, et le commentaire écrit dessus sera retiré.",
+		"link": "Lier à un ticket",
+		"tracker": "Tracker",
+		"key": "Clé du ticket",
+		"keyPlaceholder": "WP-12 ou l'adresse du ticket",
+		"numberPlaceholder": "42, #42 ou l'adresse du ticket",
+		"read": "Lire le ticket",
+		"confirm": "Lier {{key}}",
+		"replaces": "La tâche est liée à {{key}} : lier un autre ticket le remplace.",
+		"onOtherCard": "La tâche {{card}} est déjà liée à ce ticket.",
+		"comment": "Écrire sur le ticket un commentaire qui nomme cette tâche",
+		"commentHint": "Écrit une fois, avec votre propre jeton, pour retrouver la tâche depuis le ticket. Délier le retire.",
+		"commentFailed": "C'est fait, mais le commentaire du ticket n'a pas pu être écrit ou retiré : {{reason}}"
 	}
 }

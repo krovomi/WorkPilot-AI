@@ -5,10 +5,6 @@ import {
 	isTaskEffectivelyComplete,
 	resolveOverallProgress,
 } from "../../shared/progress";
-import type {
-	SubtaskNode,
-	SubtaskState as SwarmSubtaskState,
-} from "../../shared/types/swarm";
 import type { ExecutionPhase, Task } from "../../shared/types/task";
 import {
 	type ProviderFamily,
@@ -29,7 +25,7 @@ export type AgentActivity =
 	| "waiting"
 	| "pending"
 	| "exited";
-export type PixelAgentType = "terminal" | "task" | "swarm";
+export type PixelAgentType = "terminal" | "task";
 
 /** Seat value for an agent that is queued rather than seated. */
 export const NO_SEAT = -1;
@@ -54,9 +50,6 @@ export interface PixelAgent {
 	taskName?: string; // Associated task name (for speech bubble)
 	// Waiting queue fields
 	waitingIndex?: number; // Position in the waiting queue (pending/planning tasks only)
-	// Swarm fields
-	swarmWaveIndex?: number; // Wave this agent belongs to (swarm mode)
-	swarmSubtaskId?: string; // Subtask ID (swarm mode)
 }
 
 export interface PixelOfficeSettings {
@@ -149,10 +142,6 @@ interface PixelOfficeState {
 
 	// Actions
 	syncAll: (terminals: Terminal[], tasks: Task[]) => void;
-	/** Sync swarm agents from wave/subtask data */
-	syncSwarmAgents: (nodes: Record<string, SubtaskNode>) => void;
-	/** Drop every swarm character (the run ended, or swarm mode was turned off) */
-	clearSwarmAgents: () => void;
 	selectAgent: (id: string | null) => void;
 	/** Move the selection to the next/previous seated agent (keyboard nav) */
 	cycleSelection: (direction: 1 | -1) => string | null;
@@ -207,27 +196,6 @@ const ACTIVE_TASK_STATUSES = new Set<Task["status"]>([
 	"error",
 	"backlog",
 ]);
-
-/** Map swarm subtask state to pixel agent activity */
-function mapSwarmStateToActivity(state: SwarmSubtaskState): AgentActivity {
-	switch (state) {
-		case "pending":
-		case "queued":
-			return "pending";
-		case "running":
-			return "typing";
-		case "completed":
-			return "idle";
-		case "failed":
-			return "exited";
-		case "retrying":
-			return "running";
-		case "skipped":
-			return "exited";
-		default:
-			return "waiting";
-	}
-}
 
 // ── Seating ───────────────────────────────────────────────────
 
@@ -383,32 +351,6 @@ function buildTaskAgent(
 	};
 }
 
-function buildSwarmAgent(
-	subtaskId: string,
-	node: SubtaskNode,
-	existing: PixelAgent | undefined,
-	nextIdx: number,
-): PixelAgent {
-	const fullName = node.description || subtaskId;
-	const activity = mapSwarmStateToActivity(node.state);
-	const base = {
-		type: "swarm" as const,
-		name: shortTitle(fullName),
-		fullName,
-		activity,
-		swarmWaveIndex: node.waveIndex,
-		swarmSubtaskId: subtaskId,
-	};
-	if (existing) return { ...existing, ...base };
-	return {
-		id: `swarm:${subtaskId}`,
-		characterIndex: nextIdx % 6,
-		seatIndex: NO_SEAT,
-		isClaudeMode: true,
-		...base,
-	};
-}
-
 // ── Store ─────────────────────────────────────────────────────
 
 const DEFAULT_SETTINGS: PixelOfficeSettings = {
@@ -451,15 +393,6 @@ export const usePixelOfficeStore = create<PixelOfficeState>()(
 					if (!existing) nextIdx++;
 				}
 
-				// Swarm characters are owned by syncSwarmAgents — carry them through
-				// so a terminal opening mid-run does not empty the swarm desks. Copies,
-				// not the live objects: allocateSeats writes seat indices, and writing
-				// them into state that is already published is how a re-render gets
-				// skipped for a change that did happen.
-				for (const agent of state.agents) {
-					if (agent.type === "swarm") nextAgents.push({ ...agent });
-				}
-
 				allocateSeats(nextAgents);
 
 				for (const agent of nextAgents) {
@@ -468,37 +401,6 @@ export const usePixelOfficeStore = create<PixelOfficeState>()(
 				}
 
 				set({ agents: nextAgents, nextCharacterIndex: nextIdx });
-			},
-
-			syncSwarmAgents: (nodes: Record<string, SubtaskNode>) => {
-				const state = get();
-				const existingMap = new Map(state.agents.map((a) => [a.id, a]));
-				let nextIdx = state.nextCharacterIndex;
-
-				const nextAgents = state.agents
-					.filter((a) => a.type !== "swarm")
-					.map((a) => ({ ...a }));
-				for (const [subtaskId, node] of Object.entries(nodes)) {
-					const existing = existingMap.get(`swarm:${subtaskId}`);
-					nextAgents.push(buildSwarmAgent(subtaskId, node, existing, nextIdx));
-					if (!existing) nextIdx++;
-				}
-
-				allocateSeats(nextAgents);
-
-				for (const agent of nextAgents) {
-					if (agent.type !== "swarm") continue;
-					const signal = signalFor(existingMap.get(agent.id), agent);
-					if (signal) emitSignal(signal, agent);
-				}
-
-				set({ agents: nextAgents, nextCharacterIndex: nextIdx });
-			},
-
-			clearSwarmAgents: () => {
-				const remaining = get().agents.filter((a) => a.type !== "swarm");
-				if (remaining.length === get().agents.length) return;
-				set({ agents: allocateSeats(remaining.map((a) => ({ ...a }))) });
 			},
 
 			selectAgent: (id) => set({ selectedAgentId: id }),

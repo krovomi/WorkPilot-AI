@@ -2,6 +2,7 @@
  * Task-related types
  */
 
+import type { TrackerKind, TrackerLinkRecord } from "../tracker-links";
 import type { BlockedKind, HumanResolution } from "../utils/subtask-unblock";
 import type { BudgetPauseDetail } from "./cost-budget";
 import type { GeneratedReviewSource } from "./generated-review";
@@ -453,6 +454,9 @@ export interface AutomationOrigin {
 	ruleName: string;
 	eventKey: string;
 	url?: string;
+	/** A card of a chain: its place (from 1) and the chain's length. */
+	chainStep?: number;
+	chainTotal?: number;
 }
 
 /** A task's place in an automatic split (`apps/backend/task_split/`). */
@@ -547,6 +551,10 @@ export interface TaskMetadata {
 	jiraUrl?: string; // Jira issue URL
 	jiraState?: string; // Jira issue state
 	jiraType?: string; // Jira issue type (Bug, Story, Task, etc.)
+	// What was written back to the issue (main/jira-write-back.ts), once each
+	jiraPrLinked?: string; // the PR address linked from the issue
+	jiraMovedOnPr?: string; // the Jira status id applied when the PR opened
+	jiraMovedOnMerge?: string; // the Jira status id applied when the PR was merged
 	/** Jira's status category (new, indeterminate, done), the same in every language. */
 	jiraStateCategory?: "new" | "indeterminate" | "done";
 	/** The issue's story points in Jira; a card's points when it has no smart estimate. */
@@ -561,6 +569,14 @@ export interface TaskMetadata {
 	jiraComponents?: string[];
 	/** When the card last read its issue again (ISO date). */
 	jiraRefreshedAt?: string;
+
+	/**
+	 * What linking the card to a ticket by hand added, per tracker
+	 * (`shared/tracker-links.ts`): the ticket's identity stays in the fields
+	 * above, this keeps its title, when it was linked and the comment written
+	 * on the ticket.
+	 */
+	trackerLinks?: Partial<Record<TrackerKind, TrackerLinkRecord>>;
 
 	// Tracker d'origine de l'import (pilote le post-traitement : strip HTML,
 	// inlining des images en pièce jointe, etc.).

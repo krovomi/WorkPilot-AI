@@ -37,8 +37,14 @@ _ENV_TO_CLEAR = (
     "CHROME_DEVTOOLS_PORT",
     "GITHUB_PERSONAL_ACCESS_TOKEN",
     "JIRA_URL",
-    "JIRA_USERNAME",
+    "JIRA_INSTANCE_URL",
+    "JIRA_EMAIL",
     "JIRA_API_TOKEN",
+    "JIRA_DEPLOYMENT",
+    "JIRA_ENABLED",
+    "JIRA_MCP_SERVER",
+    "JIRA_MCP_WRITE",
+    "JIRA_PROJECT_KEY",
     "LINEAR_API_KEY",
 )
 
@@ -265,18 +271,17 @@ def test_a_server_that_needs_a_credential_waits_for_it(harness, monkeypatch):
     assert set(servers) == {"electron", "puppeteer"}
 
     monkeypatch.setenv("GITHUB_PERSONAL_ACCESS_TOKEN", _FAKE)
-    monkeypatch.setenv("JIRA_URL", "https://jira.example.test")
-    monkeypatch.setenv("JIRA_USERNAME", "someone")
+    monkeypatch.setenv("JIRA_INSTANCE_URL", "https://acme.atlassian.net")
+    monkeypatch.setenv("JIRA_EMAIL", "someone@example.com")
     servers = harness.build()["mcp_servers"]
     assert servers["github"]["env"] == {"GITHUB_PERSONAL_ACCESS_TOKEN": _FAKE}
-    assert "jira" not in servers  # still one of its three settings short
+    assert "jira" not in servers  # the project's Jira settings lack the token
 
     monkeypatch.setenv("JIRA_API_TOKEN", _FAKE)
-    assert harness.build()["mcp_servers"]["jira"]["env"] == {
-        "JIRA_URL": "https://jira.example.test",
-        "JIRA_USERNAME": "someone",
-        "JIRA_API_TOKEN": _FAKE,
-    }
+    jira = harness.build()["mcp_servers"]["jira"]
+    assert jira["type"] == "http"
+    assert jira["url"] == "https://mcp.atlassian.com/v2/mcp"
+    assert jira["headers"]["Authorization"].startswith("Basic ")
 
 
 def test_custom_servers_start_only_when_the_type_requires_them(harness, monkeypatch):

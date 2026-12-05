@@ -9,7 +9,7 @@
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 import { ApiError } from "../../../../api/client";
 import { useApi, useSession } from "../../../../auth/session";
 import { useLoad } from "../../../../hooks/useLoad";
@@ -22,7 +22,10 @@ import {
 	type JiraDeployment,
 	type JiraImportResult,
 	type JiraIssue,
+	type JiraSearch,
 	MAX_IMPORT,
+	NO_SEARCH,
+	plannedSprint,
 } from "../../../../jira/types";
 import { Button, ErrorBanner, Field, Loading, Section } from "../../../../ui/components";
 import { Icon } from "../../../../ui/Icon";
@@ -194,20 +197,48 @@ function Issues({ projectId }: { projectId: string }) {
 	const api = useApi();
 	const router = useRouter();
 	const { can } = useSession();
-	const load = useCallback(() => api.jiraIssues(projectId), [api, projectId]);
+	// What Jira was asked: the words sent and the filters; the typed words
+	// narrow the loaded issues at once, and are sent when searched.
+	const [search, setSearch] = useState<JiraSearch>(NO_SEARCH);
+	const load = useCallback(() => api.jiraIssues(projectId, search), [api, projectId, search]);
 	const issues = useLoad(load);
+	// The pages loaded after the first, for this search.
+	const [more, setMore] = useState<{ search: JiraSearch; items: JiraIssue[]; next: string | null } | null>(null);
+	const [loadingMore, setLoadingMore] = useState(false);
 	const [query, setQuery] = useState("");
 	const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<unknown>(null);
 	const [results, setResults] = useState<JiraImportResult[] | null>(null);
-	const shown = useMemo(() => filterIssues(issues.data ?? [], query), [issues.data, query]);
+	const extra = more?.search === search ? more : null;
+	const next = extra ? extra.next : (issues.data?.next ?? null);
+	const loaded = useMemo(() => [...(issues.data?.items ?? []), ...(extra?.items ?? [])], [issues.data, extra]);
+	const shown = useMemo(
+		() => (query.trim() === search.text ? loaded : filterIssues(loaded, query)),
+		[loaded, query, search.text],
+	);
 	const mayImport = can("task.write");
 
 	if (issues.loading && !issues.data) return <Loading />;
 	if (issues.error instanceof ApiError && issues.error.code === "JIRA_TOKEN_MISSING") {
 		return <TokenForm onSaved={issues.reload} />;
 	}
+
+	const searching = search.text !== "" || search.mine || search.currentSprint || search.openOnly;
+	const ask = (change: Partial<JiraSearch>) => setSearch((current) => ({ ...current, ...change }));
+
+	const loadMore = async (cursor: string) => {
+		setLoadingMore(true);
+		setError(null);
+		try {
+			const page = await api.jiraIssues(projectId, search, cursor);
+			setMore({ search, items: [...(extra?.items ?? []), ...page.items], next: page.next });
+		} catch (err) {
+			setError(err);
+		} finally {
+			setLoadingMore(false);
+		}
+	};
 
 	const toggle = (key: string) =>
 		setChosen((current) => {
@@ -252,9 +283,28 @@ function Issues({ projectId }: { projectId: string }) {
 				autoCapitalize="none"
 				autoCorrect={false}
 				placeholder={t("jira.searchPlaceholder")}
+				returnKeyType="search"
+				onSubmitEditing={() => ask({ text: query.trim() })}
 			/>
+			{query.trim() !== search.text ? (
+				<Button
+					label={t("jira.searchJira")}
+					icon="search"
+					variant="secondary"
+					onPress={() => ask({ text: query.trim() })}
+				/>
+			) : null}
+			<Filter label={t("jira.mine")} value={search.mine} onChange={(mine) => ask({ mine })} />
+			<Filter
+				label={t("jira.currentSprint")}
+				value={search.currentSprint}
+				onChange={(currentSprint) => ask({ currentSprint })}
+			/>
+			<Filter label={t("jira.openOnly")} value={search.openOnly} onChange={(openOnly) => ask({ openOnly })} />
 			{issues.data && shown.length === 0 ? (
-				<Text style={{ color: theme.textMuted }}>{t(query ? "jira.noMatch" : "jira.empty")}</Text>
+				<Text style={{ color: theme.textMuted }}>
+					{t(query || searching ? "jira.noMatch" : "jira.empty")}
+				</Text>
 			) : null}
 			{shown.map((issue) => (
 				<IssueRow
@@ -266,6 +316,15 @@ function Issues({ projectId }: { projectId: string }) {
 					onOpenCard={openCard}
 				/>
 			))}
+			{next ? (
+				<Button
+					label={t("jira.more")}
+					icon="chevron-down"
+					variant="secondary"
+					busy={loadingMore}
+					onPress={() => void loadMore(next)}
+				/>
+			) : null}
 			{mayImport ? (
 				<Button
 					label={t("jira.import", { count: chosen.size })}
@@ -296,7 +355,15 @@ function IssueRow({
 }) {
 	const { t } = useTranslation();
 	const theme = useTheme();
+	const sprint = plannedSprint(issue);
 	const details = [issue.workItemType, issue.state, issue.priority].filter(Boolean).join(" · ");
+	const work = [
+		issue.epic?.key,
+		sprint?.name,
+		typeof issue.storyPoints === "number" ? t("jira.points", { count: issue.storyPoints }) : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
 	const body = (
 		<>
 			<View style={styles.line}>
@@ -307,6 +374,7 @@ function IssueRow({
 			</View>
 			<Text style={{ color: theme.text, fontWeight: "600" }}>{issue.title}</Text>
 			{details ? <Text style={{ color: theme.textMuted, fontSize: 12 }}>{details}</Text> : null}
+			{work ? <Text style={{ color: theme.textMuted, fontSize: 12 }}>{work}</Text> : null}
 			{issue.assignedTo ? <Text style={{ color: theme.textFaint, fontSize: 12 }}>{issue.assignedTo}</Text> : null}
 		</>
 	);
@@ -339,6 +407,22 @@ function IssueRow({
 				<View style={{ flex: 1, gap: 2 }}>{body}</View>
 			</View>
 		</Pressable>
+	);
+}
+
+/** One of the search's filters: a labelled switch. */
+function Filter({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
+	const theme = useTheme();
+	return (
+		<View style={styles.filter}>
+			<Text style={{ color: theme.text, flex: 1 }}>{label}</Text>
+			<Switch
+				accessibilityLabel={label}
+				value={value}
+				onValueChange={onChange}
+				trackColor={{ true: theme.accent, false: theme.elevated }}
+			/>
+		</View>
 	);
 }
 
@@ -401,5 +485,6 @@ const styles = StyleSheet.create({
 	check: { flexDirection: "row", alignItems: "flex-start", gap: SPACE.sm },
 	line: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
 	choices: { flexDirection: "row", flexWrap: "wrap", gap: SPACE.sm },
+	filter: { flexDirection: "row", alignItems: "center", gap: SPACE.sm },
 	choice: { borderWidth: 1, borderRadius: RADIUS.md, paddingHorizontal: SPACE.md, paddingVertical: SPACE.sm },
 });

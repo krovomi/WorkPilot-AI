@@ -8,6 +8,7 @@ import type { AgentCliTool } from "../types/agent-cli";
 import type { APIProfile } from "../types/profile";
 import { detectProvider } from "../utils/provider-detection";
 import { GATEWAY_PROVIDERS } from "../constants/gateway-providers";
+import { AZURE_OPENAI_ID } from "../constants/azure-openai";
 
 export interface Provider {
 	name: string;
@@ -260,6 +261,18 @@ class ProviderRegistry {
 			});
 		}
 
+		// --- Azure OpenAI: its models are the deployments named in Settings ---
+		this.providers.set(AZURE_OPENAI_ID, {
+			name: AZURE_OPENAI_ID,
+			label: "Azure OpenAI",
+			description: "OpenAI models deployed in your own Azure resource",
+			category: "special",
+			requiresApiKey: true,
+			requiresOAuth: false,
+			requiresCLI: false,
+			models: [],
+		});
+
 		// --- AWS Bedrock ---
 		this.providers.set("aws", {
 			name: "aws",
@@ -479,8 +492,8 @@ class ProviderRegistry {
 			}
 
 			if (provider.requiresOAuth) {
-				// Logique OAuth spécifique au provider
-				status.authenticated = this.checkOAuthStatus(name);
+				// Anthropic, the only OAuth provider checked here, returned above.
+				status.authenticated = false;
 			}
 		} catch (error) {
 			status.error = error instanceof Error ? error.message : "Unknown error";
@@ -537,23 +550,6 @@ class ProviderRegistry {
 		if (nameLower.includes("windsurf")) return "windsurf";
 
 		return "custom";
-	}
-
-	/**
-	 * Vérifie le statut OAuth pour un provider
-	 */
-	private checkOAuthStatus(providerName: string): boolean {
-		// Logique OAuth spécifique
-		if (providerName === "anthropic") {
-			// Vérifier le token Claude Code OAuth
-			return (
-				typeof localStorage !== "undefined" &&
-				(localStorage.getItem("claude_oauth_token") ||
-					localStorage.getItem("anthropic_api_key")) !== null
-			);
-		}
-
-		return false;
 	}
 
 	/**

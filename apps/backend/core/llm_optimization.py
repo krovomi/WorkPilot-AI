@@ -560,7 +560,9 @@ def compatible_effort_params(
     """The effort fields for one of the OpenAI-compatible providers, or None."""
     if provider == "deepseek":
         return deepseek_effort_params(model, thinking_budget)
-    if provider in ("openrouter", "huggingface"):
+    if provider in ("openrouter", "huggingface", "azure-openai"):
+        # Azure OpenAI takes OpenAI's `reasoning_effort` on its reasoning
+        # deployments; another deployment refuses it and is retried without.
         return gateway_effort_params(provider, thinking_budget)
     if provider == "grok":
         effort = grok_reasoning_effort(model, thinking_budget)

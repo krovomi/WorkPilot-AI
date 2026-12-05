@@ -364,9 +364,16 @@ export const IPC_CHANNELS = {
 	JIRA_CHECK_CONNECTION: "jira:checkConnection",
 	JIRA_TEST_CONNECTION: "jira:testConnection",
 	JIRA_GET_ATTACHMENTS: "jira:getAttachments",
+	JIRA_LIST_STATUSES: "jira:listStatuses",
 	JIRA_SEARCH_ISSUES: "jira:searchIssues",
 	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
 	JIRA_GET_PROJECT_META: "jira:getProjectMeta",
+
+	// A card linked to a ticket of any tracker (shared/tracker-links.ts)
+	TRACKER_LINKS_AVAILABLE: "trackerLinks:available",
+	TRACKER_LINKS_LOOKUP: "trackerLinks:lookup",
+	TRACKER_LINKS_LINK: "trackerLinks:link",
+	TRACKER_LINKS_UNLINK: "trackerLinks:unlink",
 
 	// Figma: the token is written, never read back
 	FIGMA_TOKEN_STATUS: "figma:tokenStatus",
@@ -1106,6 +1113,9 @@ export const IPC_CHANNELS = {
 	AUTOMATIONS_GET: "automations:get",
 	AUTOMATIONS_RUN: "automations:run",
 	AUTOMATIONS_SAVE: "automations:save",
+	AUTOMATIONS_SCHEDULER_START: "automations:schedulerStart",
+	AUTOMATIONS_SCHEDULER_STATUS: "automations:schedulerStatus",
+	AUTOMATIONS_SCHEDULER_STOP: "automations:schedulerStop",
 	BENCH_CANDIDATES: "bench:candidates",
 	BENCH_DISCARD: "bench:discard",
 	BENCH_EVENT: "bench:event",
@@ -1461,11 +1471,6 @@ export const IPC_CHANNELS = {
 	SPRINTS_PROPOSE: "sprints:propose",
 	SPRINTS_SAVE: "sprints:save",
 	SPRINTS_START: "sprints:start",
-	SWARM_ANALYZE: "swarm:analyze",
-	SWARM_CANCEL: "swarm:cancel",
-	SWARM_EVENT: "swarm:event",
-	SWARM_START: "swarm:start",
-	SWARM_STATUS: "swarm:status",
 	TASK_PAUSE: "TASK_PAUSE",
 	TASK_RESUME: "TASK_RESUME",
 	TEAM_BOT_GET_CONFIG: "teamBot:getConfig",

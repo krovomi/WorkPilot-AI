@@ -13,16 +13,23 @@ argument, never as part of a script:
 DevOps project and repository. The credentials come from the environment
 (``AZURE_DEVOPS_PAT``, ``AZURE_DEVOPS_ORG_URL``) with the configured project
 (``AZURE_DEVOPS_PROJECT``) as a fallback for the remote.
+
+A card linked to a work item by hand names itself there by one discussion
+comment: ``add_comment`` (plain text, escaped by the connector so that it
+renders as written) and ``delete_comment`` when the card is unlinked
+(docs/architecture/tracker-links.md).
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
@@ -32,7 +39,16 @@ OPERATIONS = (
     "get_work_item",
     "list_repositories",
     "detect_repository",
+    "add_comment",
+    "delete_comment",
 )
+
+#: Azure DevOps ids (work items, comments) are 32-bit.
+MAX_ID = 2**31 - 1
+#: The longest comment the app writes.
+MAX_COMMENT = 4000
+#: Control characters a comment never carries (line breaks stay).
+_CONTROL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f]")
 
 
 class CallError(Exception):
@@ -57,7 +73,34 @@ def _settings_class() -> type:
     return Settings
 
 
-def _work_item(item: Any) -> dict[str, Any]:
+def _web_url(item_id: Any, project: str | None) -> str | None:
+    """The work item's page in Azure Boards (``url`` is its REST address)."""
+    org_url = (os.environ.get("AZURE_DEVOPS_ORG_URL") or "").rstrip("/")
+    if not project or not org_url or not isinstance(item_id, int):
+        return None
+    return f"{org_url}/{quote(project, safe='')}/_workitems/edit/{item_id}"
+
+
+def _positive_id(value: Any, what: str) -> int:
+    if isinstance(value, bool):
+        raise CallError(f"Invalid {what}")
+    try:
+        number = int(str(value).strip())
+    except ValueError:
+        raise CallError(f"Invalid {what}") from None
+    if not 0 < number <= MAX_ID:
+        raise CallError(f"Invalid {what}")
+    return number
+
+
+def _comment_text(value: Any) -> str:
+    text = _CONTROL.sub(" ", value if isinstance(value, str) else "").strip()
+    if not text or len(text) > MAX_COMMENT:
+        raise CallError("Invalid comment")
+    return text
+
+
+def _work_item(item: Any, project: str | None = None) -> dict[str, Any]:
     created = item.created_date
     return {
         "id": item.id,
@@ -74,6 +117,7 @@ def _work_item(item: Any) -> dict[str, Any]:
         "areaPath": item.area_path,
         "iterationPath": item.iteration_path,
         "url": item.url,
+        "webUrl": _web_url(item.id, project),
         "acceptanceCriteria": item.acceptance_criteria,
     }
 
@@ -148,14 +192,33 @@ def call(project_dir: Path, operation: str, params: dict[str, Any]) -> Any:
             }
             for repo in _connector(project).list_repositories(project)
         ]
+    if operation in ("add_comment", "delete_comment"):
+        return _comment_call(project, operation, params)
     connector = _connector(project)
     if operation == "get_work_item":
         item = connector.get_item(project=project, item_id=int(params["work_item_id"]))
-        return _work_item(item)
+        return _work_item(item, project)
     items = connector.list_backlog_items(
         project, params.get("item_types"), int(params.get("max_items", 100))
     )
-    return [_work_item(item) for item in items]
+    return [_work_item(item, project) for item in items]
+
+
+def _comment_call(project: str | None, operation: str, params: dict[str, Any]) -> Any:
+    """Writes or removes the comment that names a card on its work item."""
+    work_item_id = _positive_id(params.get("work_item_id"), "work item")
+    if operation == "add_comment":
+        text = _comment_text(params.get("text"))
+        comment_id = None
+    else:
+        text = ""
+        comment_id = _positive_id(params.get("comment_id"), "comment")
+    if not project:
+        raise CallError("Project name is required to comment a work item")
+    connector = _connector(project)
+    if comment_id is None:
+        return {"id": str(connector.add_text_comment(project, work_item_id, text))}
+    return {"deleted": connector.delete_comment(project, work_item_id, comment_id)}
 
 
 def _answerable_errors() -> tuple[type[BaseException], ...]:

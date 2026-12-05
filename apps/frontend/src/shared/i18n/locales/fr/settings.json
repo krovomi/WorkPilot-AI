@@ -251,7 +251,7 @@
 				"antigravity": "Agent de code de Google, piloté via le CLI agy",
 				"pi": "Agent de code minimaliste, piloté via le CLI pi",
 				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP",
-				"azure": "Modèles Azure OpenAI sur votre point de terminaison Azure"
+				"azure-openai": "Les modèles OpenAI déployés dans votre propre ressource Azure"
 			},
 			"title": "Comptes",
 			"gatewayCatalog": {
@@ -548,69 +548,125 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Tâches Planifiées",
-		"description": "Tâches récurrentes et ponctuelles gérées par le planificateur.",
-		"addTask": "Ajouter une Tâche",
-		"table": {
-			"task": "Tâche",
-			"cron": "Cron",
-			"priority": "Priorité",
-			"status": "Statut",
-			"nextRun": "Prochaine Exécution"
-		},
-		"settings": {
-			"title": "Paramètres du Planificateur",
-			"description": "Configuration globale pour le planificateur de tâches en arrière-plan.",
+	"planner": {
+		"title": "Tâches planifiées",
+		"description": "Les cartes que vos projets créent selon un horaire : chaque tâche planifiée est une automatisation de son projet. Une chaîne crée plusieurs cartes qui démarrent l'une après l'autre.",
+		"engine": {
+			"title": "Planificateur",
+			"description": "Surveille l'horloge des tâches planifiées des projets de cet ordinateur. Celles d'un projet d'équipe sont lancées par le serveur.",
+			"reading": "Lecture de l'état du planificateur…",
+			"running": "En marche",
+			"stopped": "Arrêté",
+			"lastCheck": "Dernière vérification {{at}}",
+			"noCheckYet": "Pas encore de vérification",
+			"nextCheck": "prochaine {{at}}",
+			"stoppedWarning": "Les tâches planifiées des projets de cet ordinateur ne se lanceront pas tant que le planificateur n'est pas redémarré.",
+			"start": "Démarrer",
+			"stop": "Arrêter",
+			"statusError": "L'état du planificateur n'a pas pu être lu : {{error}}",
 			"autoStart": {
-				"label": "Démarrage automatique du planificateur",
-				"description": "Démarrer le démon du planificateur au lancement de l'application"
+				"label": "Démarrer le planificateur avec l'app",
+				"description": "Désactivé : le planificateur attend « Démarrer » à chaque ouverture de l'app."
 			},
 			"checkInterval": {
-				"label": "Intervalle de vérification (secondes)",
-				"description": "Fréquence à laquelle le planificateur vérifie les tâches à exécuter"
+				"label": "Intervalle de vérification",
+				"value": "{{seconds}} s",
+				"description": "Fréquence à laquelle le planificateur cherche les tâches dues ; relue à chaque vérification une fois les réglages enregistrés. Les autres automatisations des projets gardent leur passage toutes les 5 minutes."
 			}
 		},
-		"chains": {
-			"title": "Chaînes de Tâches",
-			"description": "Pipelines de tâches séquentielles. Quand une tâche se termine, la suivante démarre automatiquement. Optionnellement s'arrêter en cas d'erreur.",
-			"noChains": "Aucune chaîne de tâches configurée"
+		"list": {
+			"title": "Tâches planifiées",
+			"add": "Ajouter une tâche planifiée",
+			"empty": "Aucune tâche planifiée pour l'instant. Ajoutez-en une ici, ou une règle « À une heure de la journée » dans les Automatisations d'un projet.",
+			"noProject": "Ajoutez d'abord un projet : une tâche planifiée crée ses cartes dans un projet.",
+			"loadFailed": "{{project}} : ses tâches planifiées n'ont pas pu être lues ({{error}}).",
+			"columns": {
+				"task": "Tâche",
+				"when": "Quand",
+				"status": "Statut",
+				"runs": "Passages",
+				"actions": "Actions"
+			},
+			"server": "Serveur",
+			"chain_one": "Chaîne de {{count}} carte",
+			"chain_other": "Chaîne de {{count}} cartes",
+			"drafts": "Brouillons",
+			"starts": "Démarre seule",
+			"status": {
+				"active": "Active",
+				"paused": "En pause",
+				"error": "Erreur"
+			},
+			"never": "Jamais lancée",
+			"noNextRun": "Pas de prochain passage",
+			"confirmDelete": {
+				"title": "Supprimer « {{name}} » ?",
+				"description": "La tâche est retirée de {{project}}. Les cartes qu'elle a déjà créées restent sur le tableau."
+			},
+			"nextRun": "Prochain {{at}}",
+			"lastRun": "Dernier {{at}}"
 		},
-		"status": {
-			"pending": "en attente",
-			"running": "en cours",
-			"paused": "en pause",
-			"completed": "terminé",
-			"failed": "échoué"
+		"editor": {
+			"addTitle": "Nouvelle tâche planifiée",
+			"editTitle": "Modifier « {{name}} »",
+			"project": "Projet",
+			"name": "Nom",
+			"when": "Quand",
+			"modes": {
+				"days": "Jours et heure",
+				"cron": "Expression cron"
+			},
+			"cron": "Expression cron",
+			"cronHelp": "Minute, heure, jour du mois, mois, jour de la semaine. Exemple : 0 9 * * 1-5.",
+			"cronInvalid": "Il faut cinq champs valides (minute heure jour-du-mois mois jour-de-la-semaine).",
+			"nextRuns": "Prochains passages : {{list}}",
+			"noNextRun": "Cette expression ne se déclenche pas dans les cinq prochaines années.",
+			"timeZone": "Les heures sont celles de la machine qui lance la tâche : cet ordinateur, ou le serveur pour un projet d'équipe.",
+			"title": "Titre de la carte",
+			"prompt": "Ce que l'agent doit faire",
+			"incomplete": "Pour enregistrer, renseignez le nom, le titre et la description de la carte, un horaire valide et chaque carte de la chaîne.",
+			"chain": {
+				"title": "Puis, dans l'ordre",
+				"description": "Cartes créées avec la première, chacune bloquée par la précédente.",
+				"step": "Carte {{n}}",
+				"stepTitle": "Titre de la carte {{n}}",
+				"stepPrompt": "Description de la carte {{n}}",
+				"moveUp": "Monter la carte {{n}}",
+				"moveDown": "Descendre la carte {{n}}",
+				"remove": "Retirer la carte {{n}}",
+				"add": "Ajouter une carte",
+				"max": "Au plus {{max}} cartes suivent la première.",
+				"drafts": "Brouillons : chaque carte de la chaîne attend que vous la démarriez.",
+				"starts": "La première carte démarre seule, puis chacune quand la précédente est terminée."
+			},
+			"save": "Enregistrer la tâche"
+		},
+		"chains": {
+			"title": "Chaînes en cours",
+			"description": "Le dernier passage de chaque tâche chaînée, carte par carte.",
+			"empty": "Aucune chaîne n'a encore tourné.",
+			"startedAt": "créée {{at}}",
+			"state": {
+				"waiting": "En attente",
+				"running": "En cours",
+				"done": "Terminée",
+				"missing": "Plus sur le tableau"
+			}
 		},
 		"cronReference": {
-			"title": "Référence des Expressions Cron",
-			"description": "Syntaxe cron POSIX standard à 5 champs : minute heure jour-du-mois mois jour-de-la-semaine",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Expressions cron",
+			"description": "Cinq champs : minute heure jour-du-mois mois jour-de-la-semaine (0 ou 7 pour dimanche). Nombres, *, listes, plages et pas ; pas de noms.",
+			"expression": "Expression",
+			"meaning": "Signification",
+			"use": "Utiliser",
+			"useLabel": "Utiliser {{cron}}",
 			"examples": {
 				"daily": "Tous les jours à 22:00",
 				"every15min": "Toutes les 15 minutes",
 				"weekly": "Tous les lundis à 03:00",
-				"monthly": "Premier jour de chaque mois à minuit",
-				"workHours": "Toutes les heures, lun-ven, 9h à 17h"
+				"monthly": "Le premier de chaque mois à minuit",
+				"workHours": "Toutes les heures de 9:00 à 17:00, du lundi au vendredi"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Scan de sécurité quotidien",
-				"nextRun": "Ce soir 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Mise à jour hebdomadaire des dépendances",
-				"nextRun": "Lundi 03:00"
-			},
-			"hourlyLog": {
-				"name": "Vérification horaire des logs"
-			},
-			"ciPipeline": "Pipeline CI"
 		}
 	},
 	"accounts": {
@@ -1315,7 +1371,31 @@
 		"apiTokenExpiry": "Un jeton d'API Atlassian expire au plus tard au bout d'un an : si la connexion échoue soudain, créez-en un nouveau. Un jeton avec portées (scopes) fonctionne aussi, à condition d'inclure la lecture de Jira.",
 		"personalToken": "Jeton d'accès personnel",
 		"personalTokenDescription": "Créez-le dans Jira : votre profil, puis Jetons d'accès personnels. Il remplace l'e-mail et le mot de passe.",
-		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel"
+		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel",
+		"writeBack": {
+			"title": "Retour vers Jira",
+			"description": "Ce qu'une carte importée de Jira écrit sur son ticket une fois qu'elle a une pull request.",
+			"comment": "Commenter le ticket avec le lien de la PR",
+			"commentDescription": "La PR est toujours liée depuis le ticket (liens web) ; ceci ajoute aussi un commentaire avec son adresse.",
+			"statusOnPr": "À l'ouverture de la PR, passer le ticket à",
+			"statusOnMerge": "À la fusion de la PR, passer le ticket à",
+			"leaveStatus": "Ne pas changer son statut",
+			"statusById": "Statut {{id}} (lisez les statuts pour voir son nom)",
+			"loadStatuses": "Lire les statuts",
+			"statusesHint": "Les statuts des workflows du projet. Un ticket ne change que là où son workflow mène depuis son statut actuel.",
+			"statusesNeedProject": "Renseignez l'adresse, le jeton et la clé de projet pour lire les statuts.",
+			"mcpTitle": "Serveur MCP Jira des agents",
+			"mcpAuto": "Automatique (Atlassian pour Cloud, mcp-atlassian pour Data Center)",
+			"mcpOfficial": "Serveur MCP d'Atlassian (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (communautaire, Cloud et Data Center)",
+			"mcpOff": "Aucun",
+			"mcpDescription": "Un agent auquel vous ajoutez « jira » (Outils des agents) atteint le Jira de ce projet avec ces réglages, sans rien ressaisir.",
+			"mcpOfficialHint": "Atlassian n'accepte ici un jeton d'API que s'il a été créé avec des portées (read:jira-work au moins) et si l'administrateur de votre organisation a autorisé l'authentification par jeton d'API. Sinon, choisissez mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Le serveur MCP d'Atlassian ne sert que Jira Cloud : choisissez mcp-atlassian pour Data Center.",
+			"mcpCommunityHint": "Lancé par uv (uvx), dans une version figée par WorkPilot. Installez uv s'il n'est pas sur cet ordinateur.",
+			"mcpWrite": "Autoriser les agents à modifier Jira",
+			"mcpWriteDescription": "Désactivé : les agents ne font que lire (tickets, commentaires, sprints). Activé : ils peuvent aussi créer, modifier, commenter et déplacer des tickets. Un ticket est un contenu externe : laissez désactivé sauf besoin."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1736,7 +1816,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Suivi des issues Jira & Confluence. Nécessite les variables d'env JIRA_URL, JIRA_USERNAME et JIRA_API_TOKEN."
+				"description": "Jira avec les réglages Jira du projet : serveur MCP d'Atlassian pour Cloud, mcp-atlassian pour Data Center. En lecture seule sauf si les réglages Jira autorisent l'écriture."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",
@@ -2601,7 +2681,8 @@
 			"base": "Branche de base",
 			"sentryOrg": "Organisation Sentry",
 			"sentryProject": "Projet Sentry",
-			"sentryHost": "Hôte Sentry"
+			"sentryHost": "Hôte Sentry",
+			"cron": "Expression cron"
 		},
 		"triggers": {
 			"issue_labeled": "Une issue reçoit une étiquette (GitHub ou GitLab)",
@@ -2619,7 +2700,9 @@
 			"dailyCap": "Les événements au-delà du plafond attendent le lendemain ; aucun n'est perdu.",
 			"pr_opened": "Seulement les PR ouvertes après la création de la règle, par quelqu'un d'autre que toi et pas par un bot. Une PR en brouillon attend d'être prête pour la revue. Laisse la branche vide pour toutes les branches de base.",
 			"review": "La règle lance la revue de GitHub PRs, avec le moteur de cette page. La revue n'est jamais publiée : elle t'attend dans GitHub PRs jusqu'à ce que tu la publies, la modifies ou l'écartes. Personne n'est assigné. Le plafond du jour compte les revues.",
-			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes."
+			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes.",
+			"chainKept_one": "Puis {{count}} autre carte, qui attend la précédente. La chaîne se modifie dans Réglages › Planificateur.",
+			"chainKept_other": "Puis {{count}} autres cartes, chacune attend la précédente. La chaîne se modifie dans Réglages › Planificateur."
 		},
 		"summary": {
 			"issue_labeled": "Issue étiquetée « {{label}} »",
@@ -2627,7 +2710,10 @@
 			"schedule": "{{days}} à {{time}}",
 			"pr_opened": "PR ouverte vers {{base}}",
 			"prod_incident": "Incident de production du dossier d'incidents",
-			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents"
+			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, une chaîne de {{count}} carte",
+			"withChain_other": "{{when}}, une chaîne de {{count}} cartes"
 		},
 		"status": {
 			"never": "Pas encore lancée",
@@ -2666,7 +2752,8 @@
 			"incident_predates_rule": "l'incident était là avant la règle",
 			"incident_too_large": "le fichier d'incident dépasse 256 Ko",
 			"incident_unreadable": "le fichier d'incident n'est pas un objet JSON",
-			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur"
+			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur",
+			"chain_open": "la chaîne précédente a encore des cartes à terminer"
 		},
 		"anyBranch": "n'importe quelle branche",
 		"reviewDrafts": "les revues t'attendent",
@@ -2714,7 +2801,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "URL de l'API",
 		"defaultModel": "Modèle par défaut",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Clé 1 ou clé 2 de la ressource",
+			"endpoint": "Point de terminaison de la ressource",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "Les noms des déploiements de votre ressource (Azure AI Foundry > Déploiements), séparés par des virgules. Le premier est celui par défaut ; les autres sont proposés dans les listes de modèles."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Nom du modèle personnalisé",
@@ -3085,6 +3179,10 @@
 			"secretPlaceholder": "Collez la clé d'accès secrète du compte",
 			"secretKeep": "Laisser vide pour garder le secret enregistré",
 			"region": "Région",
+			"endpoint": "Endpoint de la ressource Azure OpenAI",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "La clé ne part que vers cette ressource : un nouvel endpoint demande une nouvelle clé. Le premier déploiement est celui par défaut ; sans déploiement, ceux de la page Azure OpenAI servent.",
 			"testUnchecked": "Clé enregistrée. {{provider}} n'offre aucune vérification que WorkPilot puisse lancer avec elle : la première tâche dira si elle marche."
 		},
 		"spend": {

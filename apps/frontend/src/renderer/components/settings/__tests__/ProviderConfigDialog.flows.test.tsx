@@ -192,7 +192,11 @@ describe("a provider with an API key only", () => {
 		const provider = { id: "azure-openai", name: "Azure", isConfigured: true };
 		open("azure-openai", {
 			provider,
-			settings: { globalAzureApiKey: "k", globalAzureApiBaseUrl: "https://a" },
+			settings: {
+				globalAzureOpenAIApiKey: "k",
+				globalAzureOpenAIEndpoint: "https://res.openai.azure.com",
+				globalAzureOpenAIDeployments: "gpt-5",
+			},
 		});
 		confirmAction.mockResolvedValueOnce(false);
 		await act(async () => fireEvent.click(button("Delete")));
@@ -203,9 +207,10 @@ describe("a provider with an API key only", () => {
 			expect.objectContaining({ destructive: true }),
 		);
 		expect(onSettingsChange).toHaveBeenCalledWith({
-			globalAzureApiKey: "",
-			globalAzureApiKeyEnabled: false,
-			globalAzureApiBaseUrl: "",
+			globalAzureOpenAIApiKey: "",
+			globalAzureOpenAIApiKeyEnabled: false,
+			globalAzureOpenAIEndpoint: "",
+			globalAzureOpenAIDeployments: "",
 		});
 		expect(onOpenChange).toHaveBeenCalledWith(false);
 	});

@@ -1,7 +1,8 @@
 /**
  * The Jira handlers: the connection, the project's issues, a search, one
  * issue and its images, issues read again by key, the project's types and
- * statuses. Jira is reached through the backend runner (`jira-connector.ts`),
+ * statuses, and the statuses offered to the write-back (`jira-write-back.ts`).
+ * Jira is reached through the backend runner (`jira-connector.ts`),
  * the project's credentials in its environment only. Every channel registers
  * on `jiraIpcMain` (`jira-ipc-guard.ts`), which checks what the renderer
  * sends before the handler runs. A failure the screen knows travels as its
@@ -15,6 +16,7 @@ import {
 	isJiraDeployment,
 	isJiraErrorCode,
 	type JiraDeployment,
+	type JiraProjectStatus,
 	MASKED_SECRET_CHAR,
 	resolvedJiraDeployment,
 } from "../../shared/constants";
@@ -43,12 +45,27 @@ import { type JiraImage, toImageAttachments } from "./shared/jira-attachments";
  * The project's Jira settings, from its `.workpilot/.env`, or those of the
  * saved Jira account it names (`forge/jira-account.ts`).
  */
-interface JiraConfig {
+export interface JiraConfig {
 	instanceUrl: string | null;
 	email: string | null;
 	apiToken: string | null;
 	projectKey: string | null;
 	deployment: JiraDeployment;
+}
+
+/** What the settings screen sends to test or read Jira before its settings are saved. */
+interface JiraScreenInput {
+	/** Lets the main process use the stored token when `apiToken` is the mask. */
+	projectId?: string;
+	instanceUrl: string;
+	email: string;
+	apiToken: string;
+	/** The key the screen shows, checked with the rest; the stored one otherwise. */
+	projectKey?: string;
+	/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
+	deployment?: JiraDeployment;
+	/** A saved Jira account: its address and token replace the fields above. */
+	accountId?: string;
 }
 
 const NO_CONFIG: JiraConfig = {
@@ -62,7 +79,7 @@ const NO_CONFIG: JiraConfig = {
 const deploymentOf = (value: unknown): JiraDeployment => (isJiraDeployment(value) ? value : "auto");
 
 /** With `ownOnly`, the project's own settings, without the account it names. */
-function readConfig(project: Project, ownOnly = false): JiraConfig {
+export function readConfig(project: Project, ownOnly = false): JiraConfig {
 	if (!project.autoBuildPath) return NO_CONFIG;
 	try {
 		const vars = readProjectEnv(project);
@@ -83,9 +100,9 @@ function configOf(vars: Record<string, string>): JiraConfig {
 }
 
 /** An address and a token, and the e-mail Jira Cloud also needs (Data Center reads the token alone). */
-type ConfiguredJira = JiraConfig & { instanceUrl: string; apiToken: string };
+export type ConfiguredJira = JiraConfig & { instanceUrl: string; apiToken: string };
 
-const configured = (config: JiraConfig): config is ConfiguredJira =>
+export const configured = (config: JiraConfig): config is ConfiguredJira =>
 	Boolean(
 		config.instanceUrl &&
 			config.apiToken &&
@@ -93,7 +110,7 @@ const configured = (config: JiraConfig): config is ConfiguredJira =>
 	);
 
 /** What the runner's environment holds: these settings and nothing else of the project. */
-function runnerEnv(config: ConfiguredJira): Record<string, string> {
+export function runnerEnv(config: ConfiguredJira): Record<string, string> {
 	const env: Record<string, string> = {
 		JIRA_URL: config.instanceUrl,
 		JIRA_API_TOKEN: config.apiToken,
@@ -105,12 +122,12 @@ function runnerEnv(config: ConfiguredJira): Record<string, string> {
 }
 
 /** The code the screen translates, or the failure's own words. */
-function failureOf(error: unknown): string {
+export function failureOf(error: unknown): string {
 	if (error instanceof JiraCallError && isJiraErrorCode(error.code)) return error.code;
 	return error instanceof Error ? error.message : String(error);
 }
 
-const projectDir = (project: Project) => path.join(project.path, project.autoBuildPath || "");
+export const projectDir = (project: Project) => path.join(project.path, project.autoBuildPath || "");
 
 /**
  * Register all Jira-related IPC handlers
@@ -278,58 +295,73 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 
 	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_TEST_CONNECTION,
-		async (
-			_,
-			input: {
-				projectId?: string;
-				instanceUrl: string;
-				email: string;
-				apiToken: string;
-				/** The key the screen shows, checked with the rest; the stored one otherwise. */
-				projectKey?: string;
-				/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
-				deployment?: JiraDeployment;
-				/** A saved Jira account: its address and token replace the fields above. */
-				accountId?: string;
-			},
-		): Promise<IPCResult<JiraSyncStatus>> => {
-			// The settings screen holds the mask ENV_GET handed it, never the
-			// token: a masked or empty token is the project's stored one.
-			// The guard let through one object whose fields are text.
-			const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
-			const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
-			// The fields' masked token is the project's own, never its account's.
-			const stored = project ? readConfig(project, true) : null;
-			const projectKey =
-				input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null;
-			if (input.accountId) {
-				const account = savedJiraAccount(input.accountId);
-				if (!account) return { success: false, error: "JIRA_NOT_CONFIGURED" };
-				const config = configOf({
-					...jiraAccountVars(account, forgeAccountStore().tokenOf(account.id) ?? ""),
-					JIRA_PROJECT_KEY: projectKey ?? "",
-				});
-				return testConnection(project, config);
-			}
-			// The stored token only goes to the instance it was saved for.
-			if (
-				!typed &&
-				stored?.apiToken &&
-				stored.instanceUrl &&
-				!sameEndpoint(input.instanceUrl, stored.instanceUrl)
-			) {
-				return { success: false, error: SECRET_FOR_NEW_ADDRESS };
-			}
-			const config: JiraConfig = {
-				instanceUrl: input.instanceUrl || null,
-				email: input.email || null,
-				apiToken: typed || (stored?.apiToken ?? null),
-				projectKey,
-				deployment: deploymentOf(input.deployment ?? stored?.deployment),
-			};
-			return testConnection(project, config);
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraSyncStatus>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			return testConnection(typed.project, typed.config);
 		},
 	);
+
+	// The statuses of the project's workflows, for the write-back choices
+	// (« move the issue to… »), read with what the screen holds.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_LIST_STATUSES,
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraProjectStatus[]>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			const { project, config } = typed;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+			if (!config.projectKey) return { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" };
+			try {
+				const statuses = await callJiraConnector(
+					project ? projectDir(project) : process.cwd(),
+					"list_statuses",
+					{ project_key: config.projectKey },
+					runnerEnv(config),
+				);
+				return { success: true, data: statuses as JiraProjectStatus[] };
+			} catch (error: unknown) {
+				return { success: false, error: failureOf(error) };
+			}
+		},
+	);
+}
+
+/** The settings the screen holds: a saved account, or what it typed with the stored token behind its mask. */
+function typedConfig(input: JiraScreenInput): { project?: Project; config: JiraConfig } | { error: string } {
+	// The settings screen holds the mask ENV_GET handed it, never the
+	// token: a masked or empty token is the project's stored one.
+	// The guard let through one object whose fields are text.
+	const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
+	const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
+	// The fields' masked token is the project's own, never its account's.
+	const stored = project ? readConfig(project, true) : null;
+	const projectKey = input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null;
+	if (input.accountId) {
+		const account = savedJiraAccount(input.accountId);
+		if (!account) return { error: "JIRA_NOT_CONFIGURED" };
+		return {
+			project,
+			config: configOf({
+				...jiraAccountVars(account, forgeAccountStore().tokenOf(account.id) ?? ""),
+				JIRA_PROJECT_KEY: projectKey ?? "",
+			}),
+		};
+	}
+	// The stored token only goes to the instance it was saved for.
+	if (!typed && stored?.apiToken && stored.instanceUrl && !sameEndpoint(input.instanceUrl, stored.instanceUrl)) {
+		return { error: SECRET_FOR_NEW_ADDRESS };
+	}
+	return {
+		project,
+		config: {
+			instanceUrl: input.instanceUrl || null,
+			email: input.email || null,
+			apiToken: typed || (stored?.apiToken ?? null),
+			projectKey,
+			deployment: deploymentOf(input.deployment ?? stored?.deployment),
+		},
+	};
 }
 
 /** The connection test the settings screen runs, from the project's folder when there is one. */

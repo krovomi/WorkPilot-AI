@@ -129,6 +129,9 @@ ROUTE_OVERRIDES: dict[tuple[str, str], str] = {
     ("POST", "/api/features/jira/test"): "integration.read",
     ("POST", "/api/features/jira/issues"): "integration.read",
     ("POST", "/api/features/jira/import"): "task.write",
+    # Reading a ticket before linking a card to it reads the board (the
+    # route also asks for the tracker's own permission).
+    ("POST", "/api/board/tracker-links/{tracker}/lookup"): "task.read",
     # Audit trail is append-only and its exports carry personal data.
     ("GET", "/api/audit-trail/export/soc2"): "audit.export",
     ("GET", "/api/audit-trail/export/gdpr"): "audit.export",

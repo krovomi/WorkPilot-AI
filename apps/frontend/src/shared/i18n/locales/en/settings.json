@@ -143,7 +143,7 @@
 				"antigravity": "Google's coding agent, driven through the agy CLI",
 				"pi": "Minimal coding agent, driven through the pi CLI",
 				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol",
-				"azure": "Azure OpenAI models on your Azure endpoint"
+				"azure-openai": "OpenAI models deployed in your own Azure resource"
 			},
 			"localModels": {
 				"title": "Locally installed models",
@@ -548,69 +548,125 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Scheduled Tasks",
-		"description": "Recurring and one-off tasks managed by the scheduler.",
-		"addTask": "Add Task",
-		"table": {
-			"task": "Task",
-			"cron": "Cron",
-			"priority": "Priority",
-			"status": "Status",
-			"nextRun": "Next Run"
-		},
-		"settings": {
-			"title": "Scheduler Settings",
-			"description": "Global configuration for the background task scheduler.",
+	"planner": {
+		"title": "Scheduled tasks",
+		"description": "Cards your projects create on a schedule: each scheduled task is an automation of its project. A chain creates several cards that start one after the other.",
+		"engine": {
+			"title": "Scheduler",
+			"description": "Looks at the clock for the scheduled tasks of this computer's projects. A team project's tasks are run by the server.",
+			"reading": "Reading the scheduler's state…",
+			"running": "Running",
+			"stopped": "Stopped",
+			"lastCheck": "Last check {{at}}",
+			"noCheckYet": "No check yet",
+			"nextCheck": "next check {{at}}",
+			"stoppedWarning": "The scheduled tasks of this computer's projects will not run until the scheduler starts again.",
+			"start": "Start",
+			"stop": "Stop",
+			"statusError": "The scheduler's state could not be read: {{error}}",
 			"autoStart": {
-				"label": "Auto-start scheduler",
-				"description": "Start the scheduler daemon when the app launches"
+				"label": "Start the scheduler with the app",
+				"description": "Off: the scheduler waits for Start each time the app opens."
 			},
 			"checkInterval": {
-				"label": "Check interval (seconds)",
-				"description": "How often the scheduler checks for due tasks"
+				"label": "Check interval",
+				"value": "{{seconds}} s",
+				"description": "How often the scheduler looks for due tasks; read again at each check once the settings are saved. The projects' other automations keep their 5-minute pass."
 			}
 		},
-		"chains": {
-			"title": "Task Chains",
-			"description": "Sequential task pipelines. When one task completes, the next starts automatically. Optionally stop on error.",
-			"noChains": "No task chains configured"
+		"list": {
+			"title": "Scheduled tasks",
+			"add": "Add a scheduled task",
+			"empty": "No scheduled task yet. Add one here, or an « At a time of day » rule in a project's Automations.",
+			"noProject": "Add a project first: a scheduled task creates its cards in a project.",
+			"loadFailed": "{{project}}: its scheduled tasks could not be read ({{error}}).",
+			"columns": {
+				"task": "Task",
+				"when": "When",
+				"status": "Status",
+				"runs": "Runs",
+				"actions": "Actions"
+			},
+			"server": "Server",
+			"chain_one": "Chain of {{count}} card",
+			"chain_other": "Chain of {{count}} cards",
+			"drafts": "Drafts",
+			"starts": "Starts by itself",
+			"status": {
+				"active": "Active",
+				"paused": "Paused",
+				"error": "Error"
+			},
+			"never": "Never run yet",
+			"noNextRun": "No next run",
+			"confirmDelete": {
+				"title": "Delete « {{name}} »?",
+				"description": "The task is removed from {{project}}. The cards it already created stay on the board."
+			},
+			"nextRun": "Next {{at}}",
+			"lastRun": "Last {{at}}"
 		},
-		"status": {
-			"pending": "pending",
-			"running": "running",
-			"paused": "paused",
-			"completed": "completed",
-			"failed": "failed"
+		"editor": {
+			"addTitle": "New scheduled task",
+			"editTitle": "Edit « {{name}} »",
+			"project": "Project",
+			"name": "Name",
+			"when": "When",
+			"modes": {
+				"days": "Days and time",
+				"cron": "Cron expression"
+			},
+			"cron": "Cron expression",
+			"cronHelp": "Minute, hour, day of month, month, day of week. Example: 0 9 * * 1-5.",
+			"cronInvalid": "Not five valid fields (minute hour day-of-month month day-of-week).",
+			"nextRuns": "Next runs: {{list}}",
+			"noNextRun": "This expression never fires in the next five years.",
+			"timeZone": "Times are those of the machine that runs the task: this computer, or the server for a team project.",
+			"title": "Card title",
+			"prompt": "What the agent has to do",
+			"incomplete": "To save, fill in the name, the card title and description, a valid schedule, and every card of the chain.",
+			"chain": {
+				"title": "Then, in order",
+				"description": "Cards created with the first one, each blocked by the previous one.",
+				"step": "Card {{n}}",
+				"stepTitle": "Title of card {{n}}",
+				"stepPrompt": "Description of card {{n}}",
+				"moveUp": "Move card {{n}} up",
+				"moveDown": "Move card {{n}} down",
+				"remove": "Remove card {{n}}",
+				"add": "Add a card",
+				"max": "At most {{max}} cards follow the first one.",
+				"drafts": "Drafts: every card of the chain waits for you to start it.",
+				"starts": "The first card starts by itself, then each one when the previous card is done."
+			},
+			"save": "Save the task"
+		},
+		"chains": {
+			"title": "Chains in progress",
+			"description": "The latest run of each chained task, card by card.",
+			"empty": "No chain has run yet.",
+			"startedAt": "created {{at}}",
+			"state": {
+				"waiting": "Waiting",
+				"running": "In progress",
+				"done": "Done",
+				"missing": "No longer on the board"
+			}
 		},
 		"cronReference": {
-			"title": "Cron Expression Reference",
-			"description": "Standard 5-field POSIX cron syntax: minute hour day-of-month month day-of-week",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Cron expressions",
+			"description": "Five fields: minute hour day-of-month month day-of-week (0 or 7 is Sunday). Numbers, *, lists, ranges and steps; no names.",
+			"expression": "Expression",
+			"meaning": "Meaning",
+			"use": "Use",
+			"useLabel": "Use {{cron}}",
 			"examples": {
 				"daily": "Every day at 22:00",
 				"every15min": "Every 15 minutes",
 				"weekly": "Every Monday at 03:00",
 				"monthly": "First day of each month at midnight",
-				"workHours": "Every hour, Mon-Fri, 9 AM to 5 PM"
+				"workHours": "Every hour from 9:00 to 17:00, Monday to Friday"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Daily security scan",
-				"nextRun": "Tonight 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Weekly dependency update",
-				"nextRun": "Monday 03:00"
-			},
-			"hourlyLog": {
-				"name": "Hourly log check"
-			},
-			"ciPipeline": "CI Pipeline"
 		}
 	},
 	"apiProfiles": {
@@ -1379,7 +1435,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Jira & Confluence issue tracking. Requires JIRA_URL, JIRA_USERNAME and JIRA_API_TOKEN env vars."
+				"description": "Jira through this project's Jira settings: Atlassian's MCP server for Cloud, mcp-atlassian for Data Center. Read-only unless the Jira settings allow writes."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",
@@ -1901,7 +1957,31 @@
 		"apiTokenExpiry": "An Atlassian API token expires after one year at most: if the connection suddenly fails, create a new one. A token with scopes works too, as long as it can read Jira.",
 		"personalToken": "Personal access token",
 		"personalTokenDescription": "Create it in Jira: your profile, then Personal access tokens. It replaces the e-mail and password.",
-		"personalTokenPlaceholder": "Enter your personal access token"
+		"personalTokenPlaceholder": "Enter your personal access token",
+		"writeBack": {
+			"title": "Back to Jira",
+			"description": "What a card imported from Jira writes on its issue once the card has a pull request.",
+			"comment": "Comment the issue with the PR link",
+			"commentDescription": "The PR is always linked from the issue (Web links); this also adds one comment with its address.",
+			"statusOnPr": "When the PR opens, move the issue to",
+			"statusOnMerge": "When the PR is merged, move the issue to",
+			"leaveStatus": "Leave it where it is",
+			"statusById": "Status {{id}} (read the statuses to see its name)",
+			"loadStatuses": "Read the statuses",
+			"statusesHint": "The statuses of the project's workflows. An issue moves only where its workflow leads from its current status.",
+			"statusesNeedProject": "Fill in the address, the token and the project key to read the statuses.",
+			"mcpTitle": "Jira MCP server for the agents",
+			"mcpAuto": "Automatic (Atlassian for Cloud, mcp-atlassian for Data Center)",
+			"mcpOfficial": "Atlassian's MCP server (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (community, Cloud and Data Center)",
+			"mcpOff": "None",
+			"mcpDescription": "An agent you add « jira » to (Agent tools) reaches this project's Jira with these settings, nothing to type again.",
+			"mcpOfficialHint": "Atlassian accepts an API token here only if it was created with scopes (read:jira-work at least) and if your organisation admin allowed API token authentication. Otherwise choose mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Atlassian's MCP server serves Jira Cloud only: choose mcp-atlassian for Data Center.",
+			"mcpCommunityHint": "Started with uv (uvx), at a version WorkPilot pinned. Install uv if it is not on this computer.",
+			"mcpWrite": "Let the agents change Jira",
+			"mcpWriteDescription": "Off: the agents only read (issues, comments, sprints). On: they may also create, edit, comment and move issues. A ticket is outside content: leave it off unless you need it."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -2601,7 +2681,8 @@
 			"base": "Base branch",
 			"sentryOrg": "Sentry organisation",
 			"sentryProject": "Sentry project",
-			"sentryHost": "Sentry host"
+			"sentryHost": "Sentry host",
+			"cron": "Cron expression"
 		},
 		"triggers": {
 			"issue_labeled": "An issue gets a label (GitHub or GitLab)",
@@ -2619,7 +2700,9 @@
 			"dailyCap": "Events over the cap wait for the next day; none is dropped.",
 			"pr_opened": "Only PRs opened after the rule is created, by someone other than you and not by a bot. A draft PR waits until it is ready for review. Leave the branch empty for any base branch.",
 			"review": "The rule starts the review from GitHub PRs, with that page's engine. The review is never posted: it waits in GitHub PRs until you post, edit or drop it. Nobody is assigned. The daily cap counts reviews.",
-			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes."
+			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes.",
+			"chainKept_one": "Then {{count}} more card, each waiting for the previous one. The chain is edited in Settings › Planner.",
+			"chainKept_other": "Then {{count}} more cards, each waiting for the previous one. The chain is edited in Settings › Planner."
 		},
 		"summary": {
 			"issue_labeled": "Issue labelled “{{label}}”",
@@ -2627,7 +2710,10 @@
 			"schedule": "{{days}} at {{time}}",
 			"pr_opened": "PR opened into {{base}}",
 			"prod_incident": "Production incident from the inbox",
-			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox"
+			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, a chain of {{count}} card",
+			"withChain_other": "{{when}}, a chain of {{count}} cards"
 		},
 		"status": {
 			"never": "Not run yet",
@@ -2666,7 +2752,8 @@
 			"incident_predates_rule": "the incident was there before the rule",
 			"incident_too_large": "the incident file is over 256 KB",
 			"incident_unreadable": "the incident file is not a JSON object",
-			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server"
+			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server",
+			"chain_open": "the previous chain still has cards to finish"
 		},
 		"anyBranch": "any branch",
 		"reviewDrafts": "reviews wait for you",
@@ -2714,7 +2801,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "API URL",
 		"defaultModel": "Default model",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Key 1 or Key 2 of the resource",
+			"endpoint": "Resource endpoint",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "The deployment names of your resource (Azure AI Foundry > Deployments), separated by commas. The first is the default; the others are offered in the model lists."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Custom Model Name",
@@ -3085,6 +3179,10 @@
 			"secretPlaceholder": "Paste the account's secret access key",
 			"secretKeep": "Leave empty to keep the saved secret",
 			"region": "Region",
+			"endpoint": "Endpoint of the Azure OpenAI resource",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "The key only goes to this resource: a new endpoint takes a new key. The first deployment is the default; without any, those of the Azure OpenAI page are used.",
 			"testUnchecked": "Key saved. {{provider}} offers no check WorkPilot can run with it: the first task tells whether it works."
 		},
 		"spend": {

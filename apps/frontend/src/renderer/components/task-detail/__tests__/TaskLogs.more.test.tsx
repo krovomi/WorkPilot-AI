@@ -545,9 +545,9 @@ describe("TaskLogs phase status", () => {
 				},
 			}),
 		});
-		const toggle = await screen.findByRole("button", { name: "Show or hide logs from model large" });
-		// The configured labels load after the first render, which shows the bare name meanwhile.
-		await waitFor(() => expect(toggle).toHaveTextContent("Mistral AI·large"));
+		const header = await screen.findByRole("button", { name: "Show or hide logs from model large" });
+		// The label comes from the providers list, read after the first render.
+		await waitFor(() => expect(header).toHaveTextContent("Mistral AI·large"));
 	});
 });
 

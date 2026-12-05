@@ -28,7 +28,6 @@ from security.anomaly_detector import (
     Anomaly,
     AnomalyAlert,
     AnomalyDetector,
-    AnomalySeverity,
     AnomalyType,
     BehaviorBaseline,
     EventType,
@@ -521,15 +520,6 @@ class TestScoreThresholds:
 
 
 class TestAnalysisAndStats:
-    def test_analyze_session(self):
-        detector = AnomalyDetector()
-        session = detector.start_session("task-1")
-        detector.record_event(session.session_id, "file_write", {"path": "a"})
-        detector.record_event(session.session_id, "file_write", {"path": "b"})
-        analysis = detector.analyze_session(session.session_id)
-        assert analysis["total_events"] == 2
-        assert analysis["event_breakdown"]["file_write"] == 2
-
     def test_get_stats(self):
         detector = AnomalyDetector()
         detector.start_session("t1")
@@ -537,20 +527,6 @@ class TestAnalysisAndStats:
         stats = detector.get_stats()
         assert stats["total_sessions"] == 2
         assert stats["active_sessions"] == 2
-
-    def test_get_anomalies_filtered(self):
-        detector = AnomalyDetector(thresholds={"mass_deletion_count": 1})
-        session = detector.start_session("task-1")
-        detector.record_event(session.session_id, "file_delete", {"path": "a"})
-        detector.record_event(
-            session.session_id, "network_request", {"url": "http://x"}
-        )
-        all_anomalies = detector.get_anomalies(session_id=session.session_id)
-        assert len(all_anomalies) == 2
-        filtered = detector.get_anomalies(
-            anomaly_type=AnomalyType.MASS_FILE_DELETION.value
-        )
-        assert len(filtered) == 1
 
 
 # ---------------------------------------------------------------------------

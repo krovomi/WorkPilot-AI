@@ -13,7 +13,9 @@ import {
 	prKey,
 	prOpenedEvents,
 	SourceError,
+	nextScheduleSlot,
 	scheduleEvents,
+	scheduleSlot,
 } from "../sources";
 
 const CREATED = "2026-10-20T00:00:00.000Z";
@@ -243,5 +245,42 @@ describe("scheduleEvents", () => {
 		expect(scheduleEvents(rule(trigger), new Date(2026, 9, 27, 10)).events).toEqual([]);
 		const late = { ...rule(trigger), createdAt: at(9, 30).toISOString() };
 		expect(scheduleEvents(late, at(10)).events).toEqual([]);
+	});
+});
+
+describe("cron schedules", () => {
+	const cron: ScheduleTrigger = { type: "schedule", cron: "*/15 9-17 * * 1-5", title: "Sweep", prompt: "Sweep it" };
+	const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m);
+
+	it("fires the latest slot of the day once, keyed by its minute", () => {
+		expect(scheduleEvents(rule(cron), at(26, 8, 59)).events).toEqual([]);
+		expect(scheduleEvents(rule(cron), at(26, 10, 44)).events).toEqual([
+			{
+				key: "schedule:r-000000000001:2026-10-26T10:30",
+				subject: "2026-10-26 10:30",
+				title: "Sweep",
+				description: "Sweep it",
+			},
+		]);
+		// Saturday is not a day of the expression.
+		expect(scheduleEvents(rule(cron), at(31, 10)).events).toEqual([]);
+		const late = { ...rule(cron), createdAt: at(26, 10, 40).toISOString() };
+		expect(scheduleEvents(late, at(26, 10, 44)).events).toEqual([]);
+	});
+
+	it("has no slot for an expression it cannot read", () => {
+		const broken = { ...cron, cron: "not cron" };
+		expect(scheduleSlot(broken, at(26, 10))).toBeNull();
+		expect(nextScheduleSlot(broken, at(26, 10))).toBeNull();
+	});
+
+	it("names the next slot of a cron rule and of a rule of days", () => {
+		expect(nextScheduleSlot(cron, at(26, 10, 44))).toEqual(at(26, 10, 45));
+		const days: ScheduleTrigger = { type: "schedule", time: "09:00", days: [1, 3], title: "A", prompt: "B" };
+		// Monday 26 at 10:00: Wednesday 28, then Monday 2 November.
+		expect(nextScheduleSlot(days, at(26, 10))).toEqual(at(28, 9));
+		expect(nextScheduleSlot(days, at(26, 8))).toEqual(at(26, 9));
+		expect(nextScheduleSlot(days, at(28, 9))).toEqual(new Date(2026, 10, 2, 9));
+		expect(nextScheduleSlot({ ...days, days: [] }, at(26, 10))).toBeNull();
 	});
 });

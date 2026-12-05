@@ -611,36 +611,6 @@ class DuplicateDetector:
         results.sort(key=lambda r: r.overall_score, reverse=True)
         return results[:limit]
 
-    async def precompute_embeddings(
-        self,
-        repo: str,
-        issues: list[dict[str, Any]],
-    ) -> int:
-        """
-        Precompute embeddings for all issues.
-
-        Args:
-            repo: Repository
-            issues: List of issues
-
-        Returns:
-            Number of embeddings computed
-        """
-        count = 0
-        for issue in issues:
-            try:
-                await self.get_embedding(
-                    repo,
-                    issue["number"],
-                    issue.get("title", ""),
-                    issue.get("body", ""),
-                )
-                count += 1
-            except Exception as e:
-                logger.error(f"Error computing embedding for #{issue['number']}: {e}")
-
-        return count
-
     def clear_cache(self, repo: str) -> None:
         """Clear embedding cache for a repo."""
         cache_file = self._get_cache_file(repo)

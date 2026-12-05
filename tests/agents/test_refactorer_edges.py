@@ -68,16 +68,6 @@ def test_a_smell_without_an_automatic_refactoring_gets_no_proposal(
     assert agent.propose_refactoring() == []
 
 
-def test_an_executed_proposal_is_kept_in_the_results(tmp_path: Path) -> None:
-    agent = RefactoringAgent()
-    [proposal, *_] = agent.propose_refactoring(file_path=str(_write(tmp_path)))
-
-    result = agent.execute_refactoring(proposal)
-
-    assert result.success
-    assert agent.get_results() == [result]
-
-
 def test_a_proposal_whose_tests_cannot_be_written_fails(
     tmp_path: Path, monkeypatch
 ) -> None:

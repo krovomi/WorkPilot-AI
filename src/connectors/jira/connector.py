@@ -28,9 +28,11 @@ from src.connectors.jira.models import (
     JiraComment,
     JiraIssue,
     JiraProject,
+    JiraStatus,
     JiraTransition,
     _extract_adf_text,
 )
+from src.connectors.jira.wiki import escape_wiki
 
 logger = logging.getLogger(__name__)
 
@@ -50,20 +52,6 @@ DEFAULT_FIELDS = [
     "components",
     "parent",
 ]
-
-# Mapping from WorkPilot statuses to Jira status categories
-STATUS_MAPPING_TO_JIRA = {
-    "todo": "To Do",
-    "in_progress": "In Progress",
-    "review": "In Review",
-    "done": "Done",
-}
-
-STATUS_MAPPING_FROM_JIRA = {
-    "new": "todo",
-    "indeterminate": "in_progress",
-    "done": "done",
-}
 
 
 class JiraConnector:
@@ -646,65 +634,82 @@ class JiraConnector:
 
         logger.info("Transitioned issue '%s'.", issue_key)
 
-    def sync_status_to_jira(
-        self,
-        issue_key: str,
-        workpilot_status: str,
-    ) -> bool:
-        """Synchronize a WorkPilot status to the corresponding Jira status.
+    # ── Write-back: statuses, PR links, moves ────────────────────────
 
-        Finds the appropriate transition to move the Jira issue to the
-        target status based on the WorkPilot status mapping.
+    def list_statuses(self, project_key: str) -> list[JiraStatus]:
+        """The statuses a project's workflows use, each once, in Jira's order.
 
-        Args:
-            issue_key: The Jira issue key.
-            workpilot_status: The WorkPilot status (``'todo'``,
-                ``'in_progress'``, ``'review'``, ``'done'``).
-
-        Returns:
-            True if the transition was executed, False if no matching
-            transition was found.
-
-        Raises:
-            JiraIssueNotFoundError: If the issue does not exist.
-            JiraAPIError: If the API call fails.
+        ``/project/{key}/statuses`` answers them per issue type; a status
+        shared by several types is kept once.
         """
-        target_status = STATUS_MAPPING_TO_JIRA.get(workpilot_status)
-        if not target_status:
-            logger.warning(
-                "No Jira status mapping for WorkPilot status '%s'.",
-                workpilot_status,
-            )
-            return False
+        data = self._client.get(f"{self._client.api}/project/{project_key}/statuses")
+        statuses: list[JiraStatus] = []
+        seen: set[str] = set()
+        for issue_type in data if isinstance(data, list) else []:
+            for raw in (
+                issue_type.get("statuses", []) if isinstance(issue_type, dict) else []
+            ):
+                status = JiraStatus.from_api_response(raw)
+                if status.status_id and status.status_id not in seen:
+                    seen.add(status.status_id)
+                    statuses.append(status)
+        return statuses
 
-        transitions = self.get_transitions(issue_key)
-        for transition in transitions:
-            if transition.to_status.name.lower() == target_status.lower():
-                self.transition_issue(
-                    issue_key,
-                    transition.transition_id,
-                    comment=f"Status synced from WorkPilot AI: {workpilot_status}",
-                )
-                return True
-
-        logger.warning(
-            "No transition found to move '%s' to '%s'.",
-            issue_key,
-            target_status,
+    def add_remote_link(self, issue_key: str, url: str, title: str) -> None:
+        """Links ``url`` from the issue ("Web links"). Jira updates the link
+        that has the same ``globalId`` instead of adding a second one."""
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/remotelink",
+            json_data={
+                "globalId": f"workpilot-pr={url}"[:255],
+                "relationship": "pull request",
+                "object": {"url": url, "title": title[:255]},
+            },
         )
-        return False
 
-    def map_jira_status_to_workpilot(self, jira_status: str) -> str:
-        """Map a Jira status category to a WorkPilot status.
+    def add_link_comment(self, issue_key: str, text: str, url: str) -> None:
+        """Comments ``text`` followed by ``url`` as a link the issue page opens."""
+        if self._client.api == "/rest/api/2":
+            body: Any = f"{text} [{url}]"
+        else:
+            body = {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": f"{text} "},
+                            {
+                                "type": "text",
+                                "text": url,
+                                "marks": [{"type": "link", "attrs": {"href": url}}],
+                            },
+                        ],
+                    }
+                ],
+            }
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/comment", json_data={"body": body}
+        )
 
-        Args:
-            jira_status: The Jira status category key
-                (``'new'``, ``'indeterminate'``, ``'done'``).
-
-        Returns:
-            The corresponding WorkPilot status string.
-        """
-        return STATUS_MAPPING_FROM_JIRA.get(jira_status, "todo")
+    def move_to_status(self, issue_key: str, status_id: str) -> dict[str, Any]:
+        """Moves the issue to the status ``status_id`` by the transition that
+        leads there. Nothing happens when it is there already or when its
+        workflow has no transition to it from where it is."""
+        issue = self._client.get(
+            f"{self._client.api}/issue/{issue_key}", params={"fields": "status"}
+        )
+        current = JiraStatus.from_api_response(
+            (issue.get("fields") or {}).get("status")
+        )
+        if current.status_id == status_id:
+            return {"moved": False, "status": current.name, "reason": "already"}
+        for transition in self.get_transitions(issue_key):
+            if transition.to_status.status_id == status_id:
+                self.transition_issue(issue_key, transition.transition_id)
+                return {"moved": True, "status": transition.to_status.name}
+        return {"moved": False, "status": current.name, "reason": "no_transition"}
 
     # ── Comment operations ───────────────────────────────────────────
 
@@ -735,108 +740,26 @@ class JiraConnector:
 
         return JiraComment.from_api_response(data)
 
+    def add_text_comment(self, issue_key: str, text: str) -> str:
+        """Comments ``text`` as it is written and gives the comment's id.
+
+        Cloud gets one ADF paragraph, which Jira shows as plain text. Data
+        Center renders a comment as wiki markup: its markup characters are
+        escaped, so the text links, mentions and formats nothing.
+        """
+        body = text if self._client.api != "/rest/api/2" else escape_wiki(text)
+        return self.add_comment(issue_key, body).comment_id
+
+    def delete_comment(self, issue_key: str, comment_id: str) -> bool:
+        """Removes the comment; False when Jira no longer has it (or the issue)."""
+        try:
+            self._client.delete(
+                f"{self._client.api}/issue/{issue_key}/comment/{comment_id}"
+            )
+        except JiraIssueNotFoundError:
+            return False
+        return True
+
     # ── QA integration ───────────────────────────────────────────────
 
-    def create_bug_from_qa(
-        self,
-        project_key: str,
-        qa_result: dict[str, Any],
-    ) -> JiraIssue:
-        """Create a Jira Bug from QA agent results.
-
-        Automatically formats the QA failure details into a Jira Bug
-        with appropriate fields.
-
-        Args:
-            project_key: The project key.
-            qa_result: Dictionary with QA results containing keys:
-                ``'title'``, ``'description'``, ``'severity'``, ``'steps'``.
-
-        Returns:
-            The created JiraIssue (Bug).
-
-        Raises:
-            JiraAPIError: If the API call fails.
-        """
-        title = qa_result.get("title", "QA Failure")
-        description_parts = [
-            "**QA Failure Report**",
-            "",
-            qa_result.get("description", ""),
-        ]
-
-        steps = qa_result.get("steps", [])
-        if steps:
-            description_parts.append("\n**Steps to Reproduce:**")
-            for i, step in enumerate(steps, 1):
-                description_parts.append(f"{i}. {step}")
-
-        severity = qa_result.get("severity", "Medium")
-        priority_map = {
-            "critical": "Highest",
-            "high": "High",
-            "medium": "Medium",
-            "low": "Low",
-        }
-        priority = priority_map.get(severity.lower(), "Medium")
-
-        return self.create_issue(
-            project_key=project_key,
-            summary=f"[QA] {title}",
-            issue_type="Bug",
-            description="\n".join(description_parts),
-            priority=priority,
-            labels=["workpilot-qa", "auto-generated"],
-        )
-
     # ── Import / Kanban integration ──────────────────────────────────
-
-    def import_issues_for_kanban(
-        self,
-        project_key: str,
-        jql_filter: str | None = None,
-        max_results: int = 50,
-    ) -> list[dict[str, Any]]:
-        """Import Jira issues formatted for the WorkPilot Kanban board.
-
-        Converts Jira issues into a format compatible with the WorkPilot
-        Kanban store.
-
-        Args:
-            project_key: The project key.
-            jql_filter: Optional JQL filter.
-            max_results: Maximum number of issues.
-
-        Returns:
-            A list of dictionaries formatted for the Kanban board.
-
-        Raises:
-            JiraAPIError: If the API call fails.
-        """
-        logger.info("Importing issues from '%s' for Kanban.", project_key)
-
-        issues = self.search_issues(project_key, jql_filter, max_results)
-
-        kanban_items = []
-        for issue in issues:
-            status_category = issue.status.category
-            workpilot_status = self.map_jira_status_to_workpilot(status_category)
-
-            kanban_items.append(
-                {
-                    "id": issue.key,
-                    "title": issue.summary,
-                    "description": issue.description,
-                    "status": workpilot_status,
-                    "priority": issue.priority.lower(),
-                    "labels": issue.labels,
-                    "source": "jira",
-                    "source_key": issue.key,
-                    "assignee": (
-                        issue.assignee.display_name if issue.assignee else None
-                    ),
-                }
-            )
-
-        logger.info("Imported %d issues for Kanban.", len(kanban_items))
-        return kanban_items

@@ -26,8 +26,6 @@ from analysis.test_discovery import (
     TestDiscoveryResult,
     TestFramework,
     discover_tests,
-    get_test_command,
-    get_test_frameworks,
 )
 
 # =============================================================================
@@ -503,25 +501,6 @@ class TestConvenienceFunctions:
         result = discover_tests(temp_dir)
 
         assert isinstance(result, TestDiscoveryResult)
-
-    def test_get_test_command(self, temp_dir):
-        """Test get_test_command function."""
-        pkg = {"devDependencies": {"jest": "^29.0.0"}}
-        (temp_dir / "package.json").write_text(json.dumps(pkg), encoding="utf-8")
-
-        cmd = get_test_command(temp_dir)
-
-        assert "jest" in cmd
-
-    def test_get_test_frameworks(self, temp_dir):
-        """Test get_test_frameworks function."""
-        pkg = {"devDependencies": {"jest": "^29.0.0"}}
-        (temp_dir / "package.json").write_text(json.dumps(pkg), encoding="utf-8")
-
-        frameworks = get_test_frameworks(temp_dir)
-
-        assert isinstance(frameworks, list)
-        assert "jest" in frameworks
 
 
 # =============================================================================

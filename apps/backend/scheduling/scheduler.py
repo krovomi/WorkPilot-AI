@@ -485,18 +485,6 @@ class TaskQueue:
                     return self._tasks.pop(i)
             return None
 
-    def peek(self) -> ScheduledTask | None:
-        """Return the highest-priority due task without removing it.
-
-        Returns:
-            The next due task, or None.
-        """
-        with self._lock:
-            for task in self._tasks:
-                if task.is_due:
-                    return task
-            return None
-
     def remove(self, task_id: str) -> bool:
         """Remove a task by ID.
 
@@ -678,24 +666,6 @@ class TaskScheduler:
             return True
         return False
 
-    def resume_task(self, task_id: str) -> bool:
-        """Resume a paused task.
-
-        Args:
-            task_id: The task ID to resume.
-
-        Returns:
-            True if the task was resumed.
-        """
-        task = self._queue.get(task_id)
-        if task and task.status == TaskStatus.PAUSED:
-            task.enabled = True
-            task.status = TaskStatus.PENDING
-            task._compute_next_run()
-            logger.info("Resumed task '%s'.", task_id)
-            return True
-        return False
-
     def get_task(self, task_id: str) -> ScheduledTask | None:
         """Get a task by ID.
 
@@ -722,32 +692,6 @@ class TaskScheduler:
         return tasks
 
     # ── Chain management ────────────────────────────────────────
-
-    def add_chain(self, chain: TaskChain) -> TaskChain:
-        """Register a task chain.
-
-        Args:
-            chain: The chain to register.
-
-        Returns:
-            The registered chain.
-        """
-        self._chains[chain.chain_id] = chain
-        logger.info(
-            "Registered chain '%s' with %d tasks.",
-            chain.chain_id,
-            len(chain.task_ids),
-        )
-
-        # Enable the first task in the chain
-        first_id = chain.current_task_id
-        if first_id:
-            task = self._queue.get(first_id)
-            if task:
-                task.enabled = True
-                task._compute_next_run()
-
-        return chain
 
     def _handle_chain_progression(self, completed_task_id: str) -> None:
         """Progress any chain that includes the completed task.
@@ -924,17 +868,6 @@ class TaskScheduler:
             logger.info("Scheduler background loop exited.")
 
     # ── Reporting ───────────────────────────────────────────────
-
-    def get_execution_log(self, limit: int = 50) -> list[dict[str, Any]]:
-        """Get recent execution history.
-
-        Args:
-            limit: Maximum entries to return.
-
-        Returns:
-            List of execution result dictionaries.
-        """
-        return self._execution_log[-limit:]
 
     def get_stats(self) -> dict[str, Any]:
         """Get scheduler statistics.

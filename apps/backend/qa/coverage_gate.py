@@ -63,11 +63,6 @@ def get_min_coverage() -> int:
     return _read_min_coverage()
 
 
-def is_coverage_gate_enabled() -> bool:
-    """Le gate est actif tant que le seuil est strictement positif."""
-    return get_min_coverage() > 0
-
-
 # Clés de tests obligatoires (bloquantes) vs best-effort.
 REQUIRED_KEYS: tuple[str, ...] = ("unit", "integration")
 BEST_EFFORT_KEYS: tuple[str, ...] = ("e2e",)

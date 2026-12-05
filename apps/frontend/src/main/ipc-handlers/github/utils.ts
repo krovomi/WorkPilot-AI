@@ -177,6 +177,8 @@ export async function githubFetch(
 		);
 	}
 
+	// No content (a DELETE): nothing to parse.
+	if (response.status === 204) return null;
 	return response.json();
 }
 

@@ -28,7 +28,6 @@ from services.design_to_code_service import (
     PipelinePhase,
     VisualTestGenerator,
     _claude_signed_in,
-    run_design_to_code_pipeline,
 )
 from services.design_to_code_stacks import component_name
 
@@ -629,19 +628,6 @@ async def test_the_pipeline_syncs_figma_with_the_chosen_stack(
 
 
 # --- the convenience entry point --------------------------------------------------------
-
-
-async def test_the_pipeline_entry_point_returns_what_the_renderer_reads(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("core.oneshot.oneshot_completion", lambda *a, **k: _empty())
-
-    result = await run_design_to_code_pipeline(str(tmp_path), B64, framework="wpf")
-
-    assert result["success"] is True
-    assert result["simulated"] is True
-    assert result["phase"] == "complete"
-    assert "visual_tests_unsupported" in result["warnings"]
 
 
 async def _empty() -> str:

@@ -1,0 +1,80 @@
+{
+	"trackers": {
+		"jira": "Jira",
+		"azure-devops": "Azure DevOps",
+		"github": "GitHub",
+		"gitlab": "GitLab",
+		"bitbucket": "Bitbucket"
+	},
+	"section": {
+		"title": "Linked tickets",
+		"empty": "No ticket is linked to this task.",
+		"link": "Link a ticket",
+		"change": "Change",
+		"unlink": "Unlink",
+		"open": "Open {{key}} in {{tracker}}",
+		"imported": "Imported",
+		"commented": "A comment in {{tracker}} names this task.",
+		"notCommented": "Nothing in {{tracker}} names this task yet.",
+		"comment": "Mention it in {{tracker}}"
+	},
+	"dialog": {
+		"title": "Link the task to a ticket",
+		"changeTitle": "Change the {{tracker}} ticket",
+		"description": "The task keeps its title and description; the card shows the ticket's key.",
+		"tracker": "Tracker",
+		"key": "Ticket key, number or address",
+		"keyHint": {
+			"jira": "For example WP-12, or the issue's address.",
+			"azure-devops": "For example 12345, or the work item's address.",
+			"github": "For example 42 or #42, or the issue's address.",
+			"gitlab": "For example 42 or #42, or the issue's address.",
+			"bitbucket": "For example 42 or #42, or the issue's address."
+		},
+		"invalidKey": "This is not a {{tracker}} ticket key.",
+		"check": "Check",
+		"checking": "Reading the ticket…",
+		"found": "{{key}} · {{state}}",
+		"alreadyLinked": "This ticket is already linked to the task “{{title}}”.",
+		"comment": "Write a comment on the ticket so the task can be found from there",
+		"commentPreview": "The comment:",
+		"link": "Link",
+		"linking": "Linking…",
+		"cancel": "Cancel",
+		"noTracker": "No tracker is set up for this project. Set up Jira, Azure DevOps, GitHub or GitLab in the project settings."
+	},
+	"unlink": {
+		"title": "Unlink {{key}}?",
+		"body": "The task will no longer be linked to the {{tracker}} ticket.",
+		"bodyComment": "The task will no longer be linked to the {{tracker}} ticket, and the comment written on the ticket will be removed.",
+		"confirm": "Unlink",
+		"cancel": "Cancel"
+	},
+	"comment": {
+		"body": "This ticket is linked to the WorkPilot task “{{title}}” ({{taskId}}) in project {{project}}. To find it, search for {{key}} on the WorkPilot board."
+	},
+	"toast": {
+		"linked": "Task linked to {{key}}",
+		"linkedCommented": "A comment on the ticket now names the task.",
+		"commentFailed": "The task is linked, but the comment could not be written: {{error}}",
+		"unlinked": "Task unlinked from {{key}}",
+		"uncommentFailed": "The task is unlinked, but the comment could not be removed from the ticket: {{error}}",
+		"failed": "The task could not be linked",
+		"unlinkFailed": "The ticket could not be unlinked"
+	},
+	"menu": {
+		"link": "Link to a ticket…"
+	},
+	"errors": {
+		"TRACKER_NOT_CONFIGURED": "This tracker is not set up for this project.",
+		"TRACKER_NOT_SUPPORTED": "This tracker cannot be linked from the app yet.",
+		"TRACKER_INVALID_KEY": "This ticket key is not valid.",
+		"TRACKER_TICKET_NOT_FOUND": "No ticket has this number in this tracker, or it is not an issue.",
+		"TRACKER_TASK_NOT_FOUND": "The task no longer exists.",
+		"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker.",
+		"TRACKER_SAVE_FAILED": "The task could not be saved.",
+		"TRACKER_TOKEN_MISSING": "Add your token for this tracker in your tokens on the server.",
+		"TRACKER_FORBIDDEN": "Your role on the server, or your token on the tracker, does not allow this.",
+		"TRACKER_UNREACHABLE": "The tracker did not answer as expected. Try again later."
+	}
+}

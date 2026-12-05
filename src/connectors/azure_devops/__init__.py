@@ -267,6 +267,14 @@ class AzureDevOpsConnector(BaseIntegratedConnector):
         """
         return self._work_items.get_work_item(project, item_id)
 
+    def add_text_comment(self, project: str, item_id: int, text: str) -> int:
+        """Comments ``text`` (escaped, never markup) on the work item; gives its id."""
+        return self._work_items.add_text_comment(project, item_id, text)
+
+    def delete_comment(self, project: str, item_id: int, comment_id: int) -> bool:
+        """Removes the comment; False when Azure DevOps no longer has it."""
+        return self._work_items.delete_comment(project, item_id, comment_id)
+
     def list_backlog_items(
         self,
         project: str,
@@ -373,22 +381,6 @@ class AzureDevOpsConnector(BaseIntegratedConnector):
         ``connect()`` is required before further API operations.
         """
         self._client.disconnect()
-
-    def get_repos_client(self) -> AzureReposClient:
-        """Get the underlying repository client.
-
-        Returns:
-            The AzureReposClient instance for direct repository operations.
-        """
-        return self._repos
-
-    def get_work_items_client(self) -> AzureWorkItemsClient:
-        """Get the underlying work items client.
-
-        Returns:
-            The AzureWorkItemsClient instance for direct work item operations.
-        """
-        return self._work_items
 
 
 __all__ = [

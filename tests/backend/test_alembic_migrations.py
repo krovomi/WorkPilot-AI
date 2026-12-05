@@ -373,3 +373,31 @@ def test_the_project_jira_table_comes_and_goes(alembic_config):
     command.downgrade(config, "0050_run_resume")
     command.upgrade(config, "head")
     assert "project_jira_configs" in _tables(db)
+
+
+def test_the_endpoint_columns_of_an_ai_account_come_and_go(alembic_config):
+    config, db = alembic_config
+    target = {"endpoint", "deployments"}
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")
+    command.downgrade(config, "0051_project_jira")
+    assert not target & _columns(db, "user_ai_accounts")
+    # Nothing to undo: the downgrade changes nothing.
+    command.stamp(config, "0052_ai_account_endpoint")
+    command.downgrade(config, "0051_project_jira")
+    # A newer build's create_all made one already: the upgrade adds the other.
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text(
+                    "ALTER TABLE user_ai_accounts ADD COLUMN endpoint VARCHAR(2048)"
+                )
+            )
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")
+    command.stamp(config, "0051_project_jira")
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")

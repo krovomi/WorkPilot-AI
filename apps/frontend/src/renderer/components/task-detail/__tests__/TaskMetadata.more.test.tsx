@@ -28,6 +28,8 @@ vi.mock("../../../stores/task-store", () => ({
 vi.mock("../../../hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 vi.mock("../TaskBlockers", () => ({ TaskBlockers: () => null }));
 vi.mock("../TaskStack", () => ({ TaskStack: () => null }));
+// Its own tests: tracker-links/TrackerLinks.test.tsx (it reads the task store as a hook).
+vi.mock("../../tracker-links/TrackerLinksSection", () => ({ TrackerLinksSection: () => null }));
 
 function makeTask(overrides: Partial<Task> = {}): Task {
 	return {

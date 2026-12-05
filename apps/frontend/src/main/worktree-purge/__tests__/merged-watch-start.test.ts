@@ -41,6 +41,11 @@ vi.mock("../../task-state-manager", () => ({ taskStateManager: { handleManualSta
 vi.mock("../../ipc-handlers/task/stack-handlers", () => ({ writeMetadata: world.writeMetadata }));
 vi.mock("../../ipc-handlers/task/split-merge-watch", () => ({ offlineStrict: (p: string) => p === "/offline" }));
 vi.mock("../../ipc-handlers/utils", () => ({ safeSendToRenderer: (...args: unknown[]) => world.sent.push(args) }));
+vi.mock("../../jira-write-back", () => ({
+	defaultWriteBackDeps: vi.fn(),
+	jiraPrMerged: vi.fn(async () => undefined),
+	jiraPrOpened: vi.fn(async () => undefined),
+}));
 vi.mock("../../pr-state", () => ({ readPrState: world.readState }));
 vi.mock("../../settings-utils", () => ({ readSettingsFile: () => ({}) }));
 vi.mock("../../ipc-handlers/cicd-triggers-handlers", () => ({ autoTriggerForTask: world.trigger }));

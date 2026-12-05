@@ -408,6 +408,15 @@ RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/features/jira/test"): scoped("integration.read"),
     ("POST", "/api/features/jira/issues"): scoped("integration.read"),
     ("POST", "/api/features/jira/import"): scoped("task.write"),
+    # A card's links to tickets: reading them and a ticket reads the board;
+    # linking and unlinking write the card.
+    ("GET", "/api/board/tracker-links"): scoped("task.read"),
+    ("GET", "/api/board/cards/{card_id}/tracker-links"): scoped("task.read"),
+    ("POST", "/api/board/tracker-links/{tracker}/lookup"): scoped("task.read"),
+    ("PUT", "/api/board/cards/{card_id}/tracker-links/{tracker}"): scoped("task.write"),
+    ("DELETE", "/api/board/cards/{card_id}/tracker-links/{tracker}"): scoped(
+        "task.write"
+    ),
 }
 
 #: Values for the path parameters: ids that exist nowhere, except the

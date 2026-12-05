@@ -8,6 +8,7 @@ import type {
 	AutomationsEvent,
 	AutomationsState,
 	IPCResult,
+	SchedulerStatus,
 } from "../../../shared/types";
 import { createIpcListener, invokeIpc } from "./ipc-utils";
 
@@ -26,6 +27,10 @@ export interface AutomationsAPI {
 	) => Promise<IPCResult<AutomationsState>>;
 	run: (projectId: string) => Promise<IPCResult<AutomationsState>>;
 	onEvent: (callback: (event: AutomationsEvent) => void) => () => void;
+	/** This computer's scheduler (Settings › Planner): its state, start, stop. */
+	schedulerStatus: () => Promise<IPCResult<SchedulerStatus>>;
+	startScheduler: () => Promise<IPCResult<SchedulerStatus>>;
+	stopScheduler: () => Promise<IPCResult<SchedulerStatus>>;
 }
 
 export const createAutomationsAPI = (): AutomationsAPI => ({
@@ -49,4 +54,10 @@ export const createAutomationsAPI = (): AutomationsAPI => ({
 		createIpcListener<[AutomationsEvent]>(IPC_CHANNELS.AUTOMATIONS_EVENT, (payload) =>
 			callback(payload),
 		),
+	schedulerStatus: () =>
+		invokeIpc<IPCResult<SchedulerStatus>>(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_STATUS),
+	startScheduler: () =>
+		invokeIpc<IPCResult<SchedulerStatus>>(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_START),
+	stopScheduler: () =>
+		invokeIpc<IPCResult<SchedulerStatus>>(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_STOP),
 });

@@ -334,6 +334,13 @@ describe("REST calls", () => {
 		});
 	});
 
+	it("answer null for a call GitLab answers without content", async () => {
+		const json = vi.fn();
+		stubFetch({ status: 204, json });
+		await expect(gitlabFetch("t", "https://gitlab.com", "/projects/1/issues/2/notes/3", { method: "DELETE" })).resolves.toBeNull();
+		expect(json).not.toHaveBeenCalled();
+	});
+
 	it("give the total count of a paginated endpoint, 0 without a number", async () => {
 		stubFetch({ body: [1], headers: new Headers({ "X-Total": "37" }) });
 		await expect(gitlabFetchWithCount("pat-test-0000", "https://gitlab.com", "/x")).resolves.toEqual({

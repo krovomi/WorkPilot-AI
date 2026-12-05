@@ -39,7 +39,6 @@ interface PipelineGeneratorState {
 	setResult: (result: PipelineGeneratorResult) => void;
 	setError: (error: string) => void;
 	togglePlatform: (platform: CiPlatform) => void;
-	setSelectedPlatforms: (platforms: CiPlatform[]) => void;
 	setSelectedPlatformView: (platform: CiPlatform | null) => void;
 	setModel: (model?: string) => void;
 	setThinkingLevel: (level?: string) => void;
@@ -74,7 +73,6 @@ export const usePipelineGeneratorStore = create<PipelineGeneratorState>(
 					? s.selectedPlatforms.filter((p) => p !== platform)
 					: [...s.selectedPlatforms, platform],
 			})),
-		setSelectedPlatforms: (selectedPlatforms) => set({ selectedPlatforms }),
 		setSelectedPlatformView: (selectedPlatformView) =>
 			set({ selectedPlatformView }),
 		setModel: (model) => set({ model }),

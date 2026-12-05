@@ -20,6 +20,7 @@ import { NativeSelect } from "../../ui/native-select";
 import { Separator } from "../../ui/separator";
 import { Switch } from "../../ui/switch";
 import { ForgeAccountPicker } from "./ForgeAccountPicker";
+import { JiraWriteBackSettings } from "./JiraWriteBackSettings";
 
 interface JiraSyncStatus {
 	connected: boolean;
@@ -392,6 +393,12 @@ export function JiraIntegration({
 							</div>
 						)}
 					</div>
+
+					<JiraWriteBackSettings
+						projectId={projectId}
+						envConfig={envConfig}
+						updateEnvConfig={updateEnvConfig}
+					/>
 				</>
 			)}
 		</div>

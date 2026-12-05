@@ -19,18 +19,12 @@ from foundation.platform import (
     build_windows_command,
     find_executable,
     get_binary_directories,
-    get_claude_detection_paths,
-    get_claude_detection_paths_structured,
     get_current_os,
-    get_env_var,
     get_executable_extension,
-    get_homebrew_path,
     get_path_delimiter,
-    get_platform_description,
     get_python_commands,
     is_linux,
     is_macos,
-    is_unix,
     is_windows,
     pid_is_running,
     requires_shell,
@@ -53,7 +47,6 @@ class TestPlatformDetection:
         assert is_windows() is True
         assert is_macos() is False
         assert is_linux() is False
-        assert is_unix() is False
 
     @patch("foundation.platform.platform.system", return_value="Darwin")
     def test_detects_macos(self, mock_system):
@@ -61,7 +54,6 @@ class TestPlatformDetection:
         assert is_windows() is False
         assert is_macos() is True
         assert is_linux() is False
-        assert is_unix() is True
 
     @patch("foundation.platform.platform.system", return_value="Linux")
     def test_detects_linux(self, mock_system):
@@ -69,7 +61,6 @@ class TestPlatformDetection:
         assert is_windows() is False
         assert is_macos() is False
         assert is_linux() is True
-        assert is_unix() is True
 
 
 # ============================================================================
@@ -79,14 +70,6 @@ class TestPlatformDetection:
 
 class TestPathConfiguration:
     """Tests for path-related configuration."""
-
-    @patch("foundation.platform.is_windows", return_value=True)
-    def test_windows_path_delimiter(self, mock_is_windows):
-        assert get_path_delimiter() == ";"
-
-    @patch("foundation.platform.is_windows", return_value=False)
-    def test_unix_path_delimiter(self, mock_is_windows):
-        assert get_path_delimiter() == ":"
 
     @patch("foundation.platform.is_windows", return_value=True)
     def test_windows_executable_extension(self, mock_is_windows):
@@ -157,79 +140,9 @@ class TestBinaryDirectories:
 # ============================================================================
 
 
-class TestHomebrewPath:
-    """Tests for Homebrew path detection."""
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    def test_returns_null_on_non_macos(self, mock_is_macos):
-        assert get_homebrew_path() is None
-
-    @patch("foundation.platform.is_macos", return_value=True)
-    @patch("os.path.exists", return_value=False)
-    def test_returns_default_on_macos(self, mock_exists, mock_is_macos):
-        # Should return default Apple Silicon path
-        result = get_homebrew_path()
-        assert result in ["/opt/homebrew/bin", "/usr/local/bin"]
-
-
 # ============================================================================
 # Tool Detection Tests
 # ============================================================================
-
-
-class TestClaudeDetectionPaths:
-    """Tests for Claude CLI path detection."""
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    @patch("foundation.platform.is_windows", return_value=True)
-    @patch("pathlib.Path.home", return_value=Path("/home/user"))
-    def test_windows_claude_paths(self, mock_home, mock_is_windows, mock_is_macos):
-        paths = get_claude_detection_paths()
-
-        assert any("AppData" in p for p in paths)
-        assert any("Program Files" in p for p in paths)
-        assert any(p.endswith(".exe") for p in paths)
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("pathlib.Path.home", return_value=Path("/home/user"))
-    def test_unix_claude_paths(self, mock_home, mock_is_windows, mock_is_macos):
-        paths = get_claude_detection_paths()
-
-        assert any(".local" in p for p in paths)
-        assert not any(p.endswith(".exe") for p in paths)
-
-    @patch("foundation.platform.is_macos", return_value=True)
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("foundation.platform.get_homebrew_path", return_value="/opt/homebrew/bin")
-    @patch("pathlib.Path.home", return_value=Path("/Users/testuser"))
-    def test_macos_claude_detection_paths_include_homebrew(
-        self, mock_home, mock_brew, mock_is_windows, mock_is_macos
-    ):
-        """macOS Claude detection should include Homebrew paths."""
-        paths = get_claude_detection_paths()
-
-        # Normalize paths for cross-platform comparison (Windows uses backslashes even for mocked Unix paths)
-        normalized_paths = [p.replace("\\", "/") for p in paths]
-        assert any("/opt/homebrew/bin/claude" in p for p in normalized_paths)
-        assert any(".local" in p for p in normalized_paths)
-        assert not any(p.endswith(".exe") for p in paths)
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("pathlib.Path.home", return_value=Path("/home/linuxuser"))
-    def test_linux_claude_detection_paths(
-        self, mock_home, mock_is_windows, mock_is_macos
-    ):
-        """Linux Claude detection should use standard Unix paths."""
-        paths = get_claude_detection_paths()
-
-        # Normalize paths for cross-platform comparison (Windows uses backslashes even for mocked Unix paths)
-        normalized_paths = [p.replace("\\", "/") for p in paths]
-        assert any(".local/bin/claude" in p for p in normalized_paths)
-        assert any("/home/linuxuser/bin/claude" in p for p in normalized_paths)
-        # Homebrew path should NOT be in Linux paths (only macOS)
-        assert not any("/opt/homebrew" in p for p in normalized_paths)
 
 
 class TestPythonCommands:
@@ -252,56 +165,6 @@ class TestPythonCommands:
 # ============================================================================
 # CLI Detection Tests - Cross-Platform
 # ============================================================================
-
-
-class TestClaudeDetectionPathsStructured:
-    """Tests for structured Claude CLI path detection."""
-
-    @patch("foundation.platform.is_windows", return_value=True)
-    @patch("pathlib.Path.home", return_value=Path("/home/user"))
-    def test_windows_structured_claude_detection(self, mock_home, mock_is_windows):
-        """Windows should return .exe paths in platform key."""
-        result = get_claude_detection_paths_structured()
-
-        assert "homebrew" in result
-        assert "platform" in result
-        assert "nvm_versions_dir" in result
-
-        # Platform paths should include Windows-specific locations
-        platform_paths = result["platform"]
-        assert any("AppData" in p for p in platform_paths)
-        assert any(".exe" in p for p in platform_paths)
-
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("pathlib.Path.home", return_value=Path("/home/user"))
-    def test_unix_structured_claude_detection(self, mock_home, mock_is_windows):
-        """Unix should return non-.exe paths and Homebrew paths."""
-        result = get_claude_detection_paths_structured()
-
-        assert "homebrew" in result
-        assert "platform" in result
-        assert "nvm_versions_dir" in result
-
-        # Homebrew paths should be present for macOS compatibility
-        homebrew_paths = result["homebrew"]
-        assert "/opt/homebrew/bin/claude" in homebrew_paths
-        assert "/usr/local/bin/claude" in homebrew_paths
-
-        # Platform paths should not include .exe
-        platform_paths = result["platform"]
-        assert not any(".exe" in p for p in platform_paths)
-
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("pathlib.Path.home", return_value=Path("/home/testuser"))
-    def test_nvm_versions_directory_path(self, mock_home, mock_is_windows):
-        """NVM versions directory should be in user home."""
-        result = get_claude_detection_paths_structured()
-
-        nvm_dir = result["nvm_versions_dir"]
-        # Normalize path separators for cross-platform compatibility
-        nvm_dir_normalized = nvm_dir.replace("\\", "/")
-        assert ".nvm/versions/node" in nvm_dir_normalized
-        assert "testuser" in nvm_dir_normalized
 
 
 class TestFindExecutableCli:
@@ -506,72 +369,6 @@ class TestPythonCliDetection:
         assert ["py"] in commands
 
 
-class TestClaudeCliDetectionCrossPlatform:
-    """Tests for Claude CLI detection specifically across all platforms."""
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    @patch("foundation.platform.is_windows", return_value=True)
-    @patch("pathlib.Path.home", return_value=Path("C:/Users/testuser"))
-    def test_windows_claude_cli_detection_paths(
-        self, mock_home, mock_is_windows, mock_is_macos
-    ):
-        """Windows Claude paths should include standard installation locations."""
-        paths = get_claude_detection_paths()
-
-        # Should include AppData location (npm global)
-        assert any(
-            "AppData\\Roaming\\npm\\claude.cmd" in p.replace("/", "\\") for p in paths
-        )
-        # Should include Program Files
-        assert any("Program Files" in p for p in paths)
-        # All Windows paths should use .exe or .cmd
-        windows_executables = [
-            p for p in paths if "Program Files" in p or "AppData" in p
-        ]
-        assert all(
-            p.endswith(".exe") or p.endswith(".cmd") for p in windows_executables if p
-        )
-
-    @patch("foundation.platform.is_macos", return_value=True)
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("foundation.platform.get_homebrew_path", return_value="/opt/homebrew/bin")
-    @patch("pathlib.Path.home", return_value=Path("/Users/testuser"))
-    def test_macos_claude_cli_detection_paths(
-        self, mock_home, mock_brew, mock_is_windows, mock_is_macos
-    ):
-        """macOS Claude paths should include Homebrew."""
-        paths = get_claude_detection_paths()
-        # Normalize path separators for cross-platform test execution
-        normalized_paths = [p.replace("\\", "/") for p in paths]
-
-        # Should include Homebrew path
-        assert "/opt/homebrew/bin/claude" in normalized_paths
-        # Should include user local bin
-        assert any(".local/bin/claude" in p for p in normalized_paths)
-        # No .exe extensions
-        assert not any(p.endswith(".exe") for p in paths)
-
-    @patch("foundation.platform.is_macos", return_value=False)
-    @patch("foundation.platform.is_windows", return_value=False)
-    @patch("pathlib.Path.home", return_value=Path("/home/testuser"))
-    def test_linux_claude_cli_detection_paths(
-        self, mock_home, mock_is_windows, mock_is_macos
-    ):
-        """Linux Claude paths should use standard Unix locations."""
-        paths = get_claude_detection_paths()
-        # Normalize path separators for cross-platform test execution
-        normalized_paths = [p.replace("\\", "/") for p in paths]
-
-        # Should include local bin
-        assert any(".local/bin/claude" in p for p in normalized_paths)
-        # Should include user bin
-        assert any("/home/testuser/bin/claude" in p for p in normalized_paths)
-        # No Homebrew paths (only macOS)
-        assert not any("/opt/homebrew" in p for p in normalized_paths)
-        # No .exe extensions
-        assert not any(p.endswith(".exe") for p in paths)
-
-
 # ============================================================================
 # Path Validation Tests
 # ============================================================================
@@ -678,44 +475,9 @@ class TestWindowsCommandBuilder:
 # ============================================================================
 
 
-class TestEnvironmentVariables:
-    """Tests for environment variable access."""
-
-    @patch.dict(os.environ, {"TEST_VAR": "value"})
-    @patch("foundation.platform.is_windows", return_value=False)
-    def test_gets_env_var_on_unix(self, mock_is_windows):
-        assert get_env_var("TEST_VAR") == "value"
-        assert get_env_var("NONEXISTENT", "default") == "default"
-
-    @patch("foundation.platform.is_windows", return_value=True)
-    @patch.dict(os.environ, {"TEST_VAR": "value", "test_var": "other"})
-    def test_case_insensitive_on_windows(self, mock_is_windows):
-        # Windows should be case-insensitive
-        result = get_env_var("TEST_VAR")
-        assert result in ["value", "other"]
-
-
 # ============================================================================
 # Platform Description Tests
 # ============================================================================
-
-
-class TestPlatformDescription:
-    """Tests for platform description."""
-
-    @patch("platform.system", return_value="Windows")
-    @patch("platform.machine", return_value="AMD64")
-    def test_windows_description(self, mock_machine, mock_system):
-        desc = get_platform_description()
-        assert "Windows" in desc
-        assert "AMD64" in desc
-
-    @patch("foundation.platform.platform.system", return_value="Darwin")
-    @patch("platform.machine", return_value="arm64")
-    def test_macos_description(self, mock_machine, mock_system):
-        desc = get_platform_description()
-        assert "macOS" in desc
-        assert "arm64" in desc
 
 
 # ============================================================================

@@ -25,6 +25,7 @@ import { canEditCard, EditCard } from "../../../../../card/EditCard";
 import { LongText } from "../../../../../card/LongText";
 import { SettingsSection } from "../../../../../card/SettingsSection";
 import { SteeringSection } from "../../../../../card/SteeringSection";
+import { TrackerLinksSection } from "../../../../../card/TrackerLinksSection";
 import { useCard } from "../../../../../board/useCard";
 import { describeError } from "../../../../../i18n";
 import { Button, ErrorBanner, Field, Loading, Section } from "../../../../../ui/components";
@@ -241,6 +242,8 @@ export default function CardScreen() {
 			)}
 
 			<SettingsSection settings={details.settings} />
+
+			<TrackerLinksSection projectId={projectId} cardId={cardId} canWrite={can("task.write")} />
 
 			<Section title={t("card.spec")} icon="file-text">
 				{details.spec ? (

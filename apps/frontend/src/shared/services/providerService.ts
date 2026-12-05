@@ -8,6 +8,7 @@
 
 import { providerRegistry } from "./providerRegistry";
 import { gatewayMap } from "../constants/gateway-providers";
+import { AZURE_OPENAI_ID, AZURE_OPENAI_SETTINGS } from "../constants/azure-openai";
 
 export interface Provider {
 	name: string;
@@ -122,7 +123,7 @@ class ProviderServiceClass {
 			aws: "globalAWSApiKey",
 			ollama: null,
 			copilot: null,
-			"azure-openai": "globalOpenAIApiKey",
+			[AZURE_OPENAI_ID]: AZURE_OPENAI_SETTINGS.apiKey,
 			anthropic: null, // Claude utilise OAuth
 		};
 

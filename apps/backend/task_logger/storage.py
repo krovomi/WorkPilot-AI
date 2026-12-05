@@ -185,10 +185,6 @@ class LogStorage:
         """Get all log data."""
         return self._data
 
-    def get_phase_data(self, phase: str) -> dict:
-        """Get data for a specific phase."""
-        return self._data["phases"].get(phase, {})
-
     def update_spec_id(self, new_spec_id: str) -> None:
         """
         Update the spec ID in the data.
@@ -218,24 +214,3 @@ def load_task_logs(spec_dir: Path) -> dict | None:
             return json.load(f)
     except (OSError, json.JSONDecodeError, UnicodeDecodeError):
         return None
-
-
-def get_active_phase(spec_dir: Path) -> str | None:
-    """
-    Get the currently active phase for a spec.
-
-    Args:
-        spec_dir: Path to the spec directory
-
-    Returns:
-        Phase name or None if no active phase
-    """
-    logs = load_task_logs(spec_dir)
-    if not logs:
-        return None
-
-    for phase_name, phase_data in logs.get("phases", {}).items():
-        if phase_data.get("status") == "active":
-            return phase_name
-
-    return None

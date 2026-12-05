@@ -23,9 +23,14 @@ export type JiraOperation =
 	| "list_issues"
 	| "get_issue"
 	| "get_image_attachments"
+	| "list_statuses"
+	| "link_pull_request"
+	| "move_issue"
 	| "search_issues"
 	| "get_issues"
-	| "project_meta";
+	| "project_meta"
+	| "add_comment"
+	| "delete_comment";
 
 /** A refusal or a failure of the runner, with the code the screen translates. */
 export class JiraCallError extends Error {

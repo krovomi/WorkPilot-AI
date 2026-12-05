@@ -31,6 +31,7 @@ import enWorkflowProfile from "./locales/en/workflowProfile.json";
 import enHermes from "./locales/en/hermes.json";
 import enRtk from "./locales/en/rtk.json";
 import enTraceability from "./locales/en/traceability.json";
+import enTrackerLinks from "./locales/en/trackerLinks.json";
 import enBrain from "./locales/en/brain.json";
 
 // Import English translation resources
@@ -130,6 +131,7 @@ import frWorkflowProfile from "./locales/fr/workflowProfile.json";
 import frHermes from "./locales/fr/hermes.json";
 import frRtk from "./locales/fr/rtk.json";
 import frTraceability from "./locales/fr/traceability.json";
+import frTrackerLinks from "./locales/fr/trackerLinks.json";
 import frBrain from "./locales/fr/brain.json";
 
 // Import French translation resources
@@ -237,6 +239,7 @@ export const resources = {
 		hermes: enHermes,
 		rtk: enRtk,
 		traceability: enTraceability,
+		trackerLinks: enTrackerLinks,
 		brain: enBrain,
 		changelog: enChangelog,
 		codePlayground: enCodePlayground,
@@ -336,6 +339,7 @@ export const resources = {
 		hermes: frHermes,
 		rtk: frRtk,
 		traceability: frTraceability,
+		trackerLinks: frTrackerLinks,
 		brain: frBrain,
 		changelog: frChangelog,
 		codePlayground: frCodePlayground,
@@ -442,6 +446,7 @@ i18n.use(initReactI18next).init({
 		"hermes",
 		"rtk",
 		"traceability",
+		"trackerLinks",
 		"brain",
 		"changelog",
 		"codePlayground",

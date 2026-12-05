@@ -28,11 +28,6 @@ from pathlib import Path
 REPLACEMENT_CHAR = "�"  # '�'
 
 
-def has_replacement_chars(text: str) -> bool:
-    """True if ``text`` contains at least one ``U+FFFD`` replacement char."""
-    return REPLACEMENT_CHAR in text
-
-
 def repair_line_from_base(corrupted_line: str, base_lines: list[str]) -> str | None:
     """
     Restore a single ``�``-corrupted line from the base lines.

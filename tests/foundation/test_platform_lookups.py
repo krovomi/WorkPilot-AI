@@ -18,12 +18,6 @@ def on(monkeypatch: pytest.MonkeyPatch):
     return set_os
 
 
-def test_homebrew_is_the_first_folder_that_exists(on, monkeypatch):
-    on("macos")
-    monkeypatch.setattr(fp.os.path, "exists", lambda p: p == fp.HOMEBREW_INTEL_PATH)
-    assert fp.get_homebrew_path() == fp.HOMEBREW_INTEL_PATH
-
-
 def test_windows_finds_a_program_by_its_extension_on_path(on, monkeypatch):
     on("windows")
     monkeypatch.setattr(

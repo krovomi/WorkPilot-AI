@@ -197,23 +197,5 @@ export function frontendErrorLog(message: string, ...args: any[]): void {
 	console.error(formattedMessage, ...args);
 }
 
-/**
- * Legacy debugLog function that maps to the new colored system
- */
-// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-export function debugLog(message: string, ...args: any[]): void {
-	frontendDebugLog(message, ...args);
-}
-
-// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-export function debugWarn(message: string, ...args: any[]): void {
-	frontendWarningLog(message, ...args);
-}
-
-// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-export function debugError(message: string, ...args: any[]): void {
-	frontendErrorLog(message, ...args);
-}
-
 // Export supportsColor for use in other modules
 export { supportsColor };

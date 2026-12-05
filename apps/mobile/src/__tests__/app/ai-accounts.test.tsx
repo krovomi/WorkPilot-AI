@@ -236,3 +236,112 @@ describe("my AI accounts", () => {
 		expect(screen.queryByText("Add an account")).toBeNull();
 	});
 });
+
+describe("an Azure OpenAI account", () => {
+	const RES = "https://res.openai.azure.com/openai/v1";
+	const azure: AiAccount = {
+		...account("z1", "azure-openai", "Prod", true),
+		endpoint: RES,
+		deployments: ["gpt-5", "o4-mini"],
+	};
+
+	function azureServer(start: AiAccount[]) {
+		let accounts = [...start];
+		return fakeServer(
+			{
+				"GET /users/me/ai-accounts": () => ({
+					accounts,
+					defaults: Object.fromEntries(accounts.filter((a) => a.is_default).map((a) => [a.provider, a.id])),
+					providers: ["openai", "azure-openai"],
+				}),
+				"POST /users/me/ai-accounts": (call: Call) => {
+					const body = call.body as { name: string; endpoint: string };
+					const made = { ...azure, id: "z2", name: body.name, endpoint: RES, deployments: [] };
+					accounts = [...accounts, made];
+					return made;
+				},
+				"PATCH /users/me/ai-accounts/z3": () => accounts.find((a) => a.id === "z3"),
+				"PATCH /users/me/ai-accounts/z1": (call: Call) => {
+					const change = call.body as { deployments?: string };
+					accounts = accounts.map((a) =>
+						a.id === "z1" && change.deployments !== undefined
+							? { ...a, deployments: change.deployments.split(",").map((d) => d.trim()) }
+							: a,
+					);
+					return accounts.find((a) => a.id === "z1");
+				},
+			},
+			WRITE,
+		);
+	}
+
+	it("shows its resource and deployments under its name", async () => {
+		azureServer([azure, { ...account("z3", "azure-openai", "Bare", false), endpoint: null }]);
+		await openApp("/ai-accounts");
+		expect(await screen.findByRole("header", { name: "Azure OpenAI" })).toBeTruthy();
+		const saved = `Key saved ${formatDate("2026-11-21T10:00:00Z", "en")}`;
+		expect(screen.getByText(`${saved} · res.openai.azure.com · gpt-5, o4-mini`)).toBeTruthy();
+		expect(screen.getByText(saved)).toBeTruthy();
+	});
+
+	it("is added with its endpoint and deployments, and needs the endpoint", async () => {
+		const server = azureServer([]);
+		await openApp("/ai-accounts");
+		await fireEvent.press(await screen.findByRole("radio", { name: "Azure OpenAI" }));
+		await fireEvent.changeText(screen.getByLabelText("Name"), "Prod");
+		await fireEvent.changeText(screen.getByLabelText("API key"), "azure-test-mobile-0000");
+		expect(screen.getByRole("button", { name: "Add the account" }).props.accessibilityState.disabled).toBe(true);
+		expect(screen.getByText(/a new endpoint takes a new key/)).toBeTruthy();
+		await fireEvent.changeText(
+			screen.getByLabelText("Endpoint of the Azure OpenAI resource"),
+			" https://res.openai.azure.com ",
+		);
+		await fireEvent.changeText(screen.getByLabelText("Deployments"), "gpt-5, gpt-5-mini");
+		await fireEvent.press(screen.getByRole("button", { name: "Add the account" }));
+		await waitFor(() => expect(server.called("POST /users/me/ai-accounts")).toHaveLength(1));
+		expect(server.called("POST /users/me/ai-accounts")[0].body).toEqual({
+			provider: "azure-openai",
+			name: "Prod",
+			key: "azure-test-mobile-0000",
+			endpoint: "https://res.openai.azure.com",
+			deployments: "gpt-5, gpt-5-mini",
+		});
+		expect(screen.queryByLabelText("Endpoint of the Azure OpenAI resource")).toBeNull();
+	});
+
+	it("edits its deployments and endpoint, sending only what changed", async () => {
+		const server = azureServer([azure]);
+		await openApp("/ai-accounts");
+		await fireEvent.press(await screen.findByRole("button", { name: "Edit Prod" }));
+		expect(screen.getByLabelText("Endpoint of the Azure OpenAI resource").props.value).toBe(RES);
+		expect(screen.getByLabelText("Deployments").props.value).toBe("gpt-5, o4-mini");
+		await fireEvent.changeText(screen.getByLabelText("Deployments"), "gpt-5");
+		await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(server.called("PATCH /users/me/ai-accounts/z1")).toHaveLength(1));
+		expect(server.called("PATCH /users/me/ai-accounts/z1")[0].body).toEqual({ deployments: "gpt-5" });
+
+		await fireEvent.press(await screen.findByRole("button", { name: "Edit Prod" }));
+		await fireEvent.changeText(
+			screen.getByLabelText("Endpoint of the Azure OpenAI resource"),
+			"https://gov.openai.azure.us",
+		);
+		await fireEvent.changeText(screen.getByLabelText("New key (leave empty to keep the current one)"), "azure-test-gov-0000");
+		await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(server.called("PATCH /users/me/ai-accounts/z1")).toHaveLength(2));
+		expect(server.called("PATCH /users/me/ai-accounts/z1")[1].body).toEqual({
+			key: "azure-test-gov-0000",
+			endpoint: "https://gov.openai.azure.us",
+		});
+	});
+
+	it("of an older server, without deployments, sends only a new deployment list", async () => {
+		const server = azureServer([{ ...account("z3", "azure-openai", "Bare", true), endpoint: RES }]);
+		await openApp("/ai-accounts");
+		await fireEvent.press(await screen.findByRole("button", { name: "Edit Bare" }));
+		expect(screen.getByLabelText("Deployments").props.value).toBe("");
+		await fireEvent.changeText(screen.getByLabelText("Deployments"), "gpt-5");
+		await fireEvent.press(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(server.called("PATCH /users/me/ai-accounts/z3")).toHaveLength(1));
+		expect(server.called("PATCH /users/me/ai-accounts/z3")[0].body).toEqual({ deployments: "gpt-5" });
+	});
+});

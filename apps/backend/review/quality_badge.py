@@ -169,10 +169,3 @@ class QualityBadgeFormatter:
         """Sauvegarde un rapport Markdown dans un fichier."""
         report = self.generate_markdown_summary(score)
         output_path.write_text(report, encoding="utf-8")
-
-    def save_json_report(self, score: QualityScore, output_path: Path) -> None:
-        """Sauvegarde un rapport JSON dans un fichier."""
-        import json
-
-        report = self.generate_json_report(score)
-        output_path.write_text(json.dumps(report, indent=2), encoding="utf-8")

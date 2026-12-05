@@ -463,7 +463,7 @@ export function AppSettingsDialog(props: AppSettingsDialogProps) {
 			case "approvals":
 				return <ApprovalTiersSettings settings={settings} onSettingsChange={setSettings} />;
 			case "scheduler":
-				return <SchedulerSettings />;
+				return <SchedulerSettings settings={settings} onSettingsChange={setSettings} />;
 			case "swarm-mode":
 				return <SwarmModeSettings />;
 			case "team-invitations":

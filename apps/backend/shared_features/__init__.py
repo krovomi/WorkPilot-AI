@@ -19,7 +19,8 @@ sessions its members share with it, behind links that expire
 agents write in the clone, the approvals they wait on and its kill switch
 (``governance``); its team's security reviews of catalogue MCP servers
 (``mcp_reviews``); the execution waves of its backlog and the run that starts
-them in that order (``execution_waves``, ``waves``).
+them in that order (``execution_waves``, ``waves``); its cards' links to
+tickets of the project's tracker (``tracker_links``).
 
 See ``docs/architecture/server-mode.md``.
 """
@@ -40,6 +41,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_board.engines import router as board_engines
     from shared_board.mcp_http import router as board_mcp_http
     from shared_board.sprints import router as board_sprints
+    from shared_features import jira_write_back  # noqa: F401  (run-ended listener)
     from shared_features.analyses import router as analyses
     from shared_features.api import feature_router
     from shared_features.automations.api import router as automations
@@ -61,6 +63,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_features.replay_share_overview import router as replay_overview
     from shared_features.replay_shares import router as replay_shares
     from shared_features.roadmap import router as roadmap
+    from shared_features.tracker_links import router as tracker_links
     from shared_features.workspace import router as workspace
 
     mount(board, "board")
@@ -69,6 +72,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     mount(board_engines, "board")
     mount(board_mcp_http, "board")
     mount(board_sprints, "board")
+    mount(tracker_links, "board")
     mount(automations, "board")
     for feature in FEATURES.values():
         mount(feature_router(feature), feature.key)

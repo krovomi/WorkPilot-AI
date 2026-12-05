@@ -104,57 +104,6 @@ class GitHubPermissionChecker:
             f"Initialized permission checker for {repo} with allowed roles: {self.allowed_roles}"
         )
 
-    async def verify_token_scopes(self) -> None:
-        """
-        Verify token has required scopes. Raises PermissionError if insufficient.
-
-        This should be called at startup to fail fast if permissions are inadequate.
-        Uses the gh CLI to verify authentication status.
-        """
-        logger.info("Verifying GitHub token and permissions...")
-
-        try:
-            # Verify we can access the repo (checks auth + repo access)
-            repo_info = await self.gh_client.api_get(f"/repos/{self.repo}")
-
-            if not repo_info:
-                raise PermissionError(
-                    f"Cannot access repository {self.repo}. "
-                    f"Check your token has 'repo' scope."
-                )
-
-            # Check if we have write access (needed for auto-fix)
-            permissions = repo_info.get("permissions", {})
-            has_push = permissions.get("push", False)
-            has_admin = permissions.get("admin", False)
-
-            if not (has_push or has_admin):
-                logger.warning(
-                    f"Token does not have write access to {self.repo}. "
-                    f"Auto-fix and PR creation will not work."
-                )
-
-            # For org repos, try to verify org access
-            owner_type = repo_info.get("owner", {}).get("type", "")
-            if owner_type == "Organization":
-                try:
-                    await self.gh_client.api_get(f"/orgs/{self.owner}")
-                    logger.info(f"✓ Have access to organization {self.owner}")
-                except Exception:
-                    logger.warning(
-                        f"Cannot access org {self.owner} API. "
-                        f"Team membership checks will be limited. "
-                        f"Consider adding 'read:org' scope."
-                    )
-
-            logger.info(f"✓ Token verified for {self.repo} (push={has_push})")
-
-        except PermissionError:
-            raise
-        except Exception as e:
-            logger.error(f"Failed to verify token: {e}")
-            raise PermissionError(f"Could not verify token permissions: {e}")
-
     async def check_label_adder(
         self, issue_number: int, label: str
     ) -> tuple[str, GitHubRole]:
@@ -363,61 +312,6 @@ class GitHubPermissionChecker:
         return PermissionCheckResult(
             allowed=False, username=username, role=role, reason=reason
         )
-
-    async def check_org_membership(self, username: str) -> bool:
-        """
-        Check if user is a member of the repository's organization.
-
-        Args:
-            username: GitHub username
-
-        Returns:
-            True if user is an org member (or repo is not owned by org)
-        """
-        try:
-            # Check if repo is owned by an org
-            repo_info = await self.gh_client.api_get(f"/repos/{self.repo}")
-            if repo_info.get("owner", {}).get("type") != "Organization":
-                logger.debug(f"Repository {self.repo} is not owned by an organization")
-                return True  # Not an org repo, so membership check N/A
-
-            # Check org membership
-            try:
-                await self.gh_client.api_get(f"/orgs/{self.owner}/members/{username}")
-                logger.info(f"✓ User {username} is a member of org {self.owner}")
-                return True
-            except Exception:
-                logger.info(f"✗ User {username} is not a member of org {self.owner}")
-                return False
-
-        except Exception as e:
-            logger.error(f"Error checking org membership for {username}: {e}")
-            return False
-
-    async def check_team_membership(self, username: str, team_slug: str) -> bool:
-        """
-        Check if user is a member of a specific team.
-
-        Args:
-            username: GitHub username
-            team_slug: Team slug (e.g., "developers")
-
-        Returns:
-            True if user is a team member
-        """
-        try:
-            await self.gh_client.api_get(
-                f"/orgs/{self.owner}/teams/{team_slug}/memberships/{username}"
-            )
-            logger.info(
-                f"✓ User {username} is a member of team {self.owner}/{team_slug}"
-            )
-            return True
-        except Exception:
-            logger.info(
-                f"✗ User {username} is not a member of team {self.owner}/{team_slug}"
-            )
-            return False
 
     def log_permission_denial(
         self,

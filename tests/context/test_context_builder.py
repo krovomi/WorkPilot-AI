@@ -213,39 +213,6 @@ class TestBuildContext:
 
         assert ContextBuilder(shop).build_context("order").graph_hints == []
 
-    async def test_the_async_version_awaits_the_hints(self, shop, monkeypatch):
-        async def hints(task, project):
-            return [{"content": task}]
-
-        monkeypatch.setattr(builder_module, "fetch_graph_hints", hints)
-
-        context = await ContextBuilder(shop).build_context_async(
-            "update the order total"
-        )
-
-        assert context.graph_hints == [{"content": "update the order total"}]
-        # Nothing names a service: the first backend and the first frontend.
-        assert context.scoped_services == ["api", "web"]
-        assert "api/orders.py" in [f["path"] for f in context.files_to_modify]
-        assert context.service_contexts["api"]["framework"] == "fastapi"
-
-    async def test_the_async_version_without_hints(self, shop):
-        context = await ContextBuilder(shop).build_context_async(
-            "x",
-            services=["ghost", "web"],
-            keywords=["total"],
-            include_graph_hints=False,
-        )
-
-        assert context.graph_hints == []
-        assert list(context.service_contexts) == ["web"]
-        assert context.service_contexts["web"]["source"] == "SERVICE_CONTEXT.md"
-        abs_index = {"services": {"web": {"path": str(shop / "web")}}}
-        again = await ContextBuilder(shop, abs_index).build_context_async(
-            "total", include_graph_hints=False
-        )
-        assert again.scoped_services == ["web"]
-
     def test_a_broken_dependency_graph_is_not_fatal(self, shop, monkeypatch):
         builder = ContextBuilder(shop)
 

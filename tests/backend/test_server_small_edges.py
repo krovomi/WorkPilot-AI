@@ -218,9 +218,7 @@ async def test_project_scoping_is_refused_to_the_local_principal() -> None:
     from server.authz.scope import resolve_project_scope
 
     with pytest.raises(HTTPException) as refused:
-        await resolve_project_scope(
-            SimpleNamespace(state=SimpleNamespace()), "p-1", LOCAL_PRINCIPAL, None
-        )
+        await resolve_project_scope("p-1", LOCAL_PRINCIPAL, None)
 
     assert refused.value.status_code == 400
 

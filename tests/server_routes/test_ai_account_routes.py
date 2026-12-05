@@ -281,3 +281,127 @@ class TestRuns:
         assert env["OPENAI_API_KEY"] == "deployment-key"
         assert "Could not read the AI accounts" in caplog.text
         assert KEY_PERSO not in caplog.text
+
+
+class TestAzureOpenAI:
+    """An Azure OpenAI account names its resource and deployments; its key is
+    bound to that endpoint and only goes there."""
+
+    RES = "https://res.openai.azure.com/openai/v1"
+
+    async def _azure(self, world: World, **extra) -> dict:
+        body = {
+            "provider": "azure-openai",
+            "name": "Prod",
+            "key": KEY_PERSO,
+            "endpoint": "https://res.openai.azure.com/openai/deployments/x?api-version=1",
+            "deployments": "gpt-5, gpt-5-mini; gpt-5",
+            **extra,
+        }
+        return await world.ok("contributor_a", "POST", BASE, json=body)
+
+    async def test_an_account_keeps_its_resource_and_deployments(self, world, vault):
+        made = await self._azure(world)
+        assert made["endpoint"] == self.RES
+        assert made["deployments"] == ["gpt-5", "gpt-5-mini"]
+        assert made["has_key"] is True and KEY_PERSO not in str(made)
+        listed = await world.ok("contributor_a", "GET", BASE)
+        assert "azure-openai" in listed["providers"]
+        # Another provider's account names no endpoint.
+        other = await _add(world, "contributor_a", "openai", "Perso", KEY_PERSO)
+        assert other["endpoint"] is None and other["deployments"] == []
+
+    @pytest.mark.parametrize(
+        "endpoint",
+        [None, "", "https://evil.example.com", "http://res.openai.azure.com"],
+    )
+    async def test_an_endpoint_off_azure_is_refused(self, world, vault, endpoint):
+        body = {"provider": "azure-openai", "name": "x", "key": KEY_PERSO}
+        if endpoint is not None:
+            body["endpoint"] = endpoint
+        answer = await world.call("contributor_a", "POST", BASE, json=body)
+        assert answer.status_code == 400
+
+    async def test_a_new_endpoint_takes_a_new_key(self, world, vault):
+        made = await self._azure(world)
+        path = f"{BASE}/{made['id']}"
+        gov = {"endpoint": "https://gov.openai.azure.us"}
+        refused = await world.call("contributor_a", "PATCH", path, json=gov)
+        assert refused.status_code == 400
+        assert "new key" in refused.json()["detail"]
+        same = await world.ok(
+            "contributor_a",
+            "PATCH",
+            path,
+            json={"endpoint": f"{self.RES}/", "deployments": "o4-mini"},
+        )
+        assert same["endpoint"] == self.RES and same["deployments"] == ["o4-mini"]
+        moved = await world.ok(
+            "contributor_a", "PATCH", path, json={**gov, "key": KEY_NEW}
+        )
+        assert moved["endpoint"] == "https://gov.openai.azure.us/openai/v1"
+        too_many = await world.call(
+            "contributor_a", "PATCH", path, json={"deployments": "a" * 2049}
+        )
+        assert too_many.status_code == 422
+        # An endpoint sent for another provider is ignored.
+        perso = await _add(world, "contributor_a", "openai", "Perso", KEY_PERSO)
+        kept = await world.ok(
+            "contributor_a",
+            "PATCH",
+            f"{BASE}/{perso['id']}",
+            json={"endpoint": "https://evil.example.com", "deployments": "x"},
+        )
+        assert kept["endpoint"] is None and kept["deployments"] == []
+
+    async def test_a_run_goes_to_the_accounts_resource(self, world, vault, monkeypatch):
+        from server.services.run_manager import RunManager
+
+        monkeypatch.setenv("AZURE_OPENAI_API_KEY", "deployment-key")
+        monkeypatch.setenv("AZURE_OPENAI_BASE_URL", "https://op.openai.azure.com")
+        monkeypatch.setenv("AZURE_OPENAI_DEPLOYMENTS", "op-model")
+        made = await self._azure(world)
+        mine = await RunManager()._build_env(world.users["contributor_a"], "run-1")
+        assert mine["AZURE_OPENAI_API_KEY"] == KEY_PERSO
+        assert mine["AZURE_OPENAI_BASE_URL"] == self.RES
+        assert mine["AZURE_OPENAI_DEPLOYMENTS"] == "gpt-5,gpt-5-mini"
+        assert mine["AZURE_OPENAI_DEPLOYMENT"] == "gpt-5"
+
+        # Without deployments of its own, the deployment's list stays.
+        await world.ok(
+            "contributor_a", "PATCH", f"{BASE}/{made['id']}", json={"deployments": ""}
+        )
+        mine = await RunManager()._build_env(world.users["contributor_a"], "run-2")
+        assert mine["AZURE_OPENAI_BASE_URL"] == self.RES
+        assert mine["AZURE_OPENAI_DEPLOYMENTS"] == "op-model"
+
+        # A row without its endpoint (written by hand) gives the run nothing.
+        row = await _stored(world, made["id"])
+        from server.db.engine import get_session_factory
+
+        async with get_session_factory()() as db:
+            stored = await db.get(type(row), made["id"])
+            stored.endpoint = None
+            await db.commit()
+        listed = await world.ok("contributor_a", "GET", BASE)
+        assert listed["accounts"][0]["has_key"] is False
+        mine = await RunManager()._build_env(world.users["contributor_a"], "run-3")
+        assert mine["AZURE_OPENAI_API_KEY"] == "deployment-key"
+        assert mine["AZURE_OPENAI_BASE_URL"] == "https://op.openai.azure.com"
+
+
+def test_the_store_bounds_an_endpoint_and_deployments_itself():
+    from server.services.ai_accounts import (
+        AiAccountError,
+        clean_deployments,
+        clean_endpoint,
+    )
+
+    with pytest.raises(AiAccountError, match="required"):
+        clean_endpoint("https://res.openai.azure.com/" + "a" * 2048)
+    with pytest.raises(AiAccountError, match="required"):
+        clean_endpoint(42)
+    with pytest.raises(AiAccountError, match="Too many"):
+        clean_deployments("a," * 1100)
+    assert clean_deployments(None) == ""
+    assert clean_deployments("gpt-5 bad/name o3") == "gpt-5,o3"

@@ -2612,6 +2612,15 @@
 			}
 		},
 		"empty": "Rien à montrer ici pour cette tâche pour l'instant.",
+		"live": {
+			"title": "En ce moment",
+			"starting": "Démarrage",
+			"since": "depuis {{when}}",
+			"noActivity": "L'agent démarre, rien à lire pour l'instant.",
+			"subtasks": "Sous-tâches terminées : {{done}}/{{total}}",
+			"openLogs": "Voir les logs",
+			"steer": "Guider l'agent"
+		},
 		"pendingDecisions_one": "1 décision en attente",
 		"pendingDecisions_other": "{{count}} décisions en attente"
 	},

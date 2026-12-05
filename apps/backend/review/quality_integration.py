@@ -174,40 +174,6 @@ class QualityReviewIntegration:
             "recent_scores": scores[-10:],
         }
 
-    def post_github_comment(
-        self, pr_number: int, score: QualityScore
-    ) -> dict[str, Any]:
-        """
-        Poste un commentaire sur une PR GitHub.
-
-        Note: Nécessite l'API GitHub configurée.
-        """
-        markdown = self.formatter.generate_markdown_summary(score)
-
-        # Structure pour l'intégration GitHub
-        return {
-            "action": "post_comment",
-            "pr_number": pr_number,
-            "body": markdown,
-            "badge_url": self.formatter.generate_shields_badge_url(score),
-        }
-
-    def post_azure_thread(self, pr_id: int, score: QualityScore) -> dict[str, Any]:
-        """
-        Poste un thread sur une PR Azure DevOps.
-
-        Note: Nécessite l'API Azure DevOps configurée.
-        """
-        markdown = self.formatter.generate_markdown_summary(score)
-
-        # Structure pour l'intégration Azure DevOps
-        return {
-            "action": "post_thread",
-            "pr_id": pr_id,
-            "content": markdown,
-            "status": "active" if not score.is_passing else "closed",
-        }
-
 
 async def review_current_pr(
     project_dir: Path,
