@@ -124,7 +124,8 @@ describe("on Windows, when npm cannot be run", () => {
 		setPlatform("win32");
 		let envUtils = await load();
 		const env = await envUtils.getAugmentedEnvAsync();
-		expect(env.PATH.split(";")[0]).toBe(path.join(appData, "npm"));
+		// After the machine's own tool folders that exist (Chocolatey on a CI runner).
+		expect(env.PATH.split(";")).toContain(path.join(appData, "npm"));
 		expect(console.warn).toHaveBeenCalledWith("[env-utils] npm command not found, using default npm path:", path.join(appData, "npm"));
 
 		vi.stubEnv("APPDATA", path.join(root, "elsewhere"));
