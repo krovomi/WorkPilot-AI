@@ -13,6 +13,7 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	readFileSync,
+	realpathSync,
 	rmSync,
 	writeFileSync,
 } from "node:fs";
@@ -73,7 +74,8 @@ export interface StandInBackend {
 
 /** A temp backend whose `runners/` holds stand-ins for each runner name. */
 export function standInBackend(...runnerNames: string[]): StandInBackend {
-	const dir = mkdtempSync(path.join(tmpdir(), "wp-stand-in-"));
+	// Resolved: a run reads its cwd resolved (/private/var/… for /var/… on macOS).
+	const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "wp-stand-in-")));
 	const runners = path.join(dir, "runners");
 	mkdirSync(runners);
 	for (const name of runnerNames) {
@@ -92,7 +94,9 @@ export function standInBackend(...runnerNames: string[]): StandInBackend {
 			return existsSync(path.join(runners, "seen.json"));
 		},
 		cleanup() {
-			rmSync(dir, { recursive: true, force: true });
+			// Windows keeps the folder busy while a run that just finished or was killed exits,
+			// and a background run (recordTaskOutcome) may still be exiting: up to 10 s on a busy runner.
+			rmSync(dir, { recursive: true, force: true, maxRetries: 100, retryDelay: 100 });
 		},
 	};
 }

@@ -502,11 +502,11 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 					</div>
 				)}
 
-				{/* Fallback for unparseable content */}
-				{expanded && !parsed && (
-					<pre className="mt-4 text-xs text-muted-foreground whitespace-pre-wrap font-mono p-3 bg-background rounded-lg max-h-64 overflow-auto border border-border/50">
-						{memory.content}
-					</pre>
+				{/* A plain-text note is the memory itself: shown as it is, no expanding */}
+				{!parsed && memory.content.trim() && (
+					<p className="mt-3 text-sm text-foreground whitespace-pre-wrap break-words max-h-64 overflow-auto">
+						{memory.content.trim()}
+					</p>
 				)}
 			</CardContent>
 		</Card>

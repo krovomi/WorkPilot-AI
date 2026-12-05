@@ -93,9 +93,11 @@
 		"default": "par défaut"
 	},
 	"warnings": {
-		"signed": "{{count}} commits signés changent de sha : leurs signatures disparaissent (git signe les nouveaux avec votre clé si la signature est configurée).",
+		"signed_one": "{{count}} commit signé change de sha : sa signature disparaît (git signe le nouveau avec votre clé si la signature est configurée).",
+		"signed_other": "{{count}} commits signés changent de sha : leurs signatures disparaissent (git signe les nouveaux avec votre clé si la signature est configurée).",
 		"pushed": "Ces commits sont déjà sur {{remotes}}. Les y remplacer demanderait un push forcé, ce que WorkPilot ne fait jamais : l'historique nettoyé reste sur la nouvelle branche locale.",
-		"merges": "La plage contient {{count}} commits de fusion : choisissez un départ après {{after}} pour réécrire la suite."
+		"merges_one": "La plage contient {{count}} commit de fusion : choisissez un départ après {{after}} pour réécrire la suite.",
+		"merges_other": "La plage contient {{count}} commits de fusion : choisissez un départ après {{after}} pour réécrire la suite."
 	},
 	"kinds": {
 		"keep": "Gardé",

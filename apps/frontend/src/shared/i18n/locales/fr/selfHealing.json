@@ -86,7 +86,8 @@
 		"inherited": "Priorité héritée du commit {{commit}} (était {{severity}})",
 		"suspects": "Commits suspects",
 		"clustersTitle": "Incidents d'une même cause",
-		"clusterLine": "{{count}} incidents · {{occurrences}} occurrences · {{users}} utilisateurs",
+		"clusterLine_one": "{{count}} incident · {{occurrences}} occurrences · {{users}} utilisateurs",
+		"clusterLine_other": "{{count}} incidents · {{occurrences}} occurrences · {{users}} utilisateurs",
 		"oneFix": "Un seul correctif les couvre tous."
 	},
 	"bisect": {

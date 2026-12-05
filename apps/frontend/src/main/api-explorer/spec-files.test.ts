@@ -150,3 +150,28 @@ describe("findCommittedSpec", () => {
 		expect(Date.now() - started).toBeLessThan(2000);
 	});
 });
+
+describe("findCommittedSpec — what it passes over", () => {
+	it("skips a bare extension, another JSON file, an empty spec, a list and an unknown version", () => {
+		const project = createProject({
+			".json": SWAGGER_JSON,
+			"package.json": SWAGGER_JSON,
+			"openapi.yaml": "",
+			"swagger.json": "[]",
+			"api-docs.json": JSON.stringify({ openapi: "2.0", swagger: "1.2", paths: { "/a": {} } }),
+			// Past the size the scan reads at all, however valid it is.
+			"swagger-spec.json": `${SWAGGER_JSON}${" ".repeat(8 * 1024 * 1024)}`,
+		});
+
+		expect(findCommittedSpec(project)).toBeNull();
+	});
+
+	it("breaks a tie between two equal specs by their path, whatever the listing order", () => {
+		const project = createProject({
+			"b/openapi.yaml": OPENAPI_YAML,
+			"a/openapi.yaml": OPENAPI_YAML,
+		});
+
+		expect(findCommittedSpec(project)?.relativePath).toBe(path.join("a", "openapi.yaml"));
+	});
+});

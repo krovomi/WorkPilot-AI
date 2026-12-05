@@ -144,6 +144,35 @@ describe("applyBoardMcp", () => {
 		const claude = vi.fn().mockResolvedValue({ code: 1, output: "boom" });
 		await expect(applyBoardMcp(context({ claude }), "claude-code", true)).rejects.toThrow("boom");
 	});
+
+	it("removes Claude Code's entry through its CLI, and needs the CLI for it", async () => {
+		mkdirSync(path.join(home, ".claude"));
+		writeFileSync(
+			path.join(home, ".claude.json"),
+			JSON.stringify({ mcpServers: { "workpilot-demo-app": { command: "/old" } } }),
+			"utf-8",
+		);
+		await expect(applyBoardMcp(context(), "claude-code", false)).rejects.toThrow("claude_not_found");
+
+		const refusing = vi.fn().mockResolvedValue({ code: 1, output: "  " });
+		await expect(applyBoardMcp(context({ claude: refusing }), "claude-code", false)).rejects.toThrow(
+			"claude mcp remove failed",
+		);
+
+		const claude = vi.fn().mockResolvedValue({ code: 0, output: "" });
+		await applyBoardMcp(context({ claude }), "claude-code", false);
+		expect(claude).toHaveBeenCalledTimes(1);
+		expect(claude.mock.calls[0][0].slice(0, 2)).toEqual(["mcp", "remove"]);
+	});
+
+	it("reports a config that cannot be read as text, and refuses an unknown client", async () => {
+		mkdirSync(path.join(home, ".cursor", "mcp.json"), { recursive: true });
+		const cursor = boardMcpStatus(context()).clients.find((c) => c.id === "cursor");
+		expect(cursor).toMatchObject({ writable: false, state: "absent" });
+		expect(cursor?.readError).toMatch(/EISDIR|illegal operation/);
+		await expect(applyBoardMcp(context(), "cursor", true)).rejects.toThrow(cursor?.readError as string);
+		await expect(applyBoardMcp(context(), "nope" as never, true)).rejects.toThrow("unknown client");
+	});
 });
 
 const hasPython = spawnSync("python3", ["--version"]).status === 0;

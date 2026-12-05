@@ -135,6 +135,43 @@ def test_size_limits_and_trust_raise_to_human():
 
 
 @pytest.mark.parametrize(
+    "tests",
+    [
+        [f"tests/app/test_f{i}.py" for i in range(30)],
+        [f"src/main/__tests__/f{i}.test.ts" for i in range(30)],
+        [f"src/Shop.Tests/F{i}Tests.cs" for i in range(30)],
+        [f"pkg/f{i}_test.go" for i in range(30)],
+    ],
+)
+def test_tests_do_not_count_in_the_size(tests):
+    # Thirty test files of 50 lines each: N1.
+    d = _decide(tests, "test: cover x", lines=50)
+    assert d.tier == Tier.REVIEW
+    assert not {"size_files", "size_lines"} & _codes(d)
+    # The code beside them still counts.
+    code = [f"src/app/f{i}.py" for i in range(21)]
+    assert "size_files" in _codes(_decide([*tests, *code], "fix: x"))
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "tests/security/test_scan.py",
+        "src/main/claude-profile/__tests__/credential-utils.test.ts",
+        "tests/Shop.Tests/Auth/JwtIssuerTests.cs",
+    ],
+)
+def test_a_test_of_sensitive_code_is_human_not_locked(path):
+    d = _decide([path], "test: x")
+    assert (d.tier, d.action) == (Tier.HUMAN, "human")
+    assert "sensitive_tests" in _codes(d) and "sensitive_paths" not in _codes(d)
+    # With the sensitive code itself, the change stays locked.
+    both = _decide([path, "src/main/claude-profile/credential-utils.ts"], "fix: x")
+    assert both.tier == Tier.LOCKED and "sensitive_paths" in _codes(both)
+    assert "sensitive_tests" not in _codes(both)
+
+
+@pytest.mark.parametrize(
     "path",
     [
         "src/Shop.Infrastructure/Auth/JwtIssuer.cs",

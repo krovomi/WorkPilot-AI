@@ -20,6 +20,7 @@ import { Label } from "../../ui/label";
 import { Separator } from "../../ui/separator";
 import { Switch } from "../../ui/switch";
 import { ForgeAccountPicker } from "./ForgeAccountPicker";
+import { ForgeBindingNotice } from "./ForgeBindingNotice";
 
 interface BitbucketIntegrationProps {
 	readonly projectId: string;
@@ -147,6 +148,17 @@ export function BitbucketIntegration({
 						</div>
 					</div>
 					<p className="text-xs text-muted-foreground">{t("settings.repoDescription")}</p>
+
+					<ForgeBindingNotice
+						projectId={projectId}
+						forge="bitbucket"
+						current={{
+							bitbucketWorkspace: envConfig.bitbucketWorkspace ?? "",
+							bitbucketRepo: envConfig.bitbucketRepo ?? "",
+						}}
+						onApply={updateEnvConfig}
+						clearFix={{ bitbucketWorkspace: "", bitbucketRepo: "" }}
+					/>
 
 					<ConnectionStatus status={status} isChecking={isChecking} onCheck={checkConnection} />
 

@@ -512,7 +512,7 @@ function PreviewView({
 				ref={previewRef}
 				className="w-full h-[400px] border rounded-lg bg-white"
 				title={t("codePlayground:previewTitle")}
-				sandbox="allow-scripts allow-same-origin"
+				sandbox="allow-scripts"
 			/>
 		</div>
 	);

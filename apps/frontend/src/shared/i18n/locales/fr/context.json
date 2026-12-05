@@ -118,7 +118,8 @@
 	"prReviewCard": {
 		"findings_one": "{{count}} constat",
 		"findings_other": "{{count}} constats",
-		"moreFindings": "+{{count}} autres constats",
+		"moreFindings_one": "+{{count}} autre constat",
+		"moreFindings_other": "+{{count}} autres constats",
 		"title": "Revue de PR",
 		"details": "Détails",
 		"keyFindings": "Constats principaux",
@@ -196,9 +197,11 @@
 			"empty": "Rien d'oublié.",
 			"restore": "Restaurer",
 			"until": "Restaurable jusqu'au {{date}}",
-			"expiring": "{{count}} mémoires oubliées seront supprimées dans les 7 jours : restaure celles qui comptent encore.",
+			"expiring_one": "{{count}} mémoire oubliée sera supprimée dans les 7 jours : restaure-la si elle compte encore.",
+			"expiring_other": "{{count}} mémoires oubliées seront supprimées dans les 7 jours : restaure celles qui comptent encore.",
 			"restored": "Mémoire restaurée.",
-			"contradicts": "Mémoire restaurée, mais elle contredit {{count}} mémoire(s) actuelle(s) : vérifie avant de t'y fier."
+			"contradicts_one": "Mémoire restaurée, mais elle contredit {{count}} mémoire actuelle : vérifie avant de t'y fier.",
+			"contradicts_other": "Mémoire restaurée, mais elle contredit {{count}} mémoires actuelles : vérifie avant de t'y fier."
 		},
 		"journal": {
 			"title": "Journal",
@@ -300,14 +303,19 @@
 		},
 		"metrics": {
 			"title": "Comportement du cycle de vie",
-			"restores": "{{count}} mémoires restaurées cette semaine",
-			"automaticForgets": "{{count}} retirées automatiquement cette semaine",
+			"restores_one": "{{count}} mémoire restaurée cette semaine",
+			"restores_other": "{{count}} mémoires restaurées cette semaine",
+			"automaticForgets_one": "{{count}} retirée automatiquement cette semaine",
+			"automaticForgets_other": "{{count}} retirées automatiquement cette semaine",
 			"pinRate": "{{rate}} % épinglées ({{pinned}} sur {{live}})",
-			"conflicts": "{{count}} conflits en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
+			"conflicts_one": "{{count}} conflit en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
+			"conflicts_other": "{{count}} conflits en 30 jours : {{auto}} réglés par les règles, {{resolved}} par une personne",
 			"resolution": "{{hours}} h en moyenne avant qu'une personne tranche",
-			"views": "{{count}} historiques ouverts sur cet ordinateur",
+			"views_one": "{{count}} historique ouvert sur cet ordinateur",
+			"views_other": "{{count}} historiques ouverts sur cet ordinateur",
 			"tooAggressive": "Beaucoup de mémoires ont été restaurées cette semaine : les retraits automatiques sont peut-être trop agressifs.",
-			"consensus": "{{count}} notes de consensus écrites en 30 jours, {{live}} toujours en usage"
+			"consensus_one": "{{count}} note de consensus écrite en 30 jours, {{live}} toujours en usage",
+			"consensus_other": "{{count}} notes de consensus écrites en 30 jours, {{live}} toujours en usage"
 		},
 		"maintainers": {
 			"list": "Mainteneurs : {{names}}",
