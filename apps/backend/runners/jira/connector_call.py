@@ -14,6 +14,10 @@ credentials come from the environment only (``JIRA_URL``, ``JIRA_EMAIL``,
 project's default key in ``JIRA_PROJECT_KEY``. Jira Data Center needs no
 e-mail: its personal access token is enough.
 
+The team server calls the same operations in its own process, with a
+project's settings and the member's own token instead of the environment
+(``call_with``): every ``JIRA_*`` value is read through ``_setting``.
+
 ``code`` names what went wrong in words the app translates
 (``JIRA_AUTH_FAILED``, ``JIRA_UNREACHABLE``…); ``JIRA_API_ERROR`` carries
 Jira's own message.
@@ -26,6 +30,8 @@ import json
 import os
 import re
 import sys
+from collections.abc import Mapping
+from contextvars import ContextVar
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +52,21 @@ IMAGE_TYPES = frozenset(
 )
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_IMAGES = 10
+
+
+#: The settings of the call in progress when the server makes it; None reads
+#: the environment (the desktop app's run of this script).
+_SETTINGS: ContextVar[Mapping[str, str] | None] = ContextVar(
+    "jira_settings", default=None
+)
+
+
+def _setting(name: str) -> str:
+    """A ``JIRA_*`` value: from the server's settings for this call, else the
+    environment. With server settings the environment is never read."""
+    settings = _SETTINGS.get()
+    value = settings.get(name) if settings is not None else os.environ.get(name)
+    return value if isinstance(value, str) else ""
 
 
 class CallError(Exception):
@@ -78,10 +99,10 @@ def _connector() -> tuple[Any, str]:
     from src.connectors.jira.client import DEPLOYMENTS, JiraClient, is_cloud_address
     from src.connectors.jira.connector import JiraConnector
 
-    url = os.environ.get("JIRA_URL", "").strip().rstrip("/")
-    email = os.environ.get("JIRA_EMAIL", "").strip()
-    token = os.environ.get("JIRA_API_TOKEN", "")
-    deployment = os.environ.get("JIRA_DEPLOYMENT", "").strip().lower() or "auto"
+    url = _setting("JIRA_URL").strip().rstrip("/")
+    email = _setting("JIRA_EMAIL").strip()
+    token = _setting("JIRA_API_TOKEN")
+    deployment = _setting("JIRA_DEPLOYMENT").strip().lower() or "auto"
     if deployment not in DEPLOYMENTS:
         deployment = "auto"
     cloud = deployment == "cloud" or (deployment == "auto" and is_cloud_address(url))
@@ -93,7 +114,7 @@ def _connector() -> tuple[Any, str]:
         email=email,
         token=token,
         deployment=deployment,
-        cloud_id=os.environ.get("JIRA_CLOUD_ID", "").strip() or None,
+        cloud_id=_setting("JIRA_CLOUD_ID").strip() or None,
     )
     client.connect()
     return JiraConnector(client), client.site_url
@@ -163,7 +184,7 @@ def call(operation: str, params: dict[str, Any]) -> Any:
     """
     if operation not in OPERATIONS:
         raise CallError("JIRA_API_ERROR", f"Unknown operation: {operation}")
-    default_key = _project_key(os.environ.get("JIRA_PROJECT_KEY"))
+    default_key = _project_key(_setting("JIRA_PROJECT_KEY"))
 
     if operation == "test_connection":
         connector, url = _connector()
@@ -191,6 +212,28 @@ def call(operation: str, params: dict[str, Any]) -> Any:
         _work_item(issue, url)
         for issue in connector.search_issues(key, max_results=wanted)
     ]
+
+
+def call_with(
+    settings: Mapping[str, str], operation: str, params: dict[str, Any]
+) -> Any:
+    """``call`` with ``settings`` in place of the environment: the team
+    server's way in, one project's Jira and one member's token per call."""
+    token = _SETTINGS.set(dict(settings))
+    try:
+        return call(operation, params)
+    finally:
+        _SETTINGS.reset(token)
+
+
+def code_of(error: BaseException) -> str:
+    """The code the app translates for an error a call raised."""
+    return _code_of(error)
+
+
+def answerable_errors() -> tuple[type[BaseException], ...]:
+    """What a call can fail with that is answered by its code."""
+    return _answerable_errors()
 
 
 def _code_of(error: BaseException) -> str:

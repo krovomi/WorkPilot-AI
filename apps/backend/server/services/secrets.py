@@ -18,6 +18,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 SECRET_KINDS = {
     "azure_pat",
     "jira_token",
+    # The Atlassian account e-mail a Jira Cloud token goes with, when it is
+    # not the person's sign-in address.
+    "jira_email",
     "linear_api_key",
     "github_token",
     "gitlab_token",

@@ -1411,6 +1411,7 @@
 			"github_token": "Jeton GitHub",
 			"gitlab_token": "Jeton GitLab",
 			"jira_token": "Jeton d'API Jira",
+			"jira_email": "E-mail Jira (compte Atlassian, s'il n'est pas votre adresse de connexion)",
 			"linear_api_key": "Clé d'API Linear",
 			"azure_pat": "Jeton d'accès personnel Azure DevOps",
 			"sentry_token": "Jeton Sentry"
@@ -1418,6 +1419,7 @@
 		"stored": "Enregistré",
 		"placeholder": "Collez un jeton",
 		"replacePlaceholder": "Collez un nouveau jeton pour le remplacer",
+		"emailPlaceholder": "nom@entreprise.fr",
 		"save": "Enregistrer",
 		"remove": "Retirer du serveur",
 		"unavailable": "Le serveur est injoignable"
