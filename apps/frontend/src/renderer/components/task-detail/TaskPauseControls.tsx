@@ -37,7 +37,7 @@ export function TaskPauseControls({
 	onPause,
 	onResumeSameProvider,
 }: TaskPauseControlsProps) {
-	const { t } = useTranslation(["tasks", "settings"]);
+	const { t } = useTranslation(["tasks", "settings", "common"]);
 	const { toast } = useToast();
 	const settings = useSettingsStore((s) => s.settings);
 
@@ -105,8 +105,8 @@ export function TaskPauseControls({
 		}
 	}, [onPause, toast, t]);
 
+	// The button is disabled until the picker has a usable model.
 	const handleResumeWithProvider = useCallback(async () => {
-		if (!modelReady) return;
 		setIsResuming(true);
 		const scope: EngineChangeScope = onlyThisPhase ? "phase" : "remaining";
 		try {
@@ -127,7 +127,7 @@ export function TaskPauseControls({
 			} else {
 				toast({
 					title: t("tasks:modal.actions.resumeWithProviderErrorTitle"),
-					description: res?.error || "Unknown error",
+					description: res?.error || t("common:errors.unknownError"),
 					variant: "destructive",
 				});
 			}
@@ -141,7 +141,7 @@ export function TaskPauseControls({
 		} finally {
 			setIsResuming(false);
 		}
-	}, [task.id, trio, onlyThisPhase, modelReady, toast, t]);
+	}, [task.id, trio, onlyThisPhase, toast, t]);
 
 	return (
 		<div className="overflow-hidden rounded-lg border bg-muted/20">

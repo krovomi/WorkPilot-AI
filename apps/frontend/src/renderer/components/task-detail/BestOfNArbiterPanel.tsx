@@ -73,8 +73,8 @@ export function BestOfNArbiterPanel({ taskId, state, busy, call }: BestOfNArbite
 
 	const send = async (event: FormEvent) => {
 		event.preventDefault();
+		// The Send button is disabled until the question has text.
 		const text = question.trim();
-		if (!text) return;
 		const ok = await call(() => globalThis.electronAPI.challengeBestOfN(taskId, text));
 		if (ok) setQuestion("");
 	};
