@@ -1542,11 +1542,6 @@ export function getCredentialsFromKeychain(
 }
 
 /**
- * Alias for getCredentialsFromKeychain for semantic clarity on non-macOS platforms
- */
-export const getCredentials = getCredentialsFromKeychain;
-
-/**
  * Clear the credentials cache for a specific profile or all profiles.
  * Useful when you know the credentials have changed (e.g., after running claude /login)
  *

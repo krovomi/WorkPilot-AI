@@ -58,6 +58,7 @@ from .workspace_commands import (
     handle_list_worktrees_command,
     handle_merge_command,
     handle_review_command,
+    write_pr_result,
 )
 
 
@@ -250,6 +251,16 @@ Environment Variables:
             "With --create-pr: read PR body verbatim from this file. Disables "
             "AI body generation and impact block auto-injection. Useful when "
             "the frontend has already let the user edit them in the review modal."
+        ),
+    )
+
+    parser.add_argument(
+        "--pr-result-file",
+        type=str,
+        metavar="PATH",
+        help=(
+            "With --create-pr: also write the JSON result to this file (the "
+            "team server reads the PR's address from it)."
         ),
     )
 
@@ -895,6 +906,8 @@ def _run_cli(argv=None, jev_run=None) -> None:
             allow_cross_review_disagreement=args.pr_ignore_cross_review,
         )
         # JSON output is already printed by handle_create_pr_command
+        if args.pr_result_file:
+            write_pr_result(Path(args.pr_result_file), result)
         if not result.get("success"):
             sys.exit(1)
         return

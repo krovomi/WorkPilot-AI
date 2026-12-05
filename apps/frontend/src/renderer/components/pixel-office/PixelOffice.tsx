@@ -1,7 +1,7 @@
 /**
  * Pixel Office — Main component wrapping the canvas + toolbar.
  *
- * Each agent terminal, active Kanban task and running swarm subtask appears as
+ * Each agent terminal and active Kanban task appears as
  * a pixel art character. Characters reflect real-time activity (typing,
  * reading, waiting, idle).
  */
@@ -30,7 +30,6 @@ import {
 	usePixelOfficeStore,
 } from "../../stores/pixel-office-store";
 import { useProjectStore } from "../../stores/project-store";
-import { useSwarmStore } from "../../stores/swarm-store";
 import { loadTasks, useTaskStore } from "../../stores/task-store";
 import { useTerminalStore } from "../../stores/terminal-store";
 import { Button } from "../ui/button";
@@ -302,14 +301,10 @@ export function PixelOffice({
 	const selectTask = useTaskStore((s) => s.selectTask);
 	const jumpToTask = useTaskStore((s) => s.jumpToTask);
 
-	const swarmNodes = useSwarmStore((s) => s.status?.nodes);
-
 	const agents = usePixelOfficeStore((s) => s.agents);
 	const selectedAgentId = usePixelOfficeStore((s) => s.selectedAgentId);
 	const settings = usePixelOfficeStore((s) => s.settings);
 	const syncAll = usePixelOfficeStore((s) => s.syncAll);
-	const syncSwarmAgents = usePixelOfficeStore((s) => s.syncSwarmAgents);
-	const clearSwarmAgents = usePixelOfficeStore((s) => s.clearSwarmAgents);
 	const selectAgent = usePixelOfficeStore((s) => s.selectAgent);
 	const cycleSelection = usePixelOfficeStore((s) => s.cycleSelection);
 	const updateSettings = usePixelOfficeStore((s) => s.updateSettings);
@@ -323,21 +318,6 @@ export function PixelOffice({
 		const projectTasks = tasks.filter((t) => t.projectId === projectId);
 		syncAll(projectTerminals, projectTasks);
 	}, [terminals, tasks, projectPath, projectId, syncAll]);
-
-	// ── Sync swarm subtasks → pixel agents ──────────────────────
-
-	// The store has been able to draw swarm subtasks as their own characters
-	// since it was written; nothing ever called it, so a parallel run showed one
-	// character for the parent task while a dozen agents worked underneath it.
-	// Upstream (pixel-agents) treats sub-agents as first-class office workers for
-	// exactly this reason: the room is meant to show you what is actually running.
-	useEffect(() => {
-		if (swarmNodes && Object.keys(swarmNodes).length > 0) {
-			syncSwarmAgents(swarmNodes);
-		} else {
-			clearSwarmAgents();
-		}
-	}, [swarmNodes, syncSwarmAgents, clearSwarmAgents]);
 
 	// ── Sound notifications ─────────────────────────────────────
 
@@ -605,7 +585,6 @@ export function PixelOffice({
 			counts: {
 				terminals: seated.filter((a) => a.type === "terminal").length,
 				tasks: seated.filter((a) => a.type === "task").length,
-				swarm: seated.filter((a) => a.type === "swarm").length,
 				active: seated.filter(
 					(a) => a.activity !== "idle" && a.activity !== "exited",
 				).length,
@@ -647,7 +626,6 @@ export function PixelOffice({
 							<Chip tone="blue">{t("pixelOffice:badges.terminals", { count: counts.terminals })}</Chip>
 						)}
 						{counts.tasks > 0 && <Chip tone="orange">{t("pixelOffice:badges.tasks", { count: counts.tasks })}</Chip>}
-						{counts.swarm > 0 && <Chip tone="violet">{t("pixelOffice:badges.swarm", { count: counts.swarm })}</Chip>}
 						{counts.active > 0 && <Chip tone="green">{t("pixelOffice:badges.active", { count: counts.active })}</Chip>}
 						{pendingAgents.length > 0 && (
 							<Chip tone="pink">{t("pixelOffice:badges.pending", { count: pendingAgents.length })}</Chip>

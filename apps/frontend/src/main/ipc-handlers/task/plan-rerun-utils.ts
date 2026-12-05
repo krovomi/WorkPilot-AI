@@ -37,12 +37,6 @@ export function downstreamLogPhases(phase: RerunPhase): RerunPhase[] {
 	}
 }
 
-/** True when re-running `phase` discards already-completed downstream work and
- * therefore warrants a confirmation prompt. Validation discards nothing. */
-export function rerunDiscardsWork(phase: RerunPhase): boolean {
-	return phase !== "validation";
-}
-
 interface PlanSubtask {
 	status?: string;
 	actual_output?: unknown;

@@ -485,55 +485,6 @@ describe("Task Order State Management", () => {
 		});
 	});
 
-	describe("clearTaskOrder", () => {
-		it("should clear task order from localStorage", () => {
-			const order = createTestTaskOrder({ backlog: ["task-1"] });
-			localStorage.setItem("task-order-state-project-1", JSON.stringify(order));
-			useTaskStore.setState({ taskOrder: order });
-
-			useTaskStore.getState().clearTaskOrder("project-1");
-
-			expect(localStorage.getItem("task-order-state-project-1")).toBeNull();
-			expect(useTaskStore.getState().taskOrder).toBeNull();
-		});
-
-		it("should use project-specific localStorage keys", () => {
-			localStorage.setItem(
-				"task-order-state-project-1",
-				JSON.stringify(createTestTaskOrder()),
-			);
-			localStorage.setItem(
-				"task-order-state-project-2",
-				JSON.stringify(createTestTaskOrder()),
-			);
-
-			useTaskStore.getState().clearTaskOrder("project-1");
-
-			expect(localStorage.getItem("task-order-state-project-1")).toBeNull();
-			expect(localStorage.getItem("task-order-state-project-2")).toBeTruthy();
-		});
-
-		it("should handle localStorage removal errors gracefully", () => {
-			const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {
-				/* noop */
-			});
-
-			// Mock localStorage.removeItem to throw
-			const originalRemoveItem = localStorage.removeItem;
-			localStorage.removeItem = vi.fn(() => {
-				throw new Error("Storage error");
-			});
-
-			// Should not throw
-			expect(() => {
-				useTaskStore.getState().clearTaskOrder("project-1");
-			}).not.toThrow();
-
-			localStorage.removeItem = originalRemoveItem;
-			consoleSpy.mockRestore();
-		});
-	});
-
 	describe("moveTaskToColumnTop", () => {
 		it("should move task to top of target column", () => {
 			const order = createTestTaskOrder({

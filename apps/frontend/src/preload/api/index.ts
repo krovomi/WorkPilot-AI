@@ -163,7 +163,6 @@ import {
 	createAutomationsAPI,
 } from "./modules/automations-api";
 import { type BitbucketAPI, createBitbucketAPI } from "./modules/bitbucket-api";
-import { createSwarmAPI, type SwarmAPI } from "./modules/swarm-api";
 import {
 	createGenericIpcAPI,
 	type GenericIpcAPI,
@@ -401,7 +400,6 @@ export interface ElectronAPI
 		DesignToCodeAPI {
 	github: GitHubAPI;
 	/** Parallel subtask execution (dependency waves) */
-	swarm: SwarmAPI;
 	/** Automations: an event (issue labelled, CI red, schedule) creates a card */
 	automations: AutomationsAPI;
 	/** Bitbucket Cloud: issues, pull requests and pipelines of a project's repository */
@@ -560,7 +558,6 @@ export const createElectronAPI = (): ElectronAPI => {
 		...createInterruptedTasksAPI(),
 		...createStackAPI(),
 		github: createGitHubAPI(),
-		swarm: createSwarmAPI(),
 		automations: createAutomationsAPI(),
 		bitbucket: createBitbucketAPI(),
 		serverAuth: createServerAuthAPI(), // Multi-user server mode
@@ -644,8 +641,6 @@ export type { AutomationsAPI } from "./modules/automations-api";
 export { createAutomationsAPI } from "./modules/automations-api";
 export type { BitbucketAPI } from "./modules/bitbucket-api";
 export { createBitbucketAPI } from "./modules/bitbucket-api";
-export type { SwarmAPI } from "./modules/swarm-api";
-export { createSwarmAPI } from "./modules/swarm-api";
 export type { ClaudeCodeAPI } from "./modules/claude-code-api";
 export { createClaudeCodeAPI } from "./modules/claude-code-api";
 export type { CodeMigrationAPI } from "./modules/code-migration-api";

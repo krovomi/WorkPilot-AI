@@ -51,6 +51,7 @@ SERVER_ONLY_ENV: frozenset[str] = frozenset(
         "WORKPILOT_PUBLIC_STREAM_URL",
         "WORKPILOT_GITLAB_HOSTS",
         "WORKPILOT_SENTRY_HOSTS",
+        "WORKPILOT_JIRA_HOSTS",
         "WORKPILOT_PUSH_ENABLED",
         "WORKPILOT_NEEDS_YOU_ENABLED",
         "WORKPILOT_REPOS_ROOT",
@@ -104,6 +105,15 @@ RUN_ENV: frozenset[str] = frozenset(
         # The groups of the run's starter, whose ``team:`` memories it
         # recalls (``brain.lifecycle.scopes.TEAMS_ENV``).
         "WORKPILOT_RECALL_TEAMS",
+        # The run's Jira: its project's site and its starter's token and
+        # e-mail (``RUN_INTEGRATIONS``, ``services/jira_run_env.py``). What
+        # the API process had would be one Jira for every tenant.
+        "JIRA_URL",
+        "JIRA_EMAIL",
+        "JIRA_API_TOKEN",
+        "JIRA_DEPLOYMENT",
+        "JIRA_PROJECT_KEY",
+        "JIRA_CLOUD_ID",
     }
 )
 

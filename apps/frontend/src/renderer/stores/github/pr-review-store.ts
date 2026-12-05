@@ -47,7 +47,6 @@ interface PRReviewStoreState {
 		prNumber: number,
 		check: NewCommitsCheck,
 	) => void;
-	clearPRReview: (projectId: string, prNumber: number) => void;
 
 	// Selectors
 	getPRReviewState: (
@@ -225,13 +224,6 @@ export const usePRReviewStore = create<PRReviewStoreState>((set, get) => ({
 					},
 				},
 			};
-		}),
-
-	clearPRReview: (projectId: string, prNumber: number) =>
-		set((state) => {
-			const key = `${projectId}:${prNumber}`;
-			const { [key]: _, ...rest } = state.prReviews;
-			return { prReviews: rest };
 		}),
 
 	// Selectors

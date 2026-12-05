@@ -36,6 +36,17 @@ _sentry_enabled = False
 # Production trace sample rate (10%)
 PRODUCTION_TRACE_SAMPLE_RATE = 0.1
 
+# What sentry-sdk 3 may collect by itself: no user identity, cookies, query
+# strings, HTTP bodies, nor what AI calls and MCP tools take and give.
+NO_PERSONAL_DATA = {
+    "user_info": False,
+    "cookies": {"mode": "off"},
+    "url_query_params": {"mode": "off"},
+    "http_bodies": [],
+    "gen_ai": {"inputs": False, "outputs": False},
+    "mcp": {"inputs": False, "outputs": False},
+}
+
 
 _PACKAGE_JSON = Path(__file__).resolve().parents[2] / "frontend" / "package.json"
 
@@ -229,8 +240,12 @@ def init_sentry(
             traces_sample_rate=traces_sample_rate,
             before_send=_before_send,
             integrations=[logging_integration],
-            # Don't send PII
-            send_default_pii=False,
+            # No personal data (GDPR): sentry-sdk 3 replaced send_default_pii
+            # with data_collection; each category that could carry it is off.
+            data_collection=NO_PERSONAL_DATA,
+            # sentry-sdk 3 turned this on: a log line would carry the stack,
+            # local variables and source lines of the code that logged it.
+            attach_stacktrace=False,
         )
     except Exception as e:
         # Handle malformed DSN (e.g., missing public key) gracefully

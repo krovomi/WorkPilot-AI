@@ -40,6 +40,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_board.engines import router as board_engines
     from shared_board.mcp_http import router as board_mcp_http
     from shared_board.sprints import router as board_sprints
+    from shared_features import jira_write_back  # noqa: F401  (run-ended listener)
     from shared_features.analyses import router as analyses
     from shared_features.api import feature_router
     from shared_features.automations.api import router as automations
@@ -54,6 +55,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_features.governance import router as governance
     from shared_features.ideation import router as ideation
     from shared_features.insights import router as insights
+    from shared_features.jira import router as jira
     from shared_features.mcp_reviews import router as mcp_reviews
     from shared_features.pixel_office import router as pixel_office
     from shared_features.registry import FEATURES
@@ -90,3 +92,4 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     mount(governance, "governance")
     mount(mcp_reviews, "mcp_reviews")
     mount(execution_waves, "execution_waves")
+    mount(jira, "jira")

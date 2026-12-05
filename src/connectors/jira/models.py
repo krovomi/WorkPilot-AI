@@ -10,6 +10,8 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
 
+from src.connectors.jira.agile_fields import read_parent
+
 
 @dataclass
 class JiraUser:
@@ -138,6 +140,12 @@ class JiraIssue:
         acceptance_criteria: Plain-text acceptance criteria extracted from
             the matching custom field (autodetected by name), or empty
             string if no such field is set on the issue.
+        components: The names of the issue's components.
+        parent: The parent issue (``key``, ``summary``, ``type``), or None.
+        story_points: The issue's points, when the site has the field and
+            the issue sets it (filled by the connector, `agile_fields.py`).
+        sprints: The issue's sprints, oldest first (filled by the connector).
+        epic: The issue's epic (``key``, ``summary``), or None.
     """
 
     key: str
@@ -155,6 +163,11 @@ class JiraIssue:
     project_key: str = ""
     custom_fields: dict[str, Any] = field(default_factory=dict)
     acceptance_criteria: str = ""
+    components: list[str] = field(default_factory=list)
+    parent: dict[str, Any] | None = None
+    story_points: float | None = None
+    sprints: list[dict[str, Any]] = field(default_factory=list)
+    epic: dict[str, str] | None = None
 
     @classmethod
     def from_api_response(cls, data: dict[str, Any]) -> "JiraIssue":
@@ -220,6 +233,12 @@ class JiraIssue:
             updated=parsed_updated,
             project_key=project_data.get("key", ""),
             custom_fields=custom_fields,
+            components=[
+                str(c["name"])
+                for c in fields.get("components") or []
+                if isinstance(c, dict) and c.get("name")
+            ],
+            parent=read_parent(fields.get("parent")),
         )
 
 

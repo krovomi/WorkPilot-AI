@@ -133,14 +133,3 @@ export async function initializeCredentialIntegration(): Promise<void> {
 	}
 }
 
-/**
- * Obtenir les variables d'environnement pour le processus Python
- *
- * Cette fonction remplace l'ancien getAPIProfileEnv() en utilisant le CredentialManager
- */
-export async function getEnvironmentVariables(): Promise<
-	Record<string, string>
-> {
-	return credentialManager.getEnvironmentVariables();
-}
-

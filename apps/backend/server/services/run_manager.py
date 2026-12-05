@@ -33,6 +33,7 @@ from server.db.engine import get_session_factory
 from server.db.models import AgentRun, SpecIndex, User
 from server.services import ai_accounts
 from server.services.events import emit_board_event
+from server.services.jira_run_env import jira_run_env
 from server.services.needs_you import notify_needs_you
 from server.services.push import notify_run_finished
 from server.services.run_env import run_environment
@@ -110,6 +111,28 @@ def card_environment(server_path: str, spec_name: str) -> dict[str, str]:
     chosen = raw if isinstance(raw, list) else []
     targets = [p for p in ("android", "ios") if p in chosen]
     return {MOBILE_TARGETS_ENV: ",".join(targets)}
+
+
+#: Where a ``pr`` run writes its result (``run.py --pr-result-file``), in its
+#: scratch directory: the server learns the PR's address from it.
+PR_RESULT_FILE = "pr_result.json"
+
+
+def created_pr_url(scratch: Path) -> str:
+    """The address of the PR a ``pr`` run created, or "".
+
+    The file is the run's: only an https address of a sane length is kept.
+    """
+    try:
+        result = json.loads((scratch / PR_RESULT_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return ""
+    url = result.get("pr_url") if isinstance(result, dict) else None
+    if not isinstance(url, str) or not url.startswith("https://") or len(url) > 500:
+        return ""
+    if any(c.isspace() or ord(c) < 32 for c in url):
+        return ""
+    return url
 
 
 def pr_arguments(options: dict | None, scratch: Path) -> list[str]:
@@ -214,6 +237,7 @@ def build_command(
         ]
         if phase == "pr":
             cmd += pr_arguments(pr, scratch)
+            cmd += ["--pr-result-file", str(scratch / PR_RESULT_FILE)]
     if model:
         cmd += ["--model", model]
     return cmd
@@ -283,25 +307,42 @@ def set_approval_carry(
 
 @dataclass(frozen=True)
 class RunEnded:
-    """A run the manager let go of: its project, card, phase and outcome."""
+    """A run the manager let go of: its project, card, phase and outcome,
+    who started it and, for a ``pr`` run that succeeded, the PR's address."""
 
     project_id: str
     spec_name: str
     phase: str
     status: str
+    user_id: str = ""
+    pr_url: str = ""
 
 
-#: Told of every run that ended, once the manager let go of it: installed by
-#: the execution waves (``shared_features.waves.driver``), which then take
-#: their next step and time merge conflicts, for the same reason as the
-#: approval carry.
-_run_ended: Callable[[RunEnded], None] | None = None
+#: Told of every run that ended, once the manager let go of it, for the same
+#: reason as the approval carry: the execution waves
+#: (``shared_features.waves.driver``) take their next step and time merge
+#: conflicts; the Jira write-back (``shared_features.jira_write_back``)
+#: links the PR and moves the issue.
+_run_ended: list[Callable[[RunEnded], None]] = []
 
 
-def set_run_ended_listener(listener: Callable[[RunEnded], None] | None) -> None:
-    """Install what hears that a run of a project ended (or nothing)."""
-    global _run_ended
-    _run_ended = listener
+def add_run_ended_listener(listener: Callable[[RunEnded], None]) -> None:
+    """Add what hears that a run of a project ended (once)."""
+    if listener not in _run_ended:
+        _run_ended.append(listener)
+
+
+def remove_run_ended_listener(listener: Callable[[RunEnded], None]) -> None:
+    """Stop telling ``listener`` (a test's)."""
+    if listener in _run_ended:
+        _run_ended.remove(listener)
+
+
+def _tell_run_ended(event: RunEnded) -> None:
+    # A listener only schedules its work (a task with its own failure
+    # callback): it returns at once and never raises.
+    for listener in tuple(_run_ended):
+        listener(event)
 
 
 def _approved_before_build(phase: str, spec_dir: Path) -> bool:
@@ -640,6 +681,13 @@ class RunManager:
                     continue
                 if value:
                     env[integration.env_name] = value
+            if project_id and env.get("JIRA_API_TOKEN"):
+                try:
+                    env.update(await jira_run_env(db, project_id, user_id))
+                except SecretsVaultError as e:
+                    logger.warning(
+                        "Could not load the Jira e-mail for a run: %s", type(e).__name__
+                    )
             env.update(await _account_keys(db, user_id))
         return env
 
@@ -657,6 +705,7 @@ class RunManager:
         may_skip_review: bool = False,
     ) -> None:
         status = "failed"
+        pr_url = ""
         follower: asyncio.Task[None] | None = None
         try:
             async with self._get_semaphore():
@@ -727,6 +776,8 @@ class RunManager:
                         proc.terminate()
                     _, stderr = await proc.communicate()
                     await finish_collecting(counting)
+                    if phase == "pr" and proc.returncode == 0:
+                        pr_url = created_pr_url(Path(scratch))
                 await stop_following(follower)
                 if approved:
                     _keep_approval(spec_dir)
@@ -757,8 +808,9 @@ class RunManager:
             self._tracked.discard(run_id)
             self._projects.pop(run_id, None)
             self._starters.pop(run_id, None)
-            if _run_ended is not None:
-                _run_ended(RunEnded(project_id, spec_name, phase, status))
+            _tell_run_ended(
+                RunEnded(project_id, spec_name, phase, status, user_id, pr_url)
+            )
 
     async def _set_run_status(
         self,

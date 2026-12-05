@@ -19,6 +19,7 @@ import { app, BrowserWindow, ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import type { DocumentationRequest } from "../../shared/types/documentation";
 import { requirePythonPath } from "../utils/ensure-python";
+import { lineReader } from "../utils/line-reader";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 
 const ACTIONS = new Set(["project", "coverage", "docstrings", "readme"]);
@@ -71,37 +72,31 @@ export function registerDocumentationHandlers(): void {
 		current = child;
 
 		return new Promise((resolve, reject) => {
-			let buffer = "";
 			let result: unknown = null;
 			let error: string | null = null;
 			let stderr = "";
-			child.stdout?.on("data", (chunk: Buffer) => {
-				buffer += chunk.toString();
-				let nl = buffer.indexOf("\n");
-				while (nl >= 0) {
-					const line = buffer.slice(0, nl).trim();
-					buffer = buffer.slice(nl + 1);
-					nl = buffer.indexOf("\n");
-					if (line.startsWith(RESULT_PREFIX)) {
-						try {
-							result = JSON.parse(line.slice(RESULT_PREFIX.length));
-						} catch (err) {
-							error = `Unreadable documentation result: ${String(err)}`;
+			const readLine = (line: string) => {
+				if (line.startsWith(RESULT_PREFIX)) {
+					try {
+						result = JSON.parse(line.slice(RESULT_PREFIX.length));
+					} catch (err) {
+						error = `Unreadable documentation result: ${String(err)}`;
+					}
+				} else if (line.startsWith(ERROR_PREFIX)) {
+					error = line.slice(ERROR_PREFIX.length);
+				} else if (line.startsWith(EVENT_PREFIX)) {
+					try {
+						const event = JSON.parse(line.slice(EVENT_PREFIX.length));
+						if (event?.data?.status) {
+							broadcast(IPC_CHANNELS.DOCUMENTATION_PROGRESS, event.data.status);
 						}
-					} else if (line.startsWith(ERROR_PREFIX)) {
-						error = line.slice(ERROR_PREFIX.length);
-					} else if (line.startsWith(EVENT_PREFIX)) {
-						try {
-							const event = JSON.parse(line.slice(EVENT_PREFIX.length));
-							if (event?.data?.status) {
-								broadcast(IPC_CHANNELS.DOCUMENTATION_PROGRESS, event.data.status);
-							}
-						} catch {
-							/* a malformed progress line only loses that status */
-						}
+					} catch {
+						/* a malformed progress line only loses that status */
 					}
 				}
-			});
+			};
+			const lines = lineReader((line) => readLine(line.trim()));
+			child.stdout?.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
 			child.stderr?.on("data", (chunk: Buffer) => {
 				stderr = (stderr + chunk.toString()).slice(-2000);
 			});
@@ -111,6 +106,7 @@ export function registerDocumentationHandlers(): void {
 			});
 			child.on("close", (code) => {
 				if (current === child) current = null;
+				lines.end();
 				if (code === 0 && result) resolve(result);
 				else
 					reject(

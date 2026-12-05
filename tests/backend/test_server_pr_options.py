@@ -45,7 +45,9 @@ def test_without_edits_the_server_writes_its_own(tmp_path):
     from server.services.run_manager import build_command
 
     cmd = build_command("pr", "001-login", str(tmp_path), None, tmp_path)
-    assert not [part for part in cmd if part.startswith("--pr-")]
+    # Only the file the run writes its result to (the PR's address).
+    edits = [part for part in cmd if part.startswith("--pr-")]
+    assert edits == ["--pr-result-file"]
     # An empty body is a body the person chose to leave empty.
     cmd = build_command("pr", "001-login", str(tmp_path), None, tmp_path, {"body": ""})
     assert "--pr-body-file" in cmd
