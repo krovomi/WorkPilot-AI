@@ -39,7 +39,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from foundation.log_redaction import redact_text
-from foundation.platform import build_windows_command, is_windows
+from foundation.platform import build_windows_command, is_windows, windows_command_line
 from offline_policy import airgap_status
 from rea import ReaRun, locate, run_rea
 from rea.exposure import blocking_checks
@@ -194,8 +194,9 @@ def run_command(
         kwargs["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP  # type: ignore[attr-defined]
     else:
         kwargs["start_new_session"] = True
+    command = windows_command_line(argv) if is_windows() else argv
     try:
-        process = popen(argv, **kwargs)  # noqa: S603 - argv list from the approved file, no shell
+        process = popen(command, **kwargs)  # noqa: S603 - argv list from the approved file, no shell
     except (OSError, ValueError) as exc:
         return StepResult(
             "error", detail=f"the command could not start: {type(exc).__name__}"
