@@ -40,7 +40,10 @@
 			"TRACKER_INVALID_KEY": "This is not a ticket key of this tracker.",
 			"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker any more. Pull to refresh.",
 			"TRACKER_SAVE_FAILED": "The tracker did not confirm the comment.",
-			"TRACKER_FORBIDDEN": "Your role does not let you change this tracker."
+			"TRACKER_FORBIDDEN": "Your role, or your token on the tracker, does not allow this.",
+			"TRACKER_TICKET_NOT_FOUND": "No issue has this number in the tracker, or your token can't see it.",
+			"TRACKER_TOKEN_MISSING": "Add your token for this tracker in Settings → My tokens on the server.",
+			"TRACKER_UNREACHABLE": "The tracker did not answer as expected. Try again later."
 		}
 	},
 	"signIn": {
@@ -1439,6 +1442,7 @@
 		"tracker": "Tracker",
 		"key": "Ticket key",
 		"keyPlaceholder": "WP-12 or the ticket's address",
+		"numberPlaceholder": "42, #42 or the issue's address",
 		"read": "Read the ticket",
 		"confirm": "Link {{key}}",
 		"replaces": "The task is linked to {{key}}: linking another ticket replaces it.",

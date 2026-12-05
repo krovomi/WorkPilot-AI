@@ -134,8 +134,10 @@ le laisse coché.
 ## Mode serveur et téléphone
 
 Une carte du tableau partagé d'un projet serveur se lie de même, au Jira que le projet a décrit
-(`project_jira_configs`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)) :
-c'est le seul tracker qu'un projet serveur configure. Même modèle (`shared_features/tracker_link_model.py`,
+(`project_jira_configs`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)), et
+aux issues du dépôt GitHub ou du projet GitLab de son `repo_url` (une instance GitLab que
+l'opérateur nomme, `server/forges.py`). Azure DevOps n'est pas proposé : un projet serveur ne
+décrit aucun projet Azure DevOps ; Bitbucket Cloud n'a plus d'issues. Même modèle (`shared_features/tracker_link_model.py`,
 copie de `shared/tracker-links.ts`), même commentaire (le texte est celui des fichiers de langue
 du bureau, un test les garde égaux), écrit dans la langue de l'app de la personne.
 
@@ -143,14 +145,21 @@ du bureau, un test les garde égaux), écrit dans la langue de l'app de la perso
 |---|---|
 | `GET /api/board/tracker-links` : les trackers que l'appelant peut lier aux cartes du projet | `task.read` |
 | `GET /api/board/cards/{card_id}/tracker-links` : les tickets de la carte, les trackers que l'appelant peut lier | `task.read` |
-| `POST /api/board/tracker-links/{tracker}/lookup` : lire un ticket avant de lier, et la carte qui l'a déjà | `task.read` + celle du tracker (`integration.read` pour Jira) |
-| `PUT /api/board/cards/{card_id}/tracker-links/{tracker}` : lier, changer de ticket | `task.write`, rôle membre, + celle du tracker |
-| `DELETE /api/board/cards/{card_id}/tracker-links/{tracker}` : délier | `task.write`, rôle membre |
+| `POST /api/board/tracker-links/{tracker}/lookup` : lire un ticket avant de lier, et la carte qui l'a déjà | `task.read` + celle du tracker (`integration.read` pour Jira, `vcs.read` pour une forge) |
+| `PUT /api/board/cards/{card_id}/tracker-links/{tracker}` : lier, changer de ticket | `task.write`, rôle membre, + celle du tracker ; écrire le commentaire : `integration.read` (Jira), `vcs.write` (forge) |
+| `DELETE /api/board/cards/{card_id}/tracker-links/{tracker}` : délier | `task.write`, rôle membre ; retirer le commentaire : comme l'écrire |
 
 Chaque route prend un `project_id`, jamais un chemin. Le tracker est appelé avec le jeton de la
-personne qui demande, par son adaptateur (`shared_features/tracker_link_jira.py` : `get_issue`,
-`add_comment`, `delete_comment` du runner, exécutés dans le processus du serveur), vers un hôte que
-l'opérateur autorise, hors projet en hors-ligne strict. Un changement à la fois par carte : un
+personne qui demande, par son adaptateur, vers un hôte que l'opérateur autorise, hors projet en
+hors-ligne strict : `shared_features/tracker_link_jira.py` (`get_issue`, `add_comment`,
+`delete_comment` du runner, exécutés dans le processus du serveur) ; `tracker_link_forges.py` pour
+GitHub et GitLab, l'API REST de la forge sur le seul dépôt du projet, avec le jeton que la personne
+a posé dans « Mes jetons sur le serveur » (`github_token`, `gitlab_token`), comme les relais
+`forge.py` et `forge_gitlab.py`. Le commentaire sur une forge suit les règles du bureau
+(`inert_markdown`, copie de `inertMarkdown`) : aucune mention, référence, lien ni action rapide.
+Une pull request n'est pas une issue ; un 404 ou 410 donne `TRACKER_TICKET_NOT_FOUND`, un 401 ou
+403 `TRACKER_FORBIDDEN`, un autre refus `TRACKER_UNREACHABLE`, l'absence de jeton
+`TRACKER_TOKEN_MISSING`. Un changement à la fois par carte : un
 ticket ne reçoit qu'un commentaire. Le changement va dans les deux copies de la carte (le dossier
 de la spec et celle de son espace de build). Un commentaire qui ne s'écrit ou ne se retire pas ne
 bloque pas le lien : la réponse porte son code (`commentError`). Une carte importée d'un tracker que
@@ -174,5 +183,6 @@ projet du serveur : les quatre canaux `trackerLinks:*` envoient alors leur deman
 serveur (`main/tracker-links/server-links.ts`), puis relisent la carte pour sa métadonnée ; rien
 n'est écrit sur l'ordinateur et aucun tracker n'est appelé depuis lui. Les refus du serveur
 arrivent par les codes que l'écran traduit (`TRACKER_TOKEN_MISSING` : ajouter son jeton dans « Mes
-jetons sur le serveur », `TRACKER_FORBIDDEN` : le rôle ne le permet pas).
+jetons sur le serveur », `TRACKER_FORBIDDEN` : le rôle ou le jeton ne le permet pas,
+`TRACKER_UNREACHABLE` : le tracker n'a pas répondu comme prévu).
 

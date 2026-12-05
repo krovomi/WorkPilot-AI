@@ -4,17 +4,21 @@
 The desktop's feature, for the shared board: the same model
 (``tracker_link_model``), the same comment on the ticket so that the ticket
 names the card, written once and removed with the link. The tracker is
-called with the caller's own token, through its adapter: Jira today
-(``tracker_link_jira``), the project's Jira being the only tracker a server
-project configures.
+called with the caller's own token, through its adapter: the project's Jira
+(``tracker_link_jira``), and the GitHub repository or GitLab project of its
+``repo_url`` (``tracker_link_forges``). Azure DevOps and Bitbucket are not
+offered: a server project configures no Azure DevOps project, and Bitbucket
+Cloud has no issues any more.
 
 Every route takes a ``project_id`` (``resolve_project_scope``) and a card
 id, never a path. Reading a card's links, or the trackers the caller can
 link the project's cards to, is ``task.read``; reading a ticket
 before linking it is ``task.read`` and the tracker's own permission
-(``integration.read`` for Jira); linking and unlinking write the card
-(``task.write`` and the member role), linking also reads the tracker. A
-comment that cannot be written or removed does not stop the link: the
+(``integration.read`` for Jira, ``vcs.read`` for a forge); linking and
+unlinking write the card (``task.write`` and the member role), linking also
+reads the tracker. Writing or removing the comment takes the tracker's
+comment permission (``integration.read`` for Jira, ``vcs.write`` for a forge).
+A comment that cannot be written or removed does not stop the link: the
 answer says why (``commentError``, a code).
 
 Nothing of the ticket is kept but its key, address, title, status and type,
@@ -38,6 +42,10 @@ from server.db.engine import get_db
 from server.db.models import Project
 from server.services.events import emit_board_event
 from shared_board.cards import _card_or_404, _require_writer
+from shared_features.tracker_link_forges import (
+    GitHubTrackerAdapter,
+    GitLabTrackerAdapter,
+)
 from shared_features.tracker_link_jira import JiraTrackerAdapter
 from shared_features.tracker_link_model import (
     MAX_KEY_INPUT,
@@ -66,7 +74,10 @@ class TrackerAdapter(Protocol):
     """A tracker as the server reaches it, with the caller's own token."""
 
     kind: str
+    #: To read a ticket.
     permission: str
+    #: To write the comment on it, or remove it.
+    comment_permission: str
 
     async def available(self, db: AsyncSession, scope: ProjectScope) -> bool: ...
 
@@ -94,7 +105,11 @@ class TrackerAdapter(Protocol):
 
 
 #: The trackers a server project can link a card to.
-ADAPTERS: dict[str, TrackerAdapter] = {"jira": JiraTrackerAdapter()}
+ADAPTERS: dict[str, TrackerAdapter] = {
+    "jira": JiraTrackerAdapter(),
+    "github": GitHubTrackerAdapter(),
+    "gitlab": GitLabTrackerAdapter(),
+}
 
 #: One change at a time per card, so a ticket gets one comment.
 _card_locks: dict[str, asyncio.Lock] = {}
@@ -304,6 +319,7 @@ async def link(
         comment_error: str | None = None
         if not same and previous_key and previous.get("comment"):
             try:
+                _require(principal, adapter.comment_permission)
                 await adapter.delete_comment(
                     db, scope, principal, previous_key, str(previous["comment"])
                 )
@@ -322,6 +338,7 @@ async def link(
                 key=key_label(tracker, ticket.key),
             )
             try:
+                _require(principal, adapter.comment_permission)
                 comment = await adapter.add_comment(
                     db, scope, principal, ticket.key, text
                 )
@@ -368,7 +385,7 @@ async def unlink(
         if comment:
             try:
                 adapter = _adapter(tracker)
-                _require(principal, adapter.permission)
+                _require(principal, adapter.comment_permission)
                 if not await adapter.available(db, scope):
                     raise _fail(409, "TRACKER_NOT_CONFIGURED")
                 await adapter.delete_comment(db, scope, principal, key, str(comment))

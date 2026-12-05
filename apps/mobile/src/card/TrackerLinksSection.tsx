@@ -185,7 +185,7 @@ export function TrackerLinksSection({
 					) : null}
 					<Field
 						label={t("trackerLinks.key")}
-						placeholder={t("trackerLinks.keyPlaceholder")}
+						placeholder={t(chosen === "jira" ? "trackerLinks.keyPlaceholder" : "trackerLinks.numberPlaceholder")}
 						value={key}
 						onChangeText={(value) => {
 							setKey(value);

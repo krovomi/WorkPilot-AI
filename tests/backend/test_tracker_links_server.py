@@ -292,7 +292,7 @@ async def test_who_may_link(jira):
                 "999-none", "jira", LinkBody(key="SHOP-1"), _request(), _scope(jira), db
             )
         assert exc.value.status_code == 404
-        for tracker in ("github", "trello"):
+        for tracker in ("azure-devops", "trello"):
             with pytest.raises(HTTPException) as exc:
                 await link(
                     "001-login",
@@ -363,8 +363,12 @@ async def test_a_comment_that_cannot_be_removed_still_unlinks(jira, monkeypatch)
     answer = await _unlink(jira)
     assert answer["commentError"] == "TRACKER_NOT_CONFIGURED"
 
-    _card(jira, githubIssueNumber=7, trackerLinks={"github": {"comment": "9"}})
-    answer = await _unlink(jira, tracker="github")
+    _card(
+        jira,
+        azureDevOpsIdentifier="ADO-7",
+        trackerLinks={"azure-devops": {"comment": "9"}},
+    )
+    answer = await _unlink(jira, tracker="azure-devops")
     assert answer["commentError"] == "TRACKER_NOT_SUPPORTED"
 
 
