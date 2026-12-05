@@ -59,6 +59,7 @@ def test_the_rules_are_the_desktop_s_lists_and_bounds():
     assert int(const("MAX_RULES")) == rules.MAX_RULES
     assert int(const("DEFAULT_DAILY_CAP")) == rules.DEFAULT_DAILY_CAP
     assert int(const("MAX_DAILY_CAP")) == rules.MAX_DAILY_CAP
+    assert int(const("MAX_CHAIN_STEPS")) == rules.MAX_CHAIN_STEPS
     assert int(const("LABEL_MAX")) == rules.LABEL_MAX
     for name, pattern in (
         ("RULE_ID", rules.RULE_ID),
@@ -884,7 +885,7 @@ async def test_the_scheduler_runs_only_projects_with_an_enabled_rule(
     await _save(world, _rule(), "shop")
     ran: list[str] = []
 
-    async def fake(project_id):
+    async def fake(project_id, scope="all"):
         ran.append(project_id)
         return scheduler.Summary()
 
@@ -900,7 +901,7 @@ async def test_a_failing_project_does_not_stop_the_others(world, monkeypatch):
     await _save(world, _rule(), "shop")
     ran: list[str] = []
 
-    async def fake(project_id):
+    async def fake(project_id, scope="all"):
         ran.append(project_id)
         raise ZeroDivisionError("a bug")
 
@@ -968,7 +969,7 @@ async def test_a_pass_asked_while_one_runs_joins_it(monkeypatch):
     release = asyncio.Event()
     started: list[str] = []
 
-    async def slow(project_id):
+    async def slow(project_id, scope="all"):
         started.append(project_id)
         await release.wait()
         return scheduler.Summary(created=1)
@@ -996,7 +997,7 @@ async def test_the_loop_logs_a_failed_pass_and_keeps_going(monkeypatch, caplog):
     passes: list[int] = []
     second = asyncio.Event()
 
-    async def run_all(self):
+    async def run_all(self, scope="all"):
         passes.append(len(passes))
         if len(passes) == 1:
             raise RuntimeError("the database is down")

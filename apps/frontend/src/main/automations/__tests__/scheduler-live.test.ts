@@ -21,7 +21,12 @@ const world = vi.hoisted(() => ({
 	run: vi.fn(),
 	warn: vi.fn(),
 	pipeline: { name: "github-actions" },
+	settings: {} as Record<string, unknown>,
+	control: null as null | { start: ReturnType<typeof vi.fn> },
 }));
+
+vi.mock("../../settings-utils", () => ({ readSettingsFile: () => world.settings }));
+vi.mock("../../ipc-handlers/task/execution-handlers", () => ({ getTaskControl: () => world.control }));
 
 vi.mock("../../project-store", () => ({
 	projectStore: {
@@ -93,6 +98,8 @@ beforeEach(() => {
 	world.reviewWindows = [];
 	world.run.mockReset();
 	world.warn.mockReset();
+	world.settings = {};
+	world.control = null;
 });
 
 afterEach(() => {
@@ -162,7 +169,7 @@ describe("AutomationScheduler on its timer", () => {
 	it("runs the projects with an enabled rule half a minute after start, then every pass, until stopped", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
 		world.projects = [project];
-		world.rules = [{ enabled: true }];
+		world.rules = [{ enabled: true, trigger: { type: "issue_labeled" } }];
 		world.run.mockResolvedValue({ created: 0, reviews: 0, errors: 0 });
 		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
 
@@ -182,7 +189,7 @@ describe("AutomationScheduler on its timer", () => {
 	it("stops before the first pass without running one", async () => {
 		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
 		world.projects = [project];
-		world.rules = [{ enabled: true }];
+		world.rules = [{ enabled: true, trigger: { type: "issue_labeled" } }];
 		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
 		scheduler.start();
 		scheduler.stop();
@@ -196,5 +203,112 @@ describe("AutomationScheduler on its timer", () => {
 		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
 		await expect(scheduler.run(project)).resolves.toEqual({ created: 0, reviews: 0, errors: 1 });
 		expect(world.warn).toHaveBeenCalledWith("[Automations] pass failed for Shop:", error);
+	});
+});
+
+describe("liveDeps and the chains", () => {
+	it("reads a chain's card from the board", () => {
+		const deps = liveDeps({ startSpecCreation: vi.fn() } as never);
+		world.tasks = [
+			{ id: "t1", specId: "001-lint", status: "done", metadata: {} },
+			{ id: "t2", specId: "002-test", status: "backlog", metadata: {} },
+		];
+		expect(deps.cardState(project, "001-lint")).toBe("done");
+		expect(deps.cardState(project, "t2")).toBe("waiting");
+		expect(deps.cardState(project, "003-gone")).toBe("missing");
+	});
+
+	it("starts a waiting card as the board's Start does, and says when it cannot", async () => {
+		const deps = liveDeps({ startSpecCreation: vi.fn() } as never);
+		await expect(deps.startWaitingCard(project, "002-test")).rejects.toThrow(/could not start/);
+		world.control = { start: vi.fn().mockResolvedValue(false) };
+		await expect(deps.startWaitingCard(project, "002-test")).rejects.toThrow(/could not start/);
+		world.control.start.mockResolvedValue(true);
+		await deps.startWaitingCard(project, "002-test");
+		expect(world.control.start).toHaveBeenLastCalledWith("002-test");
+	});
+});
+
+describe("the clock's pass", () => {
+	const issueRule = { enabled: true, trigger: { type: "issue_labeled" } };
+	const scheduleRule = { enabled: true, trigger: { type: "schedule" } };
+
+	it("reads the scheduled rules every few seconds, the interval read again each time", async () => {
+		vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "Date"] });
+		world.projects = [project];
+		world.rules = [issueRule, scheduleRule];
+		world.run.mockResolvedValue({ created: 0, reviews: 0, errors: 0 });
+		let interval = 5;
+		const scheduler = new AutomationScheduler(
+			liveDeps({ startSpecCreation: vi.fn() } as never),
+			() => null,
+			() => interval,
+		);
+		expect(scheduler.status()).toEqual({ running: false, checkSeconds: 5 });
+
+		scheduler.start();
+		interval = 10;
+		expect(scheduler.status()).toMatchObject({ running: true, nextCheckAt: expect.any(String) });
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(world.run).toHaveBeenCalledTimes(1);
+		expect(world.run).toHaveBeenLastCalledWith(project, expect.anything(), "schedule");
+		expect(scheduler.status().lastCheckAt).toEqual(expect.any(String));
+		await vi.advanceTimersByTimeAsync(9000);
+		expect(world.run).toHaveBeenCalledTimes(1);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(world.run).toHaveBeenCalledTimes(2);
+
+		scheduler.stop();
+		expect(scheduler.status()).toEqual({ running: false, checkSeconds: 10, lastCheckAt: expect.any(String) });
+		await vi.advanceTimersByTimeAsync(PASS_INTERVAL_MS);
+		expect(world.run).toHaveBeenCalledTimes(2);
+	});
+
+	it("leaves a project without scheduled rules to the five-minute pass", async () => {
+		world.projects = [project];
+		world.rules = [issueRule];
+		world.run.mockResolvedValue({ created: 0, reviews: 0, errors: 0 });
+		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
+		await scheduler.runAll("schedule");
+		expect(world.run).not.toHaveBeenCalled();
+		await scheduler.runAll();
+		expect(world.run).toHaveBeenCalledTimes(1);
+	});
+
+	it("takes its interval from the settings", () => {
+		world.settings = { schedulerCheckSeconds: 45 };
+		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
+		expect(scheduler.status().checkSeconds).toBe(45);
+		world.settings = { schedulerCheckSeconds: 7 };
+		expect(scheduler.status().checkSeconds).toBe(30);
+	});
+
+	it("joins a full pass, and runs a full pass after a clock pass rather than beside it", async () => {
+		const order: string[] = [];
+		let release: () => void = () => undefined;
+		world.run.mockImplementation(
+			(_project: unknown, _deps: unknown, scope: string) =>
+				new Promise((resolve) => {
+					order.push(`start ${scope}`);
+					const done = () => {
+						order.push(`end ${scope}`);
+						resolve({ created: 0, reviews: 0, errors: 0 });
+					};
+					if (scope === "schedule") release = done;
+					else done();
+				}),
+		);
+		const scheduler = new AutomationScheduler(liveDeps({ startSpecCreation: vi.fn() } as never), () => null);
+		const clock = scheduler.run(project, "schedule");
+		const again = scheduler.run(project, "schedule");
+		const full = scheduler.run(project);
+		const joined = scheduler.run(project, "schedule");
+		expect(again).toBe(clock);
+		expect(joined).toBe(full);
+		await Promise.resolve();
+		expect(order).toEqual(["start schedule"]);
+		release();
+		await full;
+		expect(order).toEqual(["start schedule", "end schedule", "start all", "end all"]);
 	});
 });

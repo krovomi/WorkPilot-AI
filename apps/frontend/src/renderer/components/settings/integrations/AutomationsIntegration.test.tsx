@@ -118,6 +118,70 @@ describe("AutomationsIntegration", () => {
 		expect(time).toHaveValue("07:30 PM");
 	});
 
+	it("lists a cron rule with its chain, and saves it back with both", async () => {
+		const cronRule = {
+			id: "r-000000000002",
+			name: "Nightly",
+			enabled: true,
+			trigger: {
+				type: "schedule" as const,
+				cron: "0 22 * * *",
+				title: "Lint",
+				prompt: "Lint it",
+				chain: [{ title: "Test", prompt: "Run the tests" }],
+			},
+			draft: true,
+			dailyCap: 3,
+			createdAt: "2026-10-20T00:00:00.000Z",
+		};
+		api.get.mockResolvedValue({ success: true, data: { rules: [cronRule], statuses: {}, activity: [] } });
+		render(<AutomationsIntegration projectId="p1" />);
+		expect(await screen.findByText(/Cron 0 22 \* \* \*, a chain of 2 cards/)).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+		expect(screen.getByLabelText("Cron expression")).toHaveValue("0 22 * * *");
+		expect(screen.queryByLabelText("Time")).not.toBeInTheDocument();
+		expect(screen.getByText(/Then 1 more card, each waiting for the previous one/)).toBeInTheDocument();
+		fireEvent.change(screen.getByLabelText("Cron expression"), { target: { value: "0 23 * * *" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+		await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+		expect(api.save.mock.calls[0][1]).toMatchObject({
+			id: "r-000000000002",
+			trigger: {
+				type: "schedule",
+				cron: "0 23 * * *",
+				title: "Lint",
+				prompt: "Lint it",
+				chain: [{ title: "Test", prompt: "Run the tests" }],
+			},
+		});
+		expect(api.save.mock.calls[0][1].trigger).not.toHaveProperty("time");
+	});
+
+	it("saves a rule of days without a cron expression or a chain", async () => {
+		const daily = {
+			id: "r-000000000003",
+			name: "Daily",
+			enabled: true,
+			trigger: { type: "schedule" as const, time: "09:00", days: [1], title: "Look", prompt: "Look at it" },
+			draft: true,
+			dailyCap: 3,
+			createdAt: "2026-10-20T00:00:00.000Z",
+		};
+		api.get.mockResolvedValue({ success: true, data: { rules: [daily], statuses: {}, activity: [] } });
+		render(<AutomationsIntegration projectId="p1" />);
+		expect(await screen.findByText(/Mon at 09:00|Monday at 09:00/)).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: /Edit/ }));
+		fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+		await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
+		expect(api.save.mock.calls[0][1].trigger).toEqual({
+			type: "schedule",
+			time: "09:00",
+			days: [1],
+			title: "Look",
+			prompt: "Look at it",
+		});
+	});
+
 	it("sends a PR rule without card settings, and shows its reviews", async () => {
 		api.get.mockResolvedValue({ success: true, data: { rules: [], statuses: {}, activity: [] } });
 		render(<AutomationsIntegration projectId="p1" />);
