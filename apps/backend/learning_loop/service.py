@@ -9,7 +9,6 @@ Provides the main interface for:
 - Generating dashboard summaries
 """
 
-import json
 import logging
 from collections import Counter
 from pathlib import Path
@@ -140,47 +139,9 @@ class LearningLoopService:
         """Get a summary of all learning data for the dashboard."""
         return summarise(self.storage.load_patterns())
 
-    def get_patterns(self, filters: dict | None = None) -> list[dict[str, Any]]:
-        """Get all patterns, optionally filtered."""
-        patterns = self.storage.load_patterns()
-
-        if filters:
-            if "category" in filters:
-                patterns = [
-                    p for p in patterns if p.category.value == filters["category"]
-                ]
-            if "phase" in filters:
-                patterns = [p for p in patterns if p.agent_phase == filters["phase"]]
-            if "type" in filters:
-                patterns = [
-                    p for p in patterns if p.pattern_type.value == filters["type"]
-                ]
-            if "enabled" in filters:
-                patterns = [p for p in patterns if p.enabled == filters["enabled"]]
-
-        return [p.to_dict() for p in patterns]
-
-    def delete_pattern(self, pattern_id: str) -> bool:
-        return self.storage.delete_pattern(pattern_id)
-
-    def toggle_pattern(self, pattern_id: str) -> bool | None:
-        return self.storage.toggle_pattern(pattern_id)
-
-    def export_patterns(self) -> str:
-        """Export all patterns as JSON string."""
-        patterns = self.storage.load_patterns()
-        return json.dumps([p.to_dict() for p in patterns], indent=2, ensure_ascii=False)
-
-    def import_patterns(self, json_str: str) -> int:
-        """Import patterns from JSON string. Returns number of patterns imported."""
-        try:
-            raw = json.loads(json_str)
-            patterns = [LearningPattern.from_dict(p) for p in raw]
-            self.storage.add_patterns(patterns)
-            return len(patterns)
-        except Exception as e:
-            logger.error(f"Failed to import patterns: {e}")
-            return 0
+    def get_patterns(self) -> list[dict[str, Any]]:
+        """Get all patterns."""
+        return [p.to_dict() for p in self.storage.load_patterns()]
 
     def _compute_improvement_metrics(self) -> ImprovementMetrics | None:
         """Compute before/after metrics based on pattern application data."""

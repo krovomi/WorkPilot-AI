@@ -12,7 +12,7 @@ next spec of the project finds them.
 from pathlib import Path
 from typing import Any
 
-from .store import get_project_memory, remember
+from .store import remember
 
 
 def save_session_insights(
@@ -35,14 +35,3 @@ def save_session_insights(
             - recommendations_for_next_session: list[str] - Suggestions
     """
     remember(spec_dir, lambda memory: memory.record_session(session_num, insights))
-
-
-def load_all_insights(spec_dir: Path) -> list[dict[str, Any]]:
-    """
-    Load all session insights of this spec, ordered by session number.
-
-    Returns:
-        List of insight dictionaries, oldest to newest
-    """
-    memory = get_project_memory(spec_dir)
-    return memory.load_sessions(spec_only=True) if memory else []
