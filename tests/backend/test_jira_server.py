@@ -100,7 +100,7 @@ async def server(monkeypatch, tmp_path):
     calls: list[dict[str, Any]] = []
     answers: dict[str, Any] = {
         "test_connection": {"instanceUrl": _SITE, "projectKey": "SHOP"},
-        "list_issues": [_issue("SHOP-1"), _issue("SHOP-2")],
+        "search_issues": {"items": [_issue("SHOP-1"), _issue("SHOP-2")], "next": "p2"},
         "get_image_attachments": [
             {
                 "filename": "screen.png",
@@ -399,7 +399,49 @@ async def test_the_list_marks_the_issues_already_on_the_board(server):
         ("SHOP-1", False),
         ("SHOP-2", True),
     ]
-    assert server["calls"][-1]["params"] == {"max_results": 5}
+    assert listed["next"] == "p2"
+    assert server["calls"][-1]["params"] == {
+        "text": "",
+        "mine": False,
+        "current_sprint": False,
+        "open_only": False,
+        "max_results": 5,
+        "cursor": None,
+    }
+
+
+async def test_the_list_searches_as_the_desktop_panel(server):
+    from shared_features.jira import IssueList, list_issues
+
+    await _configure(server)
+    body = IssueList(
+        text="login", mine=True, currentSprint=True, openOnly=True, cursor="p2"
+    )
+    async with await _db() as db:
+        await list_issues(body, _request(), _scope(server), db)
+    assert server["calls"][-1]["operation"] == "search_issues"
+    assert server["calls"][-1]["params"] == {
+        "text": "login",
+        "mine": True,
+        "current_sprint": True,
+        "open_only": True,
+        "max_results": 50,
+        "cursor": "p2",
+    }
+
+
+def test_the_list_refuses_what_jira_search_does_not_take():
+    from pydantic import ValidationError
+    from shared_features.jira import IssueList
+
+    for body in (
+        {"jql": "project = X"},
+        {"text": "x" * 201},
+        {"cursor": "c" * 4097},
+        {"maxResults": 101},
+    ):
+        with pytest.raises(ValidationError):
+            IssueList(**body)
 
 
 # -- the import ----------------------------------------------------------------
@@ -621,3 +663,91 @@ async def test_the_run_env_adds_jira_only_with_the_starters_token(server, monkey
     monkeypatch.setattr(run_manager, "jira_run_env", broken)
     env = await run_manager.RunManager()._build_env("u-ada", "run-3", project_id)
     assert env["JIRA_API_TOKEN"] == _ADA_TOKEN and "JIRA_URL" not in env
+
+
+def test_the_card_keeps_the_issues_place_in_the_work_as_the_desktop():
+    from shared_features.jira_cards import card_metadata
+
+    item = _issue(
+        "SHOP-7",
+        stateCategory="indeterminate",
+        storyPoints=5,
+        sprints=[
+            {"id": 1, "name": "S1", "state": "closed"},
+            {"id": 3, "name": "S3", "state": "future", "goal": "x"},
+            {"id": 2, "name": "S2", "state": "active"},
+        ],
+        parent={"key": "SHOP-1", "summary": "Login", "type": "Epic", "extra": 1},
+        epic={"key": "SHOP-1", "summary": "Login"},
+        components=["Back end", "Web"],
+        tags=["auth", "AUTH", " two  words ", "x" * 31, 7, "bad\u0007"],
+        assignedTo="Ada",
+    )
+    metadata = card_metadata(item)
+    assert metadata["jiraStateCategory"] == "indeterminate"
+    assert metadata["jiraStoryPoints"] == 5
+    assert metadata["jiraSprint"] == {"id": 2, "name": "S2", "state": "active"}
+    assert metadata["jiraParent"] == {
+        "key": "SHOP-1",
+        "summary": "Login",
+        "type": "Epic",
+    }
+    assert metadata["jiraEpic"] == {"key": "SHOP-1", "summary": "Login"}
+    assert metadata["jiraComponents"] == ["Back end", "Web"]
+    assert metadata["labels"] == ["auth", "two words"]
+    assert metadata["area"] == "Back end"
+    # Who works on it is not the board's to keep.
+    assert "Ada" not in json.dumps(metadata)
+
+
+@pytest.mark.parametrize(
+    ("extra", "absent"),
+    [
+        (
+            {"stateCategory": "other", "storyPoints": -1},
+            ("jiraStateCategory", "jiraStoryPoints"),
+        ),
+        (
+            {"storyPoints": True, "parent": {"summary": "no key"}},
+            ("jiraStoryPoints", "jiraParent"),
+        ),
+        (
+            {"storyPoints": float("nan"), "epic": "SHOP-1"},
+            ("jiraStoryPoints", "jiraEpic"),
+        ),
+        (
+            {"sprints": [], "components": [], "tags": []},
+            ("jiraSprint", "jiraComponents", "labels", "area"),
+        ),
+        ({"components": ["", "x" * 81, "a\u0001b", 3]}, ("area",)),
+    ],
+)
+def test_what_jira_does_not_say_clearly_is_left_out(extra, absent):
+    from shared_features.jira_cards import card_metadata
+
+    metadata = card_metadata(_issue("SHOP-7", **extra))
+    for key in absent:
+        assert key not in metadata
+
+
+def test_a_closed_sprint_is_kept_only_when_it_is_the_last_one():
+    from shared_features.jira_cards import tracked_metadata
+
+    item = _issue(
+        "SHOP-7",
+        sprints=[{"id": 1, "name": "S1", "state": "closed"}, "junk"],
+    )
+    assert tracked_metadata(item)["jiraSprint"] == {
+        "id": 1,
+        "name": "S1",
+        "state": "closed",
+    }
+    item = _issue("SHOP-7", sprints=[{"id": 4, "name": "S4", "state": "future"}])
+    assert tracked_metadata(item)["jiraSprint"]["id"] == 4
+
+
+def test_labels_stop_at_ten():
+    from shared_features.jira_cards import labels
+
+    assert len(labels([f"l{i}" for i in range(15)])) == 10
+    assert labels("not a list") == []
