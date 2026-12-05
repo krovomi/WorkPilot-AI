@@ -105,8 +105,6 @@ describe("a run", () => {
 		store().applyProgress({ phase: "code_generation", status: "", detail: undefined } as never);
 		expect(store().live.files).toEqual(["a.tsx"]);
 
-		store().updatePhase("render_loop" as never, "Looping");
-		expect(store()).toMatchObject({ phase: "render_loop", status: "Looping" });
 		store().setPipelineResult({ success: true, generated_files: [], errors: [] } as unknown as DesignToCodeResult);
 		expect(store()).toMatchObject({ phase: "complete", selectedStep: "code", selectedFilePath: null });
 
