@@ -169,3 +169,10 @@ avec la case du commentaire cochée par défaut ; le commentaire part dans la la
 boutons n'apparaissent qu'avec `task.write`, et « Lier » seulement pour un tracker que le serveur
 dit disponible pour cette personne.
 
+Le bureau connecté à un serveur montre la même rubrique et la même fenêtre pour une carte d'un
+projet du serveur : les quatre canaux `trackerLinks:*` envoient alors leur demande aux routes du
+serveur (`main/tracker-links/server-links.ts`), puis relisent la carte pour sa métadonnée ; rien
+n'est écrit sur l'ordinateur et aucun tracker n'est appelé depuis lui. Les refus du serveur
+arrivent par les codes que l'écran traduit (`TRACKER_TOKEN_MISSING` : ajouter son jeton dans « Mes
+jetons sur le serveur », `TRACKER_FORBIDDEN` : le rôle ne le permet pas).
+
