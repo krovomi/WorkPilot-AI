@@ -25,6 +25,8 @@ vi.mock("node:child_process", () => ({
 		const handlers = { on: vi.fn() };
 		return { stdout: handlers, stderr: handlers, on: vi.fn(), kill: vi.fn() };
 	}),
+	// Only read when the platform helpers load, never called here.
+	execFile: vi.fn(),
 }));
 vi.mock("../utils/python-runner-env", () => ({ pythonRunnerEnv: runnerEnv }));
 

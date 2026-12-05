@@ -316,13 +316,6 @@
 		"openCount_one": "{{count}} ouverte",
 		"openCount_other": "{{count}} ouvertes",
 		"selectPRToView": "Sélectionner une pull request pour voir les détails",
-		"repoBinding": {
-			"noRemoteTitle": "{{repo}} n'est peut-être pas le dépôt de ce projet",
-			"noRemoteDescription": "Ce projet n'a aucun remote git : rien n'indique que ce dépôt est le sien. Il a peut-être été recopié depuis un autre projet.",
-			"mismatchTitle": "{{repo}} n'est aucun des remotes de ce projet",
-			"mismatchDescription": "Les pull requests affichées viennent d'un autre dépôt que celui du remote de ce projet.",
-			"fixInSettings": "Vérifier dans les réglages"
-		},
 		"loadingPRs": "Chargement des pull requests...",
 		"noOpenPRs": "Aucune pull request ouverte",
 		"notConnected": "GitHub non connecté",
@@ -524,6 +517,13 @@
 				"write_failed": "L'avis n'a pas pu être enregistré."
 			}
 		}
+	},
+	"forgeRepoBinding": {
+		"noRemoteTitle": "{{repo}} n'est peut-être pas le dépôt de ce projet",
+		"noRemoteDescription": "Ce projet n'a aucun remote git : rien n'indique que ce dépôt est le sien. Il a peut-être été recopié depuis un autre projet.",
+		"mismatchTitle": "{{repo}} n'est aucun des remotes de ce projet",
+		"mismatchDescription": "Ce que cette page affiche vient d'un autre dépôt que celui du remote de ce projet.",
+		"fixInSettings": "Vérifier dans les réglages"
 	},
 	"downloads": {
 		"toggleExpand": "Basculer les détails de téléchargement",

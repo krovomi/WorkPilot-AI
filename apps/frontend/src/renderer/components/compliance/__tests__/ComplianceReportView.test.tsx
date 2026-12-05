@@ -122,7 +122,7 @@ describe("ComplianceReportView", () => {
 	it("runs a month and shows the summary, the gaps and the evidence in French", async () => {
 		api.runComplianceScan.mockResolvedValue(REPORT);
 		// The month picker opens on this year and refuses months to come: fix
-		// "now" before the view reads it on its first render.
+		// "now" before the view reads it.
 		vi.useFakeTimers({ toFake: ["Date"] });
 		vi.setSystemTime(new Date(2026, 10, 15));
 		render(<ComplianceReportView projectPath="/repo" />);

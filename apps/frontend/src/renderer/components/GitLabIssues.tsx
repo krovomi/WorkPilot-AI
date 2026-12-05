@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { GitLabIssue } from "../../shared/types";
 import { useProjectStore } from "../stores/project-store";
 import { useTaskStore } from "../stores/task-store";
+import { ForgeRepoWarning } from "./forge-binding/ForgeRepoWarning";
 import { useServerIssueCards } from "./github-issues/hooks/useServerIssueCards";
 import {
 	EmptyState,
@@ -119,6 +120,11 @@ export function GitLabIssues({
 				onSearchChange={setSearchQuery}
 				onFilterChange={handleFilterChange}
 				onRefresh={handleRefresh}
+			/>
+			<ForgeRepoWarning
+				binding={syncStatus.repoBinding}
+				repoName={syncStatus.projectPathWithNamespace}
+				onOpenSettings={onOpenSettings}
 			/>
 
 			{/* Content */}
