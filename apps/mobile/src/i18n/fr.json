@@ -32,6 +32,7 @@
 			"JIRA_ISSUE_NOT_FOUND": "Jira ne connaît pas ce ticket, ou votre compte ne le voit pas.",
 			"JIRA_INVALID_PROJECT_KEY": "Ce n'est pas une clé de projet Jira (lettres, chiffres et _ seulement, en commençant par une lettre).",
 			"JIRA_INVALID_ISSUE_KEY": "Ce n'est pas une clé de ticket Jira.",
+			"JIRA_INVALID_QUERY": "Jira n'accepte pas cette recherche.",
 			"JIRA_PROJECT_KEY_REQUIRED": "Indiquez d'abord la clé Jira du projet.",
 			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant."
 		}
@@ -1380,7 +1381,14 @@
 		"edit": "Changer le Jira du projet",
 		"issuesTitle": "Tickets",
 		"search": "Chercher un ticket",
-		"searchPlaceholder": "Clé ou mots du titre",
+		"searchPlaceholder": "Clé ou mots",
+		"searchJira": "Chercher dans Jira",
+		"mine": "Mes tickets",
+		"currentSprint": "Sprint en cours",
+		"openOnly": "Tickets ouverts seulement",
+		"more": "Plus de tickets",
+		"points_one": "{{count}} point",
+		"points_other": "{{count}} points",
 		"empty": "Jira n'a aucun ticket dans ce projet.",
 		"noMatch": "Aucun ticket ne correspond.",
 		"onBoard": "Sur le tableau",
