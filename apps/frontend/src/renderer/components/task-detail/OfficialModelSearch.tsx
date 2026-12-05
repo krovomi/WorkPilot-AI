@@ -88,12 +88,8 @@ export function OfficialModelSearch({
 	}, [activeIndex, answer]);
 
 	return (
-		<Dialog
-			open
-			onOpenChange={(open) => {
-				if (!open) onClose();
-			}}
-		>
+		// Always open: the only change the dialog can ask for is to close.
+		<Dialog open onOpenChange={onClose}>
 			<DialogContent
 				maximizable={false}
 				className="relative max-w-[min(32rem,calc(100vw-2rem))] h-[min(30rem,calc(100dvh-2rem))]"
