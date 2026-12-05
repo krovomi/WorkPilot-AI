@@ -27,19 +27,6 @@ def get_memory_dir(spec_dir: Path) -> Path:
     return Path(spec_dir) / "memory"
 
 
-def get_session_insights_dir(spec_dir: Path) -> Path:
-    """
-    The legacy session insights directory of a spec (not created).
-
-    Args:
-        spec_dir: Path to spec directory
-
-    Returns:
-        Path to session_insights directory
-    """
-    return get_memory_dir(spec_dir) / "session_insights"
-
-
 def clear_memory(spec_dir: Path) -> None:
     """
     Delete a spec's memory directory (recovery state and any legacy files).

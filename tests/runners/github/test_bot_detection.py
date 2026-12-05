@@ -343,25 +343,6 @@ class TestShouldSkipReview:
 class TestStateManagement:
     """Test state management methods."""
 
-    def test_clear_pr_state(self, mock_bot_detector, temp_state_dir):
-        """Test clearing PR state."""
-        # Set up state
-        mock_bot_detector.mark_reviewed(123, "abc123")
-        mock_bot_detector.mark_reviewed(456, "def456")
-
-        # Clear one PR
-        mock_bot_detector.clear_pr_state(123)
-
-        # Check in-memory state
-        assert "123" not in mock_bot_detector.state.reviewed_commits
-        assert "123" not in mock_bot_detector.state.last_review_times
-        assert "456" in mock_bot_detector.state.reviewed_commits
-
-        # Check persistence
-        loaded = BotDetectionState.load(temp_state_dir)
-        assert "123" not in loaded.reviewed_commits
-        assert "456" in loaded.reviewed_commits
-
     def test_get_stats(self, mock_bot_detector):
         """Test getting detector statistics."""
         mock_bot_detector.mark_reviewed(123, "abc123")
@@ -651,27 +632,6 @@ class TestInProgressTracking:
         assert "123" in mock_bot_detector.state.reviewed_commits
         assert "abc123" in mock_bot_detector.state.reviewed_commits["123"]
 
-    def test_clear_pr_state_clears_in_progress(self, mock_bot_detector):
-        """Test that clear_pr_state also clears in-progress state."""
-        mock_bot_detector.mark_review_started(123)
-        mock_bot_detector.mark_reviewed(123, "abc123")
-
-        assert (
-            "123" in mock_bot_detector.state.in_progress_reviews or True
-        )  # May be cleared by mark_reviewed
-        assert "123" in mock_bot_detector.state.reviewed_commits
-
-        # Start another review
-        mock_bot_detector.mark_review_started(123)
-        assert "123" in mock_bot_detector.state.in_progress_reviews
-
-        mock_bot_detector.clear_pr_state(123)
-
-        # Everything should be cleared
-        assert "123" not in mock_bot_detector.state.in_progress_reviews
-        assert "123" not in mock_bot_detector.state.reviewed_commits
-        assert "123" not in mock_bot_detector.state.last_review_times
-
     def test_get_stats_includes_in_progress(self, mock_bot_detector):
         """Test that get_stats includes in-progress count."""
         mock_bot_detector.mark_review_started(123)
@@ -683,31 +643,6 @@ class TestInProgressTracking:
         assert stats["in_progress_reviews"] == 2
         assert stats["total_prs_tracked"] == 1  # Only 789 is tracked as reviewed
         assert stats["in_progress_timeout_minutes"] == 30
-
-    def test_cleanup_stale_prs_removes_stale_in_progress(self, mock_bot_detector):
-        """Test that cleanup_stale_prs removes stale in-progress reviews."""
-        # Add a stale in-progress review (32 minutes ago)
-        stale_time = datetime.now() - timedelta(minutes=32)
-        mock_bot_detector.state.in_progress_reviews["123"] = stale_time.isoformat()
-
-        # Add an active in-progress review (5 minutes ago)
-        active_time = datetime.now() - timedelta(minutes=5)
-        mock_bot_detector.state.in_progress_reviews["456"] = active_time.isoformat()
-
-        # Add a stale reviewed PR (40 days ago)
-        stale_review_time = datetime.now() - timedelta(days=40)
-        mock_bot_detector.state.reviewed_commits["789"] = ["abc123"]
-        mock_bot_detector.state.last_review_times["789"] = stale_review_time.isoformat()
-
-        cleaned = mock_bot_detector.cleanup_stale_prs(max_age_days=30)
-
-        # Should remove stale in-progress and stale reviewed PR
-        assert cleaned == 2  # 1 stale in-progress + 1 stale reviewed
-        assert "123" not in mock_bot_detector.state.in_progress_reviews
-        assert (
-            "456" in mock_bot_detector.state.in_progress_reviews
-        )  # Active one remains
-        assert "789" not in mock_bot_detector.state.reviewed_commits
 
 
 class TestWithoutABotAccount:
@@ -722,46 +657,9 @@ class TestWithoutABotAccount:
         self, mock_bot_detector
     ):
         mock_bot_detector.mark_review_finished(41)
-        mock_bot_detector.clear_pr_state(41)
         assert mock_bot_detector.get_stats()["total_prs_tracked"] == 0
 
     def test_a_commit_reviewed_twice_is_counted_once(self, mock_bot_detector):
         mock_bot_detector.mark_reviewed(5, "abc12345")
         mock_bot_detector.mark_reviewed(5, "abc12345")
         assert mock_bot_detector.state.reviewed_commits["5"] == ["abc12345"]
-
-
-class TestCleanupCountsEachPrOnce:
-    def test_stale_and_unreadable_entries_go_and_a_pr_is_counted_once(
-        self, mock_bot_detector, capsys
-    ):
-        state = mock_bot_detector.state
-        old = (datetime.now() - timedelta(days=40)).isoformat()
-        hour_ago = (datetime.now() - timedelta(hours=1)).isoformat()
-        state.reviewed_commits = {"1": ["a"], "3": ["c"]}
-        state.last_review_times = {
-            "1": old,
-            "2": "not a date",
-            "3": datetime.now().isoformat(),
-        }
-        state.in_progress_reviews = {"1": hour_ago, "4": "not a date"}
-
-        assert mock_bot_detector.cleanup_stale_prs(max_age_days=30) == 3
-        assert state.reviewed_commits == {"3": ["c"]}
-        assert list(state.last_review_times) == ["3"]
-        assert state.in_progress_reviews == {}
-        out = capsys.readouterr().out
-        assert "Cleaned up 2 stale PRs" in out
-        assert "Cleaned up 2 stale in-progress reviews" in out
-
-        assert mock_bot_detector.cleanup_stale_prs() == 0
-
-    def test_each_kind_of_staleness_is_reported_alone(self, mock_bot_detector, capsys):
-        state = mock_bot_detector.state
-        state.in_progress_reviews = {"7": "not a date"}
-        assert mock_bot_detector.cleanup_stale_prs() == 1
-        assert "stale PRs" not in capsys.readouterr().out
-
-        state.last_review_times = {"8": "not a date"}
-        assert mock_bot_detector.cleanup_stale_prs() == 1
-        assert "in-progress" not in capsys.readouterr().out

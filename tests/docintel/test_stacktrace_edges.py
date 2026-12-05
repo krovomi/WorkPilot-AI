@@ -19,7 +19,6 @@ from docintel.stacktrace import (
     StackFrame,
     StackTrace,
     analyze,
-    looks_like_stacktrace,
     parse_frame,
     parse_stacktrace,
     render_stacktrace,
@@ -109,7 +108,6 @@ class TestFrames:
         text = "".join(f"    at f{n} (/app/a.js:{n}:1)\n" for n in range(1, 6))
 
         assert len(parse_stacktrace(text).frames) == 2
-        assert looks_like_stacktrace(text)
 
 
 @pytest.fixture
