@@ -63,7 +63,7 @@ function LocalImage({ src, alt, projectPath }: LocalImageProps) {
 
 		// If no project path, we can't load local images
 		if (!projectPath) {
-			setError("Cannot load local image: no project path");
+			setError(t("changelog:previewPanel.imageNeedsProject"));
 			setLoading(false);
 			return;
 		}
@@ -79,20 +79,22 @@ function LocalImage({ src, alt, projectPath }: LocalImageProps) {
 					projectPath,
 					relativePath,
 				);
+				// The main's reason is in English and names nothing the person can act
+				// on: the preview says it in the app's language.
 				if (result.success && result.data) {
 					setImageSrc(result.data);
 				} else {
-					setError(result.error || "Failed to load image");
+					setError(t("changelog:previewPanel.imageNotFound"));
 				}
-			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to load image");
+			} catch {
+				setError(t("changelog:previewPanel.imageNotFound"));
 			} finally {
 				setLoading(false);
 			}
 		};
 
 		loadImage();
-	}, [src, projectPath]);
+	}, [src, projectPath, t]);
 
 	if (loading) {
 		return (
@@ -172,6 +174,7 @@ export function PreviewPanel({
 						<Button
 							variant={viewMode === "markdown" ? "default" : "ghost"}
 							size="sm"
+							aria-pressed={viewMode === "markdown"}
 							onClick={() => setViewMode("markdown")}
 							className="h-7 px-3 text-xs"
 						>
@@ -180,6 +183,7 @@ export function PreviewPanel({
 						<Button
 							variant={viewMode === "preview" ? "default" : "ghost"}
 							size="sm"
+							aria-pressed={viewMode === "preview"}
 							onClick={() => setViewMode("preview")}
 							className="h-7 px-3 text-xs"
 						>

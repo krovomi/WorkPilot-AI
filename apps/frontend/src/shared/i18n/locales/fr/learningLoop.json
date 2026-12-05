@@ -13,7 +13,12 @@
 		"applied_one": "Appliqué {{count}} fois",
 		"applied_other": "Appliqué {{count}} fois",
 		"effectiveness": "{{rate}}% d'efficacité",
-		"source": "Source"
+		"sourceValue": "Source : {{source}}"
+	},
+	"sources": {
+		"build_analysis": "Analyse des builds",
+		"qa_feedback": "Retours de la QA",
+		"error_recovery": "Reprise après erreur"
 	},
 	"categories": {
 		"tool_sequence": "Séquence d'outils",
@@ -27,6 +32,7 @@
 		"complete": "Analyse terminée. Patterns mis à jour."
 	},
 	"actions": {
+		"toggleDetails": "Afficher ou masquer le détail",
 		"analyze": "Analyser les builds",
 		"reanalyze": "Ré-analyser les builds",
 		"enable": "Activer le pattern",

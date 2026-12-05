@@ -711,7 +711,9 @@
 		"comfortable": "Comfortable",
 		"large": "Large",
 		"resetToDefault": "Reset to default (100%)",
-		"applyChanges": "Apply scale changes"
+		"applyChanges": "Apply scale changes",
+		"decrease": "Decrease the scale by {{step}}%",
+		"increase": "Increase the scale by {{step}}%"
 	},
 	"logOrder": {
 		"label": "Log Order",
@@ -1888,7 +1890,6 @@
 		"connectionFailed": "Connection failed",
 		"instance": "Instance",
 		"required": "*",
-		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
@@ -1929,7 +1930,8 @@
 			}
 		},
 		"triggerMemoryConflict": "When a teammate's sync brings a memory that contradicts another one",
-		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail)."
+		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail).",
+		"webhookUrl": "Webhook URL ({{channel}})"
 	},
 	"cicd": {
 		"title": "CI/CD Pipeline",
@@ -2747,6 +2749,7 @@
 		"edit": "Edit"
 	},
 	"insightsModel": {
+		"trigger": "Model: {{model}}",
 		"custom": "Custom...",
 		"customDescription": "Choose model & thinking level"
 	},
@@ -3142,6 +3145,7 @@
 		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
 		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
 		"clearSaved": "Clear the repository",
+		"clearSavedAzureDevOps": "Clear the project and the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"

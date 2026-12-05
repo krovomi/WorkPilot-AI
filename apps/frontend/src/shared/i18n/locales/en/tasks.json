@@ -1268,7 +1268,8 @@
 			"deleted": "Deleted",
 			"renamed": "Renamed",
 			"unknown": "Touched by a subtask"
-		}
+		},
+		"readFailed": "The file could not be read."
 	},
 	"visualProof": {
 		"apiSmoke": {
@@ -1718,7 +1719,8 @@
 		"doneDescription_one": "{{count}} test file written into the worktree.",
 		"doneDescription_other": "{{count}} test files written into the worktree.",
 		"destinationAppliesToBatch": "This directory is used for every file in this run.",
-		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff."
+		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff.",
+		"writeFailed": "Could not write the test file into the worktree."
 	},
 	"interview": {
 		"banner": "Clarify the spec before starting: the agent asks you 3-5 targeted questions.",
@@ -2026,6 +2028,14 @@
 			"desc": "Change requested. The current request may continue; use Rerun to restart immediately.",
 			"pending": "Swapping…",
 			"pendingTip": "Change requested. The current request may continue; use Rerun to restart immediately."
+		},
+		"tools": {
+			"read": "Reading",
+			"glob": "Searching files",
+			"grep": "Searching code",
+			"edit": "Editing",
+			"write": "Writing",
+			"bash": "Running"
 		}
 	},
 	"modal": {
@@ -3632,6 +3642,7 @@
 		},
 		"reasons": {
 			"sensitive_paths": "sensitive paths",
+			"sensitive_tests": "tests of sensitive code",
 			"protected_files": "policy or agent files",
 			"requires_review": "files that need a review",
 			"ci_files": "CI files",
