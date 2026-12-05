@@ -25,6 +25,8 @@ import { AuthTerminal } from "./AuthTerminal";
 
 const KEY = "sections.accounts.providerConfig.agentCli";
 
+type InstallAgentCli = (tool: AgentCliTool) => Promise<AgentCliInstallResult>;
+
 interface AgentCliConfigContentProps {
 	readonly tool: AgentCliTool;
 	readonly providerName: string;
@@ -83,9 +85,7 @@ export function AgentCliConfigContent({
 		void check();
 	}, [check]);
 
-	const install = useCallback(async () => {
-		const run = globalThis.electronAPI?.installAgentCli;
-		if (!run) return;
+	const install = useCallback(async (run: InstallAgentCli) => {
 		setIsInstalling(true);
 		setInstallError(null);
 		let answer: AgentCliInstallResult;
@@ -140,7 +140,7 @@ export function AgentCliConfigContent({
 	};
 
 	const installed = status?.installed === true;
-	const canInstall = Boolean(globalThis.electronAPI?.installAgentCli);
+	const installRun = globalThis.electronAPI?.installAgentCli;
 
 	return (
 		<div className="flex flex-col gap-4">
@@ -196,8 +196,8 @@ export function AgentCliConfigContent({
 						</>
 					)}
 				</div>
-				{status !== null && !installed && canInstall && (
-					<Button onClick={() => void install()} disabled={isInstalling}>
+				{status !== null && !installed && installRun && (
+					<Button onClick={() => void install(installRun)} disabled={isInstalling}>
 						{isInstalling ? (
 							<Loader2 className="w-4 h-4 mr-2 animate-spin" />
 						) : (

@@ -127,4 +127,26 @@ class UserService {
 
 		expect(routesOf(project)).toEqual([]);
 	});
+
+	it("skips a helper class beside a controller, a path held in a constant, and a class with no body", () => {
+		const project = createProject({
+			"ReportController.java": `class Helper {
+    @GetMapping("/helper")
+    void helper() {}
+}
+
+@RestController
+@RequestMapping("/reports")
+class ReportController {
+    @GetMapping(value = Paths.MONTHLY)
+    String monthly() { return ""; }
+
+    @GetMapping("/daily")
+    String daily() { return ""; }
+}
+// a trailing word: class Trailing`,
+		});
+
+		expect(routesOf(project)).toEqual(["GET /reports/daily"]);
+	});
 });

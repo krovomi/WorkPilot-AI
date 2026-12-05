@@ -92,7 +92,17 @@ export function parseRunnerLine(line: string): RunnerLine | null {
 }
 
 let _currentProcess: ChildProcess | null = null;
-let _cancelled = false;
+// Runs stopped on purpose (cancelled, or replaced by a newer one), by process:
+// each answers "cancelled" when it closes, even after a newer run started.
+const _stopped = new WeakSet<ChildProcess>();
+
+function stopCurrent(): boolean {
+	if (!_currentProcess) return false;
+	_stopped.add(_currentProcess);
+	_currentProcess.kill("SIGTERM");
+	_currentProcess = null;
+	return true;
+}
 
 type RunOutcome =
 	| { success: true; data: TranslationResult }
@@ -103,11 +113,7 @@ async function runRunner(
 	args: string[],
 	onDelta: (text: string) => void,
 ): Promise<RunOutcome> {
-	if (_currentProcess) {
-		_currentProcess.kill("SIGTERM");
-		_currentProcess = null;
-	}
-	_cancelled = false;
+	stopCurrent();
 
 	const backendPath = resolveBackendPath();
 	const [cmd, pythonBaseArgs] = parsePythonCommand(getConfiguredPythonPath());
@@ -150,7 +156,7 @@ async function runRunner(
 			if (proc === _currentProcess) _currentProcess = null;
 			if (result) {
 				resolve({ success: true, data: result });
-			} else if (_cancelled) {
+			} else if (_stopped.has(proc)) {
 				resolve({ success: false, error: "cancelled", cancelled: true });
 			} else if (reported) {
 				resolve({ success: false, error: reported });
@@ -323,13 +329,9 @@ export function registerCrossLanguageTranslationHandlers(): void {
 	);
 
 	ipcMain.handle(IPC_CHANNELS.CROSS_LANG_TRANSLATION_CANCEL, () => {
-		if (_currentProcess) {
-			_cancelled = true;
-			_currentProcess.kill("SIGTERM");
-			_currentProcess = null;
-			return { success: true };
-		}
-		return { success: false, error: "No translation in progress" };
+		return stopCurrent()
+			? { success: true }
+			: { success: false, error: "No translation in progress" };
 	});
 
 	ipcMain.handle(

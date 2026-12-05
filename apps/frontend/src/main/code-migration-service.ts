@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
+import { killProcessGracefully } from "./platform";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
 
 export interface CodeMigrationResult {
@@ -82,7 +84,7 @@ export class CodeMigrationService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -153,42 +155,47 @@ export class CodeMigrationService extends EventEmitter {
 		let stderrOutput = "";
 		let result: CodeMigrationResult | null = null;
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			for (const line of text.split("\n")) {
-				if (line.startsWith("__MIGRATION_RESULT__:")) {
-					try {
-						result = JSON.parse(line.substring("__MIGRATION_RESULT__:".length));
-						this.emit("status", "Migration complete");
-					} catch {
-						/* ignore */
-					}
-				} else if (line.startsWith("__TASK_PROGRESS__:")) {
-					try {
-						const progress = JSON.parse(
-							line.substring("__TASK_PROGRESS__:".length),
-						);
-						this.emit("task-progress", progress);
-					} catch {
-						/* ignore */
-					}
-				} else if (line.trim()) {
-					fullOutput += `${line}\n`;
-					this.emit("stream-chunk", `${line}\n`);
-					if (line.includes("Phase")) {
-						this.emit("status", line.replace(/^\s*[\d.]+\s*/, "").trim());
-					}
+		const stdoutLines = lineReader((line) => {
+			if (line.startsWith("__MIGRATION_RESULT__:")) {
+				try {
+					result = JSON.parse(line.substring("__MIGRATION_RESULT__:".length));
+					this.emit("status", "Migration complete");
+				} catch {
+					/* ignore */
+				}
+			} else if (line.startsWith("__TASK_PROGRESS__:")) {
+				try {
+					const progress = JSON.parse(
+						line.substring("__TASK_PROGRESS__:".length),
+					);
+					this.emit("task-progress", progress);
+				} catch {
+					/* ignore */
+				}
+			} else if (line.trim()) {
+				fullOutput += `${line}\n`;
+				this.emit("stream-chunk", `${line}\n`);
+				if (line.includes("Phase")) {
+					this.emit("status", line.replace(/^\s*[\d.]+\s*/, "").trim());
 				}
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			stderrOutput = (stderrOutput + data.toString("utf-8")).slice(-5000);
 			console.error("[CodeMigration]", data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			if (code === 0 && result) {
 				this.emit("complete", result);
 			} else if (code === 0 && fullOutput.trim()) {
@@ -217,6 +224,7 @@ export class CodeMigrationService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit("error", `Failed to start code migration: ${err.message}`);
 		});

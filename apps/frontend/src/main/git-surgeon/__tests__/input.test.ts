@@ -31,6 +31,22 @@ describe("git surgeon input", () => {
 		expect(readPlanInput({ base: "main", head: B, plan: [] })).toBeNull();
 	});
 
+	it("refuses a plan whose head, step, sources, message or paths are not of the known shape", () => {
+		const step = { kind: "keep", sources: [A], message: "x" };
+		const plan = (steps: unknown[], extra: Record<string, unknown> = {}) =>
+			readPlanInput({ base: A, head: B, ...extra, plan: steps });
+		expect(plan([step], { head: "HEAD" })).toBeNull();
+		expect(plan([null])).toBeNull();
+		expect(plan([{ ...step, sources: [] }])).toBeNull();
+		expect(plan([{ ...step, message: "   " }])).toBeNull();
+		expect(plan([{ ...step, message: "x".repeat(8001) }])).toBeNull();
+		expect(plan([{ ...step, paths: "src" }])).toBeNull();
+		expect(plan([{ ...step, paths: Array.from({ length: 5001 }, () => "a") }])).toBeNull();
+		expect(plan([{ ...step, paths: [""] }])).toBeNull();
+		expect(plan([{ ...step, paths: ["a\0b"] }])).toBeNull();
+		expect(plan([{ ...step, paths: ["src/a.ts"] }])?.plan[0].paths).toEqual(["src/a.ts"]);
+	});
+
 	it("takes branch names git could accept", () => {
 		expect(readBranchNames(["feat/a", "done"])).toEqual(["feat/a", "done"]);
 		expect(readBranchNames(["-D"])).toBeNull();

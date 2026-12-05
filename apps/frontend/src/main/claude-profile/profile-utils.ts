@@ -255,13 +255,12 @@ export function hasValidToken(profile: ClaudeProfile): boolean {
 }
 
 /**
- * Expand ~ in path to home directory
+ * Expand ~ in path to home directory, with the platform's separators: on
+ * Windows `~/work` becomes `C:\Users\me\work`, the same key a profile saved
+ * with its full path has.
  */
 export function expandHomePath(path: string): string {
-	if (path?.startsWith("~")) {
-		const home = homedir();
-		return path.replace(/^~/, home);
-	}
+	if (path?.startsWith("~")) return join(homedir(), path.slice(1));
 	return path;
 }
 

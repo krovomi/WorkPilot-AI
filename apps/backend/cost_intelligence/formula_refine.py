@@ -211,24 +211,21 @@ def refine_formulas_sync(
     model: str = "claude-haiku-4-5-20251001",
 ) -> list[RefinedFormula]:
     """Synchronous wrapper around :func:`refine_formulas`."""
-    try:
+
+    def run() -> list[RefinedFormula]:
         return asyncio.run(
             refine_formulas(
                 description, candidates, client_factory=client_factory, model=model
             )
         )
-    except RuntimeError:
-        # Already inside an event loop — run in a fresh one on a thread.
-        import concurrent.futures
 
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            return pool.submit(
-                lambda: asyncio.run(
-                    refine_formulas(
-                        description,
-                        candidates,
-                        client_factory=client_factory,
-                        model=model,
-                    )
-                )
-            ).result()
+    try:
+        asyncio.get_running_loop()
+    except RuntimeError:
+        return run()
+    # Already inside an event loop: run in a fresh one on a thread. Asking
+    # first leaves no coroutine created and never awaited.
+    import concurrent.futures
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        return pool.submit(run).result()
