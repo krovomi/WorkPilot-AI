@@ -3,13 +3,22 @@
  * token is read from the store here and only goes to the address the account
  * was saved for (`forge-accounts.ts`). The renderer learns whether it worked,
  * the login the forge answered with, or a short reason: never the token,
- * never the forge's raw body.
+ * never the forge's raw body. A Jira account is tried by the Jira runner
+ * (`jira-account.ts`), which knows Cloud, Data Center and scoped tokens.
  */
 
-import type {
-	ForgeAccountTestResult,
-	ForgeAccountView,
+import {
+	FORGE_KINDS,
+	type ForgeAccountTestResult,
+	type ForgeAccountView,
+	type ForgeKind,
 } from "../../shared/types/forge-accounts";
+import { testJiraAccount } from "./jira-account";
+
+type ForgeAccount = ForgeAccountView & { forge: ForgeKind };
+
+const isForgeAccount = (account: ForgeAccountView): account is ForgeAccount =>
+	(FORGE_KINDS as readonly string[]).includes(account.forge);
 
 const TIMEOUT_MS = 10_000;
 
@@ -40,7 +49,7 @@ function basic(user: string, secret: string): string {
 }
 
 /** The request that tells whether `token` works for `account`, by forge. */
-export function forgeAccountProbe(account: ForgeAccountView, token: string): Probe {
+export function forgeAccountProbe(account: ForgeAccount, token: string): Probe {
 	switch (account.forge) {
 		case "github":
 			return {
@@ -80,12 +89,14 @@ export function forgeAccountProbe(account: ForgeAccountView, token: string): Pro
 	}
 }
 
-/** Tries `token` against the forge of `account`. */
+/** Tries `token` against the forge (or the Jira) of `account`. */
 export async function testForgeAccount(
 	account: ForgeAccountView,
 	token: string | undefined,
 	fetchImpl: Fetch = fetch,
+	testJira: typeof testJiraAccount = testJiraAccount,
 ): Promise<ForgeAccountTestResult> {
+	if (!isForgeAccount(account)) return testJira(account, token);
 	if (!token) return { ok: false, error: "No token saved" };
 	const probe = forgeAccountProbe(account, token);
 	let response: Response;

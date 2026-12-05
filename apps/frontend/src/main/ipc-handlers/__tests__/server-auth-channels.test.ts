@@ -81,6 +81,7 @@ beforeEach(() => {
 	h.handlers.clear();
 	h.order.length = 0;
 	h.conn.setMode.mockReset();
+	h.conn.setMode.mockReturnValue(true);
 	h.conn.logout.mockImplementation(async () => {
 		h.order.push("logout");
 		return {};
@@ -137,6 +138,16 @@ describe("server sign-in channels", () => {
 			["server", url],
 		]);
 		expect(win?.sent).toEqual(Array(3).fill([C.SERVER_AUTH_STATE_CHANGED, h.state]));
+	});
+
+	it("neither signs in nor accepts an invite on a server address it refuses", async () => {
+		h.conn.setMode.mockReturnValue(false);
+		const refused = { ok: false, error: "Invalid server URL" };
+		await expect(call(C.SERVER_AUTH_LOGIN_LOCAL, "file:///etc", "a@b.example", "pw")).resolves.toEqual(refused);
+		await expect(call(C.SERVER_AUTH_ACCEPT_INVITE, "file:///etc", "tok", "Ana", "pw")).resolves.toEqual(refused);
+		expect(h.conn.loginLocal).not.toHaveBeenCalled();
+		expect(h.conn.acceptInvite).not.toHaveBeenCalled();
+		expect(changed()).toBe(0);
 	});
 
 	it("sign out after leaving every live view, and restore a session, telling the window each time", async () => {

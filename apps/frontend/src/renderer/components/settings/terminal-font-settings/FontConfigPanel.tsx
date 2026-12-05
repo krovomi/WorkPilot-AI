@@ -102,7 +102,6 @@ export function FontConfigPanel({
 
 	// Handle font size change
 	const handleFontSizeChange = (value: number) => {
-		if (Number.isNaN(value)) return;
 		const clampedValue = Math.max(
 			FONT_SIZE_MIN,
 			Math.min(FONT_SIZE_MAX, value),
@@ -128,7 +127,6 @@ export function FontConfigPanel({
 
 	// Handle line height change
 	const handleLineHeightChange = (value: number) => {
-		if (Number.isNaN(value)) return;
 		const clampedValue = Math.max(
 			LINE_HEIGHT_MIN,
 			Math.min(LINE_HEIGHT_MAX, value),
@@ -140,7 +138,6 @@ export function FontConfigPanel({
 
 	// Handle letter spacing change
 	const handleLetterSpacingChange = (value: number) => {
-		if (Number.isNaN(value)) return;
 		const clampedValue = Math.max(
 			LETTER_SPACING_MIN,
 			Math.min(LETTER_SPACING_MAX, value),

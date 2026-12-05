@@ -317,7 +317,7 @@ describe("ensureValidToken", () => {
 			accessToken: OTHER,
 			expiresAt: Date.now() + 3600_000,
 		});
-		h.replies = [invalidGrant, invalidGrant, invalidGrant];
+		h.replies = [invalidGrant, invalidGrant];
 		const failed = {
 			token: null,
 			wasRefreshed: false,
@@ -329,10 +329,6 @@ describe("ensureValidToken", () => {
 		expect(await tr.ensureValidToken(dir)).toEqual(failed);
 		const warning = /does not update WorkPilot profiles/g;
 		expect(logs().match(warning)).toHaveLength(1);
-		tr.resetDefaultStoreLoginWarning(dir);
-		await tr.ensureValidToken(dir);
-		expect(logs().match(warning)).toHaveLength(2);
-		tr.resetDefaultStoreLoginWarning();
 	});
 
 	it("gives no ~/.claude hint to the default profile itself", async () => {

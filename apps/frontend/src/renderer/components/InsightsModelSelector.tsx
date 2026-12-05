@@ -82,9 +82,9 @@ export function InsightsModelSelector({
 			const modelLabel =
 				AVAILABLE_MODELS.find((m) => m.value === currentConfig.model)?.label ||
 				currentConfig.model;
-			return `${modelLabel} + ${currentConfig.thinkingLevel}`;
+			return `${modelLabel} + ${t(`settings:general.thinkingLevels.${currentConfig.thinkingLevel}`)}`;
 		}
-		return profile?.name || "Balanced";
+		return t(`settings:agentProfile.presets.${profile?.id ?? "balanced"}.name`);
 	};
 
 	return (
@@ -96,7 +96,7 @@ export function InsightsModelSelector({
 						size="sm"
 						className="h-8 gap-2 px-2"
 						disabled={disabled}
-						title={`Model: ${getDisplayText()}`}
+						title={t("settings:insightsModel.trigger", { model: getDisplayText() })}
 					>
 						<Icon className="h-4 w-4" />
 						<span className="hidden text-xs text-muted-foreground sm:inline">
@@ -120,9 +120,9 @@ export function InsightsModelSelector({
 							>
 								<ProfileIcon className="h-4 w-4 shrink-0" />
 								<div className="min-w-0 flex-1">
-									<div className="font-medium">{p.name}</div>
+									<div className="font-medium">{t(`settings:agentProfile.presets.${p.id}.name`)}</div>
 									<div className="truncate text-xs text-muted-foreground">
-										{modelLabel} + {p.thinkingLevel}
+										{modelLabel} + {t(`settings:general.thinkingLevels.${p.thinkingLevel}`)}
 									</div>
 								</div>
 								{isSelected && (

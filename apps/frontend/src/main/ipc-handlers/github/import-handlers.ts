@@ -10,6 +10,7 @@ import type {
 	Task,
 } from "../../../shared/types";
 import type { AgentManager } from "../../agent";
+import { projectStore } from "../../project-store";
 import { createServerCard } from "../../server-board-actions";
 import { featureProject } from "../server-feature-files";
 import { attachGitHubIssueImages } from "../shared/issue-attachments";
@@ -133,6 +134,8 @@ ${issue.body || "No description provided."}
 					);
 				}
 			}
+			// The board reads its cards through a short cache: the new ones are on it now.
+			if (imported > 0 && !project.remote) projectStore.invalidateTasksCache(project.id);
 
 			return {
 				success: true,

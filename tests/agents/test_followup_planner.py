@@ -273,3 +273,75 @@ async def test_the_router_only_suggests_when_the_user_picked_the_model(
     assert "router-suggest-planner-002-followup" in trail
     assert "router-override-planner" not in trail
     assert "domain addendum available for planner" in trail
+
+
+@pytest.mark.asyncio
+async def test_a_router_and_a_domain_lookup_that_break_cost_the_planning_nothing(
+    followup, monkeypatch
+):
+    project, spec, sessions, _ = followup
+
+    def broken(*_a, **_k):
+        raise RuntimeError("router store unreadable")
+
+    monkeypatch.setattr(planner, "apply_router_override", broken)
+    monkeypatch.setattr(planner, "load_domain_addendum", broken)
+    sessions(_plans(spec, "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+
+
+@pytest.mark.asyncio
+async def test_a_hot_swap_marker_that_cannot_be_read_is_an_ordinary_end(
+    followup, monkeypatch
+):
+    import agents.hot_swap as hot_swap
+
+    project, spec, sessions, _ = followup
+
+    def broken(spec_dir, phase):
+        raise ValueError("hot_swap.json is corrupt")
+
+    monkeypatch.setattr(hot_swap, "consume_hot_swap_for_phase", broken)
+    prompts = sessions(("hot_swap", "", {}))
+
+    await planner.run_followup_planner(project, spec, "test-model")
+
+    assert len(prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_jev_assessment_is_added_to_the_prompt_as_advice(followup, monkeypatch):
+    from integrations.jev import adapters
+    from integrations.jev.models import JevAnswer, JevOutcome
+
+    async def assess(_run, _text):
+        return JevOutcome(
+            status="evaluated",
+            answers={"scope": JevAnswer(type="choice", value="small", confidence=0.8)},
+        )
+
+    monkeypatch.setattr(adapters, "assess_planning", assess)
+    project, spec, sessions, _ = followup
+    prompts = sessions(_plans(spec, "completed", "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+    assert prompts[0].endswith(
+        "Optional JEV assessment (advisory only; does not prove tests pass or "
+        "authorize approval):\n- scope: small; confidence: 0.8"
+    )
+
+
+@pytest.mark.asyncio
+async def test_without_a_task_log_the_reset_notice_is_printed(
+    followup, monkeypatch, capsys
+):
+    from context_mgmt.reset_limit import MAX_CONSECUTIVE_RESETS
+
+    monkeypatch.setattr(planner, "get_task_logger", lambda _spec: None)
+    project, spec, sessions, _ = followup
+    reset = ("context_reset", "", {"context_reset": True, "action": "clear"})
+    sessions(*[reset] * MAX_CONSECUTIVE_RESETS, _plans(spec, "completed", "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+    assert "automatic compact/clear is off" in capsys.readouterr().out

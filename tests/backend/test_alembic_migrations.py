@@ -282,3 +282,94 @@ def test_the_resume_columns_of_a_run_come_and_go(alembic_config):
         engine.dispose()
     # A run from before the revision did not start approved.
     assert not approved
+
+
+def test_a_database_from_before_organizations_gains_them(alembic_config):
+    from server.db.models import Base
+
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0002_invitations")
+    before = _tables(db)
+    assert "organizations" not in before and "user_groups" not in before
+
+    command.upgrade(config, "head")
+
+    assert set(Base.metadata.tables) <= _tables(db)
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        columns = {c["name"]: c for c in sa.inspect(engine).get_columns("projects")}
+    finally:
+        engine.dispose()
+    assert columns["org_id"]["nullable"] is False
+
+
+def test_a_database_without_invitations_gains_them(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0001_initial")
+    assert "invitations" not in _tables(db)
+
+    command.upgrade(config, "0002_invitations")
+
+    assert "invitations" in _tables(db)
+
+
+def test_an_invitations_table_without_its_index_gets_it_back(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "0002_invitations")
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            connection.execute(sa.text("DROP INDEX ix_invitations_email"))
+        command.stamp(config, "0001_initial")
+
+        command.upgrade(config, "0002_invitations")
+
+        indexes = {i["name"] for i in sa.inspect(engine).get_indexes("invitations")}
+    finally:
+        engine.dispose()
+    assert "ix_invitations_email" in indexes
+
+
+def test_downgrades_that_find_nothing_to_undo_change_nothing(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0049_user_ai_accounts")
+    command.stamp(config, "head")
+
+    command.downgrade(config, "0049_user_ai_accounts")
+
+    command.downgrade(config, "0012_team_chat")
+    assert "access_tokens" not in _tables(db)
+    command.stamp(config, "0014_task_tokens")
+
+    command.downgrade(config, "0012_team_chat")
+
+    assert "access_tokens" not in _tables(db)
+    command.upgrade(config, "head")
+    assert "access_tokens" in _tables(db)
+
+
+def test_the_migrations_can_be_written_as_sql(alembic_config, capsys):
+    config, _db = alembic_config
+
+    command.upgrade(config, "0001_initial", sql=True)
+
+    assert "CREATE TABLE users" in capsys.readouterr().out
+
+
+def test_the_project_jira_table_comes_and_goes(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)
+    # A newer build's create_all made it already: the upgrade keeps it.
+    command.stamp(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    assert "project_jira_configs" not in _tables(db)
+    # Nothing to undo: the downgrade changes nothing.
+    command.stamp(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)

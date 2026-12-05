@@ -48,7 +48,6 @@ import {
 	calculateConfigDirHash,
 	clearCredentialCache,
 	clearKeychainCache,
-	getCredentials,
 	getCredentialsFromKeychain,
 	getFullCredentialsFromKeychain,
 	getKeychainServiceName,
@@ -740,12 +739,6 @@ describe("credential-utils", () => {
 			expect(result.token).toBeNull();
 			expect(result.email).toBeNull();
 			expect(result.error).toContain("Unsupported platform");
-		});
-	});
-
-	describe("getCredentials alias", () => {
-		it("should be an alias for getCredentialsFromKeychain", () => {
-			expect(getCredentials).toBe(getCredentialsFromKeychain);
 		});
 	});
 

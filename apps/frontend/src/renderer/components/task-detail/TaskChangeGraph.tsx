@@ -8,7 +8,7 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactFlow, {
 	Background,
@@ -29,7 +29,6 @@ import {
 	type ChangeEdge,
 	type ChangeGraph,
 	type ChangeGraphTranslate,
-	type ChangeLayer,
 	type ChangeNode,
 	type ChangeStatus,
 	describeEdge,
@@ -198,43 +197,6 @@ export function TaskChangeGraph({ task }: TaskChangeGraphProps) {
 		[graph, selection, translate],
 	);
 
-	const select = useCallback(
-		(next: Selection) => {
-			setSelection(next);
-			if (!next || !flow || !graph) return;
-			const ids =
-				next.type === "node"
-					? [next.id]
-					: graph.edges
-							.filter((e) => e.id === next.id)
-							.flatMap((e) => [e.source, e.target]);
-			if (ids.length > 0) {
-				flow.fitView({
-					nodes: ids.map((id) => ({ id })),
-					duration: 400,
-					padding: 0.6,
-					maxZoom: 1.2,
-				});
-			}
-		},
-		[flow, graph],
-	);
-
-	const handleExport = useCallback(() => {
-		if (!graph) return;
-		const document = toGraphifyNodeLink(graph, {
-			taskId: task.id,
-			specId: task.specId,
-			describe: translate,
-		});
-		saveAs(
-			new Blob([`${JSON.stringify(document, null, 2)}\n`], {
-				type: "application/json",
-			}),
-			`${task.specId || task.id}-change-graph.json`,
-		);
-	}, [graph, task.id, task.specId, translate]);
-
 	if (state.phase === "loading") {
 		return (
 			<CenteredMessage>
@@ -257,6 +219,40 @@ export function TaskChangeGraph({ task }: TaskChangeGraphProps) {
 	if (!graph || graph.nodes.length === 0) {
 		return <CenteredMessage>{t("tasks:changeGraph.empty")}</CenteredMessage>;
 	}
+
+	// Le panneau et le canvas n'existent qu'une fois le graphe construit : ces
+	// deux actions ne partent que de là.
+	const select = (next: Selection) => {
+		setSelection(next);
+		if (!next) return;
+		const ids =
+			next.type === "node"
+				? [next.id]
+				: graph.edges
+						.filter((e) => e.id === next.id)
+						.flatMap((e) => [e.source, e.target]);
+		flow?.fitView({
+			nodes: ids.map((id) => ({ id })),
+			duration: 400,
+			padding: 0.6,
+			maxZoom: 1.2,
+		});
+	};
+
+	const handleExport = () => {
+		const document = toGraphifyNodeLink(graph, {
+			taskId: task.id,
+			specId: task.specId,
+			describe: translate,
+		});
+		saveAs(
+			new Blob([`${JSON.stringify(document, null, 2)}\n`], {
+				type: "application/json",
+			}),
+			`${task.specId || task.id}-change-graph.json`,
+		);
+	};
+
 
 	return (
 		<div className="flex h-full min-h-0 flex-col">
@@ -658,10 +654,10 @@ function layout(
 	translate: ChangeGraphTranslate,
 ): { nodes: Node[]; edges: Edge[] } {
 	const focus = focusSet(graph, selection);
-	const columns = new Map<ChangeLayer, ChangeNode[]>();
-	for (const layer of graph.layers) columns.set(layer, []);
-	for (const node of graph.nodes) columns.get(node.layer)?.push(node);
-	const tallest = Math.max(1, ...[...columns.values()].map((c) => c.length));
+	const columns = graph.layers.map((layer) =>
+		graph.nodes.filter((node) => node.layer === layer),
+	);
+	const tallest = Math.max(1, ...columns.map((c) => c.length));
 	const laneHeight = LANE_HEADER + tallest * (NODE_HEIGHT + ROW_GAP) + LANE_PADDING;
 
 	const nodes: Node[] = [];
@@ -678,7 +674,7 @@ function layout(
 			focusable: false,
 			zIndex: -1,
 		});
-		(columns.get(layer) ?? []).forEach((node, row) => {
+		columns[column].forEach((node, row) => {
 			nodes.push({
 				id: node.id,
 				type: "change",

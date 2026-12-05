@@ -93,7 +93,7 @@ const JIRA_ENV_KEYS = {
 	EMAIL: "JIRA_EMAIL",
 	API_TOKEN: "JIRA_API_TOKEN",
 	PROJECT_KEY: "JIRA_PROJECT_KEY",
-	AUTO_SYNC: "JIRA_AUTO_SYNC",
+	DEPLOYMENT: "JIRA_DEPLOYMENT",
 } as const;
 
 // Microsoft Teams environment variable keys
@@ -365,10 +365,11 @@ export function registerEnvHandlers(
 		) {
 			existingVars.GITHUB_TOKEN = config.githubToken;
 		}
-		if (
-			config.githubRepo !== undefined &&
-			(config.githubRepo || !existingVars.GITHUB_REPO)
-		) {
+		// The repository is no secret and an empty one is a choice: the settings
+		// page clears a repository that is not the project's own (one copied
+		// from another project into a project with no remote). The token keeps
+		// the guard above: the renderer holds only its mask.
+		if (config.githubRepo !== undefined) {
 			existingVars.GITHUB_REPO = config.githubRepo;
 		}
 		if (config.githubAutoSync !== undefined) {
@@ -393,10 +394,9 @@ export function registerEnvHandlers(
 		) {
 			existingVars[GITLAB_ENV_KEYS.INSTANCE_URL] = config.gitlabInstanceUrl;
 		}
-		if (
-			config.gitlabProject !== undefined &&
-			(config.gitlabProject || !existingVars[GITLAB_ENV_KEYS.PROJECT])
-		) {
+		// Like the GitHub repository: no secret, and an empty one is the
+		// settings page clearing a GitLab project that is not the project's own.
+		if (config.gitlabProject !== undefined) {
 			existingVars[GITLAB_ENV_KEYS.PROJECT] = config.gitlabProject;
 		}
 		if (config.gitlabAutoSync !== undefined) {
@@ -434,18 +434,12 @@ export function registerEnvHandlers(
 		) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.ORG_URL] = config.azureDevOpsOrgUrl;
 		}
-		if (
-			config.azureDevOpsProject !== undefined &&
-			(config.azureDevOpsProject ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT])
-		) {
+		// The project and repository are no secrets: an empty one is the
+		// settings page clearing values copied from another project.
+		if (config.azureDevOpsProject !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT] = config.azureDevOpsProject;
 		}
-		if (
-			config.azureDevOpsRepository !== undefined &&
-			(config.azureDevOpsRepository ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY])
-		) {
+		if (config.azureDevOpsRepository !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY] =
 				config.azureDevOpsRepository;
 		}
@@ -486,10 +480,10 @@ export function registerEnvHandlers(
 		) {
 			existingVars[JIRA_ENV_KEYS.PROJECT_KEY] = config.jiraProjectKey;
 		}
-		if (config.jiraAutoSync !== undefined) {
-			existingVars[JIRA_ENV_KEYS.AUTO_SYNC] = config.jiraAutoSync
-				? "true"
-				: "false";
+		if (config.jiraDeployment !== undefined) {
+			// `auto` is the default: the line stays commented out.
+			existingVars[JIRA_ENV_KEYS.DEPLOYMENT] =
+				config.jiraDeployment === "auto" ? "" : config.jiraDeployment;
 		}
 		// CI/CD pipeline loop (« Build rouge »)
 		if (config.cicdProvider !== undefined) {
@@ -761,7 +755,8 @@ ${envLine(existingVars, JIRA_ENV_KEYS.INSTANCE_URL, "https://your-domain.atlassi
 ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
-${existingVars[JIRA_ENV_KEYS.AUTO_SYNC] ? `${JIRA_ENV_KEYS.AUTO_SYNC}=${existingVars[JIRA_ENV_KEYS.AUTO_SYNC]}` : `# ${JIRA_ENV_KEYS.AUTO_SYNC}=false`}
+${envLine(existingVars, JIRA_ENV_KEYS.DEPLOYMENT, "auto")}
+${envLine(existingVars, "JIRA_ACCOUNT_ID")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair
@@ -1061,8 +1056,9 @@ ${otherLines.join("\n")}
 			if (vars[JIRA_ENV_KEYS.PROJECT_KEY]) {
 				config.jiraProjectKey = vars[JIRA_ENV_KEYS.PROJECT_KEY];
 			}
-			if (vars[JIRA_ENV_KEYS.AUTO_SYNC]?.toLowerCase() === "true") {
-				config.jiraAutoSync = true;
+			const jiraDeployment = vars[JIRA_ENV_KEYS.DEPLOYMENT];
+			if (jiraDeployment === "cloud" || jiraDeployment === "datacenter") {
+				config.jiraDeployment = jiraDeployment;
 			}
 
 			// CI/CD pipeline loop (« Build rouge »)

@@ -18,7 +18,8 @@ import {
 } from "../global-listeners";
 
 const RENDERER_DIR = join(__dirname, "..", "..");
-const SETUP_CALL = /setup[A-Za-z]*Listeners\s*\(/;
+// Digits too: `setupI18nAgentListeners` slipped past a letters-only pattern.
+const SETUP_CALL = /setup[A-Za-z0-9]*Listeners\s*\(/;
 
 function walk(dir: string): string[] {
 	const found: string[] = [];

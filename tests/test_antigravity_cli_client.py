@@ -555,3 +555,75 @@ def test_agy_alias_resolves_in_the_capability_matrix() -> None:
     caps = get_provider_capabilities("agy")
     assert caps.adapter == "AntigravityCliAgentClient"
     assert caps.context_usage == "reported"
+
+
+# --- edges ------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_an_empty_prompt_starts_nothing(tmp_path: Path) -> None:
+    factory = _ProcessFactory()
+    assert await _collect(_client(tmp_path, factory), prompt="") == []
+    assert factory.calls == []
+
+
+@pytest.mark.asyncio
+async def test_a_cli_that_cannot_start(tmp_path: Path) -> None:
+    async def refuse(*_args, **_kwargs):
+        raise OSError("exec format error")
+
+    client = AntigravityCliAgentClient(
+        project_dir=str(tmp_path), executable="agy", process_factory=refuse
+    )
+    with pytest.raises(AntigravityCliError, match="exec format error"):
+        await _collect(client)
+
+
+@pytest.mark.asyncio
+async def test_a_silent_success_with_stderr_says_what_it_printed(
+    tmp_path: Path,
+) -> None:
+    factory = _ProcessFactory(
+        _FakeProcess([_init()], stderr_lines=["model overloaded"])
+    )
+    with pytest.raises(AntigravityCliError, match="model overloaded"):
+        await _collect(_client(tmp_path, factory))
+
+
+@pytest.mark.asyncio
+async def test_a_result_without_any_answer_is_no_response(tmp_path: Path) -> None:
+    factory = _ProcessFactory(
+        _FakeProcess(
+            [
+                _init(),
+                _step(0, "agent_response", "DONE", text_delta="   "),
+                _result(usage={"input_tokens": 12, "output_tokens": 0}),
+            ]
+        )
+    )
+    client = _client(tmp_path, factory)
+    with pytest.raises(AntigravityCliError, match="returned no response"):
+        await _collect(client)
+    assert client.last_usage == {"input_tokens": 12, "output_tokens": 0}
+
+
+@pytest.mark.asyncio
+async def test_steps_of_a_stream_cut_before_its_result_are_still_counted(
+    tmp_path: Path,
+) -> None:
+    usage = {"input_tokens": 40, "output_tokens": 5, "total_tokens": 45}
+    factory = _ProcessFactory(
+        _FakeProcess(
+            [
+                _init(),
+                _step(
+                    0, "agent_response", "RUNNING", text_delta="Partial", usage=usage
+                ),
+                _step(0, "agent_response", "DONE"),
+            ]
+        )
+    )
+    client = _client(tmp_path, factory)
+    messages = await _collect(client)
+    assert messages
+    assert client.last_context_tokens is not None

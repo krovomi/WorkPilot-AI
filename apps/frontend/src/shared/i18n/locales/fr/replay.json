@@ -106,10 +106,13 @@
 		"impact": "Impact",
 		"fileImpact": "Impact par fichier"
 	},
-	"stepsCount": "{{count}} étapes",
+	"stepsCount_one": "{{count}} étape",
+	"stepsCount_other": "{{count}} étapes",
 	"tokensCount": "{{value}} tokens",
-	"toolsCount": "{{count}} outils",
-	"filesCount": "{{count}} fichiers",
+	"toolsCount_one": "{{count}} outil",
+	"toolsCount_other": "{{count}} outils",
+	"filesCount_one": "{{count}} fichier",
+	"filesCount_other": "{{count}} fichiers",
 	"tokensInOut": "{{input}} entrée / {{output}} sortie",
 	"compareSelectSecond": "Choisissez une deuxième session à comparer avec",
 	"abCompareTitle": "Comparaison A/B",
@@ -148,6 +151,20 @@
 	"loadingSessions": "Chargement des enregistrements…",
 	"loadingSession": "Chargement de la session…",
 	"viewerTabs": "Vues du replay",
+	"controls": {
+		"stepBackward": "Étape précédente",
+		"play": "Lire",
+		"pause": "Pause",
+		"stepForward": "Étape suivante",
+		"restart": "Revenir à la première étape",
+		"position": "Étape du replay",
+		"speed": "Vitesse de lecture",
+		"enterFullscreen": "Plein écran",
+		"exitFullscreen": "Quitter le plein écran",
+		"closeComparison": "Fermer la comparaison",
+		"removeBreakpoint": "Retirer le point d’arrêt",
+		"stepTokens": "Étape {{index}} : {{tokens}} tokens"
+	},
 	"errors": {
 		"backendUnreachable": "Le backend local de WorkPilot n’a pas répondu. Démarrez-le (ou relancez l’application), puis actualisez."
 	},
@@ -239,7 +256,8 @@
 			"loading": "Chargement des liens…",
 			"byLine": "Par {{by}}, {{steps}} étapes",
 			"expires": "Fin le {{date}}",
-			"opened": "Ouvert {{count}} fois",
+			"opened_one": "Ouvert {{count}} fois",
+			"opened_other": "Ouvert {{count}} fois",
 			"revoke": "Révoquer",
 			"state": {
 				"active": "Ouvert",

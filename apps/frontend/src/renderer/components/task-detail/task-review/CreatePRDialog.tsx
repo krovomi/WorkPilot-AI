@@ -7,7 +7,11 @@ import type {
 	WorktreeCreatePRResult,
 	WorktreeStatus,
 } from "../../../../shared/types";
-import { appendImpactBlock } from "../../../../shared/utils/pr-impact-block";
+import {
+	appendImpactBlock,
+	IMPACT_FEATURES_FALLBACK,
+	IMPACT_RATING_FALLBACK,
+} from "../../../../shared/utils/pr-impact-block";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
@@ -61,23 +65,36 @@ export function CreatePRDialog({
 	const [crossReviewBlocked, setCrossReviewBlocked] = useState(false);
 
 	// Impact analysis state
-	const [impactRating, setImpactRating] = useState<string>("N/A");
+	const [impactRating, setImpactRating] = useState<string>(IMPACT_RATING_FALLBACK);
 	const [impactFeatures, setImpactFeatures] = useState<string>("");
 	const [analyzedBody, setAnalyzedBody] = useState<string | null>(null);
 	const [isAnalyzing, setIsAnalyzing] = useState(false);
 	const [analysisError, setAnalysisError] = useState<string | null>(null);
 	const [isRetryingProof, setIsRetryingProof] = useState(false);
+	const [retryProofError, setRetryProofError] = useState<string | null>(null);
 
-	// Relance la preuve visuelle automatisée sur la PR existante.
+	// Relance la preuve visuelle automatisée sur la PR existante. Un échec est
+	// dit sous le bouton : sans cela, le bouton revenait sans rien expliquer.
 	const handleRetryVisualProof = async () => {
 		setIsRetryingProof(true);
+		setRetryProofError(null);
 		try {
-			const response = await window.electronAPI?.runVisualProof?.(task.id);
-			if (response?.success && response.data) {
-				setResult((prev) =>
-					prev ? { ...prev, visualProof: response.data } : prev,
+			const response = await window.electronAPI.runVisualProof(task.id);
+			if (response.success && response.data) {
+				const visualProof = response.data;
+				// The dialog may have been reopened meanwhile: no PR to attach it to then.
+				setResult((prev) => (prev ? { ...prev, visualProof } : prev));
+			} else {
+				setRetryProofError(
+					response.error || t("taskReview:pr.visualProof.retryFailed"),
 				);
 			}
+		} catch (err) {
+			setRetryProofError(
+				err instanceof Error
+					? err.message
+					: t("taskReview:pr.visualProof.retryFailed"),
+			);
 		} finally {
 			setIsRetryingProof(false);
 		}
@@ -92,10 +109,11 @@ export function CreatePRDialog({
 			setIsCreating(false);
 			setResult(null);
 			setError(null);
-			setImpactRating("N/A");
+			setImpactRating(IMPACT_RATING_FALLBACK);
 			setImpactFeatures("");
 			setAnalyzedBody(null);
 			setAnalysisError(null);
+			setRetryProofError(null);
 		}
 	}, [open, worktreeStatus?.baseBranch, task.title]);
 
@@ -114,8 +132,11 @@ export function CreatePRDialog({
 				if (cancelled) return;
 				if (res.success && res.data?.success) {
 					setAnalyzedBody(res.data.body ?? "");
-					setImpactRating(res.data.rating ?? "N/A");
-					setImpactFeatures(res.data.features ?? "");
+					setImpactRating(res.data.rating ?? IMPACT_RATING_FALLBACK);
+					// The backend's "not rated" label is for the PR body: the field
+					// stays empty and says "not rated" in the app's language instead.
+					const features = res.data.features ?? "";
+					setImpactFeatures(features === IMPACT_FEATURES_FALLBACK ? "" : features);
 				} else {
 					setAnalysisError(
 						res.data?.error || res.error || t("taskReview:pr.impact.analysisFailed"),
@@ -179,15 +200,15 @@ export function CreatePRDialog({
 		// Otherwise let the backend auto-generate (with N/A fallback).
 		let customBody: string | undefined;
 		if (analyzedBody !== null) {
-			const rating = impactRating.trim() || "N/A";
-			const features = impactFeatures.trim() || "Non evalue";
+			const rating = impactRating.trim() || IMPACT_RATING_FALLBACK;
+			const features = impactFeatures.trim() || IMPACT_FEATURES_FALLBACK;
 			customBody = appendImpactBlock(analyzedBody, rating, features);
 		}
 
 		try {
 			const prResult = await onCreatePR({
 				targetBranch: targetBranch || undefined,
-				title: prTitle || undefined,
+				title: prTitle,
 				draft: isDraft,
 				customBody,
 				...(includeWalkthrough && { includeWalkthrough: true }),
@@ -219,16 +240,13 @@ export function CreatePRDialog({
 		onOpenChange(false);
 	};
 
+	// Both links only render with their URL.
 	const handleOpenPR = () => {
-		if (result?.prUrl && window.electronAPI?.openExternal) {
-			window.electronAPI.openExternal(result.prUrl);
-		}
+		window.electronAPI.openExternal(result?.prUrl as string);
 	};
 
 	const handleOpenExistingPR = () => {
-		if (existingPrUrl && window.electronAPI?.openExternal) {
-			window.electronAPI.openExternal(existingPrUrl);
-		}
+		window.electronAPI.openExternal(existingPrUrl as string);
 	};
 
 	return (
@@ -293,10 +311,11 @@ export function CreatePRDialog({
 									{result.visualProof.commentUrl && (
 										<button
 											type="button"
-											onClick={() => {
-												const url = result.visualProof?.commentUrl;
-												if (url) window.electronAPI?.openExternal?.(url);
-											}}
+											onClick={() =>
+												window.electronAPI.openExternal(
+													result.visualProof?.commentUrl as string,
+												)
+											}
 											className="mt-2 text-xs text-primary hover:underline flex items-center gap-1 bg-transparent border-none cursor-pointer p-0"
 										>
 											{t("taskReview:pr.visualProof.openComment")}
@@ -317,6 +336,11 @@ export function CreatePRDialog({
 											)}
 											{t("taskReview:pr.visualProof.retry")}
 										</Button>
+									)}
+									{retryProofError && (
+										<p role="alert" className="mt-2 text-xs text-destructive">
+											{retryProofError}
+										</p>
 									)}
 								</div>
 							)}
@@ -551,7 +575,11 @@ export function CreatePRDialog({
 									id="impact-features"
 									value={impactFeatures}
 									readOnly
-									placeholder={t("taskReview:pr.impact.featuresPlaceholder")}
+									placeholder={
+										isAnalyzing
+											? t("taskReview:pr.impact.featuresPlaceholder")
+											: t("taskReview:pr.impact.notRated")
+									}
 									disabled={isAnalyzing}
 									rows={2}
 									className="resize-none bg-muted"

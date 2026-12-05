@@ -11,7 +11,7 @@ import type {
 	InsightsSession,
 	InsightsSessionSummary,
 } from "../../shared/types";
-import type { InsightsPaths } from "./paths";
+import { type InsightsPaths, isSessionId } from "./paths";
 
 /**
  * Session storage manager
@@ -40,6 +40,7 @@ export class SessionStorage {
 		projectPath: string,
 		sessionId: string,
 	): InsightsSession | null {
+		if (!isSessionId(sessionId)) return null;
 		const sessionPath = this.paths.getSessionPath(projectPath, sessionId);
 		if (!existsSync(sessionPath)) return null;
 
@@ -81,6 +82,7 @@ export class SessionStorage {
 	 * Delete a session from disk
 	 */
 	deleteSession(projectPath: string, sessionId: string): boolean {
+		if (!isSessionId(sessionId)) return false;
 		const sessionPath = this.paths.getSessionPath(projectPath, sessionId);
 		if (!existsSync(sessionPath)) return false;
 

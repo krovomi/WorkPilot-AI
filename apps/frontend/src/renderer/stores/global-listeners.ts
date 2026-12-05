@@ -34,6 +34,7 @@ import { setupExecutionWavesListeners } from "./execution-waves-store";
 import { setupFlakyTestsListeners } from "./flaky-tests-store";
 import { setupMRReviewListeners } from "./gitlab/mr-review-store";
 import { setupGitSurgeonListeners } from "./git-surgeon-store";
+import { setupI18nAgentListeners } from "./i18n-agent-store";
 import { setupIdeationListeners } from "./ideation-store";
 import { setupInjectionGuardListeners } from "./injection-guard-store";
 import { setupInsightsListeners } from "./insights-store";
@@ -126,6 +127,8 @@ const SETUPS: ReadonlyArray<readonly [string, ListenerSetup]> = [
 	// A GitLab MR review finishing while the merge-request page is closed.
 	["GitLabMRReview", setupMRReviewListeners],
 	["GitSurgeon", setupGitSurgeonListeners],
+	// A scan goes on with the page closed: its result must still reach the store.
+	["I18nAgent", setupI18nAgentListeners],
 	["Ideation", setupIdeationListeners],
 	["InjectionGuard", setupInjectionGuardListeners],
 	["Insights", setupInsightsListeners],

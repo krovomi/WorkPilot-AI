@@ -1,16 +1,16 @@
 // @vitest-environment node
 /** The short lock that keeps two operations from picking the same profile, and the usage velocity per profile. */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { getProfileSelectionLock, resetProfileSelectionLock } from "../profile-selection-lock";
-import { getVelocityTracker, resetVelocityTracker } from "../velocity-tracker";
+import { getProfileSelectionLock } from "../profile-selection-lock";
+import { getVelocityTracker } from "../velocity-tracker";
 
 const MINUTE = 60_000;
 
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date(2026, 10, 20, 9, 0));
-	resetProfileSelectionLock();
-	resetVelocityTracker();
+	getProfileSelectionLock().clear();
+	getVelocityTracker().clear();
 });
 
 afterEach(() => {
@@ -27,7 +27,7 @@ describe("profile selection lock", () => {
 		expect(lock.getLockedProfileIds()).toEqual(new Set(["p1", "p2"]));
 		lock.release("p1");
 		expect(lock.isLocked("p1")).toBe(false);
-		resetProfileSelectionLock();
+		lock.clear();
 		expect(lock.getLockedProfileIds().size).toBe(0);
 	});
 

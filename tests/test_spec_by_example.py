@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -376,3 +377,158 @@ class TestThePhase:
         result = self._run(resolved, ctx)
         assert result.succeeded is None and "provider unavailable" in result.detail
         assert self._goals(ctx) == []
+
+
+class TestTheEdges:
+    """What the phase does when the disk, git or the session do not cooperate."""
+
+    def _run(self, resolved, ctx):
+        return asyncio.run(sbe.run_spec_by_example_phase(resolved, ctx))
+
+    def test_an_unreadable_csproj_is_not_a_test_project(self, tmp_path):
+        folder = tmp_path / "Odd.csproj"
+        folder.mkdir()
+        assert sbe.is_test_project(folder) is False
+
+    def test_the_project_search_stops_at_its_cap(self, api, monkeypatch):
+        monkeypatch.setattr(sbe, "_MAX_PROJECT_FILES", 1)
+        assert len(sbe._csprojs(api)) == 1
+
+    def test_git_that_cannot_start_means_unknown_changes(self, api, monkeypatch):
+        def cannot_start(*_a, **_k):
+            raise OSError("git not found")
+
+        monkeypatch.setattr(sbe.subprocess, "run", cannot_start)
+        assert sbe.changed_paths(api) is None
+
+    def test_a_goal_that_cannot_be_written_is_skipped(self, tmp_path, caplog):
+        missing = tmp_path / "gone"
+        written = sbe.write_goal([missing], 'dotnet test "Shop.sln"', [TEST_FILE])
+        assert written == []
+        assert "could not write the goal" in caplog.text
+
+    def test_without_a_test_project_the_session_creates_one(self, ctx):
+        prompt = sbe.build_prompt(ctx, [], "")
+        assert "The solution has no test project" in prompt
+
+    def test_a_test_project_with_the_test_host_needs_no_package(self, api, ctx):
+        csproj = api / "tests/Api.Tests/Api.Tests.csproj"
+        csproj.write_text(
+            TEST_CSPROJ.replace(
+                "</ItemGroup>",
+                '<PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />'
+                "</ItemGroup>",
+            ),
+            encoding="utf-8",
+        )
+        prompt = sbe.build_prompt(ctx, [csproj], "")
+        assert "`tests/Api.Tests/Api.Tests.csproj`." in prompt
+        assert "adding a `Microsoft.AspNetCore.Mvc.Testing` package" not in prompt
+
+    def test_a_library_selection_that_cannot_be_read_is_left_out(
+        self, api, monkeypatch
+    ):
+        import test_generation.libraries as libraries
+
+        def broken(*_a):
+            raise ValueError("libraries.json is corrupt")
+
+        monkeypatch.setattr(libraries, "resolve_selection", broken)
+        assert sbe._libraries(api) == ""
+
+    def test_the_session_runs_fresh_and_gives_the_resume_back(self, ctx, monkeypatch):
+        import importlib
+
+        core_client = importlib.import_module("core.client")
+        agent_session = importlib.import_module("agents.session")
+        seen = {}
+
+        class Client:
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+        def create(**kwargs):
+            seen["create"] = kwargs
+            seen["resume"] = os.environ.get("AUTO_CLAUDE_RESUME_SESSION_ID")
+            return Client()
+
+        async def session(client, prompt, spec_dir, verbose, phase=None):
+            return "continue", None, {}
+
+        monkeypatch.setattr(core_client, "create_agent_client", create)
+        monkeypatch.setattr(agent_session, "run_agent_session", session)
+        monkeypatch.setenv("AUTO_CLAUDE_RESUME_SESSION_ID", "sess-9")
+
+        assert asyncio.run(sbe._session(ctx, "write the tests")) == ("continue", "")
+        assert seen["resume"] is None
+        assert seen["create"]["agent_type"] == sbe.AGENT_TYPE
+        assert seen["create"]["use_subagents"] is False
+        assert os.environ["AUTO_CLAUDE_RESUME_SESSION_ID"] == "sess-9"
+
+    def _on(self, monkeypatch, *, session=("continue", "done"), files=None):
+        monkeypatch.setenv(sbe.ENV_SWITCH, "1")
+
+        async def fake(ctx, prompt):
+            for rel, text in (files or {}).items():
+                _write(Path(ctx.project_dir), rel, text)
+            return session
+
+        monkeypatch.setattr(sbe, "_session", fake)
+
+    def test_unknown_changes_before_the_session_open_none(
+        self, resolved, ctx, monkeypatch
+    ):
+        self._on(monkeypatch)
+        monkeypatch.setattr(sbe, "changed_paths", lambda worktree: None)
+        result = self._run(resolved, ctx)
+        assert result.succeeded is None and "cannot be read" in result.detail
+
+    def test_a_session_ending_in_an_error_sets_no_goal(
+        self, resolved, ctx, monkeypatch
+    ):
+        self._on(monkeypatch, session=("error", "401"))
+        result = self._run(resolved, ctx)
+        assert result.succeeded is False and "ended in an error" in result.detail
+
+    def test_unknown_changes_after_the_session_set_no_goal(
+        self, resolved, ctx, monkeypatch
+    ):
+        self._on(monkeypatch)
+        answers = iter([{}, None])
+        monkeypatch.setattr(sbe, "changed_paths", lambda worktree: next(answers))
+        result = self._run(resolved, ctx)
+        assert result.succeeded is None
+        assert result.detail == "the worktree's changes cannot be read"
+
+    def test_tests_in_several_projects_without_one_solution_set_no_goal(
+        self, resolved, ctx, monkeypatch, api
+    ):
+        (api / "Shop.sln").unlink()
+        _write(api, "tests/Other.Tests/Other.Tests.csproj", TEST_CSPROJ)
+        _git(api, "add", "-A")
+        _git(api, "commit", "-q", "-m", "second test project")
+        self._on(
+            monkeypatch,
+            files={TEST_FILE: "x", "tests/Other.Tests/MoreTests.cs": "y"},
+        )
+        result = self._run(resolved, ctx)
+        assert result.succeeded is None and "no single solution" in result.detail
+
+    def test_a_goal_that_cannot_be_written_is_said(self, resolved, ctx, monkeypatch):
+        self._on(monkeypatch, files={TEST_FILE: "x"})
+        monkeypatch.setattr(
+            goal_check,
+            "run_goal",
+            lambda spec, worktree, **_k: GoalRun(
+                "unmet", exit_code=1, output_tail="Failed!"
+            ),
+        )
+        monkeypatch.setattr(sbe, "write_goal", lambda dirs, command, protected: [])
+        result = self._run(resolved, ctx)
+        assert (
+            result.succeeded is None
+            and result.detail == "the goal could not be written"
+        )

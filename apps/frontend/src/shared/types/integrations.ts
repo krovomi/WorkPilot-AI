@@ -116,6 +116,8 @@ export interface JiraWorkItem {
 	title: string;
 	description?: string;
 	state: string; // e.g., 'To Do', 'In Progress', 'Done'
+	/** Jira's status category, the same in every language: new, indeterminate or done. */
+	stateCategory?: "new" | "indeterminate" | "done" | null;
 	workItemType: string; // e.g., 'Bug', 'Task', 'Story', 'Epic'
 	assignedTo?: string;
 	tags: string[]; // labels
@@ -199,6 +201,13 @@ export interface GitHubSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * A local project's saved repository checked against its own git remotes
+	 * (`forge/project-forge-binding.ts`): the pull request and issue pages say
+	 * when the repository they show is not the project's own. None for a server
+	 * project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitHubImportResult {
@@ -307,6 +316,11 @@ export interface GitLabSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * Whether the GitLab project listed is the project's own (its git
+	 * remotes); absent for a server project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitLabImportResult {

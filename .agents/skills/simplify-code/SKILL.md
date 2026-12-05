@@ -24,7 +24,7 @@ metadata:
     - test-driven-development
   workpilot:
     pack: hermes
-    version: 0.3.0
+    version: 0.3.1
     content_sha256: 55754ed6e0512adcdec40fc747956108549d5e12e9f1303f72db6a0e38094298
 ---
 

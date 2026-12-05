@@ -2,6 +2,7 @@ import { Check, Monitor, Moon, Sun } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { COLOR_THEMES } from "../../../shared/constants";
 import type { AppSettings, ColorTheme } from "../../../shared/types";
+import { activeCustomTheme } from "../../lib/custom-theme";
 import { cn } from "../../lib/utils";
 import { useSettingsStore } from "../../stores/settings-store";
 import { Label } from "../ui/label";
@@ -33,11 +34,16 @@ export function ThemeSelector({
 		(currentMode === "system" &&
 			globalThis.matchMedia("(prefers-color-scheme: dark)").matches);
 
+	// A custom theme in use takes the place of the built-in one
+	const customInUse = activeCustomTheme(settings) !== null;
+
 	const handleColorThemeChange = (themeId: ColorTheme) => {
+		// Picking a built-in theme leaves the custom one
+		const update = { colorTheme: themeId, customThemeId: null };
 		// Update local draft state
-		onSettingsChange({ ...settings, colorTheme: themeId });
+		onSettingsChange({ ...settings, ...update });
 		// Apply immediately to store for live preview (triggers App.tsx useEffect)
-		updateStoreSettings({ colorTheme: themeId });
+		updateStoreSettings(update);
 	};
 
 	const handleModeChange = (mode: "light" | "dark" | "system") => {
@@ -101,7 +107,7 @@ export function ThemeSelector({
 				</p>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-1">
 					{COLOR_THEMES.map((theme) => {
-						const isSelected = currentColorTheme === theme.id;
+						const isSelected = !customInUse && currentColorTheme === theme.id;
 						const bgColor = isDark
 							? theme.previewColors.darkBg
 							: theme.previewColors.bg;
@@ -151,7 +157,7 @@ export function ThemeSelector({
 										{theme.name}
 									</p>
 									<p className="text-xs text-muted-foreground line-clamp-2">
-										{t(`theme.colorThemes.${theme.id}`) || theme.description}
+										{t(`theme.colorThemes.${theme.id}`)}
 									</p>
 								</div>
 							</button>

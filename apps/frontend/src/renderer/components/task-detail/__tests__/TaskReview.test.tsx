@@ -181,6 +181,14 @@ describe("workspace view", () => {
 		});
 	});
 
+	it("tells the worktree view that a test suite holds the task, with its link", () => {
+		renderReview({
+			task: { ...TASK, ciSuite: { state: "pending", webUrl: "https://ci/run/7" } } as unknown as Task,
+			worktreeStatus: WORKTREE,
+		});
+		expect(stubProps("WorkspaceStatus").suiteHold).toEqual({ webUrl: "https://ci/run/7" });
+	});
+
 	it("prefers the task's own pull request link", () => {
 		renderReview({
 			task: { ...TASK, prUrl: "https://x/pr/2", metadata: { prUrl: "https://x/pr/1" } },

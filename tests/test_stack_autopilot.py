@@ -242,6 +242,60 @@ def test_a_commit_without_checks_is_waited_for_then_trusted():
     assert sa.checks_verdict([], [], sa.NO_CHECK_GRACE_SECONDS) == "green"
 
 
+_QUOTA_LOG = (
+    "Error creating PR review request: SessionModelError: You have exceeded your "
+    "monthly quota (Request ID: 1)\n  errorCode: 'quota_exceeded',\n"
+)
+
+
+def _ai_review(run_id, conclusion="failure"):
+    return {**_run("github-advanced-security", conclusion=conclusion), "id": run_id}
+
+
+def test_only_an_ai_review_the_quota_stopped_is_left_out():
+    logs = {7: _QUOTA_LOG, 8: "found 2 alerts", 9: ""}
+    runs = [
+        _ai_review(7),
+        _ai_review(8),  # a real finding stays red
+        _ai_review(9),  # an unreadable log stays red
+        {**_run("CodeQL", conclusion="failure"), "id": 10},  # not an AI review
+        _ai_review(11, conclusion="success"),
+    ]
+    logs[10] = _QUOTA_LOG
+    assert sa.unreviewed_ai_runs(runs, logs.get) == {7}
+
+
+class _VerdictGitHub:
+    repo = "krovomi/WorkPilot-AI"
+
+    def __init__(self, runs, logs):
+        self.runs, self.logs, self.read = runs, logs, []
+
+    def pages(self, path, key=None):
+        return self.runs if "check-runs" in path else []
+
+    def get(self, path):
+        return {"commit": {"committer": {"date": "2026-12-05T00:00:00Z"}}}
+
+    def text(self, path):
+        self.read.append(path)
+        return self.logs.get(path, "")
+
+
+def test_the_verdict_does_not_count_a_quota_stopped_ai_review(capsys):
+    runs = [_ai_review(7), {**_run("CI Complete"), "id": 1}]
+    gh = _VerdictGitHub(
+        runs, {"repos/krovomi/WorkPilot-AI/actions/jobs/7/logs": _QUOTA_LOG}
+    )
+    pilot = sa.Autopilot(gh, "develop", can_push=False, claude=False)
+    assert pilot.verdict(_pr(1557)) == "green"
+    assert gh.read == ["repos/krovomi/WorkPilot-AI/actions/jobs/7/logs"]
+    assert "quota Copilot" in capsys.readouterr().out
+
+    gh.logs = {}  # the same failure with any other log stays red
+    assert pilot.verdict(_pr(1557)) == "red"
+
+
 # -- conflicts and labels ----------------------------------------------------
 
 
@@ -677,3 +731,19 @@ def test_resolver_env_keeps_the_job_but_its_credentials():
         "ANTHROPIC_API_KEY": "x",
         "GITHUB_REPOSITORY": "o/r",
     }
+
+
+def test_a_job_log_that_cannot_be_read_is_empty(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, *, check=True, env=None):
+        calls.append(cmd)
+        if cmd[-1].endswith("/2/logs"):
+            raise RuntimeError("gh api… failed: HTTP 410")
+        return "log text"
+
+    monkeypatch.setattr(sa, "_run", fake_run)
+    gh = sa.GitHub("krovomi/WorkPilot-AI", "read", "write", dry_run=True)
+    assert gh.text("repos/x/actions/jobs/1/logs") == "log text"
+    assert gh.text("repos/x/actions/jobs/2/logs") == ""
+    assert calls[0] == ["gh", "api", "repos/x/actions/jobs/1/logs"]

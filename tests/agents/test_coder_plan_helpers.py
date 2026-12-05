@@ -419,3 +419,78 @@ def test_a_profile_the_engine_cannot_read_never_blocks_the_build(spec: Path) -> 
             verbose=False,
         )
     )
+
+
+def test_the_window_runs_the_phases_the_plan_touches_and_names_the_rest(
+    spec: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from types import SimpleNamespace
+
+    import foundation.plan_forecast as plan_forecast
+    import workflows.engine as engine
+
+    import workflows
+
+    profile, narrowed = object(), object()
+    review = SimpleNamespace(id="api-review")
+    mobile = SimpleNamespace(id="mobile-design")
+    ran = []
+
+    async def run_skill_phases(window, ctx, *, after, before):
+        ran.append((window, ctx.source_spec_dir, after, before))
+        return SimpleNamespace(describe=lambda: "api-review: passed")
+
+    monkeypatch.setattr(plan_forecast, "planned_files", lambda spec_dir: ["api.py"])
+    monkeypatch.setattr(
+        engine, "narrow_to_forecast", lambda p, files: narrowed if files else p
+    )
+    monkeypatch.setattr(
+        workflows,
+        "phases_between",
+        lambda p, **kw: [review] if p is narrowed else [review, mobile],
+    )
+    monkeypatch.setattr(workflows, "run_skill_phases", run_skill_phases)
+
+    asyncio.run(
+        coder._run_post_planning_phases(
+            profile,
+            project_dir=_project(spec),
+            spec_dir=spec,
+            model="m",
+            workflow_repo_root=_project(spec),
+            jev_run=None,
+            verbose=False,
+            source_spec_dir=spec,
+        )
+    )
+
+    assert ran == [(narrowed, spec, "planning", "coding")]
+    out = capsys.readouterr().out
+    assert (
+        "Workflow phase mobile-design skipped: the plan touches none of its files"
+        in out
+    )
+    assert "api-review: passed" in out
+    assert "api-review skipped" not in out
+
+
+def test_a_recovered_plan_that_is_still_invalid_returns_its_errors(
+    spec: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery found a document, but no plan the validator accepts."""
+    _write(spec / "implementation_plan.json", '{"feature": "login"}')
+    recovered: list[Path] = []
+
+    def recover(spec_dir, project_dir, task_logger, response_text):
+        recovered.append(spec_dir)
+        return True
+
+    monkeypatch.setattr(coder, "_recover_implementation_plan", recover)
+
+    ok, errors = coder._validate_and_fix_implementation_plan(
+        spec, _project(spec), None, response_text="```json\n{}\n```"
+    )
+
+    assert recovered == [spec]
+    assert not ok
+    assert errors

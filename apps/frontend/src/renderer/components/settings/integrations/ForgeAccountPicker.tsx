@@ -9,13 +9,13 @@
 import { KeyRound } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import type { ForgeKind } from "@shared/types/forge-accounts";
+import type { AccountKind } from "@shared/types/forge-accounts";
 import { accountsOf, useForgeAccountsStore } from "../../../stores/forge-accounts-store";
 import { Label } from "../../ui/label";
 import { NativeSelect } from "../../ui/native-select";
 
 interface ForgeAccountPickerProps {
-	readonly forge: ForgeKind;
+	readonly forge: AccountKind;
 	/** The account id the project names; "" or undefined: its own token. */
 	readonly value: string | undefined;
 	readonly onChange: (accountId: string) => void;

@@ -25,6 +25,7 @@ export type ServerSecretKind =
 	| "github_token"
 	| "gitlab_token"
 	| "jira_token"
+	| "jira_email"
 	| "linear_api_key"
 	| "azure_pat"
 	| "sentry_token";

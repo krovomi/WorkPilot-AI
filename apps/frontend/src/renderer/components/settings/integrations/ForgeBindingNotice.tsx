@@ -24,6 +24,13 @@ interface ForgeBindingNoticeProps {
 	/** The repository fields the page shows, saved or not; a change asks again. */
 	readonly current: Partial<ProjectEnvConfig>;
 	readonly onApply: (fix: Partial<ProjectEnvConfig>) => void;
+	/**
+	 * The settings that clear the saved repository, offered when the project
+	 * has no remote at all; none: the notice only says so.
+	 */
+	readonly clearFix?: Partial<ProjectEnvConfig>;
+	/** The clear button's label (a `settings` key): what `clearFix` empties. */
+	readonly clearLabelKey?: string;
 }
 
 export function ForgeBindingNotice({
@@ -31,6 +38,8 @@ export function ForgeBindingNotice({
 	forge,
 	current,
 	onApply,
+	clearFix,
+	clearLabelKey = "forgeBinding.clearSaved",
 }: ForgeBindingNoticeProps) {
 	const { t } = useTranslation("settings");
 	const [loaded, setLoaded] = useState<{ projectId: string; binding: ForgeBinding } | null>(
@@ -98,6 +107,32 @@ export function ForgeBindingNotice({
 									</Button>
 								))}
 							</div>
+						)}
+					</div>
+				</div>
+			</div>
+		);
+	}
+
+	if (binding.status === "noRemote") {
+		return (
+			<div
+				className="rounded-lg border border-warning/40 bg-warning/10 p-3"
+				data-testid={`forge-binding-no-remote-${forge}`}
+			>
+				<div className="flex items-start gap-3">
+					<AlertTriangle className="h-5 w-5 text-warning mt-0.5 shrink-0" />
+					<div className="flex-1 space-y-2">
+						<p className="text-sm font-medium text-foreground">
+							{t("forgeBinding.noRemoteTitle", { saved: binding.saved })}
+						</p>
+						<p className="text-xs text-muted-foreground">
+							{t("forgeBinding.noRemoteDescription")}
+						</p>
+						{clearFix && (
+							<Button size="sm" variant="outline" onClick={() => onApply(clearFix)}>
+								{t(clearLabelKey)}
+							</Button>
 						)}
 					</div>
 				</div>

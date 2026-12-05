@@ -147,7 +147,8 @@
 			},
 			"localModels": {
 				"title": "Locally installed models",
-				"summary": "{{count}} model(s) · {{size}} on disk",
+				"summary_one": "{{count}} model · {{size}} on disk",
+				"summary_other": "{{count}} models · {{size}} on disk",
 				"empty": "No models yet.",
 				"refresh": "Refresh the list",
 				"setDefaultHint": "Double-click a model to set it as the default.",
@@ -260,7 +261,22 @@
 				"cloudDefault": "Cloud model",
 				"cloudChosen": "{{id}} is now the Hugging Face cloud model. Pick the Hugging Face engine on a task to try it, nothing to download.",
 				"cloudNeedsToken": "Add a Hugging Face token on the Hugging Face provider page first.",
-				"cloudSaveFailed": "The cloud model could not be saved."
+				"cloudSaveFailed": "The cloud model could not be saved.",
+				"verdict": {
+					"good": "Recommended",
+					"ok": "Too small to plan",
+					"uncertain": "Tool-calling to verify",
+					"unsuitable": "Unsuitable"
+				},
+				"reasons": {
+					"embedding": "Embedding model: not for agentic work.",
+					"tooSmall": "Too small ({{params}}B) to drive tools.",
+					"goodAll": "Large enough ({{params}} billion parameters) and tool-calling capable: usable for EVERY phase, planning, coding and QA.",
+					"okSmall": "Tool-calling capable but small ({{params}}B): fine for coding and QA, NOT advised for planning (too small to write a valid plan).",
+					"okUnknownSize": "Agentic tuning found, but the size is unknown: check the model card (number of parameters).",
+					"uncertain": "Tool-calling not confirmed from the name: open the model card and look for \"tools\" or \"function calling\" in its capabilities."
+				},
+				"openCard": "Open the model card: {{url}}"
 			},
 			"gatewayCatalog": {
 				"title": "Models of {{name}}",
@@ -383,7 +399,8 @@
 				"requirements": "Needs the sbx command (Windows: winget install -h Docker.sbx; macOS: brew install docker/tap/sbx) and a Docker account: run sbx login once. On Windows, enable Windows Hypervisor Platform. WorkPilot turns sbx telemetry off; no code or prompt leaves the machine. In this version, commands of the WorkPilot loop (OpenAI, Google, Mistral, Copilot, local models...) run in the VM; CLI agents keep the OS sandbox.",
 				"status": {
 					"unknown": "Not checked yet.",
-					"ready": "sbx {{version}} is ready · {{count}} task VM(s) now.",
+					"ready_one": "sbx {{version}} is ready · {{count}} task VM now.",
+					"ready_other": "sbx {{version}} is ready · {{count}} task VMs now.",
 					"notReady": "sbx is installed but not ready: {{reason}}",
 					"missing": "sbx was not found on this machine.",
 					"check": "Check"
@@ -694,7 +711,9 @@
 		"comfortable": "Comfortable",
 		"large": "Large",
 		"resetToDefault": "Reset to default (100%)",
-		"applyChanges": "Apply scale changes"
+		"applyChanges": "Apply scale changes",
+		"decrease": "Decrease the scale by {{step}}%",
+		"increase": "Increase the scale by {{step}}%"
 	},
 	"logOrder": {
 		"label": "Log Order",
@@ -1176,9 +1195,9 @@
 			"apiKeyLink": "Linear Settings",
 			"realtimeSync": "Real-time Sync",
 			"realtimeSyncDescription": "Automatically import new tasks created in Linear",
-			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into AutoBuild. Make sure to configure your team/project filters below to control which issues are imported.",
+			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into WorkPilot AI. Make sure to configure your team/project filters below to control which issues are imported.",
 			"importTasksTitle": "Import Existing Tasks",
-			"importTasksDescription": "Select which Linear issues to import into AutoBuild as tasks.",
+			"importTasksDescription": "Select which Linear issues to import into WorkPilot AI as tasks.",
 			"importTasksButton": "Import Tasks from Linear",
 			"teamId": "Team ID (Optional)",
 			"teamIdPlaceholder": "Auto-detected",
@@ -1290,7 +1309,8 @@
 		"titleWithProject": "MCP Server Overview for {{projectName}}",
 		"description": "Configure which MCP servers are available for agents in this project",
 		"descriptionNoProject": "Select a project to configure MCP servers",
-		"serversEnabled": "{{count}} servers enabled",
+		"serversEnabled_one": "{{count}} server enabled",
+		"serversEnabled_other": "{{count}} servers enabled",
 		"configuration": "MCP Server Configuration",
 		"configurationHint": "Disabled servers reduce context usage and startup time",
 		"noProjectSelected": "No Project Selected",
@@ -1572,7 +1592,6 @@
 			"duplicateName": "A preset with this name already exists",
 			"saved": "Preset \"{{name}}\" saved",
 			"deleted": "Preset \"{{name}}\" deleted",
-			"unknownFont": "Unknown",
 			"applyFailed": "Failed to apply preset \"{{name}}\"",
 			"presetNameLabel": "Preset name",
 			"summary": "{{font}}, {{size}}px, {{cursor}} cursor"
@@ -1603,7 +1622,8 @@
 			"utility": "Utility",
 			"ideation": "Ideation"
 		},
-		"agentsCount": "({{count}} agents)",
+		"agentsCount_one": "({{count}} agent)",
+		"agentsCount_other": "({{count}} agents)",
 		"forProject": "for {{name}}",
 		"availableTools": "Available Tools",
 		"textOnly": "Text-only (no tools)",
@@ -1755,12 +1775,14 @@
 		"title": "Import Azure DevOps Work Items",
 		"titleWithRepository": "Import work items from {{repository}}",
 		"description": "Select Azure DevOps work items to import into WorkPilot AI",
-		"importSuccess": "{{count}} work item(s) imported successfully",
+		"importSuccess_one": "{{count}} work item imported",
+		"importSuccess_other": "{{count}} work items imported",
 		"importSuccessSingle": "Work item \"{{title}}\" imported successfully",
 		"successTitle": "Import Successful!",
 		"successCount_one": "Imported {{count}} work item.",
 		"successCount_other": "Imported {{count}} work items.",
-		"successFailedSuffix": "{{count}} failed.",
+		"successFailedSuffix_one": "{{count}} failed.",
+		"successFailedSuffix_other": "{{count}} failed.",
 		"errorNotConfigured": "Azure DevOps not configured",
 		"errorCheckConnectionFailed": "Connection check failed",
 		"errorUnknown": "Unknown error",
@@ -1781,13 +1803,17 @@
 		"importing": "Importing...",
 		"importButton_one": "Import {{count}} item",
 		"importButton_other": "Import {{count}} items",
-		"moreItems": "+{{count}} more item(s)",
+		"moreItems_one": "+{{count}} more item",
+		"moreItems_other": "+{{count}} more items",
 		"dragInstructions": "Select items then drag them to a column",
 		"configureButton": "Configure Azure DevOps",
-		"importConfirmTitle": "Import {{count}} work item(s)",
+		"importConfirmTitle_one": "Import {{count}} work item",
+		"importConfirmTitle_other": "Import {{count}} work items",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
-		"importConfirmButton": "Import {{count}} item(s)",
-		"selectedItems": "{{count}} item(s) selected",
+		"importConfirmButton_one": "Import {{count}} item",
+		"importConfirmButton_other": "Import {{count}} items",
+		"selectedItems_one": "{{count}} item selected",
+		"selectedItems_other": "{{count}} items selected",
 		"importError": "Azure DevOps import failed",
 		"repositoryLabel": "Repository:",
 		"sidePanelAriaLabel": "Azure DevOps import panel",
@@ -1841,15 +1867,15 @@
 	},
 	"jira": {
 		"title": "Jira Integration",
-		"description": "Configure and manage Jira Cloud issue synchronization",
+		"description": "Connect a Jira project to import its issues into the Kanban board",
 		"enable": "Enable Jira Integration",
-		"enableDescription": "Sync issues with Jira Cloud for bidirectional task tracking",
+		"enableDescription": "Import Jira issues into the Kanban board, with their images and acceptance criteria",
 		"instanceUrl": "Jira Instance URL",
 		"instanceUrlPlaceholder": "https://your-org.atlassian.net",
-		"instanceUrlDescription": "Your Jira Cloud instance URL (e.g., https://your-org.atlassian.net)",
+		"instanceUrlDescription": "Your Jira address: Jira Cloud (https://your-org.atlassian.net) or Jira Data Center / Server (https://jira.your-company.com)",
 		"email": "Email",
 		"emailPlaceholder": "user@example.com",
-		"emailDescription": "The email address associated with your Atlassian account",
+		"emailDescription": "The e-mail address of your Atlassian account (Jira Cloud only)",
 		"apiToken": "API Token",
 		"apiTokenPlaceholder": "Enter your Jira API token",
 		"apiTokenDescription": "Generate a token at",
@@ -1857,18 +1883,25 @@
 		"projectKey": "Default Project Key",
 		"projectKeyPlaceholder": "PROJ",
 		"projectKeyDescription": "The Jira project key to sync issues from (e.g., PROJ, DEV, TEAM)",
-		"autoSync": "Auto-sync issues",
-		"autoSyncDescription": "Automatically sync Jira issues when the project is opened",
 		"testConnection": "Test Connection",
 		"connected": "Connected",
 		"connectionFailed": "Connection failed",
 		"instance": "Instance",
 		"required": "*",
-		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
-		"initGuardDescription": "Enable Jira integration to sync issues with your backlog"
+		"initGuardDescription": "Enable Jira integration to sync issues with your backlog",
+		"deployment": "Instance type",
+		"deploymentAuto": "Detect from the address",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Detected from the address: {{deployment}}",
+		"deploymentDescription": "Jira Cloud connects with your e-mail and an API token; Data Center and Server with a personal access token",
+		"apiTokenExpiry": "An Atlassian API token expires after one year at most: if the connection suddenly fails, create a new one. A token with scopes works too, as long as it can read Jira.",
+		"personalToken": "Personal access token",
+		"personalTokenDescription": "Create it in Jira: your profile, then Personal access tokens. It replaces the e-mail and password.",
+		"personalTokenPlaceholder": "Enter your personal access token"
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1905,7 +1938,8 @@
 			}
 		},
 		"triggerMemoryConflict": "When a teammate's sync brings a memory that contradicts another one",
-		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail)."
+		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail).",
+		"webhookUrl": "Webhook URL ({{channel}})"
 	},
 	"cicd": {
 		"title": "CI/CD Pipeline",
@@ -1963,6 +1997,7 @@
 			"github_token": "GitHub token",
 			"gitlab_token": "GitLab token",
 			"jira_token": "Jira API token",
+			"jira_email": "Jira e-mail (Atlassian account, when it is not your sign-in address)",
 			"linear_api_key": "Linear API key",
 			"azure_pat": "Azure DevOps personal access token",
 			"sentry_token": "Sentry token"
@@ -1970,6 +2005,7 @@
 		"stored": "Stored",
 		"placeholder": "Paste a token",
 		"replacePlaceholder": "Paste a new token to replace it",
+		"emailPlaceholder": "name@company.com",
 		"save": "Save",
 		"remove": "Remove from the server",
 		"unavailable": "The server could not be reached"
@@ -2118,13 +2154,17 @@
 		"done": "Done",
 		"cancel": "Cancel",
 		"importing": "Importing...",
-		"moreItems": "+{{count}} more item(s)",
+		"moreItems_one": "+{{count}} more item",
+		"moreItems_other": "+{{count}} more items",
 		"noIssues": "No issues found",
 		"configureButton": "Configure Jira",
-		"importConfirmTitle": "Import {{count}} issue(s)",
+		"importConfirmTitle_one": "Import {{count}} issue",
+		"importConfirmTitle_other": "Import {{count}} issues",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
-		"importConfirmButton": "Import {{count}} item(s)",
-		"selectedItems": "{{count}} item(s) selected",
+		"importConfirmButton_one": "Import {{count}} item",
+		"importConfirmButton_other": "Import {{count}} items",
+		"selectedItems_one": "{{count}} item selected",
+		"selectedItems_other": "{{count}} items selected",
 		"assignee": "Assignee: {{name}}",
 		"selectedOfTotal": "{{selected}} / {{total}} selected",
 		"noJiraIssues": "No Jira issues found",
@@ -2345,7 +2385,8 @@
 		"refuse": "Refuse",
 		"activityTitle": "What the rules did",
 		"noActivity": "No rule has been triggered yet.",
-		"noisy": "{{count}} actions blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
+		"noisy_one": "{{count}} action blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
+		"noisy_other": "{{count}} actions blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
 		"outcomes": {
 			"warn": "Warned",
 			"deny": "Refused",
@@ -2654,7 +2695,8 @@
 		"discoverModels": "Discover models",
 		"discovering": "Discovering…",
 		"modelsDiscovered": "Models found",
-		"modelsDiscoveredDesc": "{{count}} models found.",
+		"modelsDiscoveredDesc_one": "{{count}} model found.",
+		"modelsDiscoveredDesc_other": "{{count}} models found.",
 		"noModelsFound": "No models found",
 		"noModelsFoundDesc": "The endpoint did not return any model. Add them by hand below.",
 		"discoveryFailed": "Discovery failed",
@@ -2695,7 +2737,15 @@
 		"create": "Create Theme",
 		"export": "Export",
 		"empty": "No custom themes yet",
-		"emptyHint": "Create a new theme or import one to get started"
+		"emptyHint": "Create a new theme or import one to get started",
+		"colors": {
+			"bg": "Light background",
+			"accent": "Light accent",
+			"darkBg": "Dark background",
+			"darkAccent": "Dark accent"
+		},
+		"invalidFile": "This file is not a theme: it needs a name and four #rrggbb colours (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "The theme file could not be read. Make sure it is valid JSON."
 	},
 	"projectSelector": {
 		"placeholder": "Select a project...",
@@ -2709,6 +2759,7 @@
 		"edit": "Edit"
 	},
 	"insightsModel": {
+		"trigger": "Model: {{model}}",
 		"custom": "Custom...",
 		"customDescription": "Choose model & thinking level"
 	},
@@ -2716,7 +2767,7 @@
 		"importButton_one": "Import {{count}} Task",
 		"importButton_other": "Import {{count}} Tasks",
 		"title": "Import Linear Tasks",
-		"description": "Select tasks from Linear to import into AutoBuild",
+		"description": "Select tasks from Linear to import into WorkPilot AI",
 		"imported_one": "Successfully imported {{count}} task",
 		"imported_other": "Successfully imported {{count}} tasks",
 		"processing": "Tasks are being processed. Check your Kanban board for progress.",
@@ -2869,7 +2920,8 @@
 		},
 		"noneConnected": "No provider is connected yet. Connect one to run tasks.",
 		"toast": {
-			"testOkModels": "{{name}} answers ({{count}} models available)."
+			"testOkModels_one": "{{name}} answers ({{count}} model available).",
+			"testOkModels_other": "{{name}} answers ({{count}} models available)."
 		},
 		"card": {
 			"status": {
@@ -2956,7 +3008,8 @@
 			"cancel": "Cancel",
 			"test": "Test",
 			"testOk": "The account answers.",
-			"testOkModels": "The account answers ({{count}} models available).",
+			"testOkModels_one": "The account answers ({{count}} model available).",
+			"testOkModels_other": "The account answers ({{count}} models available).",
 			"testFailed": "Test failed: {{error}}",
 			"edit": "Edit {{name}}",
 			"rename": "Rename {{name}}",
@@ -3047,7 +3100,8 @@
 		"budgetLine": "{{spent}} of {{limit}} tokens in the last hour",
 		"taskBudgetLine": "At most {{limit}} tokens per task",
 		"loopTitle": "Circuit breaker",
-		"loopLine": "Pauses an agent after {{count}} identical tool calls",
+		"loopLine_one": "Pauses an agent after {{count}} identical tool call",
+		"loopLine_other": "Pauses an agent after {{count}} identical tool calls",
 		"noLoop": "The app's own limit",
 		"metricsBlocked_one": "{{count}} agent action stopped in the last 24 h",
 		"metricsBlocked_other": "{{count}} agent actions stopped in the last 24 h",
@@ -3098,17 +3152,21 @@
 		"mismatchTitle": "This project points at {{saved}}, which is not one of its remotes",
 		"mismatchDescription": "The repository may come from another project. Use the repository of this project's own remote:",
 		"mismatchNoRemote": "None of this project's remotes is on this forge: this repository probably belongs to another project. Check it, or turn this integration off for this project.",
+		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
+		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
+		"clearSaved": "Clear the repository",
+		"clearSavedAzureDevOps": "Clear the project and the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"
 	},
 	"forgeAccounts": {
-		"navLabel": "Forge accounts",
-		"title": "Forge accounts",
-		"description": "Save your GitHub, GitLab, Azure DevOps and Bitbucket accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
-		"empty": "No forge account saved yet.",
+		"navLabel": "Forge and Jira accounts",
+		"title": "Forge and Jira accounts",
+		"description": "Save your GitHub, GitLab, Azure DevOps, Bitbucket and Jira accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
+		"empty": "No account saved yet.",
 		"add": "Add an account",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Name",
 		"labelPlaceholder": "Work, Personal, Client X…",
 		"gitlabHost": "GitLab instance",
@@ -3134,10 +3192,12 @@
 			"ownToken": "This project's own token",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Deleted account",
-			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge accounts.",
-			"noneHint": "To use the same account in several projects, save it once in Settings, Forge accounts.",
+			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge and Jira accounts.",
+			"noneHint": "To use the same account in several projects, save it once in Settings, Forge and Jira accounts.",
 			"missingHint": "The account this project used was deleted: pick another one or enter a token for this project."
-		}
+		},
+		"jiraHost": "Jira site address",
+		"jiraEmail": "Atlassian account e-mail"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Replay links",
@@ -3230,5 +3290,16 @@
 		"retentionHint": "After their last update, on the captures branch. 0: no limit.",
 		"branch": "Captures branch",
 		"branchHint": "Never merged, shares no history with the code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira is not configured for this project: fill in the URL, e-mail and API token in the project settings.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Enter the Jira project key (for example PROJ) in the project settings.",
+		"JIRA_AUTH_FAILED": "Jira refuses these credentials: check the e-mail and the API token (a token expires after one year at most).",
+		"JIRA_PROJECT_NOT_FOUND": "This Jira project does not exist or this account cannot see it: check the project key.",
+		"JIRA_ISSUE_NOT_FOUND": "This issue does not exist or this account cannot see it.",
+		"JIRA_UNREACHABLE": "Jira cannot be reached at this address: check the URL and the network connection.",
+		"JIRA_INVALID_PROJECT_KEY": "Invalid Jira project key: a letter followed by letters, digits or \"_\".",
+		"JIRA_INVALID_ISSUE_KEY": "Invalid issue key: it reads PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "WorkPilot's Python environment is not ready: open the settings to repair it, then try again."
 	}
 }

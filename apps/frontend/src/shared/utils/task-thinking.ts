@@ -129,18 +129,6 @@ export function resolvePhaseDefaults(
 }
 
 /**
- * Vrai lorsque la tâche utilise une configuration par phase (profil Auto), où
- * chaque phase peut avoir son propre niveau de réflexion.
- */
-export function isPerPhaseThinkingTask(
-	metadata: TaskMetadata | undefined,
-): boolean {
-	return Boolean(
-		metadata?.isAutoProfile && metadata.phaseModels && metadata.phaseThinking,
-	);
-}
-
-/**
  * Construit la base modèles/thinking par phase d'une tâche : on part des
  * overrides déjà présents sur la tâche, sinon des défauts résolus depuis les
  * Settings (et en dernier recours des défauts applicatifs).

@@ -40,7 +40,10 @@ export function FigmaIntegration({ projectId }: FigmaIntegrationProps) {
 	const save = async (value: string) => {
 		setSaving(true);
 		setError(null);
-		const result = await globalThis.electronAPI?.setFigmaToken?.(projectId, value);
+		// A rejected call is a failed save, not a button left spinning.
+		const result = await globalThis.electronAPI
+			?.setFigmaToken?.(projectId, value)
+			.catch(() => undefined);
 		setSaving(false);
 		if (!result?.success) {
 			setError(

@@ -110,11 +110,13 @@ import { ImportConfirmDialog } from "./azure-devops-import/ImportConfirmDialog";
 import { BulkPRDialog } from "./BulkPRDialog";
 import { formatCost } from "./formula-lab/formula-utils";
 import { JiraSidePanel } from "./jira-import/JiraSidePanel";
+import { jiraImportMetadata } from "../lib/jira-import";
 import { KanbanToolbar } from "./kanban/KanbanToolbar";
 import { BoardKeyboard } from "./kanban/BoardKeyboard";
 import { BoardSelectionContext } from "./kanban/board-selection-context";
 import { BulkActionBar } from "./kanban/BulkActionBar";
 import { deleteCardsLater } from "./kanban/deleteCardsLater";
+import { deleteFailureToast } from "../lib/task-delete-error";
 import { PRFilesModal } from "./PRFilesModal";
 import { QueueSettingsModal } from "./QueueSettingsModal";
 import { TaskEditDialog } from "./TaskEditDialog";
@@ -705,16 +707,9 @@ export function KanbanBoard({
 			});
 			deselectAllTasks();
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
+			// The cards that stayed remain selected.
+			if (result.failedIds) setSelectedTaskIds(new Set(result.failedIds));
 		}
 	}, [selectedTaskIds, deselectAllTasks, handleUndoBulkDelete, toast, t, setSelectedTaskIds]);
 
@@ -853,16 +848,7 @@ export function KanbanBoard({
 				variant: "default",
 			});
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
 		}
 	}, [
 		singleDeleteConfirm.taskId,
@@ -870,7 +856,6 @@ export function KanbanBoard({
 		toast,
 		t,
 		handleUndoDelete,
-		setSelectedTaskIds,
 	]);
 
 	/**
@@ -898,11 +883,7 @@ export function KanbanBoard({
 					if (source === "jira") {
 						// Jira-specific metadata
 						const jiraItem = workItem as unknown as JiraWorkItem;
-						metadata.jiraIdentifier = jiraItem.id;
-						metadata.jiraUrl = jiraItem.url;
-						metadata.jiraState = jiraItem.state;
-						metadata.jiraType = jiraItem.workItemType;
-						metadata.importSource = "jira";
+						Object.assign(metadata, jiraImportMetadata(jiraItem));
 
 						// The issue's screenshots and diagram exports become task
 						// attachments, which the build reads before planning. A
@@ -926,34 +907,6 @@ export function KanbanBoard({
 								sanitizedJiraItemId,
 								error,
 							);
-						}
-
-						const jiraAc = parseAcceptanceCriteriaText(
-							jiraItem.acceptanceCriteria,
-						);
-						if (jiraAc.length > 0) {
-							metadata.acceptanceCriteria = jiraAc;
-						}
-
-						const jiraPriority = jiraItem.priority?.toLowerCase();
-						if (jiraPriority === "highest" || jiraPriority === "critical") {
-							metadata.priority = "urgent";
-						} else if (jiraPriority === "high") {
-							metadata.priority = "high";
-						} else if (jiraPriority === "medium") {
-							metadata.priority = "medium";
-						} else {
-							metadata.priority = "low";
-						}
-
-						if (jiraItem.workItemType?.toLowerCase() === "bug") {
-							metadata.category = "bug_fix";
-						} else if (jiraItem.workItemType?.toLowerCase() === "story") {
-							metadata.category = "feature";
-						} else if (jiraItem.workItemType?.toLowerCase() === "task") {
-							metadata.category = "feature";
-						} else {
-							metadata.category = "documentation";
 						}
 					} else {
 						// Azure DevOps metadata (default)

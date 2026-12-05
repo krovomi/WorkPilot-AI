@@ -53,7 +53,26 @@ describe("ServerTokensSettings", () => {
 		render(<ServerTokensSettings />);
 		const field = await screen.findByLabelText(/Linear API key/);
 		fireEvent.change(field, { target: { value: "lin_test0000" } });
-		fireEvent.click(screen.getAllByRole("button", { name: "Save" })[3]);
+		fireEvent.click(screen.getAllByRole("button", { name: "Save" })[4]);
 		expect(await screen.findByRole("alert")).toHaveTextContent("Invalid token");
 	});
+
+	it("asks the Jira e-mail as an address, not as a hidden token", async () => {
+		render(<ServerTokensSettings />);
+		const email = await screen.findByLabelText(/Jira e-mail/);
+		expect(email).toHaveAttribute("type", "email");
+		expect(email).toHaveAttribute("placeholder", "name@company.com");
+		expect(screen.getByLabelText(/Jira API token/)).toHaveAttribute("type", "password");
+	});
+
+	it.each([
+		["its reason", { success: false, error: "Signed out" }, "Signed out"],
+		["a generic message", { success: false }, "The server could not be reached"],
+	])("says the stored tokens could not be listed, with %s", async (_, answer, shown) => {
+		bridge.listSecrets.mockResolvedValue(answer);
+		render(<ServerTokensSettings />);
+		expect(await screen.findByRole("alert")).toHaveTextContent(shown);
+		expect(screen.queryByText("Stored")).not.toBeInTheDocument();
+	});
 });
+

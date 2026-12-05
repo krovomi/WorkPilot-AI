@@ -100,7 +100,8 @@
 			},
 			"localModels": {
 				"title": "Modèles installés localement",
-				"summary": "{{count}} modèle(s) · {{size}} sur le disque",
+				"summary_one": "{{count}} modèle · {{size}} sur le disque",
+				"summary_other": "{{count}} modèles · {{size}} sur le disque",
 				"empty": "Aucun modèle pour l'instant.",
 				"refresh": "Rafraîchir la liste",
 				"setDefaultHint": "Double-cliquez un modèle pour le définir par défaut.",
@@ -213,7 +214,22 @@
 				"cloudDefault": "Modèle cloud",
 				"cloudChosen": "{{id}} est maintenant le modèle cloud de Hugging Face. Choisissez le moteur Hugging Face sur une tâche pour l’essayer, sans rien télécharger.",
 				"cloudNeedsToken": "Ajoutez d’abord un jeton Hugging Face dans la page du provider Hugging Face.",
-				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré."
+				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré.",
+				"verdict": {
+					"good": "Recommandé",
+					"ok": "Trop petit pour planifier",
+					"uncertain": "Tool-calling à vérifier",
+					"unsuitable": "Inadapté"
+				},
+				"reasons": {
+					"embedding": "Modèle d'embedding : pas pour l'agentique.",
+					"tooSmall": "Trop petit ({{params}}B) pour piloter des outils.",
+					"goodAll": "Assez gros ({{params}} milliards de paramètres) et compatible tool-calling : utilisable pour TOUTES les étapes, planification, codage et validation.",
+					"okSmall": "Compatible tool-calling mais petit ({{params}}B) : ok pour le codage et la validation, DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).",
+					"okUnknownSize": "Réglage agentique détecté, mais taille inconnue : vérifiez la carte du modèle (nombre de paramètres).",
+					"uncertain": "Tool-calling non confirmé d'après le nom : ouvrez la carte du modèle et cherchez « tools » ou « function calling » dans ses capacités."
+				},
+				"openCard": "Ouvrir la carte du modèle : {{url}}"
 			},
 			"providers": {
 				"anthropic": "Modèles Anthropic Claude",
@@ -443,7 +459,8 @@
 				"requirements": "Demande la commande sbx (Windows : winget install -h Docker.sbx ; macOS : brew install docker/tap/sbx) et un compte Docker : lance sbx login une fois. Sous Windows, active la plateforme d'hyperviseur Windows. WorkPilot coupe la télémétrie de sbx ; aucun code ni prompt ne quitte la machine. Dans cette version, les commandes de la boucle WorkPilot (OpenAI, Google, Mistral, Copilot, modèles locaux…) tournent dans la VM ; les agents en CLI gardent le bac à sable de l'OS.",
 				"status": {
 					"unknown": "Pas encore vérifié.",
-					"ready": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_one": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_other": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
 					"notReady": "sbx est installé mais pas prêt : {{reason}}",
 					"missing": "sbx est introuvable sur cette machine.",
 					"check": "Vérifier"
@@ -643,7 +660,8 @@
 			"utility": "Utilitaires",
 			"ideation": "Idéation"
 		},
-		"agentsCount": "({{count}} agents)",
+		"agentsCount_one": "({{count}} agent)",
+		"agentsCount_other": "({{count}} agents)",
 		"forProject": "pour {{name}}",
 		"availableTools": "Outils disponibles",
 		"textOnly": "Texte uniquement (sans outils)",
@@ -933,21 +951,27 @@
 		"filterTypeLabel": "Type d'élément de travail",
 		"importButton_one": "Importer {{count}} élément",
 		"importButton_other": "Importer {{count}} éléments",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} élément(s) de travail",
-		"importSuccess": "{{count}} élément(s) de travail importé(s) avec succès",
+		"importConfirmTitle_one": "Importer {{count}} élément de travail",
+		"importConfirmTitle_other": "Importer {{count}} éléments de travail",
+		"importSuccess_one": "{{count}} élément de travail importé",
+		"importSuccess_other": "{{count}} éléments de travail importés",
 		"importSuccessSingle": "Élément de travail \"{{title}}\" importé avec succès",
 		"importing": "Import en cours...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des éléments de travail...",
 		"searchingById": "Recherche de l'élément de travail…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"selectionCount": "{{selected}} sur {{total}} sélectionné(s)",
 		"successCount_one": "{{count}} élément de travail importé.",
 		"successCount_other": "{{count}} éléments de travail importés.",
-		"successFailedSuffix": "{{count}} échoué(s).",
+		"successFailedSuffix_one": "{{count}} échoué.",
+		"successFailedSuffix_other": "{{count}} échoués.",
 		"successTitle": "Import réussi !",
 		"title": "Importer les éléments Azure DevOps",
 		"titleWithRepository": "Importer les éléments de {{repository}}",
@@ -1230,9 +1254,9 @@
 			"apiKeyLink": "Paramètres Linear",
 			"realtimeSync": "Synchronisation en temps réel",
 			"realtimeSyncDescription": "Importer automatiquement les nouvelles tâches créées dans Linear",
-			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans AutoBuild. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
+			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans WorkPilot AI. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
 			"importTasksTitle": "Importer les tâches existantes",
-			"importTasksDescription": "Sélectionnez les issues Linear à importer dans AutoBuild en tant que tâches.",
+			"importTasksDescription": "Sélectionnez les issues Linear à importer dans WorkPilot AI en tant que tâches.",
 			"importTasksButton": "Importer les tâches depuis Linear",
 			"teamId": "ID d'équipe (Optionnel)",
 			"teamIdPlaceholder": "Détecté automatiquement",
@@ -1260,21 +1284,18 @@
 		"apiTokenDescription": "Générez un jeton sur",
 		"apiTokenLink": "Jetons API Atlassian",
 		"apiTokenPlaceholder": "Entrez votre jeton API Jira",
-		"autoSync": "Synchronisation auto des tickets",
-		"autoSyncDescription": "Synchroniser automatiquement les tickets Jira à l'ouverture du projet",
 		"connected": "Connecté",
 		"connectionFailed": "Échec de la connexion",
-		"description": "Configurer et gérer la synchronisation des tickets Jira Cloud",
+		"description": "Connecter un projet Jira pour importer ses tickets dans le Kanban",
 		"email": "E-mail",
-		"emailDescription": "L'adresse e-mail associée à votre compte Atlassian",
+		"emailDescription": "L'adresse e-mail de votre compte Atlassian (Jira Cloud seulement)",
 		"emailPlaceholder": "utilisateur@exemple.com",
 		"enable": "Activer l'intégration Jira",
-		"enableDescription": "Synchroniser les tickets avec Jira Cloud pour un suivi bidirectionnel des tâches",
-		"fillAllFields": "Veuillez remplir tous les champs requis (URL de l'instance, E-mail, Jeton API)",
+		"enableDescription": "Importer des tickets Jira dans le Kanban, avec leurs images et leurs critères d'acceptation",
 		"bridgeUnavailable": "Le test de connexion n'est pas disponible dans cet environnement",
 		"instance": "Instance",
 		"instanceUrl": "URL de l'instance Jira",
-		"instanceUrlDescription": "L'URL de votre instance Jira Cloud (ex : https://votre-org.atlassian.net)",
+		"instanceUrlDescription": "L'adresse de votre Jira : Jira Cloud (https://votre-org.atlassian.net) ou Jira Data Center / Server (https://jira.votre-entreprise.com)",
 		"instanceUrlPlaceholder": "https://votre-org.atlassian.net",
 		"projectKey": "Clé de projet par défaut",
 		"projectKeyDescription": "La clé du projet Jira depuis lequel synchroniser les tickets (ex : PROJ, DEV, TEAM)",
@@ -1284,7 +1305,17 @@
 		"title": "Intégration Jira",
 		"instanceLabel": "Instance : {{url}}",
 		"projectSuffix": " • Projet : {{project}}",
-		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog"
+		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog",
+		"deployment": "Type d'instance",
+		"deploymentAuto": "Détecter depuis l'adresse",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Détecté depuis l'adresse : {{deployment}}",
+		"deploymentDescription": "Jira Cloud se connecte avec votre e-mail et un jeton d'API ; Data Center et Server avec un jeton d'accès personnel",
+		"apiTokenExpiry": "Un jeton d'API Atlassian expire au plus tard au bout d'un an : si la connexion échoue soudain, créez-en un nouveau. Un jeton avec portées (scopes) fonctionne aussi, à condition d'inclure la lecture de Jira.",
+		"personalToken": "Jeton d'accès personnel",
+		"personalTokenDescription": "Créez-le dans Jira : votre profil, puis Jetons d'accès personnels. Il remplace l'e-mail et le mot de passe.",
+		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel"
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1321,7 +1352,8 @@
 			}
 		},
 		"triggerMemoryConflict": "Quand la synchronisation d'un coéquipier apporte une mémoire qui en contredit une autre",
-		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail)."
+		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail).",
+		"webhookUrl": "URL du webhook ({{channel}})"
 	},
 	"cicd": {
 		"title": "Pipeline CI/CD",
@@ -1379,6 +1411,7 @@
 			"github_token": "Jeton GitHub",
 			"gitlab_token": "Jeton GitLab",
 			"jira_token": "Jeton d'API Jira",
+			"jira_email": "E-mail Jira (compte Atlassian, s'il n'est pas votre adresse de connexion)",
 			"linear_api_key": "Clé d'API Linear",
 			"azure_pat": "Jeton d'accès personnel Azure DevOps",
 			"sentry_token": "Jeton Sentry"
@@ -1386,6 +1419,7 @@
 		"stored": "Enregistré",
 		"placeholder": "Collez un jeton",
 		"replacePlaceholder": "Collez un nouveau jeton pour le remplacer",
+		"emailPlaceholder": "nom@entreprise.fr",
 		"save": "Enregistrer",
 		"remove": "Retirer du serveur",
 		"unavailable": "Le serveur est injoignable"
@@ -1529,16 +1563,20 @@
 		"errorNotConfigured": "Jira non configuré",
 		"errorUnknown": "Erreur inconnue",
 		"filterTypeAll": "Tous les types",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} ticket(s)",
+		"importConfirmTitle_one": "Importer {{count}} ticket",
+		"importConfirmTitle_other": "Importer {{count}} tickets",
 		"importing": "Import en cours...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"noIssues": "Aucun ticket trouvé",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des tickets...",
 		"searchingByKey": "Recherche du ticket…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"title": "Importer les tickets Jira",
 		"titleWithProject": "Importer les tickets de {{project}}",
 		"assignee": "Assigné : {{name}}",
@@ -1694,7 +1732,8 @@
 				"description": "Lance l'app, lit ses logs, la pilote dans un navigateur et trace ses performances pendant la vérification"
 			}
 		},
-		"serversEnabled": "{{count}} serveurs activés",
+		"serversEnabled_one": "{{count}} serveur activé",
+		"serversEnabled_other": "{{count}} serveurs activés",
 		"status": {
 			"checking": "Vérification...",
 			"healthy": "Le serveur répond",
@@ -2000,7 +2039,9 @@
 		"presets": "Presets d'échelle",
 		"presetsDescription": "Options d'échelle rapides pour les préférences courantes",
 		"resetToDefault": "Revenir à la valeur par défaut (100 %)",
-		"applyChanges": "Appliquer le changement d'échelle"
+		"applyChanges": "Appliquer le changement d'échelle",
+		"decrease": "Réduire l'échelle de {{step}} %",
+		"increase": "Augmenter l'échelle de {{step}} %"
 	},
 	"terminalFonts": {
 		"configActions": "Configuration :",
@@ -2110,7 +2151,6 @@
 			"title": "Presets rapides",
 			"ubuntu": "Ubuntu Mono 13px, curseur bloc",
 			"ubuntuName": "Terminal Ubuntu",
-			"unknownFont": "Inconnu",
 			"vscode": "Consolas 14px, curseur bloc",
 			"vscodeName": "VS Code"
 		},
@@ -2345,7 +2385,8 @@
 		"refuse": "Refuser",
 		"activityTitle": "Ce que les règles ont fait",
 		"noActivity": "Aucune règle ne s'est déclenchée pour l'instant.",
-		"noisy": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_one": "{{count}} action bloquée ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_other": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
 		"outcomes": {
 			"warn": "Averti",
 			"deny": "Refusé",
@@ -2654,7 +2695,8 @@
 		"discoverModels": "Rechercher les modèles",
 		"discovering": "Recherche…",
 		"modelsDiscovered": "Modèles trouvés",
-		"modelsDiscoveredDesc": "{{count}} modèles trouvés.",
+		"modelsDiscoveredDesc_one": "{{count}} modèle trouvé.",
+		"modelsDiscoveredDesc_other": "{{count}} modèles trouvés.",
 		"noModelsFound": "Aucun modèle trouvé",
 		"noModelsFoundDesc": "Le point d'accès n'a renvoyé aucun modèle. Ajoutez-les à la main ci-dessous.",
 		"discoveryFailed": "Échec de la recherche",
@@ -2695,7 +2737,15 @@
 		"create": "Créer le thème",
 		"export": "Exporter",
 		"empty": "Aucun thème personnalisé pour l'instant",
-		"emptyHint": "Créez un thème ou importez-en un pour commencer"
+		"emptyHint": "Créez un thème ou importez-en un pour commencer",
+		"colors": {
+			"bg": "Fond clair",
+			"accent": "Accent clair",
+			"darkBg": "Fond sombre",
+			"darkAccent": "Accent sombre"
+		},
+		"invalidFile": "Ce fichier n'est pas un thème : il lui faut un nom et quatre couleurs #rrggbb (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "Le fichier de thème n'a pas pu être lu. Vérifiez que c'est du JSON valide."
 	},
 	"projectSelector": {
 		"placeholder": "Sélectionner un projet...",
@@ -2709,6 +2759,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},
@@ -2716,7 +2767,7 @@
 		"importButton_one": "Importer {{count}} tâche",
 		"importButton_other": "Importer {{count}} tâches",
 		"title": "Importer des tâches Linear",
-		"description": "Sélectionnez les tâches Linear à importer dans AutoBuild",
+		"description": "Sélectionnez les tâches Linear à importer dans WorkPilot AI",
 		"imported_one": "{{count}} tâche importée",
 		"imported_other": "{{count}} tâches importées",
 		"processing": "Les tâches sont en cours de traitement. Suivez leur avancement sur le tableau Kanban.",
@@ -2869,7 +2920,8 @@
 		},
 		"noneConnected": "Aucun provider n'est encore connecté. Connectez-en un pour lancer des tâches.",
 		"toast": {
-			"testOkModels": "{{name}} répond ({{count}} modèles disponibles)."
+			"testOkModels_one": "{{name}} répond ({{count}} modèle disponible).",
+			"testOkModels_other": "{{name}} répond ({{count}} modèles disponibles)."
 		},
 		"card": {
 			"status": {
@@ -2956,7 +3008,8 @@
 			"cancel": "Annuler",
 			"test": "Tester",
 			"testOk": "Le compte répond.",
-			"testOkModels": "Le compte répond ({{count}} modèles disponibles).",
+			"testOkModels_one": "Le compte répond ({{count}} modèle disponible).",
+			"testOkModels_other": "Le compte répond ({{count}} modèles disponibles).",
 			"testFailed": "Échec du test : {{error}}",
 			"edit": "Modifier {{name}}",
 			"rename": "Renommer {{name}}",
@@ -3047,7 +3100,8 @@
 		"budgetLine": "{{spent}} jetons sur {{limit}} dans la dernière heure",
 		"taskBudgetLine": "Au plus {{limit}} jetons par tâche",
 		"loopTitle": "Coupe-circuit",
-		"loopLine": "Met un agent en pause après {{count}} appels d'outil identiques",
+		"loopLine_one": "Met un agent en pause après {{count}} appel d'outil identique",
+		"loopLine_other": "Met un agent en pause après {{count}} appels d'outil identiques",
 		"noLoop": "La limite propre à l'app",
 		"metricsBlocked_one": "{{count}} action d'agent arrêtée dans les dernières 24 h",
 		"metricsBlocked_other": "{{count}} actions d'agent arrêtées dans les dernières 24 h",
@@ -3098,17 +3152,21 @@
 		"mismatchTitle": "Ce projet pointe sur {{saved}}, qui n'est aucun de ses remotes",
 		"mismatchDescription": "Ce dépôt vient peut-être d'un autre projet. Utiliser le dépôt du remote de ce projet :",
 		"mismatchNoRemote": "Aucun remote de ce projet n'est sur cette forge : ce dépôt appartient sans doute à un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"noRemoteTitle": "Ce projet pointe sur {{saved}}, mais il n'a aucun remote git",
+		"noRemoteDescription": "Rien n'indique que ce dépôt est celui du projet : il a peut-être été recopié depuis un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"clearSaved": "Effacer le dépôt",
+		"clearSavedAzureDevOps": "Effacer le projet et le dépôt",
 		"useRemote": "Utiliser {{repo}}",
 		"detected": "Aucun dépôt enregistré : ce projet utilise celui de son remote git, {{repo}}.",
 		"saveDetected": "L'enregistrer dans les réglages"
 	},
 	"forgeAccounts": {
-		"navLabel": "Comptes des forges",
-		"title": "Comptes des forges",
-		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps et Bitbucket (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
-		"empty": "Aucun compte de forge enregistré.",
+		"navLabel": "Comptes des forges et Jira",
+		"title": "Comptes des forges et Jira",
+		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps, Bitbucket et Jira (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
+		"empty": "Aucun compte enregistré.",
 		"add": "Ajouter un compte",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Nom",
 		"labelPlaceholder": "Travail, Perso, Client X…",
 		"gitlabHost": "Instance GitLab",
@@ -3134,10 +3192,12 @@
 			"ownToken": "Le jeton propre à ce projet",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Compte supprimé",
-			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges.",
-			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges.",
+			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges et Jira.",
+			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges et Jira.",
 			"missingHint": "Le compte qu'utilisait ce projet a été supprimé : choisissez-en un autre ou saisissez un jeton pour ce projet."
-		}
+		},
+		"jiraHost": "Adresse du site Jira",
+		"jiraEmail": "E-mail du compte Atlassian"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Liens de rejeu",
@@ -3230,5 +3290,16 @@
 		"retentionHint": "Après leur dernière mise à jour, sur la branche des captures. 0 : sans limite.",
 		"branch": "Branche des captures",
 		"branchHint": "Jamais fusionnée, sans historique commun avec le code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira n'est pas configuré pour ce projet : renseignez l'URL, l'e-mail et le jeton API dans les réglages du projet.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Indiquez la clé du projet Jira (par exemple PROJ) dans les réglages du projet.",
+		"JIRA_AUTH_FAILED": "Jira refuse ces identifiants : vérifiez l'e-mail et le jeton API (un jeton expire au bout d'un an au plus).",
+		"JIRA_PROJECT_NOT_FOUND": "Ce projet Jira n'existe pas ou ce compte ne le voit pas : vérifiez la clé du projet.",
+		"JIRA_ISSUE_NOT_FOUND": "Ce ticket n'existe pas ou ce compte ne le voit pas.",
+		"JIRA_UNREACHABLE": "Impossible de joindre Jira à cette adresse : vérifiez l'URL et la connexion réseau.",
+		"JIRA_INVALID_PROJECT_KEY": "Clé de projet Jira invalide : une lettre suivie de lettres, de chiffres ou de « _ ».",
+		"JIRA_INVALID_ISSUE_KEY": "Clé de ticket invalide : elle s'écrit PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez."
 	}
 }

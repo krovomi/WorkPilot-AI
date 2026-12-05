@@ -3,7 +3,7 @@
  * on it: the request the main sends for it, and the scope and values of the
  * secrets it keeps.
  */
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -27,6 +27,18 @@ vi.mock("electron", () => ({
 		decryptString: (value: Buffer) => value.toString().slice(4),
 	},
 }));
+
+// A source the scanner cannot read through: the scan says it failed.
+vi.mock("../../api-explorer/rails", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("../../api-explorer/rails")>();
+	return {
+		...actual,
+		detectRails: (projectPath: string) => {
+			if (projectPath.endsWith("unscannable")) throw new Error("bad source");
+			return actual.detectRails(projectPath);
+		},
+	};
+});
 
 import { IPC_CHANNELS } from "../../../shared/constants";
 import {
@@ -215,5 +227,95 @@ describe("the secret handlers", () => {
 		).toMatchObject({ success: false });
 
 		expect(readFileSync(file(), "utf8")).toBe(before);
+	});
+});
+
+describe("the scan handler", () => {
+	it("says when a detector failed on the project", async () => {
+		const project = path.join(electron.userData, "unscannable");
+		mkdirSync(project, { recursive: true });
+		expect(await call(IPC_CHANNELS.API_EXPLORER_SCAN_ROUTES, project, "Broken")).toEqual({
+			success: false,
+			error: "Error: bad source",
+		});
+	});
+});
+
+describe("the live description probe", () => {
+	const SWAGGER = "http://localhost:5180/swagger/v1/swagger.json";
+	let project: string;
+
+	beforeEach(() => {
+		project = mkdtempSync(path.join(electron.userData, "live-"));
+		mkdirSync(path.join(project, "Properties"));
+		writeFileSync(
+			path.join(project, "Properties", "launchSettings.json"),
+			JSON.stringify({ profiles: { http: { applicationUrl: "http://localhost:5180" } } }),
+		);
+	});
+
+	const probe = (frameworks: unknown = ["ASP.NET Core"]) =>
+		call(IPC_CHANNELS.API_EXPLORER_PROBE_LIVE_SPEC, project, frameworks);
+
+	const served = (body: string, headers: Record<string, string> = {}) => ({
+		ok: true,
+		headers: new Headers(headers),
+		text: async () => body,
+	});
+
+	it("answers the description the running app serves, and where", async () => {
+		const doc = { openapi: "3.0.1", info: { title: "Shop" }, paths: { "/a": {}, "/b": {} } };
+		electron.fetch.mockImplementation(async (url: string) =>
+			url === SWAGGER ? served(JSON.stringify(doc)) : { ok: false, headers: new Headers() },
+		);
+		expect(await probe()).toEqual({ success: true, data: doc, url: SWAGGER, routeCount: 2 });
+		expect(electron.fetch.mock.calls[0][1]).toMatchObject({
+			method: "GET",
+			headers: { Accept: "application/json, application/yaml, text/plain" },
+		});
+	});
+
+	it("finds nothing in an answer too big, a refused connection or no framework", async () => {
+		electron.fetch.mockImplementation(async (url: string) => {
+			if (url === SWAGGER) return served("{}", { "content-length": String(9 * 1024 * 1024) });
+			throw new Error("ECONNREFUSED");
+		});
+		expect(await probe()).toEqual({ success: true, data: null });
+		expect(await call(IPC_CHANNELS.API_EXPLORER_PROBE_LIVE_SPEC, project, undefined)).toEqual({
+			success: true,
+			data: null,
+		});
+	});
+
+	it("gives up on a request that does not answer in time", async () => {
+		electron.fetch.mockImplementation(
+			(url: string, init: { signal: AbortSignal }) =>
+				new Promise((resolve, reject) => {
+					if (url !== SWAGGER) {
+						resolve({ ok: false, headers: new Headers() });
+						return;
+					}
+					init.signal.addEventListener("abort", () => reject(new Error("aborted")));
+				}),
+		);
+		expect(await probe()).toEqual({ success: true, data: null });
+	}, 15_000);
+
+	it("says when the probe could not be built", async () => {
+		const answer = await probe(5);
+		expect(answer.success).toBe(false);
+		expect(String(answer.error)).toMatch(/TypeError/);
+	});
+});
+
+describe("the proxy handler, without a content type", () => {
+	it("names the content as binary", async () => {
+		electron.fetch.mockResolvedValue({ ...ok(""), headers: new Headers() });
+		const answer = await call(IPC_CHANNELS.API_EXPLORER_PROXY_REQUEST, {
+			url: "https://api.example.com/raw",
+			method: "GET",
+			headers: {},
+		});
+		expect(answer.body).toBe("[Binary content: ]");
 	});
 });

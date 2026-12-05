@@ -1505,6 +1505,17 @@ describe("appearance", () => {
 		expect(root.dataset.theme).toBeUndefined();
 	});
 
+	it("applies the custom theme picked in the settings, and leaves it for a built-in one", async () => {
+		const colors = { bg: "#F0F4F8", accent: "#3B82F6", darkBg: "#0F172A", darkAccent: "#60A5FA" };
+		const mine = { id: "custom-1", name: "Mine", description: "", author: "User", colors, createdAt: "" };
+		await renderApp({ settings: { colorTheme: "ocean", customThemes: [mine], customThemeId: "custom-1" } });
+		expect(root.dataset.theme).toBe("custom");
+		expect(document.getElementById("wp-custom-theme")?.textContent).toContain("--primary: #3B82F6");
+		act(() => useSettingsStore.getState().updateSettings({ customThemeId: null }));
+		expect(root.dataset.theme).toBe("ocean");
+		expect(document.getElementById("wp-custom-theme")).toBeNull();
+	});
+
 	it("clamps the interface scale", async () => {
 		await renderApp({ settings: { uiScale: 500 } });
 		const max = Number(root.dataset.uiScale);

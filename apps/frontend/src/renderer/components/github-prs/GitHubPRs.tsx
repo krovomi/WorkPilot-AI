@@ -10,6 +10,7 @@ import { useProjectStore } from "../../stores/project-store";
 import { Button } from "../ui/button";
 import { ResizablePanels } from "../ui/resizable-panels";
 import { PRDetail, PRFilterBar, PRList } from "./components";
+import { ForgeRepoWarning } from "../forge-binding/ForgeRepoWarning";
 import { useGitHubPRs, usePRFiltering } from "./hooks";
 import type { PRData } from "./hooks/useGitHubPRs";
 import { EmptyState as SharedEmptyState } from "../ui/empty-state";
@@ -155,6 +156,7 @@ export function GitHubPRs({
 		loadMore,
 		isConnected,
 		repoFullName,
+		repoBinding,
 		getReviewStateForPR,
 		selectedPR,
 	} = review;
@@ -213,6 +215,12 @@ export function GitHubPRs({
 					<RefreshCw className={`h-4 w-4 ${isLoading ? "animate-spin" : ""}`} />
 				</Button>
 			</div>
+
+			<ForgeRepoWarning
+				binding={repoBinding}
+				repoName={repoFullName}
+				onOpenSettings={onOpenSettings}
+			/>
 
 			{/* Content - Resizable split panels */}
 			<ResizablePanels

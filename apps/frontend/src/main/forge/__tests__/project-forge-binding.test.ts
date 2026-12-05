@@ -18,17 +18,30 @@ vi.mock("node:child_process", async (importOriginal) => ({
 		if (git.output instanceof Error) throw git.output;
 		return git.output;
 	},
+	execFile: (
+		_cmd: string,
+		args: string[],
+		_options: unknown,
+		callback: (error: Error | null, stdout: string) => void,
+	) => {
+		git.calls += 1;
+		expect(args).toEqual(["remote", "-v"]);
+		if (git.output instanceof Error) callback(git.output, "");
+		else callback(null, git.output);
+	},
 }));
 vi.mock("../../cli-tool-manager", () => ({ getToolPath: (tool: string) => tool }));
 
 import {
 	azureDevOpsBinding,
+	bitbucketBinding,
 	detectedGitHubRepo,
 	detectedGitLabProject,
 	forgetGitRemotes,
 	githubBinding,
 	gitlabBinding,
 	listGitRemotes,
+	listGitRemotesAsync,
 	parseGitRemoteList,
 	projectForgeBindings,
 } from "../project-forge-binding";
@@ -79,6 +92,21 @@ describe("listGitRemotes", () => {
 	});
 });
 
+describe("listGitRemotesAsync", () => {
+	it("shares the cache with listGitRemotes and answers no remote when git refuses", async () => {
+		git.output = "origin\thttps://github.com/me/x.git (fetch)\n";
+		expect(await listGitRemotesAsync("/p")).toEqual([
+			{ name: "origin", url: "https://github.com/me/x.git" },
+		]);
+		expect(await listGitRemotesAsync("/p")).toHaveLength(1);
+		expect(listGitRemotes("/p")).toHaveLength(1);
+		expect(git.calls).toBe(1);
+
+		git.output = new Error("not a git repository");
+		expect(await listGitRemotesAsync("/nope")).toEqual([]);
+	});
+});
+
 describe("detection", () => {
 	it("takes the first remote on the forge, origin first", () => {
 		const list = remotes("https://gitlab.acme.dev/g/p.git", "https://github.com/me/x", "git@github.com:up/x.git");
@@ -114,9 +142,17 @@ describe("githubBinding", () => {
 		expect(binding.candidates).toEqual([]);
 	});
 
-	it("says detected, unverified or none for the other cases", () => {
+	it("reports a repository saved in a project with no remote at all", () => {
+		// The Dotnet project: local only, holding another project's repository.
+		expect(githubBinding("krovomi/WorkPilot-AI", [])).toEqual({
+			status: "noRemote",
+			saved: "krovomi/WorkPilot-AI",
+			candidates: [],
+		});
+	});
+
+	it("says detected or none for the other cases", () => {
 		expect(githubBinding("", remotes("https://github.com/me/x")).status).toBe("detected");
-		expect(githubBinding("acme/shop", []).status).toBe("unverified");
 		expect(githubBinding("  ", []).status).toBe("none");
 	});
 });
@@ -135,6 +171,11 @@ describe("gitlabBinding", () => {
 		expect(gitlabBinding("1234", "gitlab.com", remotes("https://gitlab.com/g/p")).status).toBe(
 			"unverified",
 		);
+	});
+
+	it("reports a project saved where the checkout has no remote, numeric or not", () => {
+		expect(gitlabBinding("team/app", "gitlab.com", []).status).toBe("noRemote");
+		expect(gitlabBinding("1234", "gitlab.com", []).status).toBe("noRemote");
 	});
 });
 
@@ -192,6 +233,48 @@ describe("azureDevOpsBinding", () => {
 	});
 });
 
+describe("bitbucketBinding", () => {
+	const list = remotes("git@bitbucket.org:acme/web.git", "https://dev@bitbucket.org/acme/web.git");
+
+	it("matches the workspace and repository of a bitbucket.org remote, case aside", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "Acme", bitbucketRepo: "Web" }, list)).toEqual({
+			status: "matched",
+			saved: "Acme/Web",
+			candidates: [{ label: "acme/web", fix: { bitbucketWorkspace: "acme", bitbucketRepo: "web" } }],
+		});
+		expect(bitbucketBinding({ bitbucketRepo: "https://bitbucket.org/acme/web.git" }, list).status).toBe(
+			"matched",
+		);
+	});
+
+	it("reports another repository, and one saved in a project with no remote", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "acme", bitbucketRepo: "site" }, list)).toMatchObject({
+			status: "mismatch",
+			saved: "acme/site",
+		});
+		expect(bitbucketBinding({ bitbucketRepo: "acme/site" }, [])).toEqual({
+			status: "noRemote",
+			saved: "acme/site",
+			candidates: [],
+		});
+		// Only a GitHub remote: none of the project's remotes is on Bitbucket.
+		expect(
+			bitbucketBinding({ bitbucketRepo: "acme/site" }, remotes("https://github.com/me/x")),
+		).toMatchObject({ status: "mismatch", candidates: [] });
+	});
+
+	it("names what was typed when it is no repository, and detects one when nothing is saved", () => {
+		expect(bitbucketBinding({ bitbucketWorkspace: "acme" }, [])).toMatchObject({
+			status: "noRemote",
+			saved: "acme",
+		});
+		expect(bitbucketBinding({}, list)).toMatchObject({ status: "detected", saved: null });
+		expect(bitbucketBinding({ bitbucketWorkspace: " ", bitbucketRepo: "" }, [])).toMatchObject({
+			status: "none",
+		});
+	});
+});
+
 describe("projectForgeBindings", () => {
 	it("reads the three forges from the settings keys, normalized", () => {
 		const bindings = projectForgeBindings(
@@ -210,6 +293,14 @@ describe("projectForgeBindings", () => {
 		expect(bindings.github.status).toBe("matched");
 		expect(bindings.gitlab.status).toBe("matched");
 		expect(bindings.azureDevOps.status).toBe("mismatch");
+		expect(bindings.bitbucket.status).toBe("none");
+		expect(
+			projectForgeBindings(
+				{ BITBUCKET_WORKSPACE: "acme", BITBUCKET_REPO: "web" },
+				remotes("git@bitbucket.org:acme/web.git"),
+				{ githubRepo: (v) => v, gitlabProject: (v) => v },
+			).bitbucket.status,
+		).toBe("matched");
 	});
 
 	it("falls back to gitlab.com for a missing or unreadable instance URL", () => {

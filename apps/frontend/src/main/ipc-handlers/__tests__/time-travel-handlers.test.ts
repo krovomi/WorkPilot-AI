@@ -19,7 +19,7 @@ import { forkBody, registerTimeTravelHandlers } from "../time-travel-handlers";
 
 const C = IPC_CHANNELS;
 const call = (channel: string, ...args: unknown[]) => h.handlers.get(channel)?.({}, ...args);
-const fetchMock = vi.fn();
+const fetchMock = vi.fn<(url: string, init: RequestInit) => Promise<Response>>();
 const base = "http://127.0.0.1:9000/replay";
 const json = { "Content-Type": "application/json" };
 
@@ -32,7 +32,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 const requests = () =>
-	fetchMock.mock.calls.map(([url, init]: [string, RequestInit]) => [
+	fetchMock.mock.calls.map(([url, init]) => [
 		url,
 		init.method ?? "GET",
 		init.body === undefined ? undefined : JSON.parse(init.body as string),

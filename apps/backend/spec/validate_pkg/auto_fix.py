@@ -235,8 +235,13 @@ def auto_fix_plan(spec_dir: Path) -> bool:
         plan["phases"] = []
         fixed = True
 
-    # Fix phases
-    for i, phase in enumerate(plan.get("phases", [])):
+    # Fix phases. A `phases` that is not a list, or an entry of it that is not
+    # an object, is left as written: there is nothing to rename in it, and the
+    # validator names what is actually there.
+    phases = plan.get("phases")
+    for i, phase in enumerate(phases if isinstance(phases, list) else []):
+        if not isinstance(phase, dict):
+            continue
         # Normalize common phase field aliases
         if "name" not in phase and "title" in phase:
             phase["name"] = phase.get("title")
@@ -297,7 +302,10 @@ def auto_fix_plan(spec_dir: Path) -> bool:
             fixed = True
 
         # Fix subtasks
-        for j, subtask in enumerate(phase.get("subtasks", [])):
+        subtasks = phase.get("subtasks")
+        for j, subtask in enumerate(subtasks if isinstance(subtasks, list) else []):
+            if not isinstance(subtask, dict):
+                continue
             normalized, changed = normalize_subtask_aliases(subtask)
             if changed:
                 subtask.update(normalized)

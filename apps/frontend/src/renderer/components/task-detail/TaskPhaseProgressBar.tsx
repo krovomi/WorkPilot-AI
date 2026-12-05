@@ -64,7 +64,7 @@ export function TaskPhaseProgressBar({
 }: TaskPhaseProgressBarProps) {
 	const { t, i18n } = useTranslation("tasks");
 	const split = computePhaseSplit(progress, phaseLogs, now);
-	const language = i18n?.language ?? "en";
+	const language = i18n.language;
 	const visible = split.segments.filter((s) => s.width > 0);
 
 	const describe = (segment: PhaseSegment) => {
