@@ -192,3 +192,48 @@ class TestSerialisation:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+# -- the labels a card shows less often ---------------------------------------
+
+
+def _logs(spec_dir: Path, phases: dict) -> Path:
+    spec_dir.mkdir(parents=True, exist_ok=True)
+    (spec_dir / "task_logs.json").write_text(
+        json.dumps({"phases": phases}), encoding="utf-8"
+    )
+    return spec_dir
+
+
+def test_a_log_where_nothing_started_is_idle(tmp_path: Path) -> None:
+    spec = _logs(tmp_path / "001", {"planning": {"status": "pending"}})
+    snap = build_progress_indicator(spec)
+    assert (snap.label, snap.phase, snap.current_session) == ("Idle", "idle", None)
+
+
+def test_coding_without_a_plan_is_just_coding(tmp_path: Path) -> None:
+    spec = _logs(tmp_path / "001", {"coding": {"status": "active", "entries": []}})
+    assert build_progress_indicator(spec).label == "Coding"
+
+
+def test_a_second_qa_session_is_the_fixer(tmp_path: Path) -> None:
+    spec = _logs(
+        tmp_path / "001",
+        {"validation": {"status": "active", "entries": [{"session": 2}]}},
+    )
+    snap = build_progress_indicator(spec)
+    assert (snap.label, snap.phase) == ("QA fixing — iteration 2", "qa")
+
+
+def test_a_phase_the_card_does_not_know_is_working() -> None:
+    from progress_indicator.builder import _format_label
+
+    label = _format_label(
+        phase_name="merging",
+        active_phase=None,
+        completed=0,
+        total=0,
+        current_subtask=None,
+        current_session=None,
+    )
+    assert label == "Working"
