@@ -16,7 +16,10 @@ from pathlib import Path
 from spec.pipeline import models
 from spec.validate_pkg.auto_fix import auto_fix_plan
 
-from tests.spec_creation.test_spec_edges import _executor, spec_dir  # noqa: F401
+from tests.spec_creation.test_spec_edges import (
+    _executor,
+    spec_dir,  # noqa: F401 - the fixture
+)
 
 
 def test_a_plan_that_cannot_be_read_is_a_read_error(spec_dir, caplog):  # noqa: F811

@@ -14,7 +14,10 @@ import pytest
 from foundation.platform import is_windows
 from requirement_trace import LEDGER_DIR, earlier_requirements, links, write_links
 
-from tests.test_requirement_links import _record, project  # noqa: F401 - the fixture
+from tests.test_requirement_links import (
+    _record,
+    project,  # noqa: F401 - the fixture
+)
 
 
 def test_a_spec_that_cannot_be_read_is_empty(tmp_path) -> None:

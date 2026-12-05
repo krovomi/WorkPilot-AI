@@ -21,12 +21,10 @@ from task_split import step as split_step
 from task_split.group import part_group
 from task_split.slices import Slice, subtask_lines
 
-from tests.task_split.test_task_split import (  # noqa: F401 - the fixture
+from tests.task_split.test_task_split import (
     _json,
-    _phase,
-    _plan,
     _subtask,
-    specs,
+    specs,  # noqa: F401 - the fixture
 )
 
 PARENT = "012-add-oauth"
