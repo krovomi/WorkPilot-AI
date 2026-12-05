@@ -164,29 +164,29 @@ export async function stackOn(
 export function stackStatus(childId: unknown, agentManager?: AgentManager): IPCResult<StackStatus> {
 	const child = local(childId);
 	if (typeof child === "string") return refused(child);
-	const { task, project } = child;
+	return { success: true, data: statusOf(child.task, child.project, agentManager) };
+}
+
+function statusOf(task: Task, project: Project, agentManager?: AgentManager): StackStatus {
 	const parentSpec = task.metadata?.stackParent;
-	if (!parentSpec || !SPEC_ID.test(parentSpec)) return { success: true, data: { stacked: false } };
+	if (!parentSpec || !SPEC_ID.test(parentSpec)) return { stacked: false };
 	const parent = findBySpec(project, parentSpec);
 	const parentBranch = branchOf(parentSpec);
 	const recorded = task.metadata?.stackParentSha ?? "";
 	const current = commitOf(project.path, parentBranch);
 	const merged = parent?.status === "done";
 	return {
-		success: true,
-		data: {
-			stacked: true,
-			parentTaskId: parent?.id,
-			parentTitle: parent?.title,
-			parentBranch,
-			recordedSha: recorded,
-			currentSha: current,
-			moved: Boolean(current && COMMIT_SHA.test(recorded) && current !== recorded),
-			parentMerged: merged,
-			nextBase: parent ? parentBase(parent, project) : task.metadata?.stackTrunk,
-			childStarted: Boolean(findTaskWorktree(project.path, task.specId)),
-			running: task.status === "in_progress" || Boolean(agentManager?.isRunning(task.specId)),
-		},
+		stacked: true,
+		parentTaskId: parent?.id,
+		parentTitle: parent?.title,
+		parentBranch,
+		recordedSha: recorded,
+		currentSha: current,
+		moved: Boolean(current && COMMIT_SHA.test(recorded) && current !== recorded),
+		parentMerged: merged,
+		nextBase: parent ? parentBase(parent, project) : task.metadata?.stackTrunk,
+		childStarted: Boolean(findTaskWorktree(project.path, task.specId)),
+		running: task.status === "in_progress" || Boolean(agentManager?.isRunning(task.specId)),
 	};
 }
 
@@ -228,21 +228,19 @@ export async function stackUpdate(
 	childId: unknown,
 	agentManager?: AgentManager,
 ): Promise<IPCResult<StackUpdateResult>> {
-	const status = stackStatus(childId, agentManager);
-	if (!status.success || !status.data) return refused(status.error ?? "task_not_found");
-	const state = status.data;
-	if (!state.stacked) return refused("not_stacked");
-	if (state.running) return refused("running");
 	const child = local(childId);
 	if (typeof child === "string") return refused(child);
 	const { task, project } = child;
+	const state = statusOf(task, project, agentManager);
+	if (!state.stacked) return refused("not_stacked");
+	if (state.running) return refused("running");
 	const old = state.recordedSha ?? "";
 	if (!COMMIT_SHA.test(old)) return refused("no_recorded_commit");
 	const worktree = findTaskWorktree(project.path, task.specId);
 	if (worktree && tryGit(worktree, ["status", "--porcelain"]) !== "") return refused("dirty");
 
 	if (state.parentMerged) {
-		const base = state.nextBase ?? "";
+		const base = state.nextBase;
 		if (!isSafeBranch(base)) return refused("no_base");
 		// A task branch is newest locally; a trunk is newest on the remote.
 		let onto = commitOf(project.path, base);

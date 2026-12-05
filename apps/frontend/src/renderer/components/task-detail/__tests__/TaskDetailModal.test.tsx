@@ -34,6 +34,7 @@ import {
 	stubModule,
 	stubProps,
 } from "../../../../__tests__/helpers/stub-component";
+import { TASK_DELETE_ERRORS } from "../../../../shared/constants/task-delete";
 import i18n from "../../../../shared/i18n";
 import type { Project, Subtask, Task } from "../../../../shared/types";
 import { useArchitectureDeltaStore } from "../../../stores/architecture-delta-store";
@@ -545,7 +546,9 @@ describe("delete", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Supprimer la tâche" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: /Supprimer définitivement/ }));
-		expect(await within(dialog).findByText("Échec de la suppression de la tâche")).toBeInTheDocument();
+		expect(
+			await within(dialog).findByText("« Task one » : aucune raison n'a été donnée."),
+		).toBeInTheDocument();
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
 
@@ -565,7 +568,17 @@ describe("delete", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Delete Task" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: /Delete Permanently/ }));
-		expect(await within(dialog).findByText("locked")).toBeInTheDocument();
+		expect(await within(dialog).findByText("“Task one”: locked")).toBeInTheDocument();
+	});
+
+	it("says in the app's language that the task did not stop", async () => {
+		await i18n.changeLanguage("fr");
+		vi.mocked(deleteTask).mockResolvedValueOnce({ success: false, error: TASK_DELETE_ERRORS.stillRunning });
+		renderModal(makeTask());
+		await userEvent.click(screen.getByRole("button", { name: "Supprimer la tâche" }));
+		const dialog = await screen.findByRole("alertdialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: /Supprimer définitivement/ }));
+		expect(await within(dialog).findByText(/« Task one » : elle tournait et ne s'est pas arrêtée/)).toBeInTheDocument();
 	});
 });
 

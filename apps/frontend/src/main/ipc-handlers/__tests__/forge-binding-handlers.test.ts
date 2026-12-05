@@ -111,6 +111,9 @@ describe("currentValues", () => {
 				azureDevOpsOrgUrl: "https://dev.azure.com/o",
 				azureDevOpsProject: "P",
 				azureDevOpsRepository: "r",
+				bitbucketWorkspace: "ws",
+				bitbucketRepo: "web",
+				bitbucketToken: "bb-test-0000",
 				githubToken: "pat-test-0000",
 				gitlabEnabled: true,
 			}),
@@ -121,6 +124,8 @@ describe("currentValues", () => {
 			AZURE_DEVOPS_ORG_URL: "https://dev.azure.com/o",
 			AZURE_DEVOPS_PROJECT: "P",
 			AZURE_DEVOPS_REPOSITORY: "r",
+			BITBUCKET_WORKSPACE: "ws",
+			BITBUCKET_REPO: "web",
 		});
 		expect(currentValues({ githubRepo: "x".repeat(1025), gitlabProject: 3 })).toEqual({});
 		expect(currentValues(null)).toEqual({});

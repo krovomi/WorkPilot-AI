@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import type { EnvSnapshotFormat } from "../../../preload/api/modules/env-snapshot-api";
 import { useEnvSnapshotStore } from "../../stores/env-snapshot-store";
 import { formatAppDateTime } from "@/lib/date-format";
@@ -60,7 +61,22 @@ export function EnvSnapshotView({ projectPath }: Props) {
 		select,
 		replay,
 		exportSnapshot,
-	} = useEnvSnapshotStore();
+	} = useEnvSnapshotStore(
+		useShallow((s) => ({
+			snapshots: s.snapshots,
+			selectedId: s.selectedId,
+			capturing: s.capturing,
+			exporting: s.exporting,
+			replayPayload: s.replayPayload,
+			lastExportedPath: s.lastExportedPath,
+			error: s.error,
+			load: s.load,
+			capture: s.capture,
+			select: s.select,
+			replay: s.replay,
+			exportSnapshot: s.exportSnapshot,
+		})),
+	);
 
 	const [label, setLabel] = useState("");
 	const [format, setFormat] = useState<EnvSnapshotFormat>("dockerfile");
@@ -70,7 +86,11 @@ export function EnvSnapshotView({ projectPath }: Props) {
 	}, [projectPath, load]);
 
 	const selected = snapshots.find((s) => s.id === selectedId) ?? null;
-	const activeFormat = FORMAT_TABS.find((f) => f.id === format) ?? FORMAT_TABS[0];
+	const formatKey = (id: EnvSnapshotFormat) => FORMAT_TABS.find((f) => f.id === id)?.key;
+	const formatLabel = (id: EnvSnapshotFormat) => {
+		const key = formatKey(id);
+		return key ? t(`envSnapshot:formats.${key}.label`) : id;
+	};
 
 	const header = (
 		<ModuleHeader
@@ -200,7 +220,7 @@ export function EnvSnapshotView({ projectPath }: Props) {
 							<Section
 								kicker={t("envSnapshot:kickers.replay")}
 								title={t("envSnapshot:replayTargetLabel")}
-								description={t(`envSnapshot:formats.${activeFormat.key}.description`)}
+								description={t(`envSnapshot:formats.${formatKey(format)}.description`)}
 								actions={
 									<>
 										<CharterButton
@@ -240,7 +260,7 @@ export function EnvSnapshotView({ projectPath }: Props) {
 								{replayPayload?.snapId === selected.id && (
 									<div className="mt-3">
 										<div className="mb-1 flex items-center justify-between">
-											<span className="wp-kicker">{replayPayload.format}</span>
+											<span className="wp-kicker">{formatLabel(replayPayload.format)}</span>
 											<CharterButton
 												size="sm"
 												variant="ghost"

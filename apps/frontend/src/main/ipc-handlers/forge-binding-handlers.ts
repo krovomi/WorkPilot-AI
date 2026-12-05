@@ -1,6 +1,6 @@
 /**
  * `git:forgeBindings`: a project's forge settings (GitHub, GitLab, Azure
- * DevOps) checked against the remotes of its checkout, so the settings page
+ * DevOps, Bitbucket) checked against the remotes of its checkout, so the settings page
  * can say "this project points at another repository" and offer the
  * project's own (`forge/project-forge-binding.ts`).
  *
@@ -35,6 +35,8 @@ const CURRENT_KEYS = {
 	azureDevOpsOrgUrl: "AZURE_DEVOPS_ORG_URL",
 	azureDevOpsProject: "AZURE_DEVOPS_PROJECT",
 	azureDevOpsRepository: "AZURE_DEVOPS_REPOSITORY",
+	bitbucketWorkspace: "BITBUCKET_WORKSPACE",
+	bitbucketRepo: "BITBUCKET_REPO",
 	// The account picked on the page: its address (never its token) is the
 	// instance or organization the repository is compared on.
 	githubAccountId: "GITHUB_ACCOUNT_ID",

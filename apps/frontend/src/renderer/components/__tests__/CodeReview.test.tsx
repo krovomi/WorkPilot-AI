@@ -67,6 +67,10 @@ describe("CodeReview", () => {
 		await act(async () => workspace.props.onReview("diff"));
 		expect(workspace.props.error).toBe(i18n.t("codeReview:errors.reviewFailed"));
 		expect(workspace.props.error).not.toBe("codeReview:errors.reviewFailed");
+
+		runCodeInsights.mockRejectedValueOnce("socket closed");
+		await act(async () => workspace.props.onReview("diff"));
+		expect(workspace.props.error).toBe(i18n.t("codeReview:errors.reviewFailed"));
 	});
 
 	it("keeps only the answer of the latest run", async () => {
@@ -83,6 +87,19 @@ describe("CodeReview", () => {
 		first.reject(new Error("late failure"));
 		await act(async () => Promise.allSettled(runs));
 		expect(workspace.props).toMatchObject({ loading: false, error: null, result: { score: 2 } });
+	});
+
+	it("ignores an older report that arrives after the latest one", async () => {
+		const first = deferred<unknown>();
+		runCodeInsights.mockReturnValueOnce(first.promise).mockResolvedValueOnce({ score: 7, issues: [], passed: true });
+		render(<CodeReview projectId="p1" />);
+		let runs: Promise<void>[] = [];
+		act(() => {
+			runs = [workspace.props.onReview("one"), workspace.props.onReview("two")];
+		});
+		first.resolve({ score: 1, issues: [], passed: false });
+		await act(async () => Promise.allSettled(runs));
+		expect(workspace.props.result).toMatchObject({ score: 7 });
 	});
 
 	it("drops the answer of the previous project", async () => {

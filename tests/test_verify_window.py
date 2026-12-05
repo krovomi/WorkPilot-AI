@@ -584,3 +584,76 @@ def test_a_windows_app_is_ready_when_its_window_shows(
             ]
         }
         assert compute_status(record)[0] == "unknown"
+
+
+def test_an_answer_that_names_no_window_is_no_window(launched):
+    driver = FakeDriver()
+    driver.request = lambda op, scope=None, **fields: {"title": "Orders"}
+    session = WindowSession(launched, "Orders", "", driver)
+    with pytest.raises(DriverError, match="no window found"):
+        session.resolve()
+
+
+def test_a_text_that_never_shows_is_waited_for_then_given_up(launched, monkeypatch):
+    import verify.window as window_module
+
+    clock = iter([0.0, 0.0, 0.6, 1.0])
+    naps: list[float] = []
+    monkeypatch.setattr(window_module.time, "monotonic", lambda: next(clock))
+    monkeypatch.setattr(window_module.time, "sleep", naps.append)
+    session = WindowSession(launched, "Orders", "", FakeDriver())
+    assert session.wait_for("Never shown", seconds=0.1) is False
+    assert naps == [0.5]
+    assert session.wait_for("Saved 3") is True
+
+
+def test_a_window_that_will_not_answer_is_an_error_not_a_crash(toolbox, monkeypatch):
+    def failing(op, scope=None, **fields):
+        if op in ("act", "capture"):
+            raise DriverError("the window did not answer: timed out")
+        return FakeDriver.request(toolbox._driver, op, scope, **fields)
+
+    monkeypatch.setattr(toolbox._driver, "request", failing)
+    call = toolbox.call
+    assert asyncio.run(call("verify_window", {"action": "wait_for"})) == (
+        "Error: wait_for needs text"
+    )
+    assert (
+        asyncio.run(call("verify_window", {"action": "click", "ref": "e3"}))
+        == "Error: the window did not answer: timed out"
+    )
+    assert asyncio.run(call("verify_screenshot", {"label": "x"})) == (
+        "Error: the window did not answer: timed out"
+    )
+    assert not [e for e in read_events(toolbox.base) if e["kind"] == "step"]
+
+
+def test_closing_the_toolbox_closes_the_window_helper(toolbox):
+    closed: list[bool] = []
+    toolbox._driver.close = lambda: closed.append(True)
+    asyncio.run(toolbox.call("verify_window", {"action": "snapshot"}))
+    asyncio.run(toolbox.aclose())
+    assert closed == [True]
+    assert toolbox._driver is None and toolbox._windows == {}
+
+
+def test_a_windows_app_still_showing_its_window_is_reused(tmp_path, monkeypatch):
+    monkeypatch.setattr(windowing, "driver_command", lambda: ["helper"])
+    driver = LaunchDriver(0)
+    monkeypatch.setattr(windowing, "UiaDriver", driver)
+    base = work_dir(tmp_path, None)
+    try:
+        first = launching.launch(
+            _app_target(), tmp_path, base, timeout=4.0, window_title="Orders"
+        )
+        again = launching.launch(
+            _app_target(), tmp_path, base, timeout=4.0, window_title="Orders"
+        )
+        # The helper stops: the window cannot be seen, so it is not "still shown".
+        driver.unavailable = True
+        assert launching._still_shown(_app_target(), base, "Orders") is False
+    finally:
+        stop_all(base)
+    assert first.status == "ready", first.detail
+    assert (again.status, again.pid) == ("reused", first.pid)
+    assert again.window["hwnd"] == 9

@@ -83,7 +83,8 @@
 		"recommendations": "Recommandations actuelles",
 		"noRecommendations": "Pas encore de recommandations",
 		"noRecommendationsHint": "Effectuez au moins 5 combats par type de tâche",
-		"needMoreData": "Effectuez {{count}} combat(s) supplémentaire(s) pour améliorer la confiance des recommandations",
+		"needMoreData_one": "Effectuez {{count}} combat supplémentaire pour améliorer la confiance des recommandations",
+		"needMoreData_other": "Effectuez {{count}} combats supplémentaires pour améliorer la confiance des recommandations",
 		"confidence": {
 			"low": "Confiance faible",
 			"medium": "Confiance moyenne",
