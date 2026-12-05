@@ -65,7 +65,12 @@ def test_a_group_already_gone_is_left_alone():
 
 def test_a_group_that_outlives_both_signals_is_given_up(monkeypatch):
     sent: list[int] = []
-    monkeypatch.setattr(goal_check.os, "killpg", lambda _pid, sig: sent.append(sig))
+    # The POSIX leg runs on every OS: Windows has neither os.killpg nor SIGKILL.
+    monkeypatch.setattr(goal_check, "is_windows", lambda: False)
+    monkeypatch.setattr(goal_check.signal, "SIGKILL", 9, raising=False)
+    monkeypatch.setattr(
+        goal_check.os, "killpg", lambda _pid, sig: sent.append(sig), raising=False
+    )
     process = _Stuck()
     _kill_group(process)
     assert len(sent) == 2 and process.waits == 2
