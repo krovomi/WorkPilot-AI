@@ -36,8 +36,39 @@ export interface JiraIssue {
 	priority?: string | null;
 	assignedTo?: string | null;
 	url?: string | null;
+	storyPoints?: number | null;
+	sprints?: JiraSprint[] | null;
+	epic?: { key: string; summary?: string | null } | null;
 	/** The board's card for this issue, when it was imported already. */
 	cardId: string | null;
+}
+
+export interface JiraSprint {
+	id?: number;
+	name: string;
+	state?: string | null;
+}
+
+/** What the list asks Jira (the desktop's search): words, and three filters. */
+export interface JiraSearch {
+	text: string;
+	mine: boolean;
+	currentSprint: boolean;
+	openOnly: boolean;
+}
+
+export const NO_SEARCH: JiraSearch = { text: "", mine: false, currentSprint: false, openOnly: false };
+
+/** One page of the list, and the cursor of the next one (null: the last). */
+export interface JiraIssuePage {
+	items: JiraIssue[];
+	next: string | null;
+}
+
+/** The sprint an issue is planned in: the open one, else the next one. */
+export function plannedSprint(issue: Pick<JiraIssue, "sprints">): JiraSprint | undefined {
+	const sprints = issue.sprints ?? [];
+	return sprints.find((s) => s.state === "active") ?? sprints.find((s) => s.state === "future");
 }
 
 export interface JiraImportResult {
