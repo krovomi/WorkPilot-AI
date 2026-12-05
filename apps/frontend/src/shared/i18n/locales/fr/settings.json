@@ -2733,6 +2733,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},
