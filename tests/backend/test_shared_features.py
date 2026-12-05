@@ -669,3 +669,115 @@ async def test_a_runner_that_cannot_be_spawned_fails_and_frees_its_usage_pipe(
 
     assert (await _wait_final(job["id"])).status == "failed"
     assert closed == [True]
+
+
+@pytest.mark.asyncio
+async def test_a_job_looked_at_after_a_restart_is_settled_first(tmp_path):
+    from server.db.models import ProjectJob
+    from server.services.project_jobs import INTERRUPTED
+
+    project_id, org_id, clone = await _project(tmp_path)
+    async with await _session() as db:
+        job = ProjectJob(project_id=project_id, feature="roadmap", status="queued")
+        db.add(job)
+        await db.commit()
+        job_id = job.id
+    async with await _session() as db:
+        seen = await _routes()[("GET", "/jobs/{job_id}")](
+            job_id=job_id, after=0, scope=_scope(project_id, org_id, clone), db=db
+        )
+    assert (seen["status"], seen["error"], seen["lines"]) == (
+        "failed",
+        INTERRUPTED,
+        [],
+    )
+
+
+@pytest.mark.asyncio
+async def test_a_file_over_the_write_limit_and_unknown_options_are_refused(
+    tmp_path, monkeypatch
+):
+    from fastapi import HTTPException
+    from shared_features import api
+
+    project_id, org_id, clone = await _project(tmp_path)
+    scope = _scope(project_id, org_id, clone)
+    monkeypatch.setattr(api, "MAX_WRITE", 8)
+    with pytest.raises(HTTPException) as large:
+        await _routes()[("PUT", "/files/{name}")](
+            name="roadmap.json",
+            request=_request(),
+            body=api.FileWrite(content='{"a": 10}'),
+            scope=scope,
+        )
+    assert large.value.status_code == 413
+    with pytest.raises(HTTPException) as invalid:
+        await _routes()[("POST", "/jobs")](
+            request=_request(), options={"shell": "rm -rf /"}, scope=scope
+        )
+    assert invalid.value.status_code == 422
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("feature_id", "roadmap", "status"),
+    [
+        ("", {"features": []}, 404),
+        ("f1", "not json", 404),
+        ("f1", ["f1"], 404),
+        ("f1", {"features": [{"id": "f1", "title": "  "}]}, 422),
+    ],
+)
+async def test_a_roadmap_feature_that_cannot_become_a_card(
+    tmp_path, feature_id, roadmap, status
+):
+    from fastapi import HTTPException
+    from shared_features.roadmap import convert_feature
+
+    project_id, org_id, clone = await _project(tmp_path)
+    directory = clone / ".workpilot" / "roadmap"
+    directory.mkdir(parents=True)
+    text = roadmap if isinstance(roadmap, str) else json.dumps(roadmap)
+    (directory / "roadmap.json").write_text(text, encoding="utf-8")
+    async with await _session() as db:
+        with pytest.raises(HTTPException) as refused:
+            await convert_feature(
+                feature_id=feature_id,
+                request=_request(),
+                scope=_scope(project_id, org_id, clone),
+                db=db,
+            )
+    assert refused.value.status_code == status
+    assert not (clone / ".workpilot" / "specs").exists()
+
+
+@pytest.mark.asyncio
+async def test_a_board_busy_numbering_another_card_says_try_again(
+    tmp_path, monkeypatch
+):
+    from board_mcp import server as board
+    from core.workspace.models import SpecNumberLockError
+    from fastapi import HTTPException
+    from shared_features.roadmap import convert_feature
+
+    def busy(*_args, **_kwargs):
+        raise SpecNumberLockError("locked")
+
+    monkeypatch.setattr(board, "write_card", busy)
+    project_id, org_id, clone = await _project(tmp_path)
+    text = _roadmap(clone, {"features": [{"id": "f1", "title": "Export"}]})
+    async with await _session() as db:
+        with pytest.raises(HTTPException) as refused:
+            await convert_feature(
+                feature_id="f1",
+                request=_request(),
+                scope=_scope(project_id, org_id, clone),
+                db=db,
+            )
+    assert (refused.value.status_code, refused.value.detail) == (
+        409,
+        "Board busy, try again",
+    )
+    # The roadmap is not linked to a card that was never written.
+    roadmap = clone / ".workpilot" / "roadmap" / "roadmap.json"
+    assert roadmap.read_text(encoding="utf-8") == text

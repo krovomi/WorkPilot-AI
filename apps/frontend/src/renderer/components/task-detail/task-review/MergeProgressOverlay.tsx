@@ -37,6 +37,29 @@ const STAGE_TO_I18N_KEY: Record<string, string> = {
 	stalled: "stages.stalled",
 };
 
+type Tone = "error" | "complete" | "stalled" | "running";
+
+const TONE_BOX: Record<Tone, string> = {
+	error: "border-destructive/50 bg-destructive/5",
+	complete: "border-success/50 bg-success/5",
+	stalled: "border-warning/50 bg-warning/5",
+	running: "border-info/50 bg-info/5",
+};
+
+const TONE_TEXT: Record<Tone, string> = {
+	error: "text-destructive",
+	complete: "text-success",
+	stalled: "text-warning",
+	running: "",
+};
+
+const TONE_BAR: Record<Tone, string> = {
+	error: "[&>div]:bg-destructive",
+	complete: "[&>div]:bg-success",
+	stalled: "[&>div]:bg-warning",
+	running: "[&>div]:bg-info",
+};
+
 const LOG_TYPE_COLORS: Record<MergeLogEntryType, string> = {
 	info: "text-info",
 	success: "text-success",
@@ -100,8 +123,10 @@ export function MergeProgressOverlay({
 
 	// Auto-scroll log viewer to bottom when new entries arrive
 	useEffect(() => {
-		if (logsExpanded && logContainerRef.current) {
-			logContainerRef.current.scrollTop = logContainerRef.current.scrollHeight;
+		if (logsExpanded) {
+			// The log list is rendered whenever it is expanded.
+			const list = logContainerRef.current as HTMLDivElement;
+			list.scrollTop = list.scrollHeight;
 		}
 	}, [logsExpanded]);
 
@@ -113,9 +138,15 @@ export function MergeProgressOverlay({
 	const isError = stage === "error";
 	const isComplete = stage === "complete";
 
-	// Use stalled stage label when stalled, otherwise use the current stage
-	const effectiveStage =
-		isStalled && !isError && !isComplete ? "stalled" : stage;
+	// A terminal stage wins over a stall the timer has not cleared yet.
+	const tone: Tone = isError
+		? "error"
+		: isComplete
+			? "complete"
+			: isStalled
+				? "stalled"
+				: "running";
+	const effectiveStage = tone === "stalled" ? "stalled" : stage;
 	const stageLabel = STAGE_TO_I18N_KEY[effectiveStage]
 		? t(`taskReview:mergeProgress.${STAGE_TO_I18N_KEY[effectiveStage]}`)
 		: message;
@@ -126,36 +157,22 @@ export function MergeProgressOverlay({
 
 	return (
 		<div
-			className={cn(
-				"rounded-xl border p-4 space-y-3",
-				isError && "border-destructive/50 bg-destructive/5",
-				isComplete && "border-success/50 bg-success/5",
-				isStalled &&
-					!isError &&
-					!isComplete &&
-					"border-warning/50 bg-warning/5",
-				!isError && !isComplete && !isStalled && "border-info/50 bg-info/5",
-			)}
+			className={cn("rounded-xl border p-4 space-y-3", TONE_BOX[tone])}
 		>
 			{/* Stage label and percentage */}
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-2">
-					{isError ? (
+					{tone === "error" ? (
 						<XCircle className="h-4 w-4 text-destructive shrink-0" />
-					) : isComplete ? (
+					) : tone === "complete" ? (
 						<CheckCircle2 className="h-4 w-4 text-success shrink-0" />
-					) : isStalled ? (
+					) : tone === "stalled" ? (
 						<Clock className="h-4 w-4 text-warning shrink-0" />
 					) : (
 						<Loader2 className="h-4 w-4 animate-spin text-info shrink-0" />
 					)}
 					<span
-						className={cn(
-							"text-sm font-medium",
-							isError && "text-destructive",
-							isComplete && "text-success",
-							isStalled && !isError && !isComplete && "text-warning",
-						)}
+						className={cn("text-sm font-medium", TONE_TEXT[tone])}
 					>
 						{stageLabel}
 					</span>
@@ -166,13 +183,7 @@ export function MergeProgressOverlay({
 			{/* Progress bar */}
 			<Progress
 				value={percent}
-				className={cn(
-					"h-2",
-					isError && "[&>div]:bg-destructive",
-					isComplete && "[&>div]:bg-success",
-					isStalled && !isError && !isComplete && "[&>div]:bg-warning",
-					!isError && !isComplete && !isStalled && "[&>div]:bg-info",
-				)}
+				className={cn("h-2", TONE_BAR[tone])}
 				animated={!isError && !isComplete}
 			/>
 

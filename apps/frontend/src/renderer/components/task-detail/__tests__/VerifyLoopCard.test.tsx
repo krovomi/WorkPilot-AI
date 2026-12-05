@@ -101,3 +101,44 @@ describe("VerifyLoopCard", () => {
 		);
 	});
 });
+
+describe("VerifyLoopCard, a failing verification", () => {
+	it("shows what failed, why it could not be read again, and opens the details", async () => {
+		useVerifyStore.setState({
+			byTask: {
+				t1: {
+					data: {
+						record: {
+							...record,
+							status: "fail",
+							reason: "",
+							score: null,
+							targets: [{ ...record.targets[0], errors: [{ message: "boom" }] }],
+							endpoints: [{ ...record.endpoints[0], ok: false }],
+							replay: { status: "fail" },
+						} as VerifyRecord,
+					},
+					busy: null,
+					error: null,
+				},
+			},
+		} as never);
+		// Reading the record again fails: the card keeps it and says why.
+		mockFetch.mockResolvedValue({ ok: false, error: "backend down" });
+		const onOpenDetails = vi.fn();
+		render(<VerifyLoopCard task={task} projectPath="/p" onOpenDetails={onOpenDetails} />);
+		expect(screen.getByText(/tasks:verify.badge.endpoints/)).toBeInTheDocument();
+		expect(screen.getByText(/tasks:verify.badge.errors/)).toBeInTheDocument();
+		expect(screen.getByText("tasks:verify.subtitle.fail")).toBeInTheDocument();
+		expect(screen.getByText("tasks:verify.replayFailed")).toBeInTheDocument();
+		expect(await screen.findByRole("alert")).toHaveTextContent("backend down");
+		fireEvent.click(screen.getByText("tasks:verify.details"));
+		expect(onOpenDetails).toHaveBeenCalled();
+	});
+
+	it("reads nothing without a project", () => {
+		const { container } = render(<VerifyLoopCard task={task} projectPath={undefined} />);
+		expect(container).toBeEmptyDOMElement();
+		expect(mockFetch).not.toHaveBeenCalled();
+	});
+});

@@ -118,12 +118,12 @@ export function TaskSubtasks({ task, onUpdatePlan }: TaskSubtasksProps) {
 		return saved;
 	};
 
+	// Editing starts only from the button shown when onUpdatePlan is given.
 	async function handleSaveChanges() {
-		if (!onUpdatePlan) return;
-
+		const save = onUpdatePlan as (phases: Phase[]) => Promise<boolean>;
 		setIsSaving(true);
 		try {
-			if (await onUpdatePlan(asPhases(editedSubtasks))) setIsEditing(false);
+			if (await save(asPhases(editedSubtasks))) setIsEditing(false);
 		} catch (error) {
 			console.error("Failed to save changes:", error);
 		} finally {

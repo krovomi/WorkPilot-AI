@@ -71,7 +71,8 @@ export function sourceLabel(
 	draft: { source: string; page: number; ref?: string },
 	pageLabel: (page: number) => string,
 ): string {
-	const parts = [draft.source.split("/").pop() ?? draft.source];
+	// split() always gives at least one piece.
+	const parts = [draft.source.split("/").pop() as string];
 	if (draft.page) parts.push(pageLabel(draft.page));
 	if (draft.ref) parts.push(draft.ref);
 	return parts.join(", ");

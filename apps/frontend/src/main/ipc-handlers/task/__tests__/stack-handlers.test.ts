@@ -18,6 +18,9 @@ const state = vi.hoisted(() => ({
 	worktrees: {} as Record<string, string>,
 	specDirs: {} as Record<string, string>,
 	gh: [] as string[][],
+	ghFail: false,
+	card: null as null | { cardId: string },
+	base: "main",
 }));
 
 vi.mock("node:child_process", async (importOriginal) => {
@@ -27,6 +30,7 @@ vi.mock("node:child_process", async (importOriginal) => {
 		execFileSync: vi.fn((cmd: string, args: string[], opts: unknown) => {
 			if (cmd === "gh-fake") {
 				state.gh.push(args);
+				if (state.ghFail) throw new Error("HTTP 403\nmore");
 				return "";
 			}
 			return actual.execFileSync(cmd, args, opts as never);
@@ -38,7 +42,7 @@ vi.mock("../../../app-logger", () => ({ appLog: { info: vi.fn(), warn: vi.fn() }
 vi.mock("../../../cli-tool-manager", () => ({
 	getToolPath: (name: string) => (name === "gh" ? "gh-fake" : "git"),
 }));
-vi.mock("../../../server-board-actions", () => ({ findServerCard: () => null }));
+vi.mock("../../../server-board-actions", () => ({ findServerCard: () => state.card }));
 vi.mock("../../../project-store", () => ({ projectStore: { getTasks: () => state.tasks } }));
 vi.mock("../../../worktree-paths", () => ({
 	findTaskWorktree: (_root: string, specId: string) => state.worktrees[specId] ?? null,
@@ -46,19 +50,24 @@ vi.mock("../../../worktree-paths", () => ({
 vi.mock("../shared", () => ({
 	findTaskAndProject: (id: string) => {
 		const task = state.tasks.find((t) => t.id === id);
-		return task ? { task, project: { id: "p", path: state.root } } : { task: null, project: null };
+		return task
+			? { task, project: { id: task.projectId ?? "p", path: state.root } }
+			: { task: null, project: null };
 	},
 }));
 vi.mock("../resume-task", () => ({
 	getSpecPaths: (task: { specId: string }) => ({ specId: task.specId }),
 	allSpecDirs: (paths: { specId: string }) => [state.specDirs[paths.specId]],
 }));
-vi.mock("../worktree-git-refs", () => ({ getEffectiveBaseBranch: () => "main" }));
+vi.mock("../worktree-git-refs", () => ({ getEffectiveBaseBranch: () => state.base }));
 vi.mock("../execution-utils", () => ({
 	atomicWriteFileSync: (file: string, content: string) => writeFileSync(file, content, "utf-8"),
 }));
 
-import { stackOn, stackStatus, stackUpdate } from "../stack-handlers";
+import { ipcMain } from "electron";
+import { IPC_CHANNELS } from "../../../../shared/constants";
+import { appLog } from "../../../app-logger";
+import { registerStackHandlers, stackOn, stackStatus, stackUpdate } from "../stack-handlers";
 
 const { execFileSync } = await vi.importActual<typeof import("node:child_process")>(
 	"node:child_process",
@@ -121,6 +130,9 @@ beforeEach(() => {
 	];
 	state.worktrees = {};
 	state.gh = [];
+	state.ghFail = false;
+	state.card = null;
+	state.base = "main";
 });
 
 function startParent(): string {
@@ -223,5 +235,198 @@ describe("stack handlers", () => {
 		expect(git(b, "log", "--format=%s", `${merged}..HEAD`)).toBe("edit b.txt");
 		expect(metadataOf("002-b")).toEqual({ baseBranch: "main" });
 		expect(state.gh).toEqual([["pr", "edit", "https://github.com/o/r/pull/7", "--base", "main"]]);
+	});
+});
+
+/** A stacked on main with one commit, B stacked on A; B's worktree when `started`. */
+async function stacked(started: boolean): Promise<{ a: string; b: string | null }> {
+	const a = startParent();
+	commit(a, "a.txt", "a\n");
+	setMetadata("002-b", (await stackOn("task-b", "task-a")).data ?? {});
+	return { a, b: started ? startChild() : null };
+}
+
+describe("stack handlers, refusals and odd states", () => {
+	it("refuses ids that are not a local task's", async () => {
+		for (const id of [42, "", "x".repeat(301), "nope"]) {
+			expect(await stackOn(id, "task-a")).toEqual({ success: false, error: "task_not_found" });
+			expect(stackStatus(id)).toEqual({ success: false, error: "task_not_found" });
+			expect(await stackUpdate(id)).toEqual({ success: false, error: "task_not_found" });
+		}
+		expect(await stackOn("task-b", "nope")).toEqual({ success: false, error: "task_not_found" });
+		state.card = { cardId: "c" };
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "local_only" });
+	});
+
+	it("refuses a parent of another project, or one whose names git should not get", async () => {
+		state.tasks[0].projectId = "other";
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "not_blocker" });
+		state.tasks[0].projectId = "p";
+
+		state.tasks[0].specId = "-a";
+		state.tasks[1].metadata = { blockedBy: ["task-a"] };
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "parent_no_worktree" });
+		state.tasks[0].specId = "001-a";
+
+		// A worktree that git has no branch for.
+		state.worktrees["001-a"] = state.root;
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "parent_no_worktree" });
+		delete state.worktrees["001-a"];
+
+		const a = startParent();
+		commit(a, "a.txt", "a\n");
+		state.base = "bad..base";
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "parent_no_worktree" });
+		state.base = "main";
+		state.tasks[0].metadata = { stackTrunk: "bad trunk" };
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "parent_no_worktree" });
+	});
+
+	it("puts B on A's own parent branch when A is stacked, and keeps A's trunk", async () => {
+		git(state.root, "branch", "workpilot/000-root", "main");
+		const a = startParent();
+		commit(a, "a.txt", "a\n");
+		state.tasks[0].metadata = { stackParent: "000-root", stackTrunk: "develop" };
+		const result = await stackOn("task-b", "task-a");
+		expect(result.data).toMatchObject({ stackParent: "001-a", stackTrunk: "develop" });
+	});
+
+	it("merges into the metadata already there, replaces a file that is not an object, and says when none can be written", async () => {
+		const a = startParent();
+		commit(a, "a.txt", "a\n");
+		writeFileSync(path.join(state.specDirs["002-b"], "task_metadata.json"), "[1]", "utf-8");
+		expect((await stackOn("task-b", "task-a")).success).toBe(true);
+		expect(Object.keys(metadataOf("002-b"))).not.toContain("0");
+
+		state.specDirs["002-b"] = path.join(state.root, "missing", "spec");
+		state.tasks[1].metadata = { blockedBy: ["task-a"] };
+		expect(await stackOn("task-b", "task-a")).toEqual({ success: false, error: "metadata_unwritable" });
+		expect(appLog.warn).toHaveBeenCalledWith(expect.stringContaining("[STACK] Could not write"));
+	});
+
+	it("reports a task that is not stacked, and a parent the board no longer has", async () => {
+		expect(stackStatus("task-b")).toEqual({ success: true, data: { stacked: false } });
+		expect(await stackUpdate("task-b")).toEqual({ success: false, error: "not_stacked" });
+
+		setMetadata("002-b", { stackParent: "009-gone", stackTrunk: "main" });
+		expect(stackStatus("task-b").data).toMatchObject({
+			stacked: true,
+			parentTaskId: undefined,
+			recordedSha: "",
+			currentSha: null,
+			moved: false,
+			nextBase: "main",
+		});
+		expect(await stackUpdate("task-b")).toEqual({ success: false, error: "no_recorded_commit" });
+
+		// A's branch is gone: nothing to rebase onto.
+		setMetadata("002-b", { stackParentSha: "a".repeat(40) });
+		expect(await stackUpdate("task-b")).toEqual({ success: true, data: { outcome: "up_to_date" } });
+	});
+
+	it("finds the parent by its task id too, and says when B is up to date", async () => {
+		await stacked(true);
+		setMetadata("002-b", { stackParent: "task-a" });
+		expect(stackStatus("task-b").data).toMatchObject({ parentTaskId: "task-a" });
+		setMetadata("002-b", { stackParent: "001-a" });
+		expect(await stackUpdate("task-b")).toEqual({ success: true, data: { outcome: "up_to_date" } });
+	});
+
+	it("only records A's new commit when B has not started", async () => {
+		const { a } = await stacked(false);
+		const second = commit(a, "a2.txt", "a2\n");
+		expect(await stackUpdate("task-b")).toEqual({
+			success: true,
+			data: { outcome: "metadata_only", metadata: { stackParentSha: second } },
+		});
+	});
+
+	it("lists an unknown file when the rebase stops without naming one", async () => {
+		await stacked(true);
+		setMetadata("002-b", { stackParentSha: "0".repeat(40) });
+		expect(await stackUpdate("task-b")).toEqual({
+			success: false,
+			error: "conflict",
+			data: { outcome: "up_to_date", conflicts: ["(unknown)"] },
+		});
+	});
+
+	it("moves a B that has not started onto A's base, and says when its PR cannot be retargeted", async () => {
+		await stacked(false);
+		state.tasks[0].status = "done";
+		setMetadata("002-b", { prUrl: "https://github.com/o/r/pull/8" });
+		state.ghFail = true;
+		const result = await stackUpdate("task-b");
+		expect(result).toMatchObject({
+			success: true,
+			data: { outcome: "moved_to_base", prNote: "pr_not_retargeted" },
+		});
+		expect(appLog.warn).toHaveBeenCalledWith("[STACK] gh pr edit failed: HTTP 403");
+
+		// Without a trunk of its own, B's trunk becomes the base.
+		setMetadata("002-b", {
+			prUrl: "file:///etc/passwd",
+			stackParentSha: git(state.root, "rev-parse", "main"),
+			stackTrunk: undefined,
+		});
+		const unreadable = await stackUpdate("task-b");
+		expect(unreadable.data?.prNote).toBe("pr_url_unreadable");
+		expect(unreadable.data?.metadata).toMatchObject({ baseBranch: "main" });
+	});
+
+	it("goes onto the grandparent's branch when A was stacked, keeping B's trunk", async () => {
+		git(state.root, "branch", "workpilot/000-root", "main");
+		await stacked(false);
+		state.tasks[0].status = "done";
+		state.tasks[0].metadata = { stackParent: "000-root" };
+		setMetadata("002-b", { stackTrunk: "develop" });
+		const result = await stackUpdate("task-b");
+		expect(result.data).toMatchObject({ outcome: "moved_to_base" });
+		expect(result.data?.metadata).toMatchObject({ baseBranch: "workpilot/000-root" });
+		expect(state.gh).toEqual([]);
+	});
+
+	it("refuses to move B onto a base that is unsafe or that git does not have", async () => {
+		await stacked(false);
+		state.tasks[0].status = "done";
+		state.base = "bad..base";
+		expect(await stackUpdate("task-b")).toEqual({ success: false, error: "no_base" });
+		state.base = "release";
+		expect(await stackUpdate("task-b")).toEqual({ success: false, error: "no_base" });
+	});
+
+	it("undoes a move onto the base that conflicts", async () => {
+		const { b } = await stacked(true);
+		commit(b as string, "readme.md", "from b\n");
+		commit(state.root, "readme.md", "from main\n");
+		state.tasks[0].status = "done";
+		const result = await stackUpdate("task-b");
+		expect(result).toMatchObject({ success: false, error: "conflict", data: { conflicts: ["readme.md"] } });
+		expect(git(b as string, "status", "--porcelain")).toBe("");
+	});
+
+	it("registers the three channels", async () => {
+		const handle = vi.mocked(ipcMain.handle);
+		handle.mockClear();
+		const agentManager = { isRunning: () => true };
+		registerStackHandlers(agentManager as never);
+		const handlers = new Map(handle.mock.calls.map(([channel, fn]) => [channel, fn]));
+		const invoke = (channel: string, ...args: unknown[]) =>
+			(handlers.get(channel) as (...a: unknown[]) => unknown)({}, ...args);
+
+		expect(await invoke(IPC_CHANNELS.TASK_STACK_ON, "task-b", "task-a")).toEqual({
+			success: false,
+			error: "parent_no_worktree",
+		});
+		expect(await invoke(IPC_CHANNELS.TASK_STACK_STATUS, "task-b")).toEqual({
+			success: true,
+			data: { stacked: false },
+		});
+		await stacked(false);
+		// The agent manager says B runs: no update.
+		expect(await invoke(IPC_CHANNELS.TASK_STACK_UPDATE, "task-b")).toEqual({
+			success: false,
+			error: "running",
+		});
 	});
 });

@@ -119,6 +119,28 @@ describe("VerifyCompare", () => {
 		).toBeInTheDocument();
 	});
 
+	it("reads what a comparison leaves out as empty", () => {
+		withRecord({ compare: { status: "skipped" } });
+		const { unmount } = render(<TaskVerify task={task} projectPath="/p" />);
+		expect(screen.getByText('tasks:verify.compare.skipped:{"reason":""}')).toBeInTheDocument();
+		unmount();
+
+		withRecord({
+			compare: {
+				status: "done",
+				differences: [{ kind: "network", change: "changed", what: "GET /api/x" }],
+				screenshots: { base: 1, task: null },
+			},
+		});
+		render(<TaskVerify task={task} projectPath="/p" />);
+		expect(screen.getByText('tasks:verify.compare.against:{"base":""}')).toBeInTheDocument();
+		expect(screen.getByText('tasks:verify.compare.status:{"base":"","task":""}')).toBeInTheDocument();
+		const sources = screen.getAllByRole("img").map((img) => img.getAttribute("src"));
+		expect(sources.filter((src) => src === "shot://1")).toHaveLength(1);
+		// The task's end capture was not taken: it stays among the screenshots.
+		expect(sources).toContain("shot://2");
+	});
+
 	it("offers nothing when there is nothing to replay", () => {
 		withRecord({ scenario: [] });
 		render(<TaskVerify task={task} projectPath="/p" />);

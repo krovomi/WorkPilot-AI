@@ -241,8 +241,8 @@ describe("alerts", () => {
 
 describe("watch", () => {
 	it("checks a minute after start, then on every interval, and starts once", () => {
-		// The watch reads "now": keep it in the month the ledger was written.
-		vi.useFakeTimers({ now: NOW });
+		vi.useFakeTimers();
+		vi.setSystemTime(NOW); // the usages are of NOW's month
 		budgets.setBudget("claude:work", 1);
 		world.usages.set("/p1", [usage("claude:work", 0.9)]);
 		startAccountBudgetWatch();

@@ -128,6 +128,8 @@ export function GuidedReviewDialog({
 	}, [open, load]);
 
 	const groups = data?.groups ?? [];
+	const unanchoredQa = data?.unanchoredQa ?? [];
+	const approximate = data?.approximate === true;
 	const current = groups.find((g) => g.key === selected) ?? null;
 	const titles = useMemo(
 		() => new Map(groups.map((g) => [g.key, groupTitle(g, t)])),
@@ -175,7 +177,7 @@ export function GuidedReviewDialog({
 				) : (
 					<div className="flex flex-1 min-h-0 gap-4">
 						<nav aria-label={t("taskReview:guided.groups")} className="w-72 shrink-0 overflow-y-auto space-y-1 pr-1">
-							{data?.approximate && (
+							{approximate && (
 								<p className="text-xs text-muted-foreground mb-2">{t("taskReview:guided.approximate")}</p>
 							)}
 							{groups.map((g) => {
@@ -218,11 +220,11 @@ export function GuidedReviewDialog({
 									onShowFinalDiff={onShowFinalDiff}
 								/>
 							)}
-							{(data?.unanchoredQa.length ?? 0) > 0 && (
+							{unanchoredQa.length > 0 && (
 								<div className="rounded-md border border-border p-3 text-sm">
 									<p className="font-medium mb-1">{t("taskReview:guided.unanchoredQa")}</p>
 									<ul className="space-y-1">
-										{data?.unanchoredQa.map((n) => (
+										{unanchoredQa.map((n) => (
 											<li key={`${n.file}:${n.line}:${n.title}`} className="text-muted-foreground">
 												<code>{n.file}{n.line ? `:${n.line}` : ""}</code> {n.title}
 											</li>

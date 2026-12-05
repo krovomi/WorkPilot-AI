@@ -98,6 +98,12 @@ describe("buildPhaseRerunPlanUpdate", () => {
 		expect(plan.executionPhase).toBe("planning");
 	});
 
+	it("coding: leaves a plan without a phase list as it is, apart from the sign-off", () => {
+		const plan = { phases: "broken", qa_signoff: { status: "approved" } } as Record<string, unknown>;
+		const update = buildPhaseRerunPlanUpdate(plan as never, "coding");
+		expect(update.phases).toBe("broken");
+	});
+
 	it("supports the 'chunks' subtask alias for coding re-run", () => {
 		const plan = {
 			phases: [{ chunks: [{ id: "c1", status: "completed" }] }],

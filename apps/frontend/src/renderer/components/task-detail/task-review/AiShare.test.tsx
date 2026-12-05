@@ -49,4 +49,18 @@ describe("AI share", () => {
 		);
 		expect(container).toBeEmptyDOMElement();
 	});
+
+	it("names the three busiest models, or none", () => {
+		const { unmount } = render(
+			<AiTaskShare
+				attribution={{ added: 10, ai: 10, human: 0, unknown: 0, models: { a: 1, b: 5, c: 3, d: 2 } }}
+			/>,
+		);
+		expect(screen.getByText(/\(b, c, d\)/)).toBeInTheDocument();
+		unmount();
+		render(<AiTaskShare attribution={{ added: 10, ai: 10, human: 0, unknown: 0, models: {} }} />);
+		expect(
+			screen.getByText("100% of the 10 added lines were written by the agent, 0% by you (Agent Trace)"),
+		).toBeInTheDocument();
+	});
 });

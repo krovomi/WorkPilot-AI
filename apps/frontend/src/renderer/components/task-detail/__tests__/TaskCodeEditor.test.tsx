@@ -97,6 +97,12 @@ describe("TaskCodeEditor", () => {
 		expect(screen.getByText("1 file removed from the plan")).toBeInTheDocument();
 	});
 
+	it("puts folders before files wherever they come in the plan", () => {
+		renderEditor(undefined, { ...SUBTASK, files: ["b.md", "src/a.ts", "a.md", "lib/c.ts", "c.md"] });
+		const rows = screen.getAllByText(/\.md$|^src$|^lib$/).map((n) => n.textContent);
+		expect(rows).toEqual(["lib", "src", "a.md", "b.md", "c.md"]);
+	});
+
 	it("says when the subtask has no file", () => {
 		renderEditor(undefined, { ...SUBTASK, files: [] });
 		expect(screen.getByText("No files in this subtask")).toBeInTheDocument();
