@@ -3216,7 +3216,11 @@
 			"you": "Vous :",
 			"arbiter": "Arbitre :",
 			"metrics": "Bilan",
-			"metricsLine": "{{month}} : {{count}} arbitrés, suivis à {{percent}} %, {{merges}} fusions proposées",
+			"metricsLine": "{{month}} : {{arbitrated}}, suivis à {{percent}} %, {{merges}}",
+			"metricsArbitrated_one": "{{count}} arbitré",
+			"metricsArbitrated_other": "{{count}} arbitrés",
+			"metricsMerges_one": "{{count}} fusion proposée",
+			"metricsMerges_other": "{{count}} fusions proposées",
 			"noMetrics": "Aucun run arbitré n'a encore été clos dans ce projet."
 		}
 	},

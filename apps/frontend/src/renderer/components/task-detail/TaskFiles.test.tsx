@@ -193,6 +193,16 @@ describe("TaskFiles", () => {
 		expect(await screen.findByText("fatal: bad revision 'main'")).toBeInTheDocument();
 	});
 
+	it("shows only the translated heading when the failure has no detail", async () => {
+		api.getWorktreeDiff.mockResolvedValue({ success: false });
+		// No spec folder either: the failure alone must keep the panel shown.
+		renderFiles(makeTask({}));
+
+		const heading = await screen.findByText("Could not list the task's files");
+		expect(heading).toHaveTextContent(/^Could not list the task's files$/);
+		expect(screen.queryByText(/unknown error/i)).not.toBeInTheDocument();
+	});
+
 	it("says so when the task changed nothing", async () => {
 		api.getWorktreeDiff.mockResolvedValue({
 			success: true,

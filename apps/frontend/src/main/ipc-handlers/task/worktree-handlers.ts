@@ -18,6 +18,10 @@ import type {
 	WorktreeStatus,
 } from "../../../shared/types";
 import { stripAnsiCodes } from "../../../shared/utils/ansi-sanitizer";
+import {
+	IMPACT_FEATURES_FALLBACK,
+	IMPACT_RATING_FALLBACK,
+} from "../../../shared/utils/pr-impact-block";
 import { getAppLanguage } from "../../app-language";
 import { getToolPath } from "../../cli-tool-manager";
 import { killProcessGracefully } from "../../platform";
@@ -1003,11 +1007,11 @@ export function registerWorktreeHandlers(
 									rating:
 										typeof parsed.rating === "string"
 											? parsed.rating
-											: "N/A",
+											: IMPACT_RATING_FALLBACK,
 									features:
 										typeof parsed.features === "string"
 											? parsed.features
-											: "Non evalue",
+											: IMPACT_FEATURES_FALLBACK,
 								},
 							});
 							return;

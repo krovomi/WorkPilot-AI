@@ -256,9 +256,13 @@ export function BestOfNArbiterPanel({ taskId, state, busy, call }: BestOfNArbite
 							<li key={month.month}>
 								{t("tasks:bestOfN.arbiter.metricsLine", {
 									month: formatAppMonth(month.month),
-									count: month.arbitrations,
+									arbitrated: t("tasks:bestOfN.arbiter.metricsArbitrated", {
+										count: month.arbitrations,
+									}),
 									percent: month.followedPercent,
-									merges: month.merges,
+									merges: t("tasks:bestOfN.arbiter.metricsMerges", {
+										count: month.merges,
+									}),
 								})}
 							</li>
 						))

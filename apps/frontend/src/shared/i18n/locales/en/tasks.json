@@ -3216,7 +3216,11 @@
 			"you": "You:",
 			"arbiter": "Arbiter:",
 			"metrics": "Track record",
-			"metricsLine": "{{month}}: {{count}} arbitrated, followed {{percent}}%, {{merges}} merges proposed",
+			"metricsLine": "{{month}}: {{arbitrated}}, followed {{percent}}%, {{merges}}",
+			"metricsArbitrated_one": "{{count}} arbitrated",
+			"metricsArbitrated_other": "{{count}} arbitrated",
+			"metricsMerges_one": "{{count}} merge proposed",
+			"metricsMerges_other": "{{count}} merges proposed",
 			"noMetrics": "No arbitrated run has been closed yet in this project."
 		}
 	},

@@ -33,7 +33,11 @@ export interface TaskFilesResult {
 	root: string | null;
 	/** Where the list comes from, for the section's caption. */
 	source: "worktree" | "subtasks" | "none";
-	/** The worktree diff's error, when no list could replace it. */
+	/**
+	 * The worktree diff failed and no list could replace it: the failure's
+	 * detail, or "" when the main process gave none (the translated heading
+	 * then stands alone). null when there is nothing to report.
+	 */
 	error: string | null;
 }
 
@@ -119,7 +123,6 @@ export function resolveTaskFiles({
 		source: "none",
 		// "No worktree" is the normal state of a task that has not started:
 		// it is not an error to show.
-		error:
-			diff.success || !worktreePath ? null : (diff.error ?? "Unknown error"),
+		error: diff.success || !worktreePath ? null : (diff.error ?? ""),
 	};
 }

@@ -96,6 +96,17 @@ describe("resolveTaskFiles", () => {
 		expect(result.error).toBe("fatal: bad revision 'main'");
 	});
 
+	it("reports a failure with no detail as an empty detail, never an English placeholder", () => {
+		const result = resolveTaskFiles({
+			diff: { success: false },
+			worktreePath,
+			projectPath: "/repo",
+			subtasks: [],
+		});
+		expect(result.files).toEqual([]);
+		expect(result.error).toBe("");
+	});
+
 	it("is quietly empty for a task that has no worktree yet", () => {
 		const result = resolveTaskFiles({
 			diff: { success: false, error: "No worktree found for this task" },

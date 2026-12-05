@@ -19,6 +19,14 @@
 
 export const IMPACT_BLOCK_MARKER = "<!-- workpilot-impact-block -->";
 
+/**
+ * What the block says when nothing was rated: the same strings as
+ * FALLBACK_RATING_LABEL and FALLBACK_FEATURES_LABEL in `impact_analyzer.py`.
+ * They belong to the PR body, never to a field shown in the app.
+ */
+export const IMPACT_RATING_FALLBACK = "N/A";
+export const IMPACT_FEATURES_FALLBACK = "Non evalue";
+
 /** Render the impact block from a rating + features pair. */
 export function renderImpactBlock(rating: string, features: string): string {
 	return [

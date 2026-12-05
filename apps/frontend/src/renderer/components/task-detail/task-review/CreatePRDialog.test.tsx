@@ -620,4 +620,90 @@ describe("CreatePRDialog", () => {
 			).toBeInTheDocument();
 		});
 	});
+
+	describe("impact fields when the analyzer rated nothing", () => {
+		it("shows 'not rated' in the app language but still sends the PR-body fallback", async () => {
+			mockAnalyzeWorktreeImpact.mockResolvedValueOnce({
+				success: true,
+				data: {
+					success: true,
+					body: "## Summary\n\nBody.",
+					rating: "N/A",
+					features: "Non evalue",
+				},
+			});
+			render(
+				<CreatePRDialog
+					open={true}
+					task={mockTask}
+					worktreeStatus={mockWorktreeStatus}
+					onOpenChange={mockOnOpenChange}
+					onCreatePR={mockOnCreatePR}
+				/>,
+			);
+
+			const features = await screen.findByLabelText(/impacted feature/i);
+			await waitFor(() => expect(features).toBeEnabled());
+			expect(features).toHaveValue("");
+			expect(features).toHaveAttribute("placeholder", "Not rated");
+
+			fireEvent.click(
+				screen.getByRole("button", { name: /create pull request/i }),
+			);
+			await waitFor(() => expect(mockOnCreatePR).toHaveBeenCalled());
+			const { customBody } = mockOnCreatePR.mock.calls[0][0];
+			expect(customBody).toContain("Note de l'impact (1 à 5) : N/A");
+			expect(customBody).toContain(
+				"Fonctionnalité(s) impactée(s) : Non evalue",
+			);
+		});
+
+		it.each([
+			["omits both values", {}],
+			["returns a blank rating", { rating: " ", features: "" }],
+		])("sends the PR-body fallback when the analyzer %s", async (_case, data) => {
+			mockAnalyzeWorktreeImpact.mockResolvedValueOnce({
+				success: true,
+				data: { success: true, body: "Body.", ...data },
+			});
+			render(
+				<CreatePRDialog
+					open={true}
+					task={mockTask}
+					worktreeStatus={mockWorktreeStatus}
+					onOpenChange={mockOnOpenChange}
+					onCreatePR={mockOnCreatePR}
+				/>,
+			);
+
+			const features = await screen.findByLabelText(/impacted feature/i);
+			await waitFor(() => expect(features).toBeEnabled());
+			expect(features).toHaveAttribute("placeholder", "Not rated");
+			fireEvent.click(
+				screen.getByRole("button", { name: /create pull request/i }),
+			);
+			await waitFor(() => expect(mockOnCreatePR).toHaveBeenCalled());
+			const { customBody } = mockOnCreatePR.mock.calls[0][0];
+			expect(customBody).toContain("Note de l'impact (1 à 5) : N/A");
+			expect(customBody).toContain(
+				"Fonctionnalité(s) impactée(s) : Non evalue",
+			);
+		});
+
+		it("keeps the analyzer's features when it named some", async () => {
+			render(
+				<CreatePRDialog
+					open={true}
+					task={mockTask}
+					worktreeStatus={mockWorktreeStatus}
+					onOpenChange={mockOnOpenChange}
+					onCreatePR={mockOnCreatePR}
+				/>,
+			);
+
+			expect(
+				await screen.findByDisplayValue("Mocked feature"),
+			).toBeInTheDocument();
+		});
+	});
 });
