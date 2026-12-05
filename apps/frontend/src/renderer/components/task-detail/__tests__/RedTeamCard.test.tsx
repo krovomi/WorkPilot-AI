@@ -109,6 +109,30 @@ describe("RedTeamCard", () => {
 		expect(api.runRedTeam).toHaveBeenCalledWith({ projectDir: "/p", specId: "001-cart" });
 	});
 
+	it("shows nothing when the record cannot be read", async () => {
+		api.fetchRedTeam.mockResolvedValue({ ok: false, error: "down" });
+		const { container } = render(<RedTeamCard task={task} projectPath="/p" />);
+		await waitFor(() => expect(api.fetchRedTeam).toHaveBeenCalled());
+		expect(container).toBeEmptyDOMElement();
+	});
+
+	it("marks a replay, and names the file of an attack without a target or an expectation", async () => {
+		api.fetchRedTeam.mockResolvedValue({
+			ok: true,
+			data: {
+				record: record({
+					run: "replay",
+					attacks: [{ ...record().attacks[0], target: "", expect: "" }],
+				}),
+			},
+		});
+		render(<RedTeamCard task={task} projectPath="/p" />);
+		const [row] = await screen.findAllByTestId("red-team-attack");
+		expect(screen.getByText("tasks:redTeam.replay")).toBeInTheDocument();
+		expect(row).toHaveTextContent("tests/test_cart_red_team.py");
+		expect(row).not.toHaveTextContent("tasks:redTeam.expect");
+	});
+
 	it("says why an attack could not start", async () => {
 		api.fetchRedTeam.mockResolvedValue({ ok: true, data: { record: record() } });
 		api.runRedTeam.mockResolvedValue({ ok: false, error: "An internal error has occurred." });

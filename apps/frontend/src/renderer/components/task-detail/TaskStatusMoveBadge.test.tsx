@@ -1,9 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 import type { Task } from "../../../shared/types";
 import { TooltipProvider } from "../ui/tooltip";
+import { manualMoveTargets } from "../../lib/kanban-columns";
 import { TaskStatusMoveBadge } from "./TaskStatusMoveBadge";
 
 // Mock i18n : renvoie la clé (ou le 2e argument en fallback) afin que les
@@ -62,5 +63,15 @@ describe("TaskStatusMoveBadge", () => {
 		expect(
 			screen.getByRole("button", { name: "tasks:modal.move.trigger" }),
 		).toBeInTheDocument();
+	});
+
+	it("moves the task to the column picked in its menu", async () => {
+		const onMove = vi.fn();
+		const task = makeTask("backlog");
+		renderBadge(<TaskStatusMoveBadge task={task} variant="info" isRunning={false} onMove={onMove} />);
+		fireEvent.keyDown(screen.getByRole("button", { name: "tasks:modal.move.trigger" }), { key: "Enter" });
+		const [first] = await screen.findAllByRole("menuitem");
+		fireEvent.click(first);
+		expect(onMove).toHaveBeenCalledWith(manualMoveTargets(task)[0]);
 	});
 });
