@@ -477,6 +477,14 @@ export function killProcessGracefully(
 		log("process.once unavailable, cannot track exit state");
 	}
 
+	// A spawn that failed (ENOENT, EACCES…) never had a process: nothing to stop.
+	// Signalling it anyway is not harmless: on macOS its handle holds pid 0, and
+	// kill(0, SIGTERM) reaches every process of our own process group.
+	if (!pid) {
+		log("No process was started, nothing to kill");
+		return;
+	}
+
 	// Attempt graceful termination (may throw if process dead)
 	try {
 		if (isWindows()) {
