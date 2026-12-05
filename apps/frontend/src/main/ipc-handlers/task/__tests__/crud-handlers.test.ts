@@ -78,6 +78,7 @@ vi.mock("../../../server-board-actions", () => ({
 vi.mock("../../../task-state-manager", () => ({
 	taskStateManager: { clearAllTasks: state.clearAll, clearTask: state.clearTask },
 }));
+vi.mock("../../../file-watcher", () => ({ fileWatcher: { unwatch: state.unwatch } }));
 vi.mock("../../../title-generator", () => ({ titleGenerator: { generateTitle: state.title } }));
 vi.mock("../../../spec-interview-service", () => ({
 	specInterviewService: { generateQuestions: state.questions },
