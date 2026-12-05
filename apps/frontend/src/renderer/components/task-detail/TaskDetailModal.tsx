@@ -142,7 +142,6 @@ interface TaskDetailModalProps {
  * case stays a cheap pass-through.
  */
 function cleanTitleForDisplay(title: string): string {
-	if (!title) return "";
 	const trimmed = title.trim();
 	if (!trimmed.startsWith("<")) return title;
 	const text = extractTextFromHtml(title);
@@ -171,7 +170,6 @@ const renderTaskStatusBadges = (
 	t: (key: string) => string,
 	getStatusBadgeVariant: (
 		status: string,
-		isStuck: boolean,
 	) =>
 		| "success"
 		| "destructive"
@@ -217,7 +215,7 @@ const renderTaskStatusBadges = (
 		<>
 			<TaskStatusMoveBadge
 				task={task}
-				variant={getStatusBadgeVariant(task.status, state.isStuck)}
+				variant={getStatusBadgeVariant(task.status)}
 				isRunning={state.isRunning}
 				onMove={onMove}
 			/>
@@ -559,6 +557,9 @@ function TaskDetailModalContent({
 	const activeProject = useProjectStore((s) => s.getActiveProject());
 	const allProjects = useProjectStore((s) => s.projects);
 	const taskProject = allProjects.find((p) => p.id === task.projectId);
+	// The task's own project, else the one open in the app.
+	const project = taskProject ?? activeProject;
+	const projectPath = project?.path;
 	const showFilesTab = isFilesTabEnabled();
 
 	// Subscribed at the modal rather than the tab: a regeneration keeps running
@@ -570,16 +571,15 @@ function TaskDetailModalContent({
 	const showArchitectureTab = shouldShowArchitectureDelta(architectureDelta);
 	// The verification record decides whether its tab exists, for the same
 	// reason: a task that was never verified gets no empty tab.
-	const verifyProjectPath = taskProject?.path ?? activeProject?.path;
 	const loadVerify = useVerifyStore((s) => s.load);
 	const clearVerify = useVerifyStore((s) => s.clear);
 	const verifyEntry = useVerifyStore((s) => s.byTask[task.id]);
 	const showVerifyTab = hasVerifyRecord(verifyEntry);
 	useEffect(() => {
-		if (!verifyProjectPath) return;
-		void loadVerify(task.id, { projectDir: verifyProjectPath, specId: task.specId });
+		if (!projectPath) return;
+		void loadVerify(task.id, { projectDir: projectPath, specId: task.specId });
 		return () => clearVerify(task.id);
-	}, [task.id, task.specId, verifyProjectPath, loadVerify, clearVerify]);
+	}, [task.id, task.specId, projectPath, loadVerify, clearVerify]);
 	const progressPercent = calculateProgress(task.subtasks);
 	// "Done" = completed or blocked (a blocked subtask, e.g. a manual e2e test,
 	// is handled by the build and counts toward completion — matches the backend).
@@ -648,17 +648,16 @@ function TaskDetailModalContent({
 			if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
 			if (event.altKey || event.ctrlKey || event.metaKey) return;
 
-			const target = event.target as HTMLElement | null;
-			if (target) {
-				const tag = target.tagName;
-				if (
-					tag === "INPUT" ||
-					tag === "TEXTAREA" ||
-					tag === "SELECT" ||
-					target.isContentEditable
-				) {
-					return;
-				}
+			// A key event always has a target: the window, or the element it came from.
+			const target = event.target as HTMLElement;
+			const tag = target.tagName;
+			if (
+				tag === "INPUT" ||
+				tag === "TEXTAREA" ||
+				tag === "SELECT" ||
+				target.isContentEditable
+			) {
+				return;
 			}
 
 			// Ne pas naviguer quand une popin secondaire est ouverte.
@@ -845,8 +844,8 @@ function TaskDetailModalContent({
 	};
 
 	// Helper function to get status badge variant
-	const getStatusBadgeVariant = (status: string, isStuck: boolean) => {
-		if (isStuck) return "warning";
+	// A stuck task has its own badge (renderTaskStatusBadges).
+	const getStatusBadgeVariant = (status: string) => {
 		switch (status) {
 			case "done":
 				return "success";
@@ -982,11 +981,11 @@ function TaskDetailModalContent({
 					{task.metadata?.prUrl && (
 						<button
 							type="button"
-							onClick={() => {
-								if (task.metadata?.prUrl) {
-									globalThis.electronAPI?.openExternal(task.metadata.prUrl);
-								}
-							}}
+							onClick={() =>
+								globalThis.electronAPI?.openExternal(
+									task.metadata?.prUrl as string,
+								)
+							}
 							className="completion-state text-sm flex items-center gap-2 text-info cursor-pointer hover:underline bg-transparent border-none p-0"
 						>
 							<GitPullRequest className="h-5 w-5" />
@@ -1309,7 +1308,7 @@ function TaskDetailModalContent({
 									    (panel-sections.ts). La barre reste au-dessus du défilement. */}
 									<TaskOverview
 										task={task}
-										projectPath={taskProject?.path ?? activeProject?.path}
+										projectPath={projectPath}
 										onOpenVerify={
 											showVerifyTab ? () => state.setActiveTab("verify") : undefined
 										}
@@ -1410,7 +1409,7 @@ function TaskDetailModalContent({
 										<TaskFiles
 											key={task.id}
 											task={task}
-											projectPath={taskProject?.path ?? activeProject?.path}
+											projectPath={projectPath}
 										/>
 									</TabsContent>
 								)}
@@ -1431,7 +1430,7 @@ function TaskDetailModalContent({
 								>
 									<TaskEmulator
 										taskId={task.id}
-										project={taskProject ?? activeProject}
+										project={project}
 										worktreePath={state.worktreeStatus?.worktreePath}
 										specId={task.specId}
 										inReview={task.status === "human_review"}
@@ -1447,7 +1446,7 @@ function TaskDetailModalContent({
 								>
 									<TaskMobilePreview
 										taskId={task.id}
-										project={taskProject ?? activeProject}
+										project={project}
 										worktreePath={state.worktreeStatus?.worktreePath}
 										specId={task.specId}
 									/>
@@ -1461,7 +1460,7 @@ function TaskDetailModalContent({
 										value="verify"
 										className="flex-1 min-h-0 overflow-y-auto mt-0"
 									>
-										<TaskVerify task={task} projectPath={verifyProjectPath} />
+										<TaskVerify task={task} projectPath={projectPath} />
 									</TabsContent>
 								)}
 
@@ -1476,9 +1475,7 @@ function TaskDetailModalContent({
 										<TaskArchitectureDelta
 											task={task}
 											entry={architectureDelta}
-											projectPath={
-												taskProject?.path ?? activeProject?.path
-											}
+											projectPath={projectPath}
 										/>
 									</TabsContent>
 								)}
@@ -1711,11 +1708,11 @@ function TaskDetailModalContent({
 			</AlertDialog>
 
 			{/* Sync from Branch Dialog */}
-			{(taskProject?.path || activeProject?.path) && (
+			{projectPath && (
 				<SyncFromBranchDialog
 					open={state.showSyncDialog}
 					task={task}
-					projectPath={(taskProject?.path || activeProject?.path) as string}
+					projectPath={projectPath}
 					onOpenChange={state.setShowSyncDialog}
 				/>
 			)}

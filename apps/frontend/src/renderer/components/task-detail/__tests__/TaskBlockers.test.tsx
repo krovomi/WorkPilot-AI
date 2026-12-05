@@ -78,6 +78,13 @@ describe("TaskBlockers", () => {
 		expect(jumpToTask).toHaveBeenCalledWith("t2");
 	});
 
+	it("shows a prerequisite in a column it does not know in the neutral colour", () => {
+		const task = makeTask("t1", { metadata: { blockedBy: ["t2"] } });
+		board(task, makeTask("t2", { status: "someday" as Task["status"] }));
+		render(<TaskBlockers task={task} />);
+		expect(screen.getByText("Task t2").closest("button")).toHaveClass("text-muted-foreground");
+	});
+
 	it("removes a prerequisite, a deleted one too", async () => {
 		const task = makeTask("t1", { metadata: { blockedBy: ["t2", "gone"] } });
 		board(task, makeTask("t2"));

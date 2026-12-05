@@ -114,3 +114,11 @@ describe("buildPhaseSubSteps", () => {
 		expect(labels.size).toBe(0);
 	});
 });
+
+describe("buildPhaseSubSteps, validation without a pass number", () => {
+	it("keeps the backend's label", () => {
+		const a = entry({ phase: "validation", subphase: "QA FIXER" });
+		const labels = buildPhaseSubSteps([a], "validation", { formatQaPass });
+		expect(labels.get(a)).toBe("QA FIXER");
+	});
+});

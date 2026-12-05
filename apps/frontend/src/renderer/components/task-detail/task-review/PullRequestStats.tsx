@@ -2,7 +2,6 @@ import {
 	ExternalLink,
 	FileCode,
 	GitBranch,
-	GitCommit,
 	Minus,
 	Plus,
 } from "lucide-react";
@@ -12,17 +11,13 @@ import { Button } from "../../ui/button";
 
 interface PullRequestStatsProps {
 	readonly prData: PRData;
-	readonly commitCount?: number;
 }
 
 /**
  * Displays PR statistics when worktree is not available
  * Shows file count, commits, additions/deletions from PR data
  */
-export function PullRequestStats({
-	prData,
-	commitCount,
-}: PullRequestStatsProps) {
+export function PullRequestStats({ prData }: PullRequestStatsProps) {
 	const { t } = useTranslation(["taskReview", "common"]);
 
 	return (
@@ -54,15 +49,6 @@ export function PullRequestStats({
 						</span>{" "}
 						{t("taskReview:merge.status.files")}
 					</span>
-					{commitCount !== undefined && (
-						<span className="flex items-center gap-1.5 text-muted-foreground">
-							<GitCommit className="h-3.5 w-3.5" />
-							<span className="font-medium text-foreground">
-								{commitCount || 0}
-							</span>{" "}
-							{t("taskReview:merge.commits")}
-						</span>
-					)}
 					<span className="flex items-center gap-1 text-success">
 						<Plus className="h-3.5 w-3.5" />
 						<span className="font-medium">{prData.additions || 0}</span>

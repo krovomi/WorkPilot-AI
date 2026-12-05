@@ -5,16 +5,19 @@
  * de l'instance, une d'un autre hôte, et l'image atterrit dans `attachments/`.
  * Le jeton ne part que vers l'hôte de l'instance, jamais vers la redirection.
  */
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	attachGitHubIssueImages,
 	attachGitLabIssueImages,
+	downloadIssueImages,
 	issueImageUrls,
 	MAX_ISSUE_IMAGE_BYTES,
 	MAX_ISSUE_IMAGES,
+	sameHost,
+	saveIssueImages,
 	sniffImage,
 } from "../issue-attachments";
 
@@ -68,6 +71,33 @@ describe("issueImageUrls", () => {
 	it("reconnaît une image à ses octets, pas à son nom", () => {
 		expect(sniffImage(PNG)?.extension).toBe("png");
 		expect(sniffImage(Buffer.from("<html>"))).toBeNull();
+	});
+
+	it("reconnaît JPEG, GIF, WebP et BMP, et rien d'approchant", () => {
+		expect(sniffImage(Buffer.from([0xff, 0xd8, 0xff, 0xe0]))?.mimeType).toBe("image/jpeg");
+		expect(sniffImage(Buffer.from([0xff, 0xd8, 0x00]))).toBeNull();
+		expect(sniffImage(Buffer.from([0xff, 0x00, 0xff]))).toBeNull();
+		expect(sniffImage(Buffer.from([0xff, 0xd8]))).toBeNull();
+		expect(sniffImage(Buffer.from("GIF87a...."))).toEqual({ mimeType: "image/gif", extension: "gif" });
+		expect(sniffImage(Buffer.from("GIF89a...."))).toEqual({ mimeType: "image/gif", extension: "gif" });
+		expect(sniffImage(Buffer.from("RIFF\0\0\0\0WEBPVP8 "))).toEqual({
+			mimeType: "image/webp",
+			extension: "webp",
+		});
+		expect(sniffImage(Buffer.from("RIFF\0\0\0\0WAVEfmt "))).toBeNull();
+		expect(sniffImage(Buffer.from("BM\0\0"))).toEqual({ mimeType: "image/bmp", extension: "bmp" });
+	});
+
+	it("ne lit rien d'un corps vide et saute une URL qui n'en est pas une", () => {
+		expect(issueImageUrls("", "https://github.com/")).toEqual([]);
+		expect(issueImageUrls("![x](http://[bad)\n![y](https://github.com/a.png)", "https://github.com/")).toEqual([
+			"https://github.com/a.png",
+		]);
+	});
+
+	it("compare les hôtes sans casse, et refuse ce qui n'est pas une URL", () => {
+		expect(sameHost("https://GitHub.com/a", "github.com")).toBe(true);
+		expect(sameHost("not a url", "github.com")).toBe(false);
 	});
 });
 
@@ -154,5 +184,125 @@ describe("attachGitLabIssueImages", () => {
 		expect(written).toEqual(["gitlab-5-image-1.png"]);
 		expect(calls.map((c) => c.url)).toEqual([api]);
 		expect(calls[0].headers["PRIVATE-TOKEN"]).toBe("glpat-tok");
+	});
+});
+
+describe("downloadIssueImages", () => {
+	const source = { host: "github.com", headers: { Authorization: "Bearer tok" } };
+	const url = (name: string) => `https://github.com/user-attachments/assets/${name}`;
+
+	it("ignore ce qu'une redirection, une réponse ou un octet ne permet pas de garder", async () => {
+		const routes: Record<string, () => Response> = {
+			// Redirection sans destination, ou vers http.
+			[url("nowhere")]: () => new Response(null, { status: 302 }),
+			[url("plain")]: () =>
+				new Response(null, { status: 301, headers: { location: "http://cdn.example.test/a.png" } }),
+			// Redirection vers un stockage qui refuse.
+			[url("refused")]: () =>
+				new Response(null, { status: 302, headers: { location: "https://cdn.example.test/r.png" } }),
+			"https://cdn.example.test/r.png": () => new Response("no", { status: 403 }),
+			// "missing" n'a pas de route : 404. Taille annoncée trop grande, corps vide.
+			[url("huge")]: () =>
+				new Response(PNG, { headers: { "content-length": String(MAX_ISSUE_IMAGE_BYTES + 1) } }),
+			[url("empty")]: () => new Response(Buffer.alloc(0)),
+			// La même image deux fois sous deux adresses.
+			[url("one")]: () => new Response(PNG),
+			[url("again")]: () => new Response(PNG),
+		};
+		const calls: Call[] = [];
+		const body = ["nowhere", "plain", "refused", "missing", "huge", "empty", "one", "again"]
+			.map((name) => `![${name}](${url(name)})`)
+			.join("\n");
+		const images = await downloadIssueImages(body, "https://github.com/", source, "p", fakeFetch(routes, calls));
+		expect(images.map((image) => image.filename)).toEqual(["p-image-1.png"]);
+		expect(calls.map((call) => call.url)).not.toContain("http://cdn.example.test/a.png");
+		const followed = calls.find((call) => call.url === "https://cdn.example.test/r.png");
+		expect(followed?.headers).toEqual({});
+	});
+
+	it("ne demande rien quand la réécriture échoue ou quitte l'hôte", async () => {
+		const calls: Call[] = [];
+		const rewrites = [
+			() => {
+				throw new Error("bad");
+			},
+			() => "https://elsewhere.example.test/a.png",
+		];
+		for (const rewrite of rewrites) {
+			const images = await downloadIssueImages(
+				`![a](${url("a")})`,
+				"https://github.com/",
+				{ ...source, rewrite },
+				"p",
+				fakeFetch({}, calls),
+			);
+			expect(images).toEqual([]);
+		}
+		expect(calls).toEqual([]);
+	});
+});
+
+describe("saveIssueImages", () => {
+	const image = { filename: "a b/../c.png", mimeType: "image/png", data: PNG };
+
+	it("n'écrit rien sans image, et un nom sans séparateur", () => {
+		const dir = specDir();
+		expect(saveIssueImages([], dir)).toEqual([]);
+		expect(existsSync(path.join(dir, "attachments"))).toBe(false);
+		expect(saveIssueImages([image], dir)).toEqual(["a_b_.._c.png"]);
+	});
+
+	it("n'échoue pas quand le dossier ou un fichier ne s'écrit pas", () => {
+		const dir = specDir();
+		// Un fichier là où irait le dossier attachments/.
+		writeFileSync(path.join(dir, "attachments"), "");
+		expect(saveIssueImages([image], dir)).toEqual([]);
+
+		const other = specDir();
+		// Un dossier là où irait le fichier.
+		const blocked = path.join(other, "attachments", "a_b_.._c.png");
+		mkdirSync(blocked, { recursive: true });
+		expect(saveIssueImages([image, { ...image, filename: "ok.png" }], other)).toEqual(["ok.png"]);
+	});
+});
+
+describe("attachGitHubIssueImages et attachGitLabIssueImages, sans images", () => {
+	it("ne lit rien d'une issue sans corps", async () => {
+		const calls: Call[] = [];
+		expect(await attachGitHubIssueImages("tok", undefined, 1, specDir(), fakeFetch({}, calls))).toEqual([]);
+		expect(
+			await attachGitLabIssueImages("tok", "https://gitlab.acme.test", "grp/app", undefined, 1, specDir(), fakeFetch({}, calls)),
+		).toEqual([]);
+		expect(calls).toEqual([]);
+	});
+
+	it("rend une liste vide quand tout échoue, sans lever", async () => {
+		expect(
+			await attachGitLabIssueImages("tok", "not a url", "grp/app", "![a](/x.png)", 1, specDir()),
+		).toEqual([]);
+		const failingDownload = (() => {
+			throw new Error("boom");
+		}) as unknown as typeof fetch;
+		const dir = specDir();
+		const image = "![a](https://github.com/user-attachments/assets/a)";
+		expect(await attachGitHubIssueImages("tok", image, 2, dir, failingDownload)).toEqual([]);
+	});
+
+	it("demande une image GitLab hors uploads telle quelle, et un projet par son id", async () => {
+		const calls: Call[] = [];
+		const asset = "https://gitlab.acme.test/grp/app/-/raw/main/shot.png";
+		const secret = "0123456789abcdef0123456789abcdef";
+		const api = `https://gitlab.acme.test/api/v4/projects/42/uploads/${secret}/err.png`;
+		const written = await attachGitLabIssueImages(
+			"tok",
+			"https://gitlab.acme.test",
+			"42",
+			`![a](${asset})\n![b](/uploads/${secret}/err.png)`,
+			3,
+			specDir(),
+			fakeFetch({ [asset]: () => new Response(PNG), [api]: () => new Response(Buffer.from("GIF89a....")) }, calls),
+		);
+		expect(written).toEqual(["gitlab-3-image-1.png", "gitlab-3-image-2.gif"]);
+		expect(calls.map((call) => call.url)).toEqual([asset, api]);
 	});
 });
