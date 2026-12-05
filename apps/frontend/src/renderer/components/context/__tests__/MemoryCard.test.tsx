@@ -149,12 +149,13 @@ describe("MemoryCard", () => {
 
 	it("shows a memory written as plain text, or as a bare JSON value, as it is", () => {
 		const { rerender } = render(<MemoryCard memory={episode("Never push on Friday.", { type: "gotcha" })} />);
-		expand();
-		expect(screen.getByText("Never push on Friday.").tagName).toBe("PRE");
+		// The note is the memory itself: shown at once, with nothing to unfold.
+		expect(screen.getByText("Never push on Friday.").tagName).toBe("P");
+		expect(screen.queryByRole("button")).toBeNull();
 		rerender(<MemoryCard memory={episode("[1, 2]", { id: "m2", type: "gotcha" })} />);
-		expect(screen.getByText("[1, 2]").tagName).toBe("PRE");
+		expect(screen.getByText("[1, 2]").tagName).toBe("P");
 		rerender(<MemoryCard memory={episode("42", { id: "m3", type: "gotcha" })} />);
-		expect(screen.getByText("42").tagName).toBe("PRE");
+		expect(screen.getByText("42").tagName).toBe("P");
 	});
 
 	it("hands a PR review to its own card, by type or by content", () => {

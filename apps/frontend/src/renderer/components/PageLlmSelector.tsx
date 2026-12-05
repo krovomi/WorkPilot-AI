@@ -108,14 +108,8 @@ export const PageLlmSelector: React.FC<PageLlmSelectorProps> = ({ page }) => {
 			},
 			pageId,
 		);
-	// Les tables de capacités sont indexées sur « anthropic », le backend sur
-	// « claude » : le résolveur rend la seconde forme, il faut demander la
-	// première — sinon l'effort disparaît de la page sur le fournisseur qui le
-	// supporte le mieux.
-	const capabilityProvider =
-		resolved.provider === "claude" ? "anthropic" : resolved.provider;
 	const supportsThinking =
-		!capabilityProvider || providerSupportsThinking(capabilityProvider);
+		!resolved.provider || providerSupportsThinking(resolved.provider);
 
 	const providerName = (id: string) =>
 		providers.find((p) => normalizeProviderId(p.name) === id)?.label ||

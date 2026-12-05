@@ -7,7 +7,11 @@ import type {
 	WorktreeCreatePRResult,
 	WorktreeStatus,
 } from "../../../../shared/types";
-import { appendImpactBlock } from "../../../../shared/utils/pr-impact-block";
+import {
+	appendImpactBlock,
+	IMPACT_FEATURES_FALLBACK,
+	IMPACT_RATING_FALLBACK,
+} from "../../../../shared/utils/pr-impact-block";
 import { cn } from "../../../lib/utils";
 import { Button } from "../../ui/button";
 import { Checkbox } from "../../ui/checkbox";
@@ -61,7 +65,7 @@ export function CreatePRDialog({
 	const [crossReviewBlocked, setCrossReviewBlocked] = useState(false);
 
 	// Impact analysis state
-	const [impactRating, setImpactRating] = useState<string>("N/A");
+	const [impactRating, setImpactRating] = useState<string>(IMPACT_RATING_FALLBACK);
 	const [impactFeatures, setImpactFeatures] = useState<string>("");
 	const [analyzedBody, setAnalyzedBody] = useState<string | null>(null);
 	const [isAnalyzing, setIsAnalyzing] = useState(false);
@@ -105,7 +109,7 @@ export function CreatePRDialog({
 			setIsCreating(false);
 			setResult(null);
 			setError(null);
-			setImpactRating("N/A");
+			setImpactRating(IMPACT_RATING_FALLBACK);
 			setImpactFeatures("");
 			setAnalyzedBody(null);
 			setAnalysisError(null);
@@ -128,8 +132,11 @@ export function CreatePRDialog({
 				if (cancelled) return;
 				if (res.success && res.data?.success) {
 					setAnalyzedBody(res.data.body ?? "");
-					setImpactRating(res.data.rating ?? "N/A");
-					setImpactFeatures(res.data.features ?? "");
+					setImpactRating(res.data.rating ?? IMPACT_RATING_FALLBACK);
+					// The backend's "not rated" label is for the PR body: the field
+					// stays empty and says "not rated" in the app's language instead.
+					const features = res.data.features ?? "";
+					setImpactFeatures(features === IMPACT_FEATURES_FALLBACK ? "" : features);
 				} else {
 					setAnalysisError(
 						res.data?.error || res.error || t("taskReview:pr.impact.analysisFailed"),
@@ -193,8 +200,8 @@ export function CreatePRDialog({
 		// Otherwise let the backend auto-generate (with N/A fallback).
 		let customBody: string | undefined;
 		if (analyzedBody !== null) {
-			const rating = impactRating.trim() || "N/A";
-			const features = impactFeatures.trim() || "Non evalue";
+			const rating = impactRating.trim() || IMPACT_RATING_FALLBACK;
+			const features = impactFeatures.trim() || IMPACT_FEATURES_FALLBACK;
 			customBody = appendImpactBlock(analyzedBody, rating, features);
 		}
 
@@ -568,7 +575,11 @@ export function CreatePRDialog({
 									id="impact-features"
 									value={impactFeatures}
 									readOnly
-									placeholder={t("taskReview:pr.impact.featuresPlaceholder")}
+									placeholder={
+										isAnalyzing
+											? t("taskReview:pr.impact.featuresPlaceholder")
+											: t("taskReview:pr.impact.notRated")
+									}
 									disabled={isAnalyzing}
 									rows={2}
 									className="resize-none bg-muted"

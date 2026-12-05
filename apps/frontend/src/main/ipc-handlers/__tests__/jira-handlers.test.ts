@@ -48,6 +48,12 @@ vi.mock("../../updater/path-resolver", () => ({
 vi.mock("../../utils/connectors-path", () => ({
 	connectorsRoot: () => "/app",
 }));
+vi.mock("../../python-env-manager", () => ({
+	getConfiguredPythonPath: () => "/venv/bin/python",
+}));
+vi.mock("../../python-detector", () => ({
+	parsePythonCommand: (command: string) => [command, ["-I"]],
+}));
 
 import { registerJiraHandlers } from "../jira-handlers";
 
@@ -101,6 +107,12 @@ beforeEach(() => {
 	registerJiraHandlers({} as Parameters<typeof registerJiraHandlers>[0], () => null);
 });
 
+/** The values the runner received: operation, then parameters. */
+const runnerCall = (index = 0) => {
+	const [command, args, options] = state.spawn.mock.calls[index];
+	return { command, args: args as string[], options, operation: args[3], params: JSON.parse(args[4]) };
+};
+
 describe("jira:checkConnection", () => {
 	it("refuses an unknown project", async () => {
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "nope")).resolves.toEqual({
@@ -110,50 +122,39 @@ describe("jira:checkConnection", () => {
 	});
 
 	it("says not configured without credentials, an env file, or a readable one", async () => {
-		const notConfigured = {
-			success: true,
-			data: { connected: false, error: "Jira not configured" },
-		};
-		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "bare")).resolves.toEqual(
-			notConfigured,
-		);
+		const notConfigured = { success: true, data: { connected: false, error: "JIRA_NOT_CONFIGURED" } };
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "bare")).resolves.toEqual(notConfigured);
 		state.envThrows = true;
-		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(
-			notConfigured,
-		);
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
 		state.envThrows = false;
 		state.env = { JIRA_INSTANCE_URL: CONFIGURED.JIRA_INSTANCE_URL };
-		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(
-			notConfigured,
-		);
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
 		state.env = {};
-		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(
-			notConfigured,
-		);
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
 		expect(state.spawn).not.toHaveBeenCalled();
 	});
 
-	it("runs the connector in the project's folder with the credentials in its environment", async () => {
-		connectorAnswers({ stdout: JSON.stringify({ data: { user: "me" } }) });
+	it("runs the backend runner with WorkPilot's Python, values as arguments, credentials in the environment", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ data: { projectKey: "WP" } }) });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
-			data: {
-				connected: true,
-				instanceUrl: CONFIGURED.JIRA_INSTANCE_URL,
-				projectKey: "WP",
-			},
+			data: { connected: true, instanceUrl: CONFIGURED.JIRA_INSTANCE_URL, projectKey: "WP" },
 		});
-		const [command, args, options] = state.spawn.mock.calls[0];
-		expect(command).toBe("python");
-		expect(args[0]).toBe("-c");
-		expect(args[1]).toContain("operation = 'test_connection'");
-		expect(args[1]).not.toContain(CONFIGURED.JIRA_API_TOKEN);
+		const { command, args, options, operation, params } = runnerCall();
+		expect(command).toBe("/venv/bin/python");
+		expect(args[0]).toBe("-I");
+		expect(args[1]).toMatch(/runners[\\/]jira[\\/]connector_call\.py$/);
+		expect(args[2]).toBe("/app");
+		expect(operation).toBe("test_connection");
+		expect(params).toEqual({});
+		expect(args.join(" ")).not.toContain(CONFIGURED.JIRA_API_TOKEN);
 		expect(options.cwd).toMatch(/repo[\\/]\.workpilot$/);
 		expect(options.env).toMatchObject({
 			JIRA_URL: CONFIGURED.JIRA_INSTANCE_URL,
 			JIRA_EMAIL: CONFIGURED.JIRA_EMAIL,
 			JIRA_API_TOKEN: CONFIGURED.JIRA_API_TOKEN,
 			JIRA_PROJECT_KEY: "WP",
+			PYTHONIOENCODING: "utf-8",
 		});
 	});
 
@@ -164,35 +165,51 @@ describe("jira:checkConnection", () => {
 			success: true,
 			data: { connected: true, instanceUrl: CONFIGURED.JIRA_INSTANCE_URL, projectKey: undefined },
 		});
-		expect(state.spawn.mock.calls[0][2].env.JIRA_PROJECT_KEY).toBeUndefined();
+		expect(runnerCall().options.env.JIRA_PROJECT_KEY).toBeUndefined();
 	});
 
-	it("reports the connector's refusal, its crash and an unparsable answer", async () => {
-		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
-		connectorAnswers({ stdout: JSON.stringify({ error: "401 Unauthorized" }) });
+	it("passes a code the screen knows, and anything else as it was worded", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ error: "401", code: "JIRA_AUTH_FAILED" }), code: 1 });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
-			data: { connected: false, error: "401 Unauthorized" },
+			data: { connected: false, error: "JIRA_AUTH_FAILED" },
 		});
-		connectorAnswers({ stdout: '{"error":"bad"}', stderr: "Traceback", code: 1 });
+		connectorAnswers({ stdout: JSON.stringify({ error: "Jira says no", code: "JIRA_API_ERROR" }), code: 1 });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
-			data: { connected: false, error: 'Traceback\n{"error":"bad"}' },
+			data: { connected: false, error: "Jira says no" },
+		});
+		connectorAnswers({ stdout: '{"error":"bad"}', code: 1 });
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
+			success: true,
+			data: { connected: false, error: "bad" },
+		});
+		connectorAnswers({ stderr: "Traceback", stdout: "noise", code: 1 });
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
+			success: true,
+			data: { connected: false, error: "Traceback\nnoise" },
 		});
 		connectorAnswers({ code: 2 });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
 			data: { connected: false, error: "Process exited with code 2" },
 		});
-		connectorAnswers({ stdout: "not json" });
+		connectorAnswers({ stdout: "null", code: 0 });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
-			data: { connected: false, error: "Failed to parse response: not json" },
+			data: { connected: false, error: "null" },
 		});
-		connectorAnswers({ error: new Error("spawn python ENOENT") });
+		connectorAnswers({ error: new Error("spawn ENOENT") });
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual({
 			success: true,
-			data: { connected: false, error: "spawn python ENOENT" },
+			data: { connected: false, error: "JIRA_PYTHON_UNAVAILABLE" },
+		});
+	});
+
+	it("reads the last line as the answer, after anything printed before it", async () => {
+		connectorAnswers({ stdout: `a warning\n${JSON.stringify({ data: { projectKey: "WP" } })}` });
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toMatchObject({
+			data: { connected: true },
 		});
 	});
 
@@ -208,46 +225,46 @@ describe("jira:checkConnection", () => {
 });
 
 describe("jira:getIssues", () => {
-	it("refuses an unknown or unconfigured project", async () => {
+	it("refuses an unknown or unconfigured project, or one without a key", async () => {
 		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "nope")).resolves.toEqual({
 			success: false,
 			error: "Project not found",
 		});
 		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "bare")).resolves.toEqual({
 			success: false,
-			error: "Jira not configured for this project",
+			error: "JIRA_NOT_CONFIGURED",
 		});
+		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
+		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({
+			success: false,
+			error: "JIRA_PROJECT_KEY_REQUIRED",
+		});
+		expect(state.spawn).not.toHaveBeenCalled();
 	});
 
 	it("lists the project's issues, 100 by default", async () => {
 		const items = [{ id: "WP-1", title: "Login" }];
 		connectorAnswers({ stdout: JSON.stringify({ data: items }) });
-		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({
-			success: true,
-			data: items,
+		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({ success: true, data: items });
+		expect(runnerCall()).toMatchObject({
+			operation: "list_issues",
+			params: { project_key: "WP", max_results: 100 },
 		});
-		expect(state.spawn.mock.calls[0][1][1]).toContain(
-			'params = {"project_key":"WP","max_results":100}',
-		);
 		connectorAnswers({ stdout: JSON.stringify({ data: [] }) });
 		await call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1", 5);
-		expect(state.spawn.mock.calls[1][1][1]).toContain('"max_results":5');
+		expect(runnerCall(1).params.max_results).toBe(5);
 	});
 
 	it("returns the connector's error", async () => {
-		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
-		connectorAnswers({ stdout: JSON.stringify({ error: "Jira project key is required" }) });
+		connectorAnswers({ stdout: JSON.stringify({ error: "x", code: "JIRA_PROJECT_NOT_FOUND" }), code: 1 });
 		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({
 			success: false,
-			error: "Jira project key is required",
+			error: "JIRA_PROJECT_NOT_FOUND",
 		});
 		state.spawn.mockImplementationOnce(() => {
 			throw 7;
 		});
-		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({
-			success: false,
-			error: "7",
-		});
+		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES, "p1")).resolves.toEqual({ success: false, error: "7" });
 	});
 });
 
@@ -259,7 +276,7 @@ describe("jira:getIssue", () => {
 		});
 		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUE, "bare", "WP-1")).resolves.toEqual({
 			success: false,
-			error: "Jira not configured for this project",
+			error: "JIRA_NOT_CONFIGURED",
 		});
 	});
 
@@ -269,15 +286,14 @@ describe("jira:getIssue", () => {
 			success: true,
 			data: { id: "WP-7" },
 		});
-		expect(state.spawn.mock.calls[0][1][1]).toContain('params = {"issue_key":"WP-7"}');
+		expect(runnerCall()).toMatchObject({ operation: "get_issue", params: { issue_key: "WP-7" } });
 	});
 
 	it("returns the connector's error", async () => {
-		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
-		connectorAnswers({ stdout: JSON.stringify({ error: "Issue does not exist" }) });
+		connectorAnswers({ stdout: JSON.stringify({ error: "x", code: "JIRA_ISSUE_NOT_FOUND" }), code: 1 });
 		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUE, "p1", "WP-404")).resolves.toEqual({
 			success: false,
-			error: "Issue does not exist",
+			error: "JIRA_ISSUE_NOT_FOUND",
 		});
 		state.spawn.mockImplementationOnce(() => {
 			throw "gone";
@@ -297,7 +313,7 @@ describe("jira:getAttachments", () => {
 		});
 		await expect(call(IPC_CHANNELS.JIRA_GET_ATTACHMENTS, "bare", "WP-1")).resolves.toEqual({
 			success: false,
-			error: "Jira not configured for this project",
+			error: "JIRA_NOT_CONFIGURED",
 		});
 		expect(state.images).not.toHaveBeenCalled();
 	});
@@ -315,5 +331,45 @@ describe("jira:getAttachments", () => {
 			},
 			"WP-1",
 		);
+	});
+});
+
+describe("jira:testConnection", () => {
+	const fields = { instanceUrl: "https://new.atlassian.net", email: "a@b.test", apiToken: "typed" };
+
+	it("tests what the screen holds, its project key included, from the project's folder", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ data: { projectKey: "NEW" } }) });
+		await expect(
+			call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1", projectKey: "new" }),
+		).resolves.toEqual({
+			success: true,
+			data: { connected: true, instanceUrl: fields.instanceUrl, projectKey: "NEW" },
+		});
+		const { options, operation } = runnerCall();
+		expect(operation).toBe("test_connection");
+		expect(options.cwd).toMatch(/repo[\\/]\.workpilot$/);
+		expect(options.env).toMatchObject({
+			JIRA_URL: fields.instanceUrl,
+			JIRA_API_TOKEN: "typed",
+			JIRA_PROJECT_KEY: "new",
+		});
+	});
+
+	it("keeps the stored key when the screen sends none, and none when it sends an empty one", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1" });
+		expect(runnerCall().options.env.JIRA_PROJECT_KEY).toBe("WP");
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1", projectKey: "" });
+		expect(runnerCall(1).options.env.JIRA_PROJECT_KEY).toBeUndefined();
+	});
+
+	it("reports a failure as data", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ error: "x", code: "JIRA_UNREACHABLE" }), code: 1 });
+		await expect(call(IPC_CHANNELS.JIRA_TEST_CONNECTION, fields)).resolves.toEqual({
+			success: true,
+			data: { connected: false, error: "JIRA_UNREACHABLE" },
+		});
+		expect(runnerCall().options.cwd).toBe(process.cwd());
 	});
 });

@@ -1867,9 +1867,9 @@
 	},
 	"jira": {
 		"title": "Jira Integration",
-		"description": "Configure and manage Jira Cloud issue synchronization",
+		"description": "Connect a Jira project to import its issues into the Kanban board",
 		"enable": "Enable Jira Integration",
-		"enableDescription": "Sync issues with Jira Cloud for bidirectional task tracking",
+		"enableDescription": "Import Jira issues into the Kanban board, with their images and acceptance criteria",
 		"instanceUrl": "Jira Instance URL",
 		"instanceUrlPlaceholder": "https://your-org.atlassian.net",
 		"instanceUrlDescription": "Your Jira Cloud instance URL (e.g., https://your-org.atlassian.net)",
@@ -1883,8 +1883,6 @@
 		"projectKey": "Default Project Key",
 		"projectKeyPlaceholder": "PROJ",
 		"projectKeyDescription": "The Jira project key to sync issues from (e.g., PROJ, DEV, TEAM)",
-		"autoSync": "Auto-sync issues",
-		"autoSyncDescription": "Automatically sync Jira issues when the project is opened",
 		"testConnection": "Test Connection",
 		"connected": "Connected",
 		"connectionFailed": "Connection failed",
@@ -3278,5 +3276,16 @@
 		"retentionHint": "After their last update, on the captures branch. 0: no limit.",
 		"branch": "Captures branch",
 		"branchHint": "Never merged, shares no history with the code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira is not configured for this project: fill in the URL, e-mail and API token in the project settings.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Enter the Jira project key (for example PROJ) in the project settings.",
+		"JIRA_AUTH_FAILED": "Jira refuses these credentials: check the e-mail and the API token (a token expires after one year at most).",
+		"JIRA_PROJECT_NOT_FOUND": "This Jira project does not exist or this account cannot see it: check the project key.",
+		"JIRA_ISSUE_NOT_FOUND": "This issue does not exist or this account cannot see it.",
+		"JIRA_UNREACHABLE": "Jira cannot be reached at this address: check the URL and the network connection.",
+		"JIRA_INVALID_PROJECT_KEY": "Invalid Jira project key: a letter followed by letters, digits or \"_\".",
+		"JIRA_INVALID_ISSUE_KEY": "Invalid issue key: it reads PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "WorkPilot's Python environment is not ready: open the settings to repair it, then try again."
 	}
 }

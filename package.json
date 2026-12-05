@@ -58,7 +58,7 @@
 		"electron"
 	],
 	"devDependencies": {
-		"concurrently": "^10.0.7"
+		"concurrently": "^10.1.0"
 	},
 	"dependencies": {
 		"@lydell/node-pty": "1.1.0",

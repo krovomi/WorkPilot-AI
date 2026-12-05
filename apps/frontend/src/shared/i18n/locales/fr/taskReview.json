@@ -170,7 +170,8 @@
 			"rating5": "énorme impact",
 			"featuresLabel": "Fonctionnalité(s) impactée(s)",
 			"featuresPlaceholder": "Ex : Fiche véhicule, doc de vente, ...",
-			"featuresHint": "Liste courte, séparée par des virgules"
+			"featuresHint": "Liste courte, séparée par des virgules",
+			"notRated": "Non évalué"
 		},
 		"warnings": {
 			"emptyBranch": "Aucun commit à pousser : la branche est identique à « {{base}} ». La PR serait vide. Vérifiez que l'agent a bien commité ses changements ou qu'il ne s'agit pas d'une tâche dupliquée déjà fusionnée."

@@ -3260,8 +3260,12 @@
 			"you": "You:",
 			"arbiter": "Arbiter:",
 			"metrics": "Track record",
-			"metricsLine_one": "{{month}}: {{count}} arbitrated, followed {{percent}}%, {{merges}} merges proposed",
-			"metricsLine_other": "{{month}}: {{count}} arbitrated, followed {{percent}}%, {{merges}} merges proposed",
+			"metricsLine_one": "{{month}}: {{arbitrated}}, followed {{percent}}%, {{merges}}",
+			"metricsLine_other": "{{month}}: {{arbitrated}}, followed {{percent}}%, {{merges}}",
+			"metricsArbitrated_one": "{{count}} arbitrated",
+			"metricsArbitrated_other": "{{count}} arbitrated",
+			"metricsMerges_one": "{{count}} merge proposed",
+			"metricsMerges_other": "{{count}} merges proposed",
 			"noMetrics": "No arbitrated run has been closed yet in this project."
 		}
 	},

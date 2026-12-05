@@ -223,22 +223,28 @@ class JiraConnector:
 
     # ── Issue operations ─────────────────────────────────────────────
 
+    #: Issues one ``/search/jql`` page asks for: Jira Cloud gives at most 100
+    #: when fields beyond ``id`` are requested.
+    SEARCH_PAGE_SIZE = 100
+
     def search_issues(
         self,
         project_key: str,
         jql_filter: str | None = None,
         max_results: int = 50,
-        start_at: int = 0,
         fields: list[str] | None = None,
     ) -> list[JiraIssue]:
         """Search for issues using JQL (Jira Query Language).
+
+        ``/rest/api/3/search/jql`` pages with ``nextPageToken`` (it has no
+        ``startAt`` and no ``total``): pages are read until ``max_results``
+        issues are in hand or Jira says the last page was reached.
 
         Args:
             project_key: The project key to filter by.
             jql_filter: Additional JQL filter conditions. If None,
                 returns all issues in the project.
             max_results: Maximum number of issues to return.
-            start_at: Index of the first result to return (pagination).
             fields: List of fields to include. Defaults to
                 ``DEFAULT_FIELDS``.
 
@@ -248,7 +254,8 @@ class JiraConnector:
         Raises:
             JiraAPIError: If the API call fails.
         """
-        jql = f"project = {project_key}"
+        # Quoted: a project key that is also a JQL word stays a value.
+        jql = f'project = "{project_key}"'
         if jql_filter:
             jql = f"{jql} AND {jql_filter}"
         # No issuetype restriction is applied so every issue type — including
@@ -267,28 +274,30 @@ class JiraConnector:
         if ac_field_id and ac_field_id not in requested_fields:
             requested_fields.append(ac_field_id)
 
-        params = {
-            "jql": jql,
-            "maxResults": max_results,
-            "startAt": start_at,
-            "fields": ",".join(requested_fields),
-        }
+        issues: list[JiraIssue] = []
+        token: str | None = None
+        while len(issues) < max_results:
+            params: dict[str, Any] = {
+                "jql": jql,
+                "maxResults": min(self.SEARCH_PAGE_SIZE, max_results - len(issues)),
+                "fields": ",".join(requested_fields),
+            }
+            if token:
+                params["nextPageToken"] = token
+            data = self._client.get("/rest/api/3/search/jql", params=params)
+            page = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            issues.extend(page)
+            token = data.get("nextPageToken")
+            if not page or not token or data.get("isLast", False):
+                break
 
-        data = self._client.get(
-            "/rest/api/3/search/jql",
-            params=params,
-        )
-
-        issues_data = data.get("issues", [])
-        issues = [JiraIssue.from_api_response(i) for i in issues_data]
+        issues = issues[:max_results]
         for issue in issues:
             self._populate_acceptance_criteria(issue)
 
-        total = data.get("total", len(issues))
         logger.info(
-            "Found %d issues (total: %d) for project '%s'.",
+            "Found %d issues for project '%s'.",
             len(issues),
-            total,
             project_key,
         )
         return issues

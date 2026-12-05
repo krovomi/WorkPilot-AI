@@ -49,6 +49,8 @@ vi.mock("../../project-store", () => ({
 	},
 }));
 vi.mock("../../project-env-file", () => ({ readProjectEnv: () => state.env }));
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "/venv/bin/python" }));
+vi.mock("../../python-detector", () => ({ parsePythonCommand: (command: string) => [command, []] }));
 
 import { azureDevOpsCallArgs, callAzureDevOpsPython } from "../azure-devops-connector";
 import { registerAzureDevOpsHandlers } from "../azure-devops-handlers";
@@ -102,7 +104,8 @@ describe("a connector call", () => {
 			delete process.env.GITHUB_TOKEN;
 		}
 		const [call] = state.spawned;
-		expect(call.command).toBe("python");
+		// The backend's Python, which has the Azure DevOps SDK, not whatever `python` is.
+		expect(call.command).toBe("/venv/bin/python");
 		expect(call.options.cwd).toBe("/work/p");
 		expect(call.options.env.AZURE_DEVOPS_PAT).toBe("x");
 		expect(call.options.env.PYTHONIOENCODING).toBe("utf-8");
