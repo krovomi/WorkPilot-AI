@@ -39,13 +39,26 @@ vi.mock("electron", async (importOriginal) => {
 
 // vi.mock factories are hoisted above the imports, so the shared mock state has
 // to be hoisted with them (cannot reference module-level consts otherwise).
-const { mockProjects, mockTasksByProject, invalidateTasksCache } = vi.hoisted(
+const { mockProjects, mockTasksByProject, invalidateTasksCache, fsFail } = vi.hoisted(
 	() => ({
 		mockProjects: [] as Project[],
 		mockTasksByProject: new Map<string, Task[]>(),
 		invalidateTasksCache: vi.fn(),
+		fsFail: { copy: false },
 	}),
 );
+
+// The real file system, except a copy of the attachments refused on demand.
+vi.mock("node:fs", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("node:fs")>();
+	return {
+		...actual,
+		cpSync: (...args: Parameters<typeof actual.cpSync>) => {
+			if (fsFail.copy) throw new Error("copy refused");
+			return actual.cpSync(...args);
+		},
+	};
+});
 
 // Mock the project store used by both crud-handlers and findTaskAndProject.
 vi.mock("../../../project-store", () => ({
@@ -82,6 +95,7 @@ describe("TASK_DUPLICATE handler", () => {
 
 	beforeEach(() => {
 		vi.clearAllMocks();
+		fsFail.copy = false;
 		mockProjects.length = 0;
 		mockTasksByProject.clear();
 
@@ -372,5 +386,75 @@ describe("TASK_DUPLICATE handler", () => {
 		const result = await duplicateHandler(null, "009-ghost");
 		expect(result.success).toBe(false);
 		expect(result.error).toContain("Source spec directory not found");
+	});
+
+	function source(over: Partial<Task>): Task {
+		const task = { ...(mockTasksByProject.get("proj-1") as Task[])[0], ...over };
+		mockTasksByProject.set("proj-1", [task]);
+		return task;
+	}
+
+	it("numbers after the highest spec folder, and names an untitled task", async () => {
+		mkdirSync(path.join(specsDir, "drafts"));
+		mkdirSync(path.join(specsDir, "007-later"));
+		writeFileSync(path.join(specsDir, "099-notes.md"), "not a spec", "utf-8");
+		source({ title: "", description: undefined as unknown as string, metadata: undefined });
+
+		const result = await duplicateHandler(null, sourceSpecId);
+
+		expect(result.data.id).toBe("008-untitled-copy");
+		expect(result.data.title).toBe("Untitled (copy)");
+		expect(result.data.metadata).toEqual({ sourceType: "manual", duplicatedFrom: sourceSpecId });
+	});
+
+	it("starts at 001 when no spec folder is numbered", async () => {
+		const unnumbered = path.join(specsDir, "imported");
+		mkdirSync(unnumbered);
+		rmSync(path.join(specsDir, sourceSpecId), { recursive: true });
+		source({ id: "imported", specId: "imported" });
+
+		const result = await duplicateHandler(null, "imported", "Again");
+
+		expect(result.data.id).toBe("001-again");
+		expect(result.data.description).toBe("Do the thing.");
+		expect(existsSync(path.join(specsDir, "001-again", "attachments"))).toBe(false);
+	});
+
+	it("keeps the task's own description when requirements carry no text to reuse", async () => {
+		writeFileSync(
+			path.join(specsDir, sourceSpecId, "requirements.json"),
+			JSON.stringify({ workflow_type: "feature" }),
+			"utf-8",
+		);
+		source({ description: "From the card" });
+
+		const result = await duplicateHandler(null, sourceSpecId);
+
+		const req = JSON.parse(readFileSync(path.join(specsDir, result.data.id, "requirements.json"), "utf-8"));
+		expect(req).toEqual({ workflow_type: "feature" });
+		expect(result.data.description).toBe("From the card");
+	});
+
+	it("still duplicates when spec.md, requirements or attachments cannot be copied", async () => {
+		const sourceDir = path.join(specsDir, sourceSpecId);
+		rmSync(path.join(sourceDir, "spec.md"));
+		mkdirSync(path.join(sourceDir, "spec.md"));
+		writeFileSync(path.join(sourceDir, "requirements.json"), "{ cut", "utf-8");
+		fsFail.copy = true;
+		const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+		const result = await duplicateHandler(null, sourceSpecId);
+
+		expect(result.success).toBe(true);
+		const dir = path.join(specsDir, result.data.id);
+		expect(existsSync(path.join(dir, "spec.md"))).toBe(false);
+		expect(existsSync(path.join(dir, "requirements.json"))).toBe(false);
+		expect(existsSync(path.join(dir, "attachments"))).toBe(false);
+		expect(errors.mock.calls.map((c) => c[0])).toEqual([
+			"[TASK_DUPLICATE] Failed to copy spec.md:",
+			"[TASK_DUPLICATE] Failed to copy requirements.json:",
+			"[TASK_DUPLICATE] Failed to copy attachments:",
+		]);
+		errors.mockRestore();
 	});
 });

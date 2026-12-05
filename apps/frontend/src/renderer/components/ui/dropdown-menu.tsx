@@ -3,6 +3,7 @@ import { Check, ChevronRight, Circle } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../../lib/utils";
+import { hoverLeave, hoverMove } from "./menu-hover";
 
 const DropdownMenu = DropdownMenuPrimitive.Root;
 
@@ -21,9 +22,11 @@ const DropdownMenuSubTrigger = React.forwardRef<
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubTrigger> & {
 		inset?: boolean;
 	}
->(({ className, inset, children, ...props }, ref) => (
+>(({ className, inset, children, onPointerMove, onPointerLeave, ...props }, ref) => (
 	<DropdownMenuPrimitive.SubTrigger
 		ref={ref}
+		onPointerMove={hoverMove(onPointerMove)}
+		onPointerLeave={hoverLeave(onPointerLeave)}
 		className={cn(
 			"flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none focus:bg-accent data-[state=open]:bg-accent",
 			inset && "pl-8",
@@ -41,9 +44,10 @@ DropdownMenuSubTrigger.displayName =
 const DropdownMenuSubContent = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.SubContent>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.SubContent>
->(({ className, ...props }, ref) => (
+>(({ className, onPointerMove, ...props }, ref) => (
 	<DropdownMenuPrimitive.SubContent
 		ref={ref}
+		onPointerMove={hoverMove(onPointerMove)}
 		className={cn(
 			"z-50 min-w-[8rem] overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
 			className,
@@ -57,10 +61,11 @@ DropdownMenuSubContent.displayName =
 const DropdownMenuContent = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.Content>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content>
->(({ className, sideOffset = 4, collisionPadding = 8, ...props }, ref) => (
+>(({ className, sideOffset = 4, collisionPadding = 8, onPointerMove, ...props }, ref) => (
 	<DropdownMenuPrimitive.Portal>
 		<DropdownMenuPrimitive.Content
 			ref={ref}
+			onPointerMove={hoverMove(onPointerMove)}
 			sideOffset={sideOffset}
 			collisionPadding={collisionPadding}
 			className={cn(
@@ -80,9 +85,11 @@ const DropdownMenuItem = React.forwardRef<
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Item> & {
 		inset?: boolean;
 	}
->(({ className, inset, ...props }, ref) => (
+>(({ className, inset, onPointerMove, onPointerLeave, ...props }, ref) => (
 	<DropdownMenuPrimitive.Item
 		ref={ref}
+		onPointerMove={hoverMove(onPointerMove)}
+		onPointerLeave={hoverLeave(onPointerLeave)}
 		className={cn(
 			"relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
 			inset && "pl-8",
@@ -96,9 +103,11 @@ DropdownMenuItem.displayName = DropdownMenuPrimitive.Item.displayName;
 const DropdownMenuCheckboxItem = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.CheckboxItem>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.CheckboxItem>
->(({ className, children, checked, ...props }, ref) => (
+>(({ className, children, checked, onPointerMove, onPointerLeave, ...props }, ref) => (
 	<DropdownMenuPrimitive.CheckboxItem
 		ref={ref}
+		onPointerMove={hoverMove(onPointerMove)}
+		onPointerLeave={hoverLeave(onPointerLeave)}
 		className={cn(
 			"relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
 			className,
@@ -120,9 +129,11 @@ DropdownMenuCheckboxItem.displayName =
 const DropdownMenuRadioItem = React.forwardRef<
 	React.ElementRef<typeof DropdownMenuPrimitive.RadioItem>,
 	React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.RadioItem>
->(({ className, children, ...props }, ref) => (
+>(({ className, children, onPointerMove, onPointerLeave, ...props }, ref) => (
 	<DropdownMenuPrimitive.RadioItem
 		ref={ref}
+		onPointerMove={hoverMove(onPointerMove)}
+		onPointerLeave={hoverLeave(onPointerLeave)}
 		className={cn(
 			"relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-8 pr-2 text-sm outline-none transition-colors focus:bg-accent focus:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50",
 			className,

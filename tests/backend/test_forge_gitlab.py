@@ -368,3 +368,24 @@ def test_reads_need_read_writes_need_write():
     base = "/api/features/forge/gitlab"
     assert permission_for("POST", f"{base}/read", "vcs") == "vcs.read"
     assert permission_for("POST", f"{base}/write", "vcs") == "vcs.write"
+
+
+@pytest.mark.asyncio
+async def test_a_write_route_never_reads(server):
+    from shared_features.forge import RestCall, github_write
+    from shared_features.forge_gitlab import gitlab_write
+
+    for route, endpoint in ((gitlab_write, ENC), (github_write, "/repos/acme/shop")):
+        async with await _db() as db:
+            with pytest.raises(HTTPException) as refused:
+                await route(
+                    RestCall(endpoint=endpoint),
+                    _request("u-ada", "vcs.read", "vcs.write"),
+                    _scope(server),
+                    db,
+                )
+        assert (refused.value.status_code, refused.value.detail) == (
+            405,
+            "Use the read route",
+        )
+    assert server["sent"] == []
