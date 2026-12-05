@@ -29,6 +29,7 @@ import { Textarea } from "../../ui/textarea";
 import { dateLocale } from "@shared/utils/date-format";
 
 import { NativeSelect } from "../../ui/native-select";
+import { type Draft, WEEKDAYS, draftOf, emptyDraft, ruleInput } from "./automation-draft";
 interface AutomationsIntegrationProps {
 	readonly projectId: string;
 }
@@ -40,7 +41,6 @@ const TRIGGERS: AutomationTriggerType[] = [
 	"pr_opened",
 	"prod_incident",
 ];
-const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0];
 /** Reasons whose raw message says more than the translated line. */
 const RAW_DETAIL = new Set<AutomationReason>([
 	"source_failed",
@@ -48,114 +48,6 @@ const RAW_DETAIL = new Set<AutomationReason>([
 	"not_started",
 	"review_failed",
 ]);
-
-interface Draft {
-	id?: string;
-	name: string;
-	enabled: boolean;
-	type: AutomationTriggerType;
-	label: string;
-	branch: string;
-	base: string;
-	time: string;
-	days: number[];
-	title: string;
-	prompt: string;
-	/** `prod_incident`: the Sentry organisation, project and host; empty for the inbox only. */
-	sentryOrg: string;
-	sentryProject: string;
-	sentryHost: string;
-	kind: TaskKind | "";
-	engine: EngineTrio | null;
-	draft: boolean;
-	dailyCap: number;
-}
-
-function emptyDraft(): Draft {
-	return {
-		name: "",
-		enabled: true,
-		type: "issue_labeled",
-		label: "",
-		branch: "",
-		base: "",
-		time: "09:00",
-		days: [1, 2, 3, 4, 5],
-		title: "",
-		prompt: "",
-		sentryOrg: "",
-		sentryProject: "",
-		sentryHost: "",
-		kind: "",
-		engine: null,
-		draft: true,
-		dailyCap: 3,
-	};
-}
-
-function draftOf(rule: AutomationRule): Draft {
-	const draft = emptyDraft();
-	const trigger = rule.trigger;
-	return {
-		...draft,
-		id: rule.id,
-		name: rule.name,
-		enabled: rule.enabled,
-		type: trigger.type,
-		label: trigger.type === "issue_labeled" ? trigger.label : "",
-		branch: trigger.type === "ci_failed" ? (trigger.branch ?? "") : "",
-		base: trigger.type === "pr_opened" ? (trigger.base ?? "") : "",
-		...(trigger.type === "schedule" && {
-			time: trigger.time,
-			days: trigger.days,
-			title: trigger.title,
-			prompt: trigger.prompt,
-		}),
-		...(trigger.type === "prod_incident" && {
-			sentryOrg: trigger.org ?? "",
-			sentryProject: trigger.project ?? "",
-			sentryHost: trigger.host ?? "",
-		}),
-		kind: rule.kind ?? "",
-		engine: rule.engine ?? null,
-		draft: rule.draft,
-		dailyCap: rule.dailyCap,
-	};
-}
-
-function ruleInput(draft: Draft): Record<string, unknown> {
-	const trigger =
-		draft.type === "issue_labeled"
-			? { type: draft.type, label: draft.label }
-			: draft.type === "ci_failed"
-				? { type: draft.type, branch: draft.branch }
-				: draft.type === "pr_opened"
-					? { type: draft.type, base: draft.base }
-					: draft.type === "prod_incident"
-						? {
-								type: draft.type,
-								org: draft.sentryOrg.trim(),
-								project: draft.sentryProject.trim(),
-								host: draft.sentryHost.trim(),
-							}
-						: {
-							type: draft.type,
-							time: draft.time,
-							days: draft.days,
-							title: draft.title,
-							prompt: draft.prompt,
-						};
-	return {
-		...(draft.id && { id: draft.id }),
-		name: draft.name,
-		enabled: draft.enabled,
-		trigger,
-		...(draft.kind && { kind: draft.kind }),
-		...(draft.engine && { engine: draft.engine }),
-		draft: draft.draft,
-		dailyCap: draft.dailyCap,
-	};
-}
 
 /**
  * Automations of a project: a rule turns an event into a Kanban card, or a
@@ -257,11 +149,19 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 				return t("automations.summary.ci_failed", {
 					branch: trigger.branch || t("automations.mainBranch"),
 				});
-			case "schedule":
-				return t("automations.summary.schedule", {
-					time: trigger.time,
-					days: trigger.days.map(dayName).join(", "),
-				});
+			case "schedule": {
+				const when =
+					trigger.cron !== undefined
+						? t("automations.summary.scheduleCron", { cron: trigger.cron })
+						: t("automations.summary.schedule", {
+								time: trigger.time,
+								days: trigger.days.map(dayName).join(", "),
+							});
+				const chained = trigger.chain?.length ?? 0;
+				return chained > 0
+					? t("automations.summary.withChain", { when, count: chained + 1 })
+					: when;
+			}
 			case "pr_opened":
 				return t("automations.summary.pr_opened", {
 					base: trigger.base || t("automations.anyBranch"),
@@ -439,6 +339,18 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 
 					{editing.type === "schedule" && (
 						<div className="space-y-4">
+							{editing.cron ? (
+								<div className="space-y-2">
+									<Label htmlFor="automation-cron">{t("automations.fields.cron")}</Label>
+									<Input
+										id="automation-cron"
+										className="font-mono"
+										value={editing.cron}
+										maxLength={100}
+										onChange={(e) => setEditing({ ...editing, cron: e.target.value })}
+									/>
+								</div>
+							) : (
 							<div className="flex flex-wrap items-end gap-4">
 								<div className="space-y-2">
 									<Label htmlFor="automation-time">{t("automations.fields.time")}</Label>
@@ -476,6 +388,7 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 									</div>
 								</fieldset>
 							</div>
+							)}
 							<div className="space-y-2">
 								<Label htmlFor="automation-title">{t("automations.fields.title")}</Label>
 								<Input
@@ -494,6 +407,11 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 									onChange={(e) => setEditing({ ...editing, prompt: e.target.value })}
 								/>
 								<p className="text-xs text-muted-foreground">{t("automations.help.schedule")}</p>
+								{editing.chain.length > 0 && (
+									<p className="text-xs text-muted-foreground">
+										{t("automations.help.chainKept", { count: editing.chain.length })}
+									</p>
+								)}
 							</div>
 						</div>
 					)}

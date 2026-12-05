@@ -4,7 +4,6 @@ Data models and type definitions for AI analyzer.
 
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
 
 
 class AnalyzerType(str, Enum):
@@ -32,27 +31,6 @@ class CostEstimate:
     files_to_analyze: int
     routes_count: int = 0
     models_count: int = 0
-
-
-@dataclass
-class AnalysisResult:
-    """Result from a complete AI analysis."""
-
-    analysis_timestamp: str
-    project_dir: str
-    cost_estimate: dict[str, Any]
-    overall_score: int
-    analyzers: dict[str, dict[str, Any]]
-
-    def to_dict(self) -> dict[str, Any]:
-        """Convert to dictionary for JSON serialization."""
-        return {
-            "analysis_timestamp": self.analysis_timestamp,
-            "project_dir": self.project_dir,
-            "cost_estimate": self.cost_estimate,
-            "overall_score": self.overall_score,
-            **self.analyzers,
-        }
 
 
 @dataclass

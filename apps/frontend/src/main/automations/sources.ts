@@ -15,6 +15,7 @@ import type {
 	Project,
 	ScheduleTrigger,
 } from "../../shared/types";
+import { lastCronSlotToday, nextCronSlot, parseCron } from "../../shared/utils/cron";
 import type {
 	PipelineProviderAdapter,
 	PipelineRun,
@@ -325,30 +326,61 @@ export function localDate(date: Date): string {
 
 /**
  * Today's slot, once its time has passed. A rule created after today's time
- * starts tomorrow, and a day the app was closed is not made up.
+ * starts tomorrow, and a day the app was closed is not made up. A cron rule
+ * has its latest slot of the day: missed slots of an app closed in between
+ * are one card, not a burst.
  */
 export function scheduleEvents(
 	rule: AutomationRule & { trigger: ScheduleTrigger },
 	now: Date,
 ): SourceResult {
-	const { time, days, title, prompt } = rule.trigger;
-	if (!days.includes(now.getDay())) return { events: [], ignored: [] };
-	const [hours, minutes] = time.split(":").map(Number);
-	const slot = new Date(now);
-	slot.setHours(hours, minutes, 0, 0);
-	if (now < slot || Date.parse(rule.createdAt) > slot.getTime()) {
+	const slot = scheduleSlot(rule.trigger, now);
+	if (!slot || Date.parse(rule.createdAt) > slot.getTime()) {
 		return { events: [], ignored: [] };
 	}
-	const day = localDate(now);
+	const { title, prompt } = rule.trigger;
+	const day = localDate(slot);
+	// A rule of days fires once a day; a cron rule once per slot.
+	const minute = `${String(slot.getHours()).padStart(2, "0")}:${String(slot.getMinutes()).padStart(2, "0")}`;
+	const subject = rule.trigger.cron ? `${day} ${minute}` : day;
 	return {
 		ignored: [],
 		events: [
 			{
-				key: `schedule:${rule.id}:${day}`,
-				subject: day,
+				key: rule.trigger.cron ? `schedule:${rule.id}:${day}T${minute}` : `schedule:${rule.id}:${day}`,
+				subject,
 				title,
 				description: prompt,
 			},
 		],
 	};
+}
+
+/** The latest slot of the schedule today, at or before `now`; null when none passed yet. */
+export function scheduleSlot(trigger: ScheduleTrigger, now: Date): Date | null {
+	if (trigger.cron !== undefined) {
+		const cron = parseCron(trigger.cron);
+		return cron ? lastCronSlotToday(cron, now) : null;
+	}
+	if (!trigger.days.includes(now.getDay())) return null;
+	const [hours, minutes] = trigger.time.split(":").map(Number);
+	const slot = new Date(now);
+	slot.setHours(hours, minutes, 0, 0);
+	return now < slot ? null : slot;
+}
+
+/** The next slot of the schedule strictly after `after`; null when it never fires again. */
+export function nextScheduleSlot(trigger: ScheduleTrigger, after: Date): Date | null {
+	if (trigger.cron !== undefined) {
+		const cron = parseCron(trigger.cron);
+		return cron ? nextCronSlot(cron, after) : null;
+	}
+	const [hours, minutes] = trigger.time.split(":").map(Number);
+	for (let offset = 0; offset <= 7; offset++) {
+		const slot = new Date(after);
+		slot.setDate(slot.getDate() + offset);
+		slot.setHours(hours, minutes, 0, 0);
+		if (slot > after && trigger.days.includes(slot.getDay())) return slot;
+	}
+	return null;
 }

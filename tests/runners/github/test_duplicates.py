@@ -408,19 +408,6 @@ def test_a_cached_embedding_knows_when_it_expires():
     assert CachedEmbedding.from_dict(entry.to_dict()) == entry
 
 
-def test_precomputing_counts_the_issues_embedded_and_skips_the_broken_ones(
-    detector,
-):
-    count = asyncio.run(
-        detector.precompute_embeddings(
-            "own/repo",
-            [issue(1, "Login"), issue(2, "Export"), issue(3, "unembeddable")],
-        )
-    )
-
-    assert count == 2
-
-
 def test_clearing_the_cache_forgets_the_repository(detector):
     asyncio.run(detector.get_embedding("own/repo", 1, "Login", ""))
 

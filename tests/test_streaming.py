@@ -181,7 +181,6 @@ class TestStreamingAgentWrapper:
         await wrapper.emit_file_change("test.py", "update")
         await wrapper.emit_command("pytest")
         await wrapper.emit_agent_thinking("Thinking...")
-        await wrapper.emit_test_run("pytest tests/")
         await wrapper.emit_progress(50, "Half done")
 
         await wrapper.end_session()

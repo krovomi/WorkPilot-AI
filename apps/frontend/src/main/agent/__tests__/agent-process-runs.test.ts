@@ -147,6 +147,11 @@ vi.mock("../../platform", () => ({
 	killProcessGracefully: vi.fn(),
 }));
 vi.mock("../../forge/forge-credentials", () => ({ readProjectForgeEnv: () => h.forgeEnv }));
+// The Jira account lent to the agents' Jira MCP server (jira-mcp-env.ts has its own tests).
+vi.mock("../../forge/jira-mcp-env", () => ({
+	withJiraMcpAccount: (vars: Record<string, string>) =>
+		vars.JIRA_ACCOUNT_ID ? { ...vars, JIRA_API_TOKEN: "lent-jira-0000" } : vars,
+}));
 vi.mock("../../project-store", () => ({ projectStore: { getProjects: () => h.projects } }));
 vi.mock("../../provider-failover/task-phase-provider", () => ({
 	FAILOVER_REQUEST_EVENT: "provider-failover-request",
@@ -337,6 +342,13 @@ describe("getCombinedEnv", () => {
 		expect(env.USE_CLAUDE_MD).toBe("false");
 		expect(env.TDD_MODE).toBe("true");
 		expect(env.VERIFY_ENABLED).toBe("false");
+	});
+
+	it("lends the project's Jira account to its agents' Jira MCP server", () => {
+		manager.configure(undefined, "/backend");
+		h.forgeEnv = { JIRA_ACCOUNT_ID: "j1" };
+		h.projects = [{ id: "p1", path: "/proj", autoBuildPath: ".workpilot", settings: {} }];
+		expect(manager.getCombinedEnv("/proj").JIRA_API_TOKEN).toBe("lent-jira-0000");
 	});
 });
 

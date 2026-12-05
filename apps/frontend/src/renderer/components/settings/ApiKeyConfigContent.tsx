@@ -50,8 +50,8 @@ export function ApiKeyConfigContent({
 				<ApiUrlInput
 					value={formData.apiUrl || ""}
 					onChange={(value) => onFormDataChange({ ...formData, apiUrl: value })}
-					placeholder={providerConfig.placeholder}
-					t={t}
+					label={providerConfig.apiUrlLabel ?? t("settings:apiKeyConfig.apiUrl")}
+					placeholder={providerConfig.apiUrlPlaceholder ?? providerConfig.placeholder}
 				/>
 			)}
 
@@ -59,7 +59,11 @@ export function ApiKeyConfigContent({
 				<ModelInput
 					value={formData.model || ""}
 					onChange={(value) => onFormDataChange({ ...formData, model: value })}
-					t={t}
+					label={providerConfig.modelLabel ?? t("settings:apiKeyConfig.defaultModel")}
+					placeholder={
+						providerConfig.modelPlaceholder ?? t("settings:apiKeyConfig.modelPlaceholder")
+					}
+					help={providerConfig.modelHelp}
 				/>
 			)}
 
@@ -156,20 +160,19 @@ function ApiKeyInput({
 function ApiUrlInput({
 	value,
 	onChange,
+	label,
 	placeholder,
-	t,
 }: {
 	readonly value: string;
 	readonly onChange: (value: string) => void;
+	readonly label: string;
 	readonly placeholder?: string;
-	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-	readonly t: any;
 }) {
 	return (
 		<div className="space-y-2">
 			<Label htmlFor="apiUrl" className="flex items-center gap-2">
 				<Globe className="w-4 h-4" />
-				{t("settings:apiKeyConfig.apiUrl")}
+				{label}
 			</Label>
 			<Input
 				id="apiUrl"
@@ -184,22 +187,31 @@ function ApiUrlInput({
 function ModelInput({
 	value,
 	onChange,
-	t,
+	label,
+	placeholder,
+	help,
 }: {
 	readonly value: string;
 	readonly onChange: (value: string) => void;
-	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-	readonly t: any;
+	readonly label: string;
+	readonly placeholder: string;
+	readonly help?: string;
 }) {
 	return (
 		<div className="space-y-2">
-			<Label htmlFor="model">{t("settings:apiKeyConfig.defaultModel")}</Label>
+			<Label htmlFor="model">{label}</Label>
 			<Input
 				id="model"
-				placeholder={t("settings:apiKeyConfig.modelPlaceholder")}
+				placeholder={placeholder}
 				value={value}
 				onChange={(e) => onChange(e.target.value)}
+				aria-describedby={help ? "model-help" : undefined}
 			/>
+			{help && (
+				<p id="model-help" className="text-xs text-muted-foreground">
+					{help}
+				</p>
+			)}
 		</div>
 	);
 }

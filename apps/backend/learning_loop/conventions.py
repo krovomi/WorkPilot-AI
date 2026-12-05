@@ -56,7 +56,6 @@ __all__ = [
     "candidates_from_files",
     "conventions_dir",
     "load_ledger",
-    "pending_proposals",
     "promote",
     "record_observation",
     "run_convention_pass",
@@ -393,12 +392,6 @@ apply_convention('.', '{convention_id}')"
     except OSError as exc:  # pragma: no cover
         logger.debug("could not write convention proposal: %s", exc)
         return False
-
-
-def pending_proposals(project_dir: Path) -> list[Path]:
-    """Proposals written but not yet adopted or discarded."""
-    directory = conventions_dir(project_dir) / "_proposed"
-    return sorted(directory.glob("*.md")) if directory.is_dir() else []
 
 
 # ── adoption, by a person ────────────────────────────────────────────────

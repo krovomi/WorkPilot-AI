@@ -56,23 +56,3 @@ def create_minimal_plan(spec_dir: Path, task_description: str) -> Path:
         json.dump(plan, f, indent=2)
 
     return plan_file
-
-
-def get_plan_stats(spec_dir: Path) -> dict:
-    """Get statistics from implementation plan if available."""
-    plan_file = spec_dir / "implementation_plan.json"
-    if not plan_file.exists():
-        return {}
-
-    try:
-        with open(plan_file, encoding="utf-8") as f:
-            plan_data = json.load(f)
-        total_subtasks = sum(
-            len(p.get("subtasks", [])) for p in plan_data.get("phases", [])
-        )
-        return {
-            "total_subtasks": total_subtasks,
-            "total_phases": len(plan_data.get("phases", [])),
-        }
-    except Exception:
-        return {}

@@ -1,4 +1,4 @@
-/** The small settings pages: language, scheduler, team bot, project picker and the shared bits. */
+/** The small settings pages: language, team bot, project picker and the shared bits. */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../../shared/i18n";
@@ -12,7 +12,6 @@ import { ErrorDisplay } from "../common/ErrorDisplay";
 import { LanguageSettings } from "../LanguageSettings";
 import { getAllConnectors } from "../multiconnector/utils";
 import { ProjectSelector } from "../ProjectSelector";
-import { SchedulerSettings } from "../SchedulerSettings";
 import { TeamBotSettings } from "../TeamBotSettings";
 import { pick, selects } from "./select-stub";
 
@@ -53,29 +52,6 @@ describe("LanguageSettings", () => {
 		expect(change).toHaveBeenCalledWith({ language: "fr" });
 		expect(useSettingsStore.getState().settings.language).toBe("fr");
 		expect(i18n.language).toBe("fr");
-	});
-});
-
-describe("SchedulerSettings", () => {
-	it("lists the scheduled tasks and chains, and toggles its own controls", () => {
-		render(<SchedulerSettings />);
-		expect(screen.getAllByText("Scheduled Tasks").length).toBeGreaterThan(0);
-		expect(screen.getAllByText("0 3 * * 1")).toHaveLength(2);
-		expect(screen.getByText("paused")).toBeInTheDocument();
-		expect(screen.getByText("Lint").className).toContain("text-primary");
-		expect(screen.getByText("Deploy").className).toContain("text-muted-foreground");
-
-		const slider = screen.getByRole("slider");
-		fireEvent.change(slider, { target: { value: "60" } });
-		expect(screen.getByText("60s")).toBeInTheDocument();
-	});
-
-	it("turns auto-start off and on", () => {
-		const view = render(<SchedulerSettings />);
-		const toggle = view.container.querySelector("button.rounded-full") as HTMLElement;
-		expect(toggle.className).toContain("bg-primary");
-		fireEvent.click(toggle);
-		expect(toggle.className).toContain("bg-muted-foreground/30");
 	});
 });
 

@@ -546,45 +546,6 @@ describe("Task Store", () => {
 		});
 	});
 
-	describe("getSelectedTask", () => {
-		it("should return undefined when no task selected", () => {
-			useTaskStore.setState({
-				tasks: [createTestTask({ id: "task-1" })],
-				selectedTaskId: null,
-			});
-
-			const selected = useTaskStore.getState().getSelectedTask();
-
-			expect(selected).toBeUndefined();
-		});
-
-		it("should return selected task", () => {
-			useTaskStore.setState({
-				tasks: [
-					createTestTask({ id: "task-1", title: "Task 1" }),
-					createTestTask({ id: "task-2", title: "Task 2" }),
-				],
-				selectedTaskId: "task-2",
-			});
-
-			const selected = useTaskStore.getState().getSelectedTask();
-
-			expect(selected).toBeDefined();
-			expect(selected?.title).toBe("Task 2");
-		});
-
-		it("should return undefined for non-existent selected id", () => {
-			useTaskStore.setState({
-				tasks: [createTestTask({ id: "task-1" })],
-				selectedTaskId: "nonexistent",
-			});
-
-			const selected = useTaskStore.getState().getSelectedTask();
-
-			expect(selected).toBeUndefined();
-		});
-	});
-
 	describe("activity recording for stuck detection", () => {
 		afterEach(() => {
 			// Clean up activity tracking between tests

@@ -4,8 +4,8 @@
  * This used to be six constants in the canvas: four desks per row, three rows,
  * `seatIndex % 4` for the column and `Math.floor(seatIndex / 4) % 3` for the
  * row. Twelve desks, and then the modulo silently sat the thirteenth agent on
- * top of the first — with a terminal cap of 12 plus Kanban tasks plus swarm
- * subtasks, thirteen is an ordinary Tuesday. The canvas also only ever drew
+ * top of the first — with a terminal cap of 12 plus Kanban tasks, thirteen
+ * is an ordinary Tuesday. The canvas also only ever drew
  * `max(agentCount, 4)` desks while the store handed out ever-increasing seat
  * indices, so an agent holding seat 7 in a five-agent office was simply not
  * rendered anywhere.

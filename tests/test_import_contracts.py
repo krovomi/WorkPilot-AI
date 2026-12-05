@@ -154,8 +154,13 @@ ALLOWED_IMPORTS: dict[str, set[str]] = {
     "security_reach": {"regression_guardian", "security"},
     # Server mode is mounted by provider_api; it reaches nothing back, but
     # the GenAI spans' tracer, a leaf, so its request spans share the
-    # agents' exporter (server/telemetry.py).
-    "server": {"genai_trace"},
+    # agents' exporter (server/telemetry.py), and the Azure OpenAI facts, a
+    # leaf, so a member's account is held to the same endpoint rule as the
+    # desktop's (server/services/ai_accounts.py).
+    "server": {"azure_openai_provider", "genai_trace"},
+    # The Azure OpenAI facts (docs/architecture/azure-openai.md): httpx and the
+    # standard library only, so the server and the agent client share them.
+    "azure_openai_provider": set(),
     # Model and provider per phase: the catalogue, the provider chosen in the
     # UI, the complexity router, and the carbon and cost budgets' degraded
     # modes (carbon_profiler.budget, cost_budget step a flagship down).

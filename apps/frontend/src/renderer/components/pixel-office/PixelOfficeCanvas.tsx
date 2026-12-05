@@ -2,7 +2,7 @@
  * Pixel Office Canvas — The core rendering engine.
  *
  * Renders a pixel art office with animated characters representing
- * active agent terminals, Kanban tasks and swarm subtasks.
+ * active agent terminals and Kanban tasks.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -156,7 +156,7 @@ function drawMonitorGlow(
  * Progress gauge under the character.
  *
  * Upstream shows a per-agent gauge so you can read the room without opening
- * anything; here the number already exists on task and swarm agents — it was
+ * anything; here the number already exists on task agents — it was
  * only ever visible after clicking one open.
  */
 function drawProgressGauge(

@@ -27,7 +27,7 @@ export function useKanbanAccessibility() {
 		}, 3000);
 	}, []);
 
-	const onDragStartAnnounce = useCallback(
+	const _onDragStartAnnounce = useCallback(
 		(
 			event: DragStartEvent,
 			getTaskTitle: (id: string) => string | undefined,
@@ -42,7 +42,7 @@ export function useKanbanAccessibility() {
 		[announce],
 	);
 
-	const onDragOverAnnounce = useCallback(
+	const _onDragOverAnnounce = useCallback(
 		(
 			event: DragOverEvent,
 			getColumnLabel: (id: string) => string | undefined,
@@ -56,7 +56,7 @@ export function useKanbanAccessibility() {
 		[announce],
 	);
 
-	const onDragEndAnnounce = useCallback(
+	const _onDragEndAnnounce = useCallback(
 		(
 			event: DragEndEvent,
 			getTaskTitle: (id: string) => string | undefined,
@@ -89,8 +89,5 @@ export function useKanbanAccessibility() {
 	return {
 		announcement,
 		announce,
-		onDragStartAnnounce,
-		onDragOverAnnounce,
-		onDragEndAnnounce,
 	};
 }

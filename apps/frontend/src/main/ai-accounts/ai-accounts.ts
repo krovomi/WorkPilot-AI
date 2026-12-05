@@ -18,6 +18,11 @@
  *
  * An AWS account is a key pair and a region (`KEY_PAIR_PROVIDERS`): the access
  * key id is its key, the secret is stored the same way beside it.
+ *
+ * An Azure OpenAI account (`ENDPOINT_PROVIDERS`) names its resource and its
+ * deployments. The endpoint must be an Azure OpenAI host, and the key is bound
+ * to it: moving an account to another resource takes a new key, so a saved
+ * key never goes to a URL it was not typed for.
  */
 
 import { randomUUID } from "node:crypto";
@@ -25,10 +30,16 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import path from "node:path";
 import { app } from "electron";
 import {
+	isAzureDeployment,
+	normalizeAzureOpenAIEndpoint,
+	parseAzureDeployments,
+} from "../../shared/constants/azure-openai";
+import {
 	AI_ACCOUNT_PROVIDERS,
 	type AiAccountInput,
 	type AiAccountView,
 	DEFAULT_AWS_REGION,
+	ENDPOINT_PROVIDERS,
 	isAwsRegion,
 	KEY_PAIR_PROVIDERS,
 } from "../../shared/types/ai-accounts";
@@ -51,6 +62,9 @@ interface StoredAccount {
 	/** A key-pair account (AWS): its secret, stored like `apiKey`, and its region. */
 	secretKey?: string;
 	region?: string;
+	/** An endpoint account (Azure OpenAI): its v1 API root and deployments. */
+	endpoint?: string;
+	deployments?: string[];
 	createdAt: string;
 	keySetAt?: string;
 }
@@ -97,6 +111,23 @@ function typedRegion(value: unknown): string | undefined {
 	return region;
 }
 
+/** An endpoint typed in the renderer: undefined when blank, else an Azure OpenAI v1 root. */
+function typedEndpoint(value: unknown): string | undefined {
+	if (typeof value !== "string" || !value.trim()) return undefined;
+	const endpoint = normalizeAzureOpenAIEndpoint(clean(value, 2048));
+	if (!endpoint) throw new Error("Invalid endpoint");
+	return endpoint;
+}
+
+/** A stored endpoint as written by `typedEndpoint` (a file edited by hand may say otherwise). */
+function isStoredEndpoint(value: unknown): boolean {
+	return value === undefined || (typeof value === "string" && normalizeAzureOpenAIEndpoint(value) === value);
+}
+
+function isStoredDeployments(value: unknown): boolean {
+	return value === undefined || (Array.isArray(value) && value.every(isAzureDeployment));
+}
+
 function isStoredAccount(value: unknown): value is StoredAccount {
 	if (!value || typeof value !== "object") return false;
 	const account = value as Record<string, unknown>;
@@ -109,12 +140,26 @@ function isStoredAccount(value: unknown): value is StoredAccount {
 		(account.home === undefined || typeof account.home === "string") &&
 		(account.secretKey === undefined || typeof account.secretKey === "string") &&
 		(account.region === undefined || isAwsRegion(account.region)) &&
+		isStoredEndpoint(account.endpoint) &&
+		isStoredDeployments(account.deployments) &&
 		(account.keySetAt === undefined || typeof account.keySetAt === "string")
 	);
 }
 
-function viewOf({ apiKey, home, secretKey, region, ...account }: StoredAccount): AiAccountView {
+function viewOf({
+	apiKey,
+	home,
+	secretKey,
+	region,
+	endpoint,
+	deployments,
+	...account
+}: StoredAccount): AiAccountView {
 	const spec = LOGIN_SPECS[account.provider];
+	if (ENDPOINT_PROVIDERS.includes(account.provider)) {
+		const target = { ...(endpoint ? { endpoint } : {}), deployments: deployments ?? [] };
+		return { ...account, hasKey: Boolean(apiKey && endpoint), kind: "key", ...target };
+	}
 	if (KEY_PAIR_PROVIDERS.includes(account.provider)) {
 		const pair = { hasSecret: Boolean(secretKey), region: region ?? DEFAULT_AWS_REGION };
 		return { ...account, hasKey: Boolean(apiKey && secretKey), kind: "key", ...pair };
@@ -200,6 +245,12 @@ export class AiAccountStore {
 		return account && secretKey ? { secretKey, region: account.region ?? DEFAULT_AWS_REGION } : undefined;
 	}
 
+	/** An endpoint account's resource and deployments, or undefined. */
+	targetOf(id: string): { endpoint: string; deployments: string[] } | undefined {
+		const account = this.read().accounts.find((candidate) => candidate.id === id);
+		return account?.endpoint ? { endpoint: account.endpoint, deployments: account.deployments ?? [] } : undefined;
+	}
+
 	/** The default account of `provider`, with its key in clear, or undefined. */
 	defaultOf(provider: string): { account: AiAccountView; apiKey: string } | undefined {
 		const id = this.read().defaults[provider];
@@ -228,12 +279,17 @@ export class AiAccountStore {
 		const pair = KEY_PAIR_PROVIDERS.includes(input.provider);
 		const secretKey = pair ? typedKey(input.secretKey) : undefined;
 		const region = pair ? typedRegion(input.region) : undefined;
+		const target = ENDPOINT_PROVIDERS.includes(input.provider);
+		const endpoint = target ? typedEndpoint(input.endpoint) : undefined;
+		const deployments =
+			target && input.deployments !== undefined ? parseAzureDeployments(input.deployments) : undefined;
 
 		const file = this.read();
 		const now = new Date().toISOString();
 		if (input.id === undefined) {
 			if (!apiKey) throw new Error("A key is required");
 			if (pair && !secretKey) throw new Error("A secret key is required");
+			if (target && !endpoint) throw new Error("An endpoint is required");
 			if (file.accounts.length >= MAX_AI_ACCOUNTS) throw new Error("Too many accounts");
 			const created: StoredAccount = {
 				id: randomUUID(),
@@ -242,6 +298,7 @@ export class AiAccountStore {
 				apiKey: encryptSecret(apiKey),
 				...(secretKey ? { secretKey: encryptSecret(secretKey) } : {}),
 				...(pair ? { region: region ?? DEFAULT_AWS_REGION } : {}),
+				...(target ? { endpoint, deployments: deployments ?? [] } : {}),
 				createdAt: now,
 				keySetAt: now,
 			};
@@ -253,12 +310,18 @@ export class AiAccountStore {
 		if (index < 0) throw new Error("Account not found");
 		const existing = file.accounts[index];
 		if (existing.provider !== input.provider) throw new Error("Invalid provider");
+		// The key is bound to its endpoint: another resource takes a new key.
+		if (endpoint && endpoint !== existing.endpoint && !apiKey) {
+			throw new Error("A new key is required for a new endpoint");
+		}
 		const updated: StoredAccount = {
 			...existing,
 			name,
 			...(apiKey ? { apiKey: encryptSecret(apiKey), keySetAt: now } : {}),
 			...(secretKey ? { secretKey: encryptSecret(secretKey), keySetAt: now } : {}),
 			...(region ? { region } : {}),
+			...(endpoint ? { endpoint } : {}),
+			...(deployments ? { deployments } : {}),
 		};
 		file.accounts[index] = updated;
 		this.write(file);

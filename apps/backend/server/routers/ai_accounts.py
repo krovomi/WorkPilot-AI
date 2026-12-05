@@ -4,7 +4,8 @@
   and the providers the server knows (``settings.account.read``);
 - ``POST``: save a new account; the first of its provider becomes its
   default (``settings.account.write``);
-- ``PATCH /{account_id}``: rename it or replace its key;
+- ``PATCH /{account_id}``: rename it or replace its key (an Azure OpenAI
+  account: its endpoint and deployments too; a new endpoint takes a new key);
 - ``DELETE /{account_id}``: delete it; a deleted default leaves the provider
   on the deployment's own credentials;
 - ``PUT /defaults/{provider}``: the account (or none) whose key the caller's
@@ -28,6 +29,8 @@ from server.authz.deps import require_permission
 from server.db.engine import get_db
 from server.services import ai_accounts, audit
 from server.services.ai_accounts import (
+    MAX_DEPLOYMENTS_LENGTH,
+    MAX_ENDPOINT_LENGTH,
     MAX_KEY_LENGTH,
     MAX_NAME_LENGTH,
     AiAccountError,
@@ -50,11 +53,16 @@ class AccountCreate(BaseModel):
     provider: str = Field(min_length=1, max_length=32)
     name: str = Field(min_length=1, max_length=MAX_NAME_LENGTH * 2)
     key: str = Field(min_length=1, max_length=MAX_KEY_LENGTH * 2)
+    #: An Azure OpenAI account: its resource URL and deployment names.
+    endpoint: str | None = Field(default=None, max_length=MAX_ENDPOINT_LENGTH)
+    deployments: str | None = Field(default=None, max_length=MAX_DEPLOYMENTS_LENGTH)
 
 
 class AccountUpdate(BaseModel):
     name: str | None = Field(default=None, max_length=MAX_NAME_LENGTH * 2)
     key: str | None = Field(default=None, max_length=MAX_KEY_LENGTH * 2)
+    endpoint: str | None = Field(default=None, max_length=MAX_ENDPOINT_LENGTH)
+    deployments: str | None = Field(default=None, max_length=MAX_DEPLOYMENTS_LENGTH)
 
 
 class DefaultChoice(BaseModel):
@@ -69,6 +77,8 @@ class AccountPublic(BaseModel):
     has_key: bool
     created_at: datetime
     key_set_at: datetime
+    endpoint: str | None = None
+    deployments: list[str] = []
 
 
 class AccountsPublic(BaseModel):
@@ -124,7 +134,13 @@ async def add_account(
 ) -> dict:
     try:
         view = await ai_accounts.create_account(
-            db, user.id, body.provider, body.name, body.key
+            db,
+            user.id,
+            body.provider,
+            body.name,
+            body.key,
+            endpoint=body.endpoint,
+            deployments=body.deployments,
         )
     except (AiAccountError, SecretsVaultError) as e:
         raise _refused(e) from None
@@ -142,11 +158,17 @@ async def change_account(
     user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:
-    if body.name is None and body.key is None:
+    if body.model_dump(exclude_none=True) == {}:
         raise HTTPException(status_code=400, detail="Nothing to change")
     try:
         view = await ai_accounts.update_account(
-            db, user.id, account_id, name=body.name, key=body.key
+            db,
+            user.id,
+            account_id,
+            name=body.name,
+            key=body.key,
+            endpoint=body.endpoint,
+            deployments=body.deployments,
         )
     except (AiAccountError, UnknownAccount, SecretsVaultError) as e:
         raise _refused(e) from None
@@ -159,6 +181,7 @@ async def change_account(
             "account_id": view.id,
             "provider": view.provider,
             "key_replaced": body.key is not None,
+            "endpoint_given": body.endpoint is not None,
         },
     )
     return view.payload()

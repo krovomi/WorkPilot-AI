@@ -4,7 +4,15 @@
  * copies of the first map (connection test, backend environment) that had
  * drifted apart; both read this one.
  */
+import {
+	AZURE_OPENAI_ENV,
+	AZURE_OPENAI_ID,
+	AZURE_OPENAI_SETTINGS,
+	azureOpenAIEnv,
+	isAzureOpenAI,
+} from "../../shared/constants/azure-openai";
 import { GATEWAY_PROVIDERS, gatewayMap, gatewayProvider } from "../../shared/constants/gateway-providers";
+import { azureOpenAIKeyCheck } from "./azure-openai-key-check";
 import {
 	type GatewayRoutingSettings,
 	gatewayRoutingEnv,
@@ -27,6 +35,7 @@ export const PROVIDER_SETTINGS_KEYS: Readonly<Record<string, readonly string[]>>
 	cursor: ["globalCursorApiKey"],
 	windsurf: ["globalWindsurfApiKey"],
 	...gatewayMap((gateway) => [gateway.settingsKey]),
+	[AZURE_OPENAI_ID]: [AZURE_OPENAI_SETTINGS.apiKey],
 };
 
 /** The environment variable that carries the key to the backend. */
@@ -41,6 +50,7 @@ export const PROVIDER_KEY_ENV_VARS: Readonly<Record<string, string>> = {
 	aws: "AWS_ACCESS_KEY_ID",
 	windsurf: "WINDSURF_API_KEY",
 	...gatewayMap((gateway) => gateway.envVar),
+	[AZURE_OPENAI_ID]: AZURE_OPENAI_ENV.apiKey,
 };
 
 /** The environment variable that carries an API profile's endpoint. */
@@ -52,6 +62,7 @@ export const PROVIDER_BASE_URL_ENV_VARS: Readonly<Record<string, string>> = {
 	meta: "META_BASE_URL",
 	aws: "AWS_BEDROCK_ENDPOINT",
 	...gatewayMap((gateway) => gateway.baseUrlEnvVar),
+	[AZURE_OPENAI_ID]: AZURE_OPENAI_ENV.endpoint,
 };
 
 /**
@@ -71,11 +82,15 @@ export function providerModelEnv(
 	return { OLLAMA_MODEL: model, LOCAL_LLM_MODEL: model };
 }
 
-/** What the provider page hands the backend: its model and, for a gateway, its routing. */
+/**
+ * What the provider page hands the backend: its model and, for a gateway,
+ * its routing; for Azure OpenAI, the resource's endpoint and deployments.
+ */
 export function providerPageEnv(
 	provider: string,
 	settings: (ProviderDefaultModelSettings & GatewayRoutingSettings) | undefined,
 ): Record<string, string> {
+	if (isAzureOpenAI(provider)) return azureOpenAIEnv(provider, settings as Record<string, unknown> | undefined);
 	return { ...providerModelEnv(provider, settings), ...gatewayRoutingEnv(provider, settings) };
 }
 
@@ -92,18 +107,21 @@ export const NON_CLAUDE_PROVIDERS: readonly string[] = [
 	"aws",
 	"custom",
 	...GATEWAY_PROVIDERS.map((gateway) => gateway.id),
+	AZURE_OPENAI_ID,
 ];
 
 /**
  * A gateway key checked on the gateway's account endpoint, never on a URL
- * the renderer named: the model list answers any key. Undefined for another
- * provider.
+ * the renderer named: the model list answers any key. An Azure OpenAI key
+ * on its resource (`azureOpenAIKeyCheck`). Undefined for another provider.
  */
 export function gatewayKeyCheck(
 	provider: string,
 	apiKey: string,
 	signal?: AbortSignal,
+	baseUrl?: string,
 ): Promise<Response> | undefined {
+	if (isAzureOpenAI(provider)) return azureOpenAIKeyCheck(apiKey, signal, baseUrl);
 	const gateway = gatewayProvider(provider);
 	if (!gateway) return undefined;
 	return fetch(gateway.keyCheckUrl, {

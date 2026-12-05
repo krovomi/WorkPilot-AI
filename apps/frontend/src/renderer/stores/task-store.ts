@@ -78,7 +78,6 @@ interface TaskState {
 	) => void;
 	loadTaskOrder: (projectId: string) => void;
 	saveTaskOrder: (projectId: string) => boolean;
-	clearTaskOrder: (projectId: string) => void;
 
 	// Task status change listeners (for queue auto-promotion)
 	registerTaskStatusChangeListener: (
@@ -89,8 +88,6 @@ interface TaskState {
 		) => void,
 	) => () => void;
 
-	// Selectors
-	getSelectedTask: () => Task | undefined;
 	getTasksByStatus: (status: TaskStatus) => Task[];
 }
 
@@ -923,21 +920,6 @@ export const useTaskStore = create<TaskState>((set, get) => ({
 			console.error("Failed to save task order:", error);
 			return false;
 		}
-	},
-
-	clearTaskOrder: (projectId) => {
-		try {
-			const key = getTaskOrderKey(projectId);
-			localStorage.removeItem(key);
-			set({ taskOrder: null });
-		} catch (error) {
-			console.error("Failed to clear task order:", error);
-		}
-	},
-
-	getSelectedTask: () => {
-		const state = get();
-		return state.tasks.find((t) => t.id === state.selectedTaskId);
 	},
 
 	getTasksByStatus: (status) => {

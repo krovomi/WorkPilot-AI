@@ -8,11 +8,13 @@
  * already hold one sign-in each: the page lists them beside these.
  */
 
+import { AZURE_OPENAI_ID } from "../constants/azure-openai";
 import { GATEWAY_PROVIDERS } from "../constants/gateway-providers";
 
 /**
  * Providers whose accounts are API keys on the provider's own endpoint. AWS
- * Bedrock's is a key pair and a region (`KEY_PAIR_PROVIDERS`); Windsurf and
+ * Bedrock's is a key pair and a region (`KEY_PAIR_PROVIDERS`); Azure OpenAI's
+ * is a key on the person's own resource (`ENDPOINT_PROVIDERS`); Windsurf and
  * Cursor take one key. The coding-agent CLIs have sign-in accounts instead
  * (`AI_LOGIN_PROVIDERS`).
  */
@@ -26,8 +28,15 @@ export const AI_ACCOUNT_PROVIDERS: readonly string[] = [
 	"aws",
 	"cursor",
 	"windsurf",
+	AZURE_OPENAI_ID,
 	...GATEWAY_PROVIDERS.map((gateway) => gateway.id),
 ];
+
+/**
+ * Providers whose account names its own endpoint and models: an Azure OpenAI
+ * resource and its deployments. The key is bound to that endpoint.
+ */
+export const ENDPOINT_PROVIDERS: readonly string[] = [AZURE_OPENAI_ID];
 
 /** Providers whose account is a key pair (access key id and secret) and a region. */
 export const KEY_PAIR_PROVIDERS: readonly string[] = ["aws"];
@@ -115,6 +124,10 @@ export interface AiAccountView {
 	hasSecret?: boolean;
 	/** A key-pair account (AWS): its region. */
 	region?: string;
+	/** An endpoint account (Azure OpenAI): its resource's v1 API root. */
+	endpoint?: string;
+	/** An endpoint account (Azure OpenAI): its deployments, the default first. */
+	deployments?: string[];
 	createdAt: string;
 	/** When the key got its current value. */
 	keySetAt?: string;
@@ -157,6 +170,10 @@ export interface AiAccountInput {
 	secretKey?: string;
 	/** A key-pair account (AWS): its region. */
 	region?: string;
+	/** An endpoint account (Azure OpenAI): its resource URL; a new one needs a new key. */
+	endpoint?: string;
+	/** An endpoint account (Azure OpenAI): deployment names, comma-separated. */
+	deployments?: string;
 }
 
 export interface AiAccountTestResult {

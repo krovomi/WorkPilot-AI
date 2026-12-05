@@ -13,9 +13,13 @@ import secrets
 from datetime import UTC, datetime
 from typing import Any
 
+from .cron import normalize_cron, parse_cron
+
 MAX_RULES = 20
 DEFAULT_DAILY_CAP = 3
 MAX_DAILY_CAP = 20
+#: Cards a chain adds after its first one.
+MAX_CHAIN_STEPS = 9
 
 RULE_ID = re.compile(r"^r-[a-f0-9]{12}$")
 PROVIDER = re.compile(r"^[a-z0-9][a-z0-9._-]{0,63}$")
@@ -76,6 +80,27 @@ def _integer(value: Any) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
 
+def _chain(raw: Any) -> list[dict[str, str]]:
+    """The cards that follow the first one, each a title and a description."""
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise RuleError("A chain is a list of cards")
+    if len(raw) > MAX_CHAIN_STEPS:
+        raise RuleError(f"A chain has at most {MAX_CHAIN_STEPS + 1} cards")
+    steps: list[dict[str, str]] = []
+    for item in raw:
+        step = item if isinstance(item, dict) else {}
+        title = _single_line(step.get("title"), 200)
+        if not title:
+            raise RuleError("Each card of the chain needs a title")
+        prompt = _text(step.get("prompt"), 10_000)
+        if not prompt:
+            raise RuleError("Each card of the chain needs a description")
+        steps.append({"title": title, "prompt": prompt})
+    return steps
+
+
 def _trigger(raw: Any) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise RuleError("A rule needs a trigger")
@@ -96,6 +121,25 @@ def _trigger(raw: Any) -> dict[str, Any]:
             raise RuleError("The trigger's branch is not a branch name")
         return {"type": kind, "branch": branch}
     if kind == "schedule":
+        title = _single_line(raw.get("title"), 200)
+        if not title:
+            raise RuleError("The schedule needs a card title")
+        prompt = _text(raw.get("prompt"), 10_000)
+        if not prompt:
+            raise RuleError("The schedule needs a description for its card")
+        chain = _chain(raw.get("chain"))
+        tail: dict[str, Any] = {"title": title, "prompt": prompt}
+        if chain:
+            tail["chain"] = chain
+        cron = raw.get("cron")
+        if cron is not None and cron != "":
+            if "time" in raw or "days" in raw:
+                raise RuleError(
+                    "A schedule has either a cron expression or a time and days"
+                )
+            if parse_cron(cron) is None:
+                raise RuleError("The cron expression is not five valid fields")
+            return {"type": kind, "cron": normalize_cron(cron), **tail}
         time = raw.get("time")
         if not isinstance(time, str) or not TIME.match(time):
             raise RuleError("The schedule needs a time as HH:MM")
@@ -106,19 +150,7 @@ def _trigger(raw: Any) -> dict[str, Any]:
             or any(not _integer(d) or d < 0 or d > 6 for d in days)
         ):
             raise RuleError("The schedule needs at least one day of the week")
-        title = _single_line(raw.get("title"), 200)
-        if not title:
-            raise RuleError("The schedule needs a card title")
-        prompt = _text(raw.get("prompt"), 10_000)
-        if not prompt:
-            raise RuleError("The schedule needs a description for its card")
-        return {
-            "type": kind,
-            "time": time,
-            "days": sorted(set(days)),
-            "title": title,
-            "prompt": prompt,
-        }
+        return {"type": kind, "time": time, "days": sorted(set(days)), **tail}
     if kind == "pr_opened":
         base = raw.get("base")
         if base is None or base == "":

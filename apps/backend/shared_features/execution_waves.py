@@ -29,7 +29,7 @@ from server.authz.principal import Principal, get_principal
 from server.authz.scope import ProjectScope, resolve_project_scope
 from server.db.engine import get_db
 from server.db.models import Project
-from server.services.run_manager import set_run_ended_listener
+from server.services.run_manager import add_run_ended_listener
 from shared_board.cards import _require_writer
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -46,7 +46,7 @@ from .waves.service import (
 router = APIRouter(prefix="/api/features/execution-waves", tags=["features"])
 
 # A run of the project that ends on the server takes the wave run's next step.
-set_run_ended_listener(driver.on_run_ended)
+add_run_ended_listener(driver.on_run_ended)
 
 UNAVAILABLE = "Run file unavailable"
 

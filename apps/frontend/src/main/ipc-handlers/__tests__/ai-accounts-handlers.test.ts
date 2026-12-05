@@ -92,6 +92,34 @@ describe("AI accounts IPC", () => {
 		expect(credentialManager.testApiKeyConnection).toHaveBeenCalledWith("mistral", KEY);
 	});
 
+	it("tests an Azure OpenAI account on its own resource, never on a URL from the renderer", async () => {
+		const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+		vi.stubGlobal("fetch", fetch);
+		try {
+			const saved = await saveAiAccount({
+				provider: "azure-openai",
+				name: "Prod",
+				apiKey: KEY,
+				endpoint: "https://res.openai.azure.com",
+				deployments: "gpt-5",
+			});
+			const id = saved.data?.id as string;
+			expect((await testSavedAiAccount(id)).data).toEqual({ ok: true });
+			expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+				"https://res.openai.azure.com/openai/v1/models",
+				"https://res.openai.azure.com/openai/v1/chat/completions",
+			]);
+			const injected = vi.fn(async () => ({ success: true, message: "ok" }));
+			await testSavedAiAccount(id, injected);
+			expect(injected).toHaveBeenCalledWith("azure-openai", KEY, {
+				endpoint: "https://res.openai.azure.com/openai/v1",
+				deployments: ["gpt-5"],
+			});
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("registers each channel", () => {
 		registerAiAccountsHandlers();
 		const channels = vi.mocked(ipcMain.handle).mock.calls.map(([channel]) => channel);

@@ -85,6 +85,113 @@ describe("the project's Jira", () => {
 		await waitFor(() => expect(server.called("POST /api/features/jira/issues")).toHaveLength(2));
 	});
 
+	it("asks Jira with the words and filters, and loads the next pages", async () => {
+		const page = (call: Call) => {
+			const body = call.body as { text: string; cursor: string | null };
+			if (body.cursor === "p2") return { items: [ISSUES[2]], next: "p3" };
+			if (body.cursor === "p3") return { items: [{ ...ISSUES[0], id: "SHOP-9", title: "Last" }], next: null };
+			if (body.text === "paiement") return { items: [ISSUES[2]] };
+			return {
+				items: [
+					{
+						...ISSUES[0],
+						storyPoints: 3,
+						epic: { key: "SHOP-100", summary: "Login" },
+						sprints: [
+							{ id: 1, name: "Sprint 1", state: "closed" },
+							{ id: 2, name: "Sprint 2", state: "active" },
+						],
+					},
+					{ ...ISSUES[1], storyPoints: 1, sprints: [{ id: 3, name: "Sprint 3", state: "future" }] },
+				],
+				next: "p2",
+			};
+		};
+		const server = fakeServer({ "GET /api/features/jira/config": CONFIG, "POST /api/features/jira/issues": page }, MEMBER);
+		await openApp("/projects/p1/jira");
+		expect(await screen.findByText("SHOP-100 · Sprint 2 · 3 points")).toBeTruthy();
+		expect(screen.getByText("Sprint 3 · 1 point")).toBeTruthy();
+		expect(server.called("POST /api/features/jira/issues")[0].body).toEqual({
+			text: "",
+			mine: false,
+			currentSprint: false,
+			openOnly: false,
+			maxResults: 50,
+			cursor: null,
+		});
+
+		await act(async () => {
+			await fireEvent.press(screen.getByRole("button", { name: "More issues" }));
+		});
+		expect(await screen.findByText("Écran de paiement")).toBeTruthy();
+		await act(async () => {
+			await fireEvent.press(screen.getByRole("button", { name: "More issues" }));
+		});
+		expect(await screen.findByText("Last")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "More issues" })).toBeNull();
+		expect(server.called("POST /api/features/jira/issues").map((c) => (c.body as { cursor: string }).cursor)).toEqual([
+			null,
+			"p2",
+			"p3",
+		]);
+
+		// The typed words narrow what is loaded, then go to Jira.
+		await fireEvent.changeText(screen.getByLabelText("Find an issue"), "paiement");
+		expect(screen.queryByText("Sign in with SSO")).toBeNull();
+		await act(async () => {
+			await fireEvent.press(screen.getByRole("button", { name: "Search Jira" }));
+		});
+		await waitFor(() => expect(server.called("POST /api/features/jira/issues")).toHaveLength(4));
+		expect(server.called("POST /api/features/jira/issues")[3].body).toMatchObject({ text: "paiement", cursor: null });
+		expect(screen.queryByRole("button", { name: "Search Jira" })).toBeNull();
+		expect(screen.queryByText("Last")).toBeNull();
+
+		await act(async () => {
+			await fireEvent(screen.getByLabelText("My issues"), "valueChange", true);
+		});
+		await act(async () => {
+			await fireEvent(screen.getByLabelText("Current sprint"), "valueChange", true);
+		});
+		await act(async () => {
+			await fireEvent(screen.getByLabelText("Open issues only"), "valueChange", true);
+		});
+		await waitFor(() =>
+			expect(server.called("POST /api/features/jira/issues").at(-1)?.body).toMatchObject({
+				text: "paiement",
+				mine: true,
+				currentSprint: true,
+				openOnly: true,
+			}),
+		);
+
+		await fireEvent.changeText(screen.getByLabelText("Find an issue"), "sso");
+		await act(async () => {
+			await fireEvent(screen.getByLabelText("Find an issue"), "submitEditing");
+		});
+		await waitFor(() =>
+			expect(server.called("POST /api/features/jira/issues").at(-1)?.body).toMatchObject({ text: "sso" }),
+		);
+	});
+
+	it("says no issue matches a search that finds none, and shows a page Jira refused", async () => {
+		const page = (call: Call) => {
+			const body = call.body as { mine: boolean; cursor: string | null };
+			if (body.cursor) return reply(502, { detail: { code: "JIRA_UNREACHABLE", message: "no" } });
+			return body.mine ? { items: [] } : { items: ISSUES.slice(0, 1), next: "p2" };
+		};
+		fakeServer({ "GET /api/features/jira/config": CONFIG, "POST /api/features/jira/issues": page }, MEMBER);
+		await openApp("/projects/p1/jira");
+		expect(await screen.findByText("Sign in with SSO")).toBeTruthy();
+		await act(async () => {
+			await fireEvent.press(screen.getByRole("button", { name: "More issues" }));
+		});
+		expect(await screen.findByText("Jira can't be reached from the server.")).toBeTruthy();
+		await act(async () => {
+			await fireEvent(screen.getByLabelText("My issues"), "valueChange", true);
+		});
+		expect(await screen.findByText("No issue matches.")).toBeTruthy();
+	});
+
 	it("says when issues were already on the board", async () => {
 		fakeServer(
 			{

@@ -18,9 +18,10 @@ right: an event carries numbers, a fixed key and text for the card.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import TYPE_CHECKING, Any, Protocol
 
+from .cron import last_slot_today, next_slot, parse_cron
 from .rules import created_at
 
 if TYPE_CHECKING:
@@ -482,24 +483,54 @@ def local_date(now: datetime) -> str:
     return now.strftime("%Y-%m-%d")
 
 
+def schedule_slot(trigger: dict[str, Any], now: datetime) -> datetime | None:
+    """The latest slot of the schedule today, at or before ``now``; None when
+    none passed yet. A cron rule has its latest slot of the day: missed slots
+    are one card, not a burst."""
+    if "cron" in trigger:
+        cron = parse_cron(trigger["cron"])
+        return last_slot_today(cron, now) if cron else None
+    # JavaScript's getDay(): 0 is Sunday.
+    if (now.isoweekday() % 7) not in trigger["days"]:
+        return None
+    hours, minutes = (int(part) for part in trigger["time"].split(":"))
+    slot = now.replace(hour=hours, minute=minutes, second=0, microsecond=0)
+    return None if now < slot else slot
+
+
+def next_schedule_slot(trigger: dict[str, Any], after: datetime) -> datetime | None:
+    """The next slot strictly after ``after``; None when it never fires again."""
+    if "cron" in trigger:
+        cron = parse_cron(trigger["cron"])
+        return next_slot(cron, after) if cron else None
+    hours, minutes = (int(part) for part in trigger["time"].split(":"))
+    for offset in range(8):
+        slot = (after + timedelta(days=offset)).replace(
+            hour=hours, minute=minutes, second=0, microsecond=0
+        )
+        if slot > after and (slot.isoweekday() % 7) in trigger["days"]:
+            return slot
+    return None
+
+
 def schedule_events(rule: dict[str, Any], now: datetime) -> SourceResult:
     """Today's slot, once its time has passed, in the server's local time. A
     rule created after today's time starts tomorrow, and a missed day is not
     made up."""
     trigger = rule["trigger"]
-    # JavaScript's getDay(): 0 is Sunday.
-    if (now.isoweekday() % 7) not in trigger["days"]:
+    slot = schedule_slot(trigger, now)
+    if slot is None or created_at(rule) > slot:
         return SourceResult()
-    hours, minutes = (int(part) for part in trigger["time"].split(":"))
-    slot = now.replace(hour=hours, minute=minutes, second=0, microsecond=0)
-    if now < slot or created_at(rule) > slot:
-        return SourceResult()
-    day = local_date(now)
+    day = local_date(slot)
+    minute = slot.strftime("%H:%M")
+    cron = "cron" in trigger
     return SourceResult(
         events=[
             Event(
-                key=f"schedule:{rule['id']}:{day}",
-                subject=day,
+                key=f"schedule:{rule['id']}:{day}T{minute}"
+                if cron
+                else f"schedule:{rule['id']}:{day}",
+                subject=f"{day} {minute}" if cron else day,
                 title=trigger["title"],
                 description=trigger["prompt"],
             )

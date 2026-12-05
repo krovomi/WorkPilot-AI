@@ -81,14 +81,18 @@ const CHECKS: ArgChecks = {
 	[IPC_CHANNELS.JIRA_GET_PROJECT_META]: (args) => args.length === 0,
 };
 
-/** The connection test takes one object and no project id first. */
+/** The connection test and the statuses take one object and no project id first. */
 const TEST_CHECKS: ArgChecks = {
 	[IPC_CHANNELS.JIRA_TEST_CONNECTION]: ([input, ...rest]) => rest.length === 0 && isConnectionTest(input),
+	[IPC_CHANNELS.JIRA_LIST_STATUSES]: ([input, ...rest]) => rest.length === 0 && isConnectionTest(input),
 };
+
+/** The channels that take the screen's settings, not a project id first. */
+const SCREEN_CHANNELS: readonly string[] = [IPC_CHANNELS.JIRA_TEST_CONNECTION, IPC_CHANNELS.JIRA_LIST_STATUSES];
 
 /** Whether the arguments a channel received (project id first) may reach its handler. */
 export const jiraArgsAllowed = (channel: string, args: unknown[]): boolean =>
-	channel === IPC_CHANNELS.JIRA_TEST_CONNECTION
+	SCREEN_CHANNELS.includes(channel)
 		? argsAllowed(TEST_CHECKS, channel, args, 0)
 		: argsAllowed(CHECKS, channel, args);
 
@@ -97,5 +101,5 @@ const testChannel = guardedIpcMain(TEST_CHECKS, "Invalid Jira arguments", 0);
 
 export const jiraIpcMain = {
 	handle: (channel: string, listener: Parameters<typeof projectChannels.handle>[1]) =>
-		(channel === IPC_CHANNELS.JIRA_TEST_CONNECTION ? testChannel : projectChannels).handle(channel, listener),
+		(SCREEN_CHANNELS.includes(channel) ? testChannel : projectChannels).handle(channel, listener),
 };

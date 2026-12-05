@@ -29,10 +29,9 @@ interface EnvSnapshotState {
 		snapId: string,
 		format: EnvSnapshotFormat,
 	) => Promise<void>;
-	clearReplay: () => void;
 }
 
-export const useEnvSnapshotStore = create<EnvSnapshotState>((set, get) => ({
+export const useEnvSnapshotStore = create<EnvSnapshotState>((set) => ({
 	snapshots: [],
 	selectedId: null,
 	capturing: false,
@@ -99,10 +98,5 @@ export const useEnvSnapshotStore = create<EnvSnapshotState>((set, get) => ({
 		} catch (e) {
 			set({ error: String(e), exporting: false });
 		}
-	},
-
-	clearReplay: () => {
-		get();
-		set({ replayPayload: null, lastExportedPath: null });
 	},
 }));

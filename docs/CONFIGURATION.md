@@ -722,7 +722,7 @@ setting them by hand matters mainly for the CLI and headless runs.
 
 | Variable | Default | Meaning |
 | --- | ---: | --- |
-| `AUTO_CLAUDE_PROVIDER` | — | Default provider when nothing more specific names one: a task's own engine, the provider picked in the UI, `SELECTED_LLM_PROVIDER` and `task_metadata.json` all win over it. Accepted: `claude`, `copilot`, `openai`, `google`, `gemini`, `ollama`, `meta`, `mistral`, `deepseek`, `grok`, `openrouter`, `huggingface`, `aws`, `windsurf`, `cursor`, `custom`, `opencode`, `antigravity`, `agy`, `pi`, `gemini-cli`, and `anthropic` (read as `claude`). Any other value is ignored. |
+| `AUTO_CLAUDE_PROVIDER` | — | Default provider when nothing more specific names one: a task's own engine, the provider picked in the UI, `SELECTED_LLM_PROVIDER` and `task_metadata.json` all win over it. Accepted: `claude`, `copilot`, `openai`, `google`, `gemini`, `ollama`, `meta`, `mistral`, `deepseek`, `grok`, `openrouter`, `huggingface`, `azure-openai`, `aws`, `windsurf`, `cursor`, `custom`, `opencode`, `antigravity`, `agy`, `pi`, `gemini-cli`, and `anthropic` (read as `claude`). Any other value is ignored. |
 | `WORKPILOT_PI_MODE` | `json` | `rpc` keeps one pi process per session (`compact` on demand, `abort` on cancel, the model's context window read from `get_state`); `json` starts one per turn. Any other value is `json`. |
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | Where pi keeps `trust.json`, `mcp.json` and `models.json`; read by the pi provider and by `brain connect`. The provider sets `PI_CODING_AGENT_SESSION_DIR` (the task's `<spec>/pi-sessions`) and `PI_SKIP_VERSION_CHECK=1` on the pi subprocess itself. Guide: [`integrations/pi.md`](integrations/pi.md). |
 | `GEMINI_API_KEY` | — | Read only by the `gemini-cli` (ACP) provider, to sign Gemini CLI in with its `gemini-api-key` method when a session asks for a login; otherwise sign in once with `gemini`. Guide: [`architecture/acp.md`](architecture/acp.md). |
@@ -743,6 +743,9 @@ setting them by hand matters mainly for the CLI and headless runs.
 | `OPENROUTER_ZDR` | — | `1`: only zero-data-retention providers (`provider.zdr`). |
 | `HUGGINGFACE_ROUTING_POLICY` | — | `fastest` or `cheapest`: Hugging Face router policy, added to the request's model id unless it names a provider. |
 | `OPENROUTER_MODEL`, `HUGGINGFACE_MODEL` | registry default | Default model of the gateway, chosen on its provider page or with « Try in the cloud » in the Hub model search; the app sets it for the backend. |
+| `AZURE_OPENAI_API_KEY` | — | Key of the `azure-openai` provider (Settings → AI accounts → Azure OpenAI). Secret. |
+| `AZURE_OPENAI_BASE_URL` | — | Endpoint of the Azure OpenAI resource (`https://<resource>.openai.azure.com`); `AZURE_OPENAI_ENDPOINT` is read when it is unset. Brought to `/openai/v1`; a host outside Azure OpenAI is refused. |
+| `AZURE_OPENAI_DEPLOYMENTS` | — | Deployment names, comma-separated; they are the provider's models, the first is the default. `AZURE_OPENAI_DEPLOYMENT` overrides the default. See [`architecture/azure-openai.md`](architecture/azure-openai.md). |
 
 For these base URLs, agent sessions prefer the variable to the URL saved in
 the provider configuration; the model list does the opposite. OpenRouter and
@@ -889,7 +892,7 @@ message. WorkPilot's own integrations read other names, in the last column.
 | --- | --- | --- |
 | `github` | `GITHUB_PERSONAL_ACCESS_TOKEN` | `GITHUB_TOKEN`, or the `gh` CLI |
 | `brave-search` | `BRAVE_API_KEY` | — |
-| `jira` | `JIRA_URL`, `JIRA_USERNAME`, `JIRA_API_TOKEN` | `JIRA_URL`, `JIRA_EMAIL` (Cloud), `JIRA_API_TOKEN`, `JIRA_DEPLOYMENT` |
+| `jira` | none of its own: built from the project's Jira settings (`JIRA_INSTANCE_URL` or `JIRA_URL`, `JIRA_EMAIL` on Cloud, `JIRA_API_TOKEN`, `JIRA_DEPLOYMENT`, `JIRA_PROJECT_KEY`); `JIRA_MCP_SERVER` (`auto`, `official`, `community`, `off`) and `JIRA_MCP_WRITE` (read-only unless `true`), see [jira-integration.md](architecture/jira-integration.md#serveur-mcp-jira-des-agents) | the same |
 | `azure-devops` | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_TOKEN` | `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PAT` |
 | `sentry` | `SENTRY_AUTH_TOKEN` | the same, for the « production incident » automation (the project's root `.env` or `.workpilot/.env`); on a server, each person's Sentry token. The app's own error reporting uses `SENTRY_DSN` |
 | `slack` | `SLACK_BOT_TOKEN` | — |

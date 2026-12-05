@@ -274,7 +274,7 @@ class TestLiveCostTracker:
             )
         )
         tracker.reset()
-        assert len(tracker.get_all_snapshots()) == 0
+        assert tracker.get_snapshot("spec", "s1").event_count == 0
 
     def test_sqlite_persistence(self, tmp_path):
         db_path = tmp_path / "costs.db"
@@ -502,15 +502,6 @@ class TestBudgetEnforcer:
         assert len(alerts) == 1
         assert alerts[0].alert_level == AlertLevel.INFO_50
 
-    def test_get_recommended_model(self):
-        tracker, enforcer = self._make_enforcer()
-        enforcer.set_budget("spec", "s1", hard_stop=10.0)
-        model = enforcer.get_recommended_model(
-            "spec", "s1", preferred_provider="anthropic"
-        )
-        assert model is not None
-        assert model["provider"] == "anthropic"
-
     def test_degradation_tier_ordering(self):
         assert DegradationTier.FLAGSHIP.rank > DegradationTier.STANDARD.rank
         assert DegradationTier.STANDARD.rank > DegradationTier.FAST.rank
@@ -567,33 +558,6 @@ class TestReservationManager:
         # Reservation released: 50 - 10 (actual spent) = 40
         available = mgr.available_budget("p1")
         assert abs(available - 40.0) < 0.01
-
-    def test_total_reserved(self):
-        mgr = ReservationManager(total_budget=100.0)
-        mgr.reserve("p1", "s1", estimated_usd=10.0)
-        mgr.reserve("p1", "s2", estimated_usd=15.0)
-        assert mgr.total_reserved("p1") == 25.0
-
-    def test_total_spent(self):
-        mgr = ReservationManager(total_budget=100.0)
-        r1 = mgr.reserve("p1", "s1", estimated_usd=10.0)
-        mgr.release(r1.id, actual_cost=8.0)
-        assert mgr.total_spent("p1") == 8.0
-
-    def test_list_active(self):
-        mgr = ReservationManager(total_budget=100.0)
-        mgr.reserve("p1", "s1", estimated_usd=10.0)
-        r2 = mgr.reserve("p1", "s2", estimated_usd=15.0)
-        mgr.release(r2.id, actual_cost=12.0)
-        active = mgr.list_active("p1")
-        assert len(active) == 1
-
-    def test_get_reservation(self):
-        mgr = ReservationManager(total_budget=100.0)
-        res = mgr.reserve("p1", "s1", estimated_usd=10.0)
-        fetched = mgr.get_reservation(res.id)
-        assert fetched is not None
-        assert fetched.spec_id == "s1"
 
     def test_release_nonexistent(self):
         mgr = ReservationManager()

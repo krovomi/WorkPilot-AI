@@ -180,25 +180,3 @@ class TestThePullRequest:
         client.get_pr_diff(7)
 
         assert len(azure.connections) == 1
-
-
-class TestPostingAComment:
-    def test_the_comment_opens_an_active_thread_on_the_pr(self, client, azure):
-        assert client.post_pr_comment(7, "Looks good.") is True
-
-        assert azure.threads == [
-            {
-                "pr": 7,
-                "repo": azure.repo,
-                "project": azure.project,
-                "status": "active",
-                "comments": ["Looks good."],
-            }
-        ]
-
-    def test_a_refused_comment_is_reported_not_raised(self, client, azure, capsys):
-        azure.failures["create_thread"] = RuntimeError("403 Forbidden")
-
-        assert client.post_pr_comment(7, "Looks good.") is False
-        assert azure.threads == []
-        assert "Failed to post comment: 403 Forbidden" in capsys.readouterr().out

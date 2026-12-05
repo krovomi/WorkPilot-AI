@@ -802,20 +802,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		error: "browser preview",
 	}),
 
-	// Swarm API — the store degrades on a missing bridge, but a preview without
-	// these entries would silently have no listeners at all.
-	swarm: {
-		analyze: async () => {
-			throw new Error("Swarm is unavailable in the browser preview");
-		},
-		start: async () => ({ success: false, error: "browser preview" }),
-		cancel: async () => ({ success: false, cancelled: false }),
-		status: async () => null,
-		onEvent: () => () => {
-			/* noop */
-		},
-	},
-
 	// Automations API
 	automations: {
 		get: async () => ({ success: false, error: "browser preview" }),
@@ -825,6 +811,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		onEvent: () => () => {
 			/* noop */
 		},
+		schedulerStatus: async () => ({ success: false, error: "browser preview" }),
+		startScheduler: async () => ({ success: false, error: "browser preview" }),
+		stopScheduler: async () => ({ success: false, error: "browser preview" }),
 	},
 };
 

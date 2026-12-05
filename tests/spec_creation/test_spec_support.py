@@ -277,17 +277,6 @@ def test_requirements_round_trip(tmp_path: Path) -> None:
     assert requirements.load_requirements(tmp_path) == {"task_description": "x"}
 
 
-def test_plan_stats(tmp_path: Path) -> None:
-    assert writer.get_plan_stats(tmp_path) == {}
-    (tmp_path / "implementation_plan.json").write_text("{bad", encoding="utf-8")
-    assert writer.get_plan_stats(tmp_path) == {}
-    writer.create_minimal_plan(tmp_path, "")
-    assert writer.get_plan_stats(tmp_path) == {"total_subtasks": 1, "total_phases": 1}
-    plan = json.loads((tmp_path / "implementation_plan.json").read_text("utf-8"))
-    assert plan["feature"] == "Unnamed Feature"
-    assert plan["phases"][0]["subtasks"][0]["description"] == "Implement the change"
-
-
 def test_an_unwritable_spec_source_records_nothing(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

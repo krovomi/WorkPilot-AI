@@ -28,7 +28,7 @@ import {
 	providerPageEnv,
 } from "./provider-settings-keys";
 import { loadBetterSqlite } from "./windsurf-sqlite";
-import { defaultAccountKey, settingsApiKey } from "../ai-accounts/ai-account-key";
+import { defaultAccountBaseUrl, defaultAccountKey, settingsApiKey } from "../ai-accounts/ai-account-key";
 import { loginAccountEnv } from "../ai-accounts/login-accounts";
 import { defaultAccountEnv } from "../ai-accounts/account-env";
 
@@ -566,7 +566,7 @@ export class CredentialManager extends EventEmitter {
 			// Source 0: the default account of Settings → AI accounts (its own endpoint).
 			// Source 1: Chercher un profil API dans profiles.json (Custom Endpoints)
 			let apiKey: string | undefined = defaultAccountKey(provider);
-			let baseUrl: string | undefined;
+			let baseUrl = apiKey ? defaultAccountBaseUrl(provider) : undefined;
 			let profileName: string | undefined;
 			if (apiKey) profileName = provider;
 			try {
@@ -826,7 +826,7 @@ export class CredentialManager extends EventEmitter {
 		try {
 			let response: Response;
 			const timeout = AbortSignal.timeout(10000);
-			const gatewayCheck = gatewayKeyCheck(provider, apiKey, timeout);
+			const gatewayCheck = gatewayKeyCheck(provider, apiKey, timeout, baseUrl);
 
 			if (gatewayCheck) response = await gatewayCheck;
 			else switch (provider) {
@@ -1647,6 +1647,7 @@ export class CredentialManager extends EventEmitter {
 
 			case "openrouter":
 			case "huggingface":
+			case "azure-openai":
 				env[PROVIDER_KEY_ENV_VARS[provider]] = apiKey;
 				if (baseUrl) env[PROVIDER_BASE_URL_ENV_VARS[provider]] = baseUrl;
 				break;
@@ -1675,7 +1676,6 @@ export class CredentialManager extends EventEmitter {
 		// Toujours exporter le provider sélectionné pour que le backend sache lequel utiliser
 		env.SELECTED_LLM_PROVIDER = provider;
 
-		// Filtrer les valeurs vides
 		return Object.fromEntries(
 			Object.entries(env).filter(([_, value]) => value.trim() !== ""),
 		);

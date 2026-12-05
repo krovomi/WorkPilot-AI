@@ -1,344 +1,169 @@
-import { BarChart3, CalendarClock, Link2, Play, Plus } from "lucide-react";
+import { AlertCircle, Play, Plus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { cn } from "@/lib/utils";
+import type { AppSettings } from "../../../shared/types";
+import { useProjectStore } from "../../stores/project-store";
+import { Button } from "../ui/button";
+import { confirmAction } from "../ui/confirm-dialog";
+import { draftOf, emptyDraft, ruleInput } from "./integrations/automation-draft";
+import { ChainsProgress } from "./scheduler/ChainsProgress";
+import { CronReference } from "./scheduler/CronReference";
+import { type EditorState, ScheduleEditor } from "./scheduler/ScheduleEditor";
+import { SchedulerEngine } from "./scheduler/SchedulerEngine";
+import { ScheduleList } from "./scheduler/ScheduleList";
+import { type ScheduleRow, useSchedules } from "./scheduler/useSchedules";
 import { SettingsSection } from "./SettingsSection";
 
-// ---------------------------------------------------------------------------
-// Types
-// ---------------------------------------------------------------------------
-
-interface ScheduledTaskEntry {
-	id: string;
-	name: string;
-	cron: string;
-	action: string;
-	priority: number;
-	status: "pending" | "running" | "paused" | "completed" | "failed";
-	nextRun: string;
+interface SchedulerSettingsProps {
+	readonly settings: AppSettings;
+	readonly onSettingsChange: (settings: AppSettings) => void;
 }
 
-interface TaskChainEntry {
-	name: string;
-	tasks: string[];
-	currentStep: number;
-}
-
-// ---------------------------------------------------------------------------
-// Component
-// ---------------------------------------------------------------------------
-
-export function SchedulerSettings() {
+/**
+ * Settings › Planner: the scheduled tasks of every project in one place.
+ * A scheduled task is a `schedule` automation rule of its project (days and a
+ * time, or a cron expression; optionally a chain of cards that start one
+ * after the other); this page reads, adds, edits, pauses and deletes them,
+ * shows the chains' progress, and drives this computer's scheduler. See
+ * docs/architecture/automations.md.
+ */
+export function SchedulerSettings({ settings, onSettingsChange }: SchedulerSettingsProps) {
 	const { t } = useTranslation("settings");
-	const [checkInterval, setCheckInterval] = useState(30);
-	const [autoStart, setAutoStart] = useState(true);
+	const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
+	const { projects, rows, failed, loaded, save, remove } = useSchedules();
+	const [editing, setEditing] = useState<EditorState | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const [busy, setBusy] = useState(false);
 
-	const [scheduledTasks] = useState<ScheduledTaskEntry[]>([
-		{
-			id: "sched-1",
-			name: t("tasks.sampleTasks.dailyScan.name"),
-			cron: "0 22 * * *",
-			action: "security_scan",
-			priority: 2,
-			status: "pending",
-			nextRun: t("tasks.sampleTasks.dailyScan.nextRun"),
-		},
-		{
-			id: "sched-2",
-			name: t("tasks.sampleTasks.weeklyUpdate.name"),
-			cron: "0 3 * * 1",
-			action: "update_deps",
-			priority: 5,
-			status: "pending",
-			nextRun: t("tasks.sampleTasks.weeklyUpdate.nextRun"),
-		},
-		{
-			id: "sched-3",
-			name: t("tasks.sampleTasks.hourlyLog.name"),
-			cron: "0 * * * *",
-			action: "check_logs",
-			priority: 8,
-			status: "paused",
-			nextRun: "—",
-		},
-	]);
+	const defaultProject = () =>
+		(projects.find((project) => project.id === selectedProjectId) ?? projects[0])?.id ?? "";
 
-	const [chains] = useState<TaskChainEntry[]>([
-		{
-			name: t("tasks.sampleTasks.ciPipeline"),
-			tasks: ["Lint", "Test", "Build", "Deploy"],
-			currentStep: 0,
-		},
-	]);
+	const startNew = (cron?: string) =>
+		setEditing({
+			isNew: true,
+			projectId: defaultProject(),
+			mode: cron ? "cron" : "days",
+			draft: { ...emptyDraft(), type: "schedule", cron: cron ?? "" },
+		});
 
-	const statusColor: Record<string, string> = {
-		pending: "bg-info/15 text-info",
-		running: "bg-success/15 text-success",
-		paused: "bg-warning/15 text-warning",
-		completed: "bg-success/15 text-success",
-		failed: "bg-destructive/15 text-destructive",
+	const pickCron = (cron: string) => {
+		if (!editing) {
+			startNew(cron);
+			return;
+		}
+		setEditing({ ...editing, mode: "cron", draft: { ...editing.draft, cron } });
+	};
+
+	const edit = (row: ScheduleRow) => {
+		const draft = draftOf(row.rule);
+		setEditing({
+			isNew: false,
+			projectId: row.project.id,
+			mode: row.rule.trigger.cron !== undefined ? "cron" : "days",
+			draft,
+		});
+	};
+
+	const run = async (action: () => Promise<string | null>) => {
+		setBusy(true);
+		try {
+			const failure = await action();
+			setError(failure === null ? null : failure || t("automations.unknownError"));
+			return failure === null;
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	const saveEditing = async (value: EditorState) => {
+		const draft = {
+			...value.draft,
+			cron: value.mode === "cron" ? value.draft.cron.trim() : "",
+		};
+		if (await run(() => save(value.projectId, ruleInput(draft)))) setEditing(null);
+	};
+
+	const toggle = (row: ScheduleRow, enabled: boolean) =>
+		void run(() => save(row.project.id, { ...ruleInput(draftOf(row.rule)), enabled }));
+
+	const confirmDelete = async (row: ScheduleRow) => {
+		const confirmed = await confirmAction({
+			title: t("planner.list.confirmDelete.title", { name: row.rule.name }),
+			description: t("planner.list.confirmDelete.description", { project: row.project.name }),
+			destructive: true,
+		});
+		if (confirmed) await run(() => remove(row.project.id, row.rule.id));
 	};
 
 	return (
-		<SettingsSection
-			title={t("tasks.title")}
-			description={t("tasks.description")}
-		>
+		<SettingsSection title={t("planner.title")} description={t("planner.description")}>
 			<div className="space-y-8">
-				{/* Global Settings */}
-				<div>
-					<h4 className="text-sm font-semibold mb-1 flex items-center gap-2">
-						<CalendarClock className="h-4 w-4 text-primary" />
-						{t("tasks.settings.title")}
-					</h4>
-					<p className="text-xs text-muted-foreground mb-3">
-						{t("tasks.settings.description")}
-					</p>
-					<div className="space-y-4">
-						<div className="flex items-center justify-between rounded-lg border border-border p-3">
-							<div>
-								<p className="text-sm font-medium">
-									{t("tasks.settings.autoStart.label")}
-								</p>
-								<p className="text-xs text-muted-foreground">
-									{t("tasks.settings.autoStart.description")}
-								</p>
-							</div>
-							<button
-								type="button"
-								onClick={() => setAutoStart(!autoStart)}
-								className={cn(
-									"relative h-6 w-11 rounded-full transition-colors",
-									autoStart ? "bg-primary" : "bg-muted-foreground/30",
-								)}
-							>
-								<span
-									className={cn(
-										"absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform",
-										autoStart ? "translate-x-5.5 left-0" : "left-0.5",
-									)}
-								/>
-							</button>
-						</div>
-						<div className="space-y-1">
-							<div className="flex items-center justify-between">
-								<label
-									htmlFor="check-interval"
-									className="text-xs font-medium text-muted-foreground"
-								>
-									{t("tasks.settings.checkInterval.label")}
-								</label>
-								<span className="text-xs font-mono tabular-nums text-foreground">
-									{checkInterval}s
-								</span>
-							</div>
-							<input
-								id="check-interval"
-								type="range"
-								min={5}
-								max={120}
-								step={5}
-								value={checkInterval}
-								onChange={(e) => setCheckInterval(Number(e.target.value))}
-								className="w-full accent-primary"
-							/>
-							<p className="text-3xs text-muted-foreground">
-								{t("tasks.settings.checkInterval.description")}
-							</p>
-						</div>
-					</div>
-				</div>
+				<SchedulerEngine settings={settings} onSettingsChange={onSettingsChange} />
 
-				{/* Scheduled Tasks */}
-				<div>
-					<div className="flex items-center justify-between mb-1">
-						<h4 className="text-sm font-semibold flex items-center gap-2">
+				<section className="space-y-3" aria-labelledby="planner-list-title">
+					<div className="flex items-center justify-between gap-3">
+						<h4 id="planner-list-title" className="flex items-center gap-2 text-sm font-semibold">
 							<Play className="h-4 w-4 text-primary" />
-							{t("tasks.title")}
+							{t("planner.list.title")}
 						</h4>
-						<button
+						<Button
 							type="button"
-							className="flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground"
+							size="sm"
+							onClick={() => startNew()}
+							disabled={editing !== null || projects.length === 0}
 						>
-							<Plus className="h-3 w-3" />
-							{t("tasks.addTask")}
-						</button>
+							<Plus className="mr-1 h-4 w-4" />
+							{t("planner.list.add")}
+						</Button>
 					</div>
-					<p className="text-xs text-muted-foreground mb-3">
-						{t("tasks.description")}
-					</p>
-					<div className="rounded-md border border-border overflow-hidden">
-						<table className="w-full text-xs">
-							<thead>
-								<tr className="border-b border-border bg-muted/40">
-									<th className="text-left px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.table.task")}
-									</th>
-									<th className="text-left px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.table.cron")}
-									</th>
-									<th className="text-center px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.table.priority")}
-									</th>
-									<th className="text-center px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.table.status")}
-									</th>
-									<th className="text-right px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.table.nextRun")}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{scheduledTasks.map((task) => (
-									<tr
-										key={task.id}
-										className="border-b border-border last:border-0"
-									>
-										<td className="px-3 py-2 font-medium">{task.name}</td>
-										<td className="px-3 py-2 font-mono text-muted-foreground">
-											{task.cron}
-										</td>
-										<td className="px-3 py-2 text-center font-mono">
-											{task.priority}
-										</td>
-										<td className="px-3 py-2 text-center">
-											<span
-												className={cn(
-													"rounded-full px-2 py-0.5 text-3xs font-medium",
-													statusColor[task.status],
-												)}
-											>
-												{t(`tasks.status.${task.status}`)}
-											</span>
-										</td>
-										<td className="px-3 py-2 text-right text-muted-foreground">
-											{task.nextRun}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</div>
 
-				{/* Task Chains */}
-				<div>
-					<h4 className="text-sm font-semibold mb-1 flex items-center gap-2">
-						<Link2 className="h-4 w-4 text-primary" />
-						{t("tasks.chains.title")}
-					</h4>
-					<p className="text-xs text-muted-foreground mb-3">
-						{t("tasks.chains.description")}
-					</p>
-					<div className="space-y-3">
-						{chains.map((chain) => (
-							<div
-								key={chain.name}
-								className="rounded-md border border-border p-3"
-							>
-								<p className="text-xs font-semibold text-foreground mb-2">
-									{chain.name}
-								</p>
-								<div className="flex items-center gap-1.5 flex-wrap">
-									{chain.tasks.map((task, taskIndex) => {
-										const isCompleted = taskIndex < chain.currentStep;
-										const isCurrent = taskIndex === chain.currentStep;
+					{error !== null && (
+						<div
+							role="alert"
+							className="flex items-start gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+						>
+							<AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+							<span>{error}</span>
+						</div>
+					)}
+					{failed.map(({ project, error: reason }) => (
+						<p key={project.id} role="alert" className="text-xs text-destructive">
+							{t("planner.list.loadFailed", {
+								project: project.name,
+								error: reason || t("automations.unknownError"),
+							})}
+						</p>
+					))}
 
-										let taskStyleClass =
-											"rounded px-2 py-0.5 text-3xs font-mono";
-										if (isCompleted) {
-											taskStyleClass +=
-												" bg-success/15 text-success line-through";
-										} else if (isCurrent) {
-											taskStyleClass +=
-												" bg-primary/15 text-primary font-medium";
-										} else {
-											taskStyleClass += " bg-accent text-muted-foreground";
-										}
+					{editing && (
+						<ScheduleEditor
+							value={editing}
+							projects={projects}
+							busy={busy}
+							onChange={setEditing}
+							onSave={() => void saveEditing(editing)}
+							onCancel={() => setEditing(null)}
+						/>
+					)}
 
-										return (
-											<span key={task} className="flex items-center gap-1.5">
-												<span className={cn(taskStyleClass)}>{task}</span>
-												{taskIndex < chain.tasks.length - 1 && (
-													<span className="text-muted-foreground text-xs">
-														→
-													</span>
-												)}
-											</span>
-										);
-									})}
-								</div>
-							</div>
-						))}
-						{chains.length === 0 && (
-							<div className="rounded-md border border-dashed border-border bg-muted/20 p-6 text-center">
-								<Link2 className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-								<p className="text-sm text-muted-foreground">
-									{t("tasks.chains.noChains")}
-								</p>
-							</div>
-						)}
-					</div>
-				</div>
+					{projects.length === 0 ? (
+						<p className="text-sm text-muted-foreground">{t("planner.list.noProject")}</p>
+					) : rows.length > 0 ? (
+						<ScheduleList
+							rows={rows}
+							editing={editing !== null}
+							onToggle={toggle}
+							onEdit={edit}
+							onDelete={(row) => void confirmDelete(row)}
+						/>
+					) : (
+						loaded && !editing && <p className="text-sm text-muted-foreground">{t("planner.list.empty")}</p>
+					)}
+				</section>
 
-				{/* Cron Expression Help */}
-				<div>
-					<h4 className="text-sm font-semibold mb-1 flex items-center gap-2">
-						<BarChart3 className="h-4 w-4 text-primary" />
-						{t("tasks.cronReference.title")}
-					</h4>
-					<p className="text-xs text-muted-foreground mb-3">
-						{t("tasks.cronReference.description")}
-					</p>
-					<div className="rounded-md border border-border overflow-hidden">
-						<table className="w-full text-xs">
-							<thead>
-								<tr className="border-b border-border bg-muted/40">
-									<th className="text-left px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.cronReference.table.expression")}
-									</th>
-									<th className="text-left px-3 py-2 font-medium text-muted-foreground">
-										{t("tasks.cronReference.table.description")}
-									</th>
-								</tr>
-							</thead>
-							<tbody>
-								{[
-									{
-										expr: "0 22 * * *",
-										desc: t("tasks.cronReference.examples.daily"),
-									},
-									{
-										expr: "*/15 * * * *",
-										desc: t("tasks.cronReference.examples.every15min"),
-									},
-									{
-										expr: "0 3 * * 1",
-										desc: t("tasks.cronReference.examples.weekly"),
-									},
-									{
-										expr: "0 0 1 * *",
-										desc: t("tasks.cronReference.examples.monthly"),
-									},
-									{
-										expr: "0 9-17 * * 1-5",
-										desc: t("tasks.cronReference.examples.workHours"),
-									},
-								].map((row) => (
-									<tr
-										key={`cron-${row.expr}`}
-										className="border-b border-border last:border-0"
-									>
-										<td className="px-3 py-1.5 font-mono">{row.expr}</td>
-										<td className="px-3 py-1.5 text-muted-foreground">
-											{row.desc}
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				</div>
+				<ChainsProgress rows={rows} />
+
+				<CronReference onUse={pickCron} />
 			</div>
 		</SettingsSection>
 	);

@@ -54,6 +54,9 @@ from typing import Annotated, Any
 from urllib.parse import urlparse
 
 import httpx
+from azure_openai_provider import check_key as check_azure_openai_key
+from azure_openai_provider import env_config as azure_openai_env_config
+from azure_openai_provider import is_azure_openai
 from fastapi import APIRouter, Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from foundation.loopback_host import LoopbackHostOnly
@@ -442,6 +445,8 @@ def get_env_provider_config(name: str) -> dict | None:
 
     if name in GATEWAYS:  # OpenRouter, Hugging Face (gateway_providers.py)
         return gateway_env_config(name, get_default(name))
+    if is_azure_openai(name):  # the person's resource (azure_openai_provider.py)
+        return azure_openai_env_config()
     # Meta (LLaMA) — via Together AI or Replicate
     if name == "meta" and os.getenv("META_API_KEY"):
         default_model = get_default("meta")
@@ -985,6 +990,14 @@ async def test_provider_api_key(request: Request, provider: str, payload: dict):
 
     if provider in GATEWAYS:  # their /models answers any key: ask the account
         return await _test_bearer(KEY_CHECK_URLS[provider], api_key, provider)
+    if is_azure_openai(provider):
+        # The endpoint is the person's resource: only an Azure OpenAI host
+        # is asked (`normalize_endpoint`), then the deployment named.
+        result = await check_azure_openai_key(
+            api_key, base_url, payload.get("deployment")
+        )
+        set_validated(provider, api_key, bool(result["success"]))
+        return result
     # --- Windsurf (Codeium) ---
     if provider == "windsurf":
         oauth_token = payload.get("oauth_token") or payload.get("api_key")

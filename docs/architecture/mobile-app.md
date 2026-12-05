@@ -510,9 +510,12 @@ avec la raison du serveur. Sur la carte, un run interrompu se lit « Interrompu 
 ## Jira
 
 « Plus » → Jira (`projects/[projectId]/jira.tsx`, droit `integration.read`) montre les tickets
-récents du Jira du projet, lus par le serveur avec le jeton Jira de la personne
-(`shared_features/jira.py`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)).
-On en coche jusqu'à 20 et « Importer » en fait des cartes (`task.write`) ; un ticket déjà sur le
+du Jira du projet, lus par le serveur avec le jeton Jira de la personne
+(`shared_features/jira.py`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)),
+par pages (« Plus de tickets »). Les mots tapés filtrent d'abord ce qui est chargé, puis
+« Chercher dans Jira » les envoie à la recherche du bureau ; trois interrupteurs ajoutent mes
+tickets, le sprint en cours et les tickets ouverts. Chaque ticket montre son epic, son sprint
+prévu et ses points. On en coche jusqu'à 20 et « Importer » en fait des cartes (`task.write`) ; un ticket déjà sur le
 tableau ouvre sa carte. Sans jeton enregistré, l'écran le demande (avec l'e-mail Atlassian pour Jira
 Cloud, `jira_email`) et l'envoie une fois au serveur, comme « Jetons ». Un administrateur
 (`integration.write`) y règle le site, son type et la clé du projet ; les choix de retour vers

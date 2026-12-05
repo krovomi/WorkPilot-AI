@@ -9,13 +9,17 @@ import type {
 	AutomationRule,
 	AutomationTrigger,
 	EngineTrio,
+	ScheduleChainStep,
 	TaskKind,
 } from "../../shared/types";
 import { TASK_KINDS } from "../../shared/types/task";
+import { normalizeCron, parseCron } from "../../shared/utils/cron";
 
 export const MAX_RULES = 20;
 export const DEFAULT_DAILY_CAP = 3;
 export const MAX_DAILY_CAP = 20;
+/** Cards a chain adds after its first one. */
+export const MAX_CHAIN_STEPS = 9;
 
 const RULE_ID = /^r-[a-f0-9]{12}$/;
 const PROVIDER = /^[a-z0-9][a-z0-9._-]{0,63}$/;
@@ -52,6 +56,25 @@ function singleLine(value: unknown, max: number): string | null {
 	return result && !/[\n\t]/.test(result) ? result : null;
 }
 
+/** The cards that follow the first one, each a title and a description. */
+function parseChain(raw: unknown): ScheduleChainStep[] | string {
+	if (raw === undefined || raw === null) return [];
+	if (!Array.isArray(raw)) return "A chain is a list of cards";
+	if (raw.length > MAX_CHAIN_STEPS) {
+		return `A chain has at most ${MAX_CHAIN_STEPS + 1} cards`;
+	}
+	const steps: ScheduleChainStep[] = [];
+	for (const item of raw) {
+		const step = (item && typeof item === "object" ? item : {}) as Record<string, unknown>;
+		const title = singleLine(step.title, 200);
+		if (!title) return "Each card of the chain needs a title";
+		const prompt = text(step.prompt, 10000);
+		if (!prompt) return "Each card of the chain needs a description";
+		steps.push({ title, prompt });
+	}
+	return steps;
+}
+
 function parseTrigger(raw: unknown): AutomationTrigger | string {
 	if (!raw || typeof raw !== "object") return "A rule needs a trigger";
 	const trigger = raw as Record<string, unknown>;
@@ -73,6 +96,22 @@ function parseTrigger(raw: unknown): AutomationTrigger | string {
 			return { type: "ci_failed", branch: trigger.branch };
 		}
 		case "schedule": {
+			const title = singleLine(trigger.title, 200);
+			if (!title) return "The schedule needs a card title";
+			const prompt = text(trigger.prompt, 10000);
+			if (!prompt) return "The schedule needs a description for its card";
+			const chain = parseChain(trigger.chain);
+			if (typeof chain === "string") return chain;
+			const tail = { title, prompt, ...(chain.length > 0 && { chain }) };
+			if (trigger.cron !== undefined && trigger.cron !== null && trigger.cron !== "") {
+				if (trigger.time !== undefined || trigger.days !== undefined) {
+					return "A schedule has either a cron expression or a time and days";
+				}
+				if (!parseCron(trigger.cron)) {
+					return "The cron expression is not five valid fields";
+				}
+				return { type: "schedule", cron: normalizeCron(trigger.cron as string), ...tail };
+			}
 			if (typeof trigger.time !== "string" || !TIME.test(trigger.time)) {
 				return "The schedule needs a time as HH:MM";
 			}
@@ -83,12 +122,8 @@ function parseTrigger(raw: unknown): AutomationTrigger | string {
 			) {
 				return "The schedule needs at least one day of the week";
 			}
-			const title = singleLine(trigger.title, 200);
-			if (!title) return "The schedule needs a card title";
-			const prompt = text(trigger.prompt, 10000);
-			if (!prompt) return "The schedule needs a description for its card";
 			const days = [...new Set(trigger.days as number[])].sort();
-			return { type: "schedule", time: trigger.time, days, title, prompt };
+			return { type: "schedule", time: trigger.time, days, ...tail };
 		}
 		case "pr_opened": {
 			if (trigger.base === undefined || trigger.base === "") {

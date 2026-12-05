@@ -126,10 +126,6 @@ class ImprovementMetrics:
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "ImprovementMetrics":
-        return cls(**data)
-
 
 @dataclass
 class LearningReport:
@@ -157,14 +153,3 @@ class LearningReport:
             "generated_at": self.generated_at,
             "analysis_model": self.analysis_model,
         }
-
-    @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "LearningReport":
-        data = dict(data)
-        data["patterns_found"] = [
-            LearningPattern.from_dict(p) for p in data.get("patterns_found", [])
-        ]
-        metrics = data.get("improvement_metrics")
-        if metrics:
-            data["improvement_metrics"] = ImprovementMetrics.from_dict(metrics)
-        return cls(**data)

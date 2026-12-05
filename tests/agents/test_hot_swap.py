@@ -7,7 +7,6 @@ from agents.hot_swap import (
     apply_hot_swap_to_metadata,
     config_phase_for_log_phase,
     consume_hot_swap_for_phase,
-    consume_hot_swap_marker,
     hot_swap_differs,
     read_hot_swap_marker,
     should_break_for_hot_swap,
@@ -79,16 +78,15 @@ def test_write_read_consume_roundtrip(tmp_path):
     )
     # read does not delete
     assert (tmp_path / "HOT_SWAP.json").exists()
-    # consume deletes (single-shot)
-    consumed = consume_hot_swap_marker(tmp_path)
-    assert consumed == req
+    # consuming for its phase deletes it (single-shot)
+    assert consume_hot_swap_for_phase(tmp_path, "coding") == req
     assert not (tmp_path / "HOT_SWAP.json").exists()
-    assert consume_hot_swap_marker(tmp_path) is None
+    assert consume_hot_swap_for_phase(tmp_path, "coding") is None
 
 
 def test_absent_marker_is_none(tmp_path):
     assert read_hot_swap_marker(tmp_path) is None
-    assert consume_hot_swap_marker(tmp_path) is None
+    assert consume_hot_swap_for_phase(tmp_path, "coding") is None
 
 
 def test_invalid_phase_or_empty_rejected(tmp_path):
