@@ -4,7 +4,11 @@
  * release reaches the dropdowns without a code change. Static entries are
  * generated from the backend registry and are only an offline fallback.
  */
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+	AZURE_OPENAI_ID,
+	parseAzureDeployments,
+} from "../../shared/constants/azure-openai";
 import { useSettingsStore } from "../stores/settings-store";
 import {
 	dedupeModelCatalog,
@@ -172,9 +176,23 @@ function publish(
 	state.snapshot = { ...state.snapshot, ...patch };
 	for (const listener of state.listeners) listener();
 }
+/**
+ * Azure OpenAI's models: the deployments named on its provider page, read
+ * from the settings (an API key cannot list them, so nothing is fetched).
+ */
+function azureDeploymentModels(): CatalogModel[] {
+	const typed = useSettingsStore.getState().settings.globalAzureOpenAIDeployments;
+	return parseAzureDeployments(typed).map((name) => ({ value: name, label: name, tier: "standard" }));
+}
 async function load(provider: string, force = false): Promise<void> {
 	const state = stateFor(provider);
 	if (!provider) return;
+	if (provider === AZURE_OPENAI_ID) {
+		state.checkedAt = Date.now();
+		const models = azureDeploymentModels();
+		publish(state, { models, source: models.length ? "live" : "static", fetchedAt: Date.now(), error: null });
+		return;
+	}
 	if (state.pending) {
 		if (force) state.refreshAfterPending = true;
 		return state.pending;
@@ -262,7 +280,12 @@ export function useProviderModelCatalog(
 	provider: string,
 ): ProviderModelCatalog {
 	const authMode = useSettingsStore((s) => s.settings.globalOpenAIAuthMode);
+	const azureDeployments = useSettingsStore((s) => s.settings.globalAzureOpenAIDeployments);
 	const key = catalogKey(provider, authMode);
+	useEffect(() => {
+		// A change of the deployments list on the provider page.
+		if (key === AZURE_OPENAI_ID) void load(key, azureDeployments !== undefined);
+	}, [key, azureDeployments]);
 	const snapshot = useSyncExternalStore(
 		useCallback((listener) => subscribe(key, listener), [key]),
 		useCallback(() => stateFor(key).snapshot, [key]),

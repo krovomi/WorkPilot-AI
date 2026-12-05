@@ -251,7 +251,7 @@
 				"antigravity": "Agent de code de Google, piloté via le CLI agy",
 				"pi": "Agent de code minimaliste, piloté via le CLI pi",
 				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP",
-				"azure": "Modèles Azure OpenAI sur votre point de terminaison Azure"
+				"azure-openai": "Les modèles OpenAI déployés dans votre propre ressource Azure"
 			},
 			"title": "Comptes",
 			"gatewayCatalog": {
@@ -2714,7 +2714,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "URL de l'API",
 		"defaultModel": "Modèle par défaut",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Clé 1 ou clé 2 de la ressource",
+			"endpoint": "Point de terminaison de la ressource",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "Les noms des déploiements de votre ressource (Azure AI Foundry > Déploiements), séparés par des virgules. Le premier est celui par défaut ; les autres sont proposés dans les listes de modèles."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Nom du modèle personnalisé",

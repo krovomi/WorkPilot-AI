@@ -1349,3 +1349,113 @@ describe("model gateways (OpenRouter, Hugging Face)", () => {
 		});
 	});
 });
+
+describe("Azure OpenAI", () => {
+	const azure = {
+		selectedProvider: "azure-openai",
+		globalAzureOpenAIApiKey: "azure-test-0000",
+		globalAzureOpenAIEndpoint: "https://res.openai.azure.com",
+		globalAzureOpenAIDeployments: "gpt-5, gpt-5-mini",
+	};
+	const root = "https://res.openai.azure.com/openai/v1";
+
+	it("tests the key on the resource, then the default deployment", async () => {
+		store.settings = { ...azure };
+		fetchRoutes.push((url) => (url === `${root}/models` ? json({ data: [{}, {}] }) : undefined));
+		fetchRoutes.push((url) => (url === `${root}/chat/completions` ? json({ choices: [] }) : undefined));
+		const result = await new CredentialManager().testProvider("azure-openai");
+		expect(result.success).toBe(true);
+		expect(fetchCalls.map((c) => c.url)).toEqual([`${root}/models`, `${root}/chat/completions`]);
+		expect(fetchCalls[0].init?.headers).toEqual({ "api-key": "azure-test-0000" });
+		expect(JSON.parse(String(fetchCalls[1].init?.body))).toMatchObject({ model: "gpt-5", max_completion_tokens: 1 });
+	});
+
+	it("tests a key with the resource it came with when no settings can be read", async () => {
+		store.settings = undefined;
+		fetchRoutes.push((url) => (url === `${root}/models` ? json({ data: [] }) : undefined));
+		const result = await new CredentialManager().testApiKeyConnection(
+			"azure-openai",
+			"azure-test-0000",
+			"https://res.openai.azure.com",
+		);
+		expect(result.success).toBe(true);
+		expect(fetchCalls.map((c) => c.url)).toEqual([`${root}/models`]);
+	});
+
+	it("says which deployment the resource does not have", async () => {
+		store.settings = { ...azure };
+		fetchRoutes.push((url) => (url === `${root}/models` ? json({ data: [] }) : undefined));
+		fetchRoutes.push(() => json({ error: { code: "DeploymentNotFound" } }, 404, "Not Found"));
+		const result = await new CredentialManager().testProvider("azure-openai");
+		expect(result.success).toBe(false);
+		expect(result.message).toContain('No deployment named "gpt-5"');
+	});
+
+	it("takes a refused parameter or a rate limit as a deployment that exists", async () => {
+		for (const status of [400, 429]) {
+			store.settings = { ...azure };
+			fetchRoutes = [(url) => (url === `${root}/models` ? json({ data: [] }) : json({}, status))];
+			expect((await new CredentialManager().testProvider("azure-openai")).success).toBe(true);
+		}
+	});
+
+	it("reports a refused key or another probe failure as it came", async () => {
+		store.settings = { ...azure };
+		fetchRoutes.push(() => json({}, 401, "Unauthorized"));
+		let result = await new CredentialManager().testProvider("azure-openai");
+		expect(result.success).toBe(false);
+		expect(result.message).toContain("401");
+		expect(fetchCalls).toHaveLength(1);
+
+		fetchCalls = [];
+		fetchRoutes = [(url) => (url === `${root}/models` ? json({ data: [] }) : json({}, 500, "Server Error"))];
+		result = await new CredentialManager().testProvider("azure-openai");
+		expect(result.message).toContain("500");
+	});
+
+	it("checks the key alone when no deployment is named", async () => {
+		store.settings = { ...azure, globalAzureOpenAIDeployments: "" };
+		fetchRoutes.push(() => json({ data: [] }));
+		expect((await new CredentialManager().testProvider("azure-openai")).success).toBe(true);
+		expect(fetchCalls.map((c) => c.url)).toEqual([`${root}/models`]);
+	});
+
+	it("never sends the key to an endpoint that is not an Azure OpenAI resource", async () => {
+		store.settings = { ...azure, globalAzureOpenAIEndpoint: "https://evil.example.com" };
+		const result = await new CredentialManager().testProvider("azure-openai");
+		expect(result.success).toBe(false);
+		expect(result.message).toContain("not an Azure OpenAI resource");
+		expect(fetchCalls).toEqual([]);
+	});
+
+	it("tests an API profile's key on the profile's own resource", async () => {
+		store.settings = { globalAzureOpenAIDeployments: "gpt-5" };
+		setProfiles([profile("az", "https://other.openai.azure.com", "azure-test-1111")]);
+		fetchRoutes.push(() => json({ data: [] }));
+		expect((await new CredentialManager().testProvider("azure-openai")).success).toBe(true);
+		expect(fetchCalls[0].url).toBe("https://other.openai.azure.com/openai/v1/models");
+	});
+
+	it("hands the backend the key, the endpoint and the deployments", () => {
+		store.settings = { ...azure };
+		expect(new CredentialManager().getEnvironmentVariables()).toEqual({
+			SELECTED_LLM_PROVIDER: "azure-openai",
+			AZURE_OPENAI_API_KEY: "azure-test-0000",
+			AZURE_OPENAI_BASE_URL: root,
+			AZURE_OPENAI_DEPLOYMENTS: "gpt-5,gpt-5-mini",
+			AZURE_OPENAI_DEPLOYMENT: "gpt-5",
+		});
+	});
+
+	it("exports an active Azure API profile's key and endpoint", async () => {
+		setProfiles([profile("az", "https://res.openai.azure.com/openai/v1", "azure-test-2222")]);
+		const manager = new CredentialManager();
+		await manager.setActiveProvider("azure-openai", "api_key", "az");
+		store.settings = undefined;
+		expect(manager.getEnvironmentVariables()).toMatchObject({
+			SELECTED_LLM_PROVIDER: "azure-openai",
+			AZURE_OPENAI_API_KEY: "azure-test-2222",
+			AZURE_OPENAI_BASE_URL: "https://res.openai.azure.com/openai/v1",
+		});
+	});
+});

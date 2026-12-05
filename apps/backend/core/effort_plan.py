@@ -42,10 +42,13 @@ _ALIASES = {
     "lm-studio": "lmstudio",
     "llamacpp": "llama-cpp",
     "openai-codex": "openai",
+    "azure_openai": "azure-openai",
 }
 
 _LOCAL = frozenset({"ollama", "local", "lmstudio", "llama-cpp"})
-_COMPATIBLE = frozenset({"grok", "deepseek", "mistral", "openrouter", "huggingface"})
+_COMPATIBLE = frozenset(
+    {"grok", "deepseek", "mistral", "openrouter", "huggingface", "azure-openai"}
+)
 # No effort setting reaches these models: Windsurf's gRPC/REST bridge takes
 # none, and `opencode run --variant` names variants per model that WorkPilot
 # cannot know in advance.

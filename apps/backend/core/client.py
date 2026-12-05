@@ -240,7 +240,9 @@ except ImportError:
         return {}
 
 
+from azure_openai_provider import ALIASES as AZURE_OPENAI_ALIASES
 from code_mode.native import apply as native_code_mode
+from core.azure_openai_client import build_azure_openai_client
 from core.custom_mcp_validation import (
     validate_custom_mcp_server as _validate_custom_mcp_server,
 )
@@ -1681,6 +1683,7 @@ _PROVIDER_ALIASES: dict[str, str] = {
     "grok": "grok",
     "openrouter": "openrouter",
     "huggingface": "huggingface",
+    **AZURE_OPENAI_ALIASES,
     "aws": "aws",
     "windsurf": "windsurf",
     "cursor": "cursor",
@@ -2902,13 +2905,8 @@ def _antigravity_client(req: _ClientRequest):
 def _degraded_client(req: _ClientRequest):
     """A provider with no agentic adapter (meta, aws, cursor, custom).
 
-    The task still runs — on the Claude SDK — but that is a real limitation,
-    not a detail, so say so where the user can see it instead of in a log line
-    nobody reads. capabilities/providers.yaml is the record of which providers
-    are in this state.
-
-    `create_client` takes no provider argument: the previous comment here
-    claimed "with provider selection", which was never true.
+    The task still runs, on the Claude SDK: a real limitation, said where the
+    user looks, not in a log line. capabilities/providers.yaml records them.
     """
     from core.agent_client import ClaudeAgentClient
 
@@ -2948,6 +2946,7 @@ _CLIENT_BUILDERS = {
         ("ollama", "local", *_OPENAI_FORMAT_LOCAL_PROVIDERS), _local_client
     ),
     **dict.fromkeys(_COMPATIBLE_PROVIDER_URLS, _compatible_client),
+    "azure-openai": build_azure_openai_client,
     "pi": _pi_client,
     "opencode": _opencode_client,
     "antigravity": _antigravity_client,

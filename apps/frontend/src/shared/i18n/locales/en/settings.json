@@ -143,7 +143,7 @@
 				"antigravity": "Google's coding agent, driven through the agy CLI",
 				"pi": "Minimal coding agent, driven through the pi CLI",
 				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol",
-				"azure": "Azure OpenAI models on your Azure endpoint"
+				"azure-openai": "OpenAI models deployed in your own Azure resource"
 			},
 			"localModels": {
 				"title": "Locally installed models",
@@ -2714,7 +2714,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "API URL",
 		"defaultModel": "Default model",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Key 1 or Key 2 of the resource",
+			"endpoint": "Resource endpoint",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "The deployment names of your resource (Azure AI Foundry > Deployments), separated by commas. The first is the default; the others are offered in the model lists."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Custom Model Name",
