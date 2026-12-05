@@ -169,8 +169,13 @@ describe("importTrackerItems", () => {
 			requireReviewBeforeCoding: false,
 			source: "azure-devops",
 			workItems: [
-				ado(1, { priority: 1, acceptanceCriteria: "- A\n- B" }),
-				ado(2, { priority: 2, workItemType: "User Story" }),
+				ado(1, {
+					priority: 1,
+					acceptanceCriteria: "- A\n- B",
+					url: "https://dev.azure.com/o/_apis/wit/workItems/1",
+					webUrl: "https://dev.azure.com/o/P/_workitems/edit/1",
+				}),
+				ado(2, { priority: 2, workItemType: "User Story", url: "https://dev.azure.com/o/_apis/wit/workItems/2" }),
 				ado(3, { priority: 3, workItemType: "Task" }),
 				ado(4, { workItemType: "Epic" }),
 			],
@@ -183,7 +188,13 @@ describe("importTrackerItems", () => {
 			["medium", "feature"],
 			["low", "documentation"],
 		]);
-		expect(metas[0]).toMatchObject({ azureDevOpsIdentifier: "1", importSource: "azure-devops" });
+		expect(metas[0]).toMatchObject({
+			azureDevOpsIdentifier: "1",
+			// The page people open, not the REST address.
+			azureDevOpsUrl: "https://dev.azure.com/o/P/_workitems/edit/1",
+			importSource: "azure-devops",
+		});
+		expect(metas[1].azureDevOpsUrl).toBe("https://dev.azure.com/o/_apis/wit/workItems/2");
 		expect(metas[0].acceptanceCriteria).toHaveLength(2);
 		expect(metas[1]).not.toHaveProperty("acceptanceCriteria");
 		expect(metas[0]).not.toHaveProperty("requireReviewBeforeCoding");

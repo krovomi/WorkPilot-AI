@@ -267,6 +267,14 @@ class AzureDevOpsConnector(BaseIntegratedConnector):
         """
         return self._work_items.get_work_item(project, item_id)
 
+    def add_text_comment(self, project: str, item_id: int, text: str) -> int:
+        """Comments ``text`` (escaped, never markup) on the work item; gives its id."""
+        return self._work_items.add_text_comment(project, item_id, text)
+
+    def delete_comment(self, project: str, item_id: int, comment_id: int) -> bool:
+        """Removes the comment; False when Azure DevOps no longer has it."""
+        return self._work_items.delete_comment(project, item_id, comment_id)
+
     def list_backlog_items(
         self,
         project: str,

@@ -16,6 +16,7 @@ import { findServerCard, serverCardTask } from "../server-board-actions";
 import { authedFetch } from "../server-connection";
 import { getServerProject } from "../server-projects";
 import { type TrackerAdapter, TrackerLinkError } from "../tracker-links/adapter";
+import { azureDevOpsAdapter } from "../tracker-links/azure-devops-adapter";
 import { githubAdapter } from "../tracker-links/github-adapter";
 import { gitlabAdapter } from "../tracker-links/gitlab-adapter";
 import { jiraAdapter } from "../tracker-links/jira-adapter";
@@ -78,7 +79,12 @@ export function trackerFailure(error: unknown): string {
  * 2026-08-20, so its issues are in Jira, which has its adapter.
  */
 export function defaultAdapters(): Partial<Record<TrackerKind, TrackerAdapter>> {
-	return { jira: jiraAdapter(), github: githubAdapter(), gitlab: gitlabAdapter() };
+	return {
+		jira: jiraAdapter(),
+		"azure-devops": azureDevOpsAdapter(),
+		github: githubAdapter(),
+		gitlab: gitlabAdapter(),
+	};
 }
 
 export function defaultTrackerLinkDeps(): TrackerLinkDeps {

@@ -32,6 +32,7 @@ vi.mock("../jira-handlers", () => ({
 	projectDir: () => "",
 	runnerEnv: () => ({}),
 }));
+vi.mock("../azure-devops-handlers", () => ({ readConfig: () => ({}), call: vi.fn() }));
 vi.mock("../../project-env-file", () => ({ readProjectEnv: () => ({}) }));
 
 import { TrackerLinkError, type TrackerAdapter } from "../../tracker-links/adapter";
@@ -154,7 +155,7 @@ describe("the channels", () => {
 		expect(deps.find("p2", "t1")).toBeNull();
 		expect(deps.project("p1")).toBe(project);
 		expect(deps.language()).toBe("en");
-		expect(Object.keys(defaultAdapters())).toEqual(["jira", "github", "gitlab"]);
+		expect(Object.keys(defaultAdapters())).toEqual(["jira", "azure-devops", "github", "gitlab"]);
 	});
 
 	it("send a server project's calls to its server", async () => {
