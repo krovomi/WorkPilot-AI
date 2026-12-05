@@ -1379,7 +1379,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Jira & Confluence issue tracking. Requires JIRA_URL, JIRA_USERNAME and JIRA_API_TOKEN env vars."
+				"description": "Jira through this project's Jira settings: Atlassian's MCP server for Cloud, mcp-atlassian for Data Center. Read-only unless the Jira settings allow writes."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",
@@ -1901,7 +1901,31 @@
 		"apiTokenExpiry": "An Atlassian API token expires after one year at most: if the connection suddenly fails, create a new one. A token with scopes works too, as long as it can read Jira.",
 		"personalToken": "Personal access token",
 		"personalTokenDescription": "Create it in Jira: your profile, then Personal access tokens. It replaces the e-mail and password.",
-		"personalTokenPlaceholder": "Enter your personal access token"
+		"personalTokenPlaceholder": "Enter your personal access token",
+		"writeBack": {
+			"title": "Back to Jira",
+			"description": "What a card imported from Jira writes on its issue once the card has a pull request.",
+			"comment": "Comment the issue with the PR link",
+			"commentDescription": "The PR is always linked from the issue (Web links); this also adds one comment with its address.",
+			"statusOnPr": "When the PR opens, move the issue to",
+			"statusOnMerge": "When the PR is merged, move the issue to",
+			"leaveStatus": "Leave it where it is",
+			"statusById": "Status {{id}} (read the statuses to see its name)",
+			"loadStatuses": "Read the statuses",
+			"statusesHint": "The statuses of the project's workflows. An issue moves only where its workflow leads from its current status.",
+			"statusesNeedProject": "Fill in the address, the token and the project key to read the statuses.",
+			"mcpTitle": "Jira MCP server for the agents",
+			"mcpAuto": "Automatic (Atlassian for Cloud, mcp-atlassian for Data Center)",
+			"mcpOfficial": "Atlassian's MCP server (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (community, Cloud and Data Center)",
+			"mcpOff": "None",
+			"mcpDescription": "An agent you add « jira » to (Agent tools) reaches this project's Jira with these settings, nothing to type again.",
+			"mcpOfficialHint": "Atlassian accepts an API token here only if it was created with scopes (read:jira-work at least) and if your organisation admin allowed API token authentication. Otherwise choose mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Atlassian's MCP server serves Jira Cloud only: choose mcp-atlassian for Data Center.",
+			"mcpCommunityHint": "Started with uv (uvx), at a version WorkPilot pinned. Install uv if it is not on this computer.",
+			"mcpWrite": "Let the agents change Jira",
+			"mcpWriteDescription": "Off: the agents only read (issues, comments, sprints). On: they may also create, edit, comment and move issues. A ticket is outside content: leave it off unless you need it."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",

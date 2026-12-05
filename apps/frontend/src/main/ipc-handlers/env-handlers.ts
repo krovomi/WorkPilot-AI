@@ -66,6 +66,7 @@ import {
 } from "../forge/forge-account-env";
 import { readSettingsFile } from "../settings-utils";
 import { backendFetch } from "./_backend-fetch";
+import { jiraWriteBackConfig, jiraWriteBackVars } from "./jira-write-back-config";
 
 // GitLab environment variable keys
 const GITLAB_ENV_KEYS = {
@@ -94,6 +95,11 @@ const JIRA_ENV_KEYS = {
 	API_TOKEN: "JIRA_API_TOKEN",
 	PROJECT_KEY: "JIRA_PROJECT_KEY",
 	DEPLOYMENT: "JIRA_DEPLOYMENT",
+	PR_COMMENT: "JIRA_PR_COMMENT",
+	STATUS_ON_PR: "JIRA_STATUS_ON_PR",
+	STATUS_ON_MERGE: "JIRA_STATUS_ON_MERGE",
+	MCP_SERVER: "JIRA_MCP_SERVER",
+	MCP_WRITE: "JIRA_MCP_WRITE",
 } as const;
 
 // Microsoft Teams environment variable keys
@@ -485,6 +491,8 @@ export function registerEnvHandlers(
 			existingVars[JIRA_ENV_KEYS.DEPLOYMENT] =
 				config.jiraDeployment === "auto" ? "" : config.jiraDeployment;
 		}
+		// Write-back and agents' MCP server (docs/architecture/jira-integration.md).
+		Object.assign(existingVars, jiraWriteBackVars(config, JIRA_ENV_KEYS));
 		// CI/CD pipeline loop (« Build rouge »)
 		if (config.cicdProvider !== undefined) {
 			existingVars[CICD_ENV_KEYS.PROVIDER] = config.cicdProvider;
@@ -756,6 +764,11 @@ ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
 ${envLine(existingVars, JIRA_ENV_KEYS.DEPLOYMENT, "auto")}
+${envLine(existingVars, JIRA_ENV_KEYS.PR_COMMENT, "true")}
+${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_PR, "10001")}
+${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_MERGE, "10002")}
+${envLine(existingVars, JIRA_ENV_KEYS.MCP_SERVER, "auto")}
+${envLine(existingVars, JIRA_ENV_KEYS.MCP_WRITE, "false")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair
@@ -1059,6 +1072,7 @@ ${otherLines.join("\n")}
 			if (jiraDeployment === "cloud" || jiraDeployment === "datacenter") {
 				config.jiraDeployment = jiraDeployment;
 			}
+			Object.assign(config, jiraWriteBackConfig(vars, JIRA_ENV_KEYS));
 
 			// CI/CD pipeline loop (« Build rouge »)
 			if (vars[CICD_ENV_KEYS.PROVIDER] !== undefined) {

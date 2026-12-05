@@ -1315,7 +1315,31 @@
 		"apiTokenExpiry": "Un jeton d'API Atlassian expire au plus tard au bout d'un an : si la connexion échoue soudain, créez-en un nouveau. Un jeton avec portées (scopes) fonctionne aussi, à condition d'inclure la lecture de Jira.",
 		"personalToken": "Jeton d'accès personnel",
 		"personalTokenDescription": "Créez-le dans Jira : votre profil, puis Jetons d'accès personnels. Il remplace l'e-mail et le mot de passe.",
-		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel"
+		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel",
+		"writeBack": {
+			"title": "Retour vers Jira",
+			"description": "Ce qu'une carte importée de Jira écrit sur son ticket une fois qu'elle a une pull request.",
+			"comment": "Commenter le ticket avec le lien de la PR",
+			"commentDescription": "La PR est toujours liée depuis le ticket (liens web) ; ceci ajoute aussi un commentaire avec son adresse.",
+			"statusOnPr": "À l'ouverture de la PR, passer le ticket à",
+			"statusOnMerge": "À la fusion de la PR, passer le ticket à",
+			"leaveStatus": "Ne pas changer son statut",
+			"statusById": "Statut {{id}} (lisez les statuts pour voir son nom)",
+			"loadStatuses": "Lire les statuts",
+			"statusesHint": "Les statuts des workflows du projet. Un ticket ne change que là où son workflow mène depuis son statut actuel.",
+			"statusesNeedProject": "Renseignez l'adresse, le jeton et la clé de projet pour lire les statuts.",
+			"mcpTitle": "Serveur MCP Jira des agents",
+			"mcpAuto": "Automatique (Atlassian pour Cloud, mcp-atlassian pour Data Center)",
+			"mcpOfficial": "Serveur MCP d'Atlassian (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (communautaire, Cloud et Data Center)",
+			"mcpOff": "Aucun",
+			"mcpDescription": "Un agent auquel vous ajoutez « jira » (Outils des agents) atteint le Jira de ce projet avec ces réglages, sans rien ressaisir.",
+			"mcpOfficialHint": "Atlassian n'accepte ici un jeton d'API que s'il a été créé avec des portées (read:jira-work au moins) et si l'administrateur de votre organisation a autorisé l'authentification par jeton d'API. Sinon, choisissez mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Le serveur MCP d'Atlassian ne sert que Jira Cloud : choisissez mcp-atlassian pour Data Center.",
+			"mcpCommunityHint": "Lancé par uv (uvx), dans une version figée par WorkPilot. Installez uv s'il n'est pas sur cet ordinateur.",
+			"mcpWrite": "Autoriser les agents à modifier Jira",
+			"mcpWriteDescription": "Désactivé : les agents ne font que lire (tickets, commentaires, sprints). Activé : ils peuvent aussi créer, modifier, commenter et déplacer des tickets. Un ticket est un contenu externe : laissez désactivé sauf besoin."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1703,7 +1727,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Suivi des issues Jira & Confluence. Nécessite les variables d'env JIRA_URL, JIRA_USERNAME et JIRA_API_TOKEN."
+				"description": "Jira avec les réglages Jira du projet : serveur MCP d'Atlassian pour Cloud, mcp-atlassian pour Data Center. En lecture seule sauf si les réglages Jira autorisent l'écriture."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",

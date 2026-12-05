@@ -1,6 +1,6 @@
 /**
  * The Jira handlers: the connection, the project's issues, one issue and its
- * images. Jira is reached through the backend runner (`jira-connector.ts`),
+ * images, the project's statuses (write-back choices, `jira-write-back.ts`). Jira is reached through the backend runner (`jira-connector.ts`),
  * the project's credentials in its environment only. Every channel registers
  * on `jiraIpcMain` (`jira-ipc-guard.ts`), which checks what the renderer
  * sends before the handler runs. A failure the screen knows travels as its
@@ -14,6 +14,7 @@ import {
 	isJiraDeployment,
 	isJiraErrorCode,
 	type JiraDeployment,
+	type JiraProjectStatus,
 	MASKED_SECRET_CHAR,
 	resolvedJiraDeployment,
 } from "../../shared/constants";
@@ -26,8 +27,21 @@ import { callJiraConnector, JiraCallError, type JiraOperation } from "./jira-con
 import { jiraIpcMain } from "./jira-ipc-guard";
 import { type JiraImage, toImageAttachments } from "./shared/jira-attachments";
 
+/** What the settings screen sends to test or read Jira before its settings are saved. */
+interface JiraScreenInput {
+	/** Lets the main process use the stored token when `apiToken` is the mask. */
+	projectId?: string;
+	instanceUrl: string;
+	email: string;
+	apiToken: string;
+	/** The key the screen shows, checked with the rest; the stored one otherwise. */
+	projectKey?: string;
+	/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
+	deployment?: JiraDeployment;
+}
+
 /** The project's Jira settings, from its `.workpilot/.env`. */
-interface JiraConfig {
+export interface JiraConfig {
 	instanceUrl: string | null;
 	email: string | null;
 	apiToken: string | null;
@@ -45,7 +59,7 @@ const NO_CONFIG: JiraConfig = {
 
 const deploymentOf = (value: unknown): JiraDeployment => (isJiraDeployment(value) ? value : "auto");
 
-function readConfig(project: Project): JiraConfig {
+export function readConfig(project: Project): JiraConfig {
 	if (!project.autoBuildPath) return NO_CONFIG;
 	try {
 		const vars = readProjectEnv(project);
@@ -62,9 +76,9 @@ function readConfig(project: Project): JiraConfig {
 }
 
 /** An address and a token, and the e-mail Jira Cloud also needs (Data Center reads the token alone). */
-type ConfiguredJira = JiraConfig & { instanceUrl: string; apiToken: string };
+export type ConfiguredJira = JiraConfig & { instanceUrl: string; apiToken: string };
 
-const configured = (config: JiraConfig): config is ConfiguredJira =>
+export const configured = (config: JiraConfig): config is ConfiguredJira =>
 	Boolean(
 		config.instanceUrl &&
 			config.apiToken &&
@@ -72,7 +86,7 @@ const configured = (config: JiraConfig): config is ConfiguredJira =>
 	);
 
 /** What the runner's environment holds: these settings and nothing else of the project. */
-function runnerEnv(config: ConfiguredJira): Record<string, string> {
+export function runnerEnv(config: ConfiguredJira): Record<string, string> {
 	const env: Record<string, string> = {
 		JIRA_URL: config.instanceUrl,
 		JIRA_API_TOKEN: config.apiToken,
@@ -89,7 +103,7 @@ function failureOf(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-const projectDir = (project: Project) => path.join(project.path, project.autoBuildPath || "");
+export const projectDir = (project: Project) => path.join(project.path, project.autoBuildPath || "");
 
 /**
  * Register all Jira-related IPC handlers
@@ -193,43 +207,41 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 		},
 	);
 
-	jiraIpcMain.handle(
-		IPC_CHANNELS.JIRA_TEST_CONNECTION,
-		async (
-			_,
-			input: {
-				projectId?: string;
-				instanceUrl: string;
-				email: string;
-				apiToken: string;
-				/** The key the screen shows, checked with the rest; the stored one otherwise. */
-				projectKey?: string;
-				/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
-				deployment?: JiraDeployment;
-			},
-		): Promise<IPCResult<JiraSyncStatus>> => {
-			// The settings screen holds the mask ENV_GET handed it, never the
-			// token: a masked or empty token is the project's stored one.
-			// The guard let through one object whose fields are text.
-			const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
-			const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
-			const stored = project ? readConfig(project) : null;
-			// The stored token only goes to the instance it was saved for.
-			if (
-				!typed &&
-				stored?.apiToken &&
-				stored.instanceUrl &&
-				!sameEndpoint(input.instanceUrl, stored.instanceUrl)
-			) {
-				return { success: false, error: SECRET_FOR_NEW_ADDRESS };
-			}
-			const config: JiraConfig = {
+	/** The settings the screen holds: what it typed, the stored token behind its mask. */
+	const typedConfig = (input: JiraScreenInput): { project?: Project; config: JiraConfig } | { error: string } => {
+		// The settings screen holds the mask ENV_GET handed it, never the
+		// token: a masked or empty token is the project's stored one.
+		// The guard let through one object whose fields are text.
+		const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
+		const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
+		const stored = project ? readConfig(project) : null;
+		// The stored token only goes to the instance it was saved for.
+		if (
+			!typed &&
+			stored?.apiToken &&
+			stored.instanceUrl &&
+			!sameEndpoint(input.instanceUrl, stored.instanceUrl)
+		) {
+			return { error: SECRET_FOR_NEW_ADDRESS };
+		}
+		return {
+			project,
+			config: {
 				instanceUrl: input.instanceUrl || null,
 				email: input.email || null,
 				apiToken: typed || (stored?.apiToken ?? null),
 				projectKey: input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null,
 				deployment: deploymentOf(input.deployment ?? stored?.deployment),
-			};
+			},
+		};
+	};
+
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_TEST_CONNECTION,
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraSyncStatus>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			const { project, config } = typed;
 			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
 			try {
 				const info = await callJiraConnector(
@@ -245,6 +257,30 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 				};
 			} catch (error: unknown) {
 				return { success: true, data: { connected: false, error: failureOf(error) } };
+			}
+		},
+	);
+
+	// The statuses of the project's workflows, for the write-back choices
+	// (« move the issue to… »), read with what the screen holds.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_LIST_STATUSES,
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraProjectStatus[]>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			const { project, config } = typed;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+			if (!config.projectKey) return { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" };
+			try {
+				const statuses = await callJiraConnector(
+					project ? projectDir(project) : process.cwd(),
+					"list_statuses",
+					{ project_key: config.projectKey },
+					runnerEnv(config),
+				);
+				return { success: true, data: statuses as JiraProjectStatus[] };
+			} catch (error: unknown) {
+				return { success: false, error: failureOf(error) };
 			}
 		},
 	);

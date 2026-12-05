@@ -241,6 +241,7 @@ except ImportError:
 
 
 from code_mode.native import apply as native_code_mode
+from core import jira_mcp
 from core.custom_mcp_validation import (
     validate_custom_mcp_server as _validate_custom_mcp_server,
 )
@@ -1133,9 +1134,8 @@ def _print_session_summary(
     print()
 
 
-# Servers launched with `npx -y <package>` that start only once every variable
-# they need is set, and receive exactly those variables. In the order they are
-# registered, which is the order the SDK starts them.
+# Servers launched by `npx -y <package>` once every variable they need is set, given only
+# those, in the order the SDK starts them (Jira: core/jira_mcp.py, from its settings).
 _CREDENTIALED_NPX_SERVERS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "github",
@@ -1143,7 +1143,6 @@ _CREDENTIALED_NPX_SERVERS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("GITHUB_PERSONAL_ACCESS_TOKEN",),
     ),
     ("brave-search", "@modelcontextprotocol/server-brave-search", ("BRAVE_API_KEY",)),
-    ("jira", "mcp-atlassian", ("JIRA_URL", "JIRA_USERNAME", "JIRA_API_TOKEN")),
     ("azure-devops", "azure-devops-mcp", ("AZURE_DEVOPS_TOKEN", "AZURE_DEVOPS_ORG")),
     ("sentry", "@sentry/mcp-server", ("SENTRY_AUTH_TOKEN",)),
     ("slack", "@modelcontextprotocol/server-slack", ("SLACK_BOT_TOKEN",)),
@@ -1247,7 +1246,8 @@ def _third_party_servers(required_servers, mcp_config: dict) -> dict[str, dict]:
             "url": "https://mcp.linear.app/mcp",
             "headers": {"Authorization": f"Bearer {linear_api_key}"},
         }
-
+    if "jira" in required_servers and (jira := jira_mcp.sdk_server()):
+        mcp_servers["jira"] = jira
     for server_id, package, variables in _CREDENTIALED_NPX_SERVERS:
         if server_id not in required_servers:
             continue

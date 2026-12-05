@@ -1,4 +1,4 @@
-import { IPC_CHANNELS } from "../../../shared/constants";
+import { IPC_CHANNELS, type JiraProjectStatus } from "../../../shared/constants";
 import type {
 	ImageAttachment,
 	IPCResult,
@@ -37,6 +37,18 @@ export interface JiraAPI {
 		projectKey?: string;
 		deployment?: "auto" | "cloud" | "datacenter";
 	}) => Promise<IPCResult<JiraSyncStatus>>;
+	/** The statuses of the project's workflows, read with the settings the screen holds. */
+	listJiraStatuses: (config: JiraScreenSettings) => Promise<IPCResult<JiraProjectStatus[]>>;
+}
+
+/** The settings screen's Jira fields, its token as the mask when not retyped. */
+export interface JiraScreenSettings {
+	projectId?: string;
+	instanceUrl: string;
+	email: string;
+	apiToken: string;
+	projectKey?: string;
+	deployment?: "auto" | "cloud" | "datacenter";
 }
 
 /**
@@ -76,4 +88,7 @@ export const createJiraAPI = (): JiraAPI => ({
 		deployment?: "auto" | "cloud" | "datacenter";
 	}): Promise<IPCResult<JiraSyncStatus>> =>
 		invokeIpc(IPC_CHANNELS.JIRA_TEST_CONNECTION, config),
+
+	listJiraStatuses: (config: JiraScreenSettings): Promise<IPCResult<JiraProjectStatus[]>> =>
+		invokeIpc(IPC_CHANNELS.JIRA_LIST_STATUSES, config),
 });

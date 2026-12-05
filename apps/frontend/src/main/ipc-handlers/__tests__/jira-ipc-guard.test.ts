@@ -71,6 +71,16 @@ describe("what the renderer may send to Jira", () => {
 		expect(test(fields, "extra")).toBe(false);
 	});
 
+	it("takes the screen's fields to read the statuses, nothing else", () => {
+		const statuses = (...args: unknown[]) => jiraArgsAllowed(IPC_CHANNELS.JIRA_LIST_STATUSES, args);
+		const fields = { instanceUrl: "https://x.atlassian.net", email: "a@b.c", apiToken: "t", projectKey: "WP" };
+		expect(statuses(fields)).toBe(true);
+		expect(statuses({ ...fields, projectId: "p-1" })).toBe(true);
+		expect(statuses({ ...fields, statusId: "3" })).toBe(false);
+		expect(statuses("p-1", fields)).toBe(false);
+		expect(statuses(fields, "extra")).toBe(false);
+	});
+
 	it("refuses before the handler runs, on both kinds of channel", async () => {
 		const listener = vi.fn(async () => "ran");
 		jiraIpcMain.handle(IPC_CHANNELS.JIRA_GET_ISSUE, listener);

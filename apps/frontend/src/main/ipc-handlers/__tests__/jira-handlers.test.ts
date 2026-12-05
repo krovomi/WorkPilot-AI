@@ -436,3 +436,51 @@ describe("jira:testConnection", () => {
 		expect(runnerCall().options.cwd).toBe(process.cwd());
 	});
 });
+
+describe("jira:listStatuses", () => {
+	const screen = {
+		instanceUrl: CONFIGURED.JIRA_INSTANCE_URL,
+		email: CONFIGURED.JIRA_EMAIL,
+		apiToken: "••••",
+		projectId: "p1",
+	};
+
+	it("reads the project's statuses with what the screen holds, the stored token behind the mask", async () => {
+		const statuses = [{ id: "3", name: "In Review", category: "indeterminate" }];
+		connectorAnswers({ stdout: JSON.stringify({ data: statuses }) });
+		await expect(call(IPC_CHANNELS.JIRA_LIST_STATUSES, { ...screen, projectKey: "shop" })).resolves.toEqual({
+			success: true,
+			data: statuses,
+		});
+		const { operation, params, options } = runnerCall();
+		expect(operation).toBe("list_statuses");
+		expect(params).toEqual({ project_key: "shop" });
+		expect(options.env.JIRA_API_TOKEN).toBe(CONFIGURED.JIRA_API_TOKEN);
+	});
+
+	it("needs a project key and a complete configuration", async () => {
+		await expect(call(IPC_CHANNELS.JIRA_LIST_STATUSES, { ...screen, projectKey: "" })).resolves.toEqual({
+			success: false,
+			error: "JIRA_PROJECT_KEY_REQUIRED",
+		});
+		await expect(
+			call(IPC_CHANNELS.JIRA_LIST_STATUSES, { instanceUrl: "", email: "", apiToken: "t", projectKey: "WP" }),
+		).resolves.toEqual({ success: false, error: "JIRA_NOT_CONFIGURED" });
+		expect(state.spawn).not.toHaveBeenCalled();
+	});
+
+	it("never sends the stored token to another address", async () => {
+		await expect(
+			call(IPC_CHANNELS.JIRA_LIST_STATUSES, { ...screen, instanceUrl: "https://elsewhere.example" }),
+		).resolves.toMatchObject({ success: false });
+		expect(state.spawn).not.toHaveBeenCalled();
+	});
+
+	it("passes Jira's refusal as its code", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ error: "x", code: "JIRA_AUTH_FAILED" }), code: 1 });
+		await expect(call(IPC_CHANNELS.JIRA_LIST_STATUSES, screen)).resolves.toEqual({
+			success: false,
+			error: "JIRA_AUTH_FAILED",
+		});
+	});
+});

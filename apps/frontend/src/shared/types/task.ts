@@ -547,6 +547,10 @@ export interface TaskMetadata {
 	jiraUrl?: string; // Jira issue URL
 	jiraState?: string; // Jira issue state
 	jiraType?: string; // Jira issue type (Bug, Story, Task, etc.)
+	// What was written back to the issue (main/jira-write-back.ts), once each
+	jiraPrLinked?: string; // the PR address linked from the issue
+	jiraMovedOnPr?: string; // the Jira status id applied when the PR opened
+	jiraMovedOnMerge?: string; // the Jira status id applied when the PR was merged
 
 	// Tracker d'origine de l'import (pilote le post-traitement : strip HTML,
 	// inlining des images en pièce jointe, etc.).
