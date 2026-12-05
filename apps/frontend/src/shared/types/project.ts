@@ -374,7 +374,9 @@ export interface ProjectEnvConfig {
 	// Jira Integration
 	jiraEnabled: boolean;
 	jiraInstanceUrl?: string; // Jira Cloud instance URL (e.g., https://your-domain.atlassian.net)
-	jiraEmail?: string; // Atlassian account email
+	jiraEmail?: string; // Atlassian account email (Jira Cloud only)
+	/** Jira Cloud, Data Center / Server, or chosen from the address (`auto`, the default). */
+	jiraDeployment?: "auto" | "cloud" | "datacenter";
 	jiraApiToken?: string; // Jira API token
 	jiraProjectKey?: string; // Jira project key (e.g., PROJ)
 

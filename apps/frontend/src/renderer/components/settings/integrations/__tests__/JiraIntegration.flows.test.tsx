@@ -57,7 +57,7 @@ describe("JiraIntegration — form", () => {
 	});
 
 	it("saves every field as it is typed", () => {
-		show({ jiraEnabled: true });
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://old.atlassian.net" });
 		const typeIn = (label: RegExp, value: string) =>
 			fireEvent.change(screen.getByLabelText(label), { target: { value } });
 		typeIn(/Jira Instance URL/, "https://x.atlassian.net");
@@ -74,6 +74,32 @@ describe("JiraIntegration — form", () => {
 			"href",
 			"https://id.atlassian.com/manage-profile/security/api-tokens",
 		);
+	});
+
+	it("asks Data Center for a personal access token and no e-mail", async () => {
+		testJiraConnection.mockResolvedValue({ success: true, data: { connected: true } });
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://jira.acme.test", jiraApiToken: "pat" });
+		expect(screen.queryByLabelText(/^Email/)).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/^Personal access token/)).toHaveAttribute("type", "password");
+		expect(screen.getByText("Detected from the address: Jira Data Center / Server")).toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: "Atlassian API Tokens" })).not.toBeInTheDocument();
+		const button = testButton();
+		expect(button).toBeEnabled();
+		await act(async () => {
+			fireEvent.click(button);
+		});
+		expect(testJiraConnection).toHaveBeenCalledWith(expect.objectContaining({ deployment: "auto", email: "" }));
+	});
+
+	it("saves the instance type, and names Cloud an address Atlassian does not host", () => {
+		show({ jiraEnabled: true, jiraInstanceUrl: "https://jira.acme.test", jiraDeployment: "cloud" });
+		expect(screen.getByLabelText(/^Email/)).toBeInTheDocument();
+		expect(screen.getByText(/expires after one year at most/)).toBeInTheDocument();
+		fireEvent.change(screen.getByLabelText("Instance type"), { target: { value: "datacenter" } });
+		expect(update).toHaveBeenLastCalledWith({ jiraDeployment: "datacenter" });
+		update.mockClear();
+		fireEvent.change(screen.getByLabelText("Instance type"), { target: { value: "mainframe" } });
+		expect(update).not.toHaveBeenCalled();
 	});
 
 	it("masks the token until asked, and asks the parent to flip it", () => {
