@@ -40,6 +40,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_board.engines import router as board_engines
     from shared_board.mcp_http import router as board_mcp_http
     from shared_board.sprints import router as board_sprints
+    from shared_features import jira_write_back  # noqa: F401  (run-ended listener)
     from shared_features.analyses import router as analyses
     from shared_features.api import feature_router
     from shared_features.automations.api import router as automations
