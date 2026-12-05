@@ -34,7 +34,13 @@
 			"JIRA_INVALID_ISSUE_KEY": "Ce n'est pas une clé de ticket Jira.",
 			"JIRA_INVALID_QUERY": "Jira n'accepte pas cette recherche.",
 			"JIRA_PROJECT_KEY_REQUIRED": "Indiquez d'abord la clé Jira du projet.",
-			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant."
+			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant.",
+			"TRACKER_NOT_CONFIGURED": "Ce tracker n'est pas configuré pour le projet.",
+			"TRACKER_NOT_SUPPORTED": "Le serveur ne peut pas lier une tâche à ce tracker.",
+			"TRACKER_INVALID_KEY": "Ce n'est pas une clé de ticket de ce tracker.",
+			"TRACKER_NOT_LINKED": "La tâche n'est plus liée à un ticket de ce tracker. Tirez pour actualiser.",
+			"TRACKER_SAVE_FAILED": "Le tracker n'a pas confirmé le commentaire.",
+			"TRACKER_FORBIDDEN": "Votre rôle ne permet pas de modifier ce tracker."
 		}
 	},
 	"signIn": {
@@ -1412,5 +1418,33 @@
 		"email": "E-mail Atlassian (Jira Cloud, facultatif)",
 		"token": "Jeton Jira",
 		"saveToken": "Enregistrer mon jeton"
+	},
+	"trackerLinks": {
+		"title": "Tickets liés",
+		"none": "Aucun ticket lié à cette tâche.",
+		"imported": "Importé",
+		"trackers": {
+			"jira": "Jira",
+			"azure-devops": "Azure DevOps",
+			"github": "GitHub",
+			"gitlab": "GitLab",
+			"bitbucket": "Bitbucket"
+		},
+		"open": "Ouvrir {{key}}",
+		"unlink": "Délier",
+		"unlinkTitle": "Délier {{key}} ?",
+		"unlinkBody": "La tâche ne nommera plus ce ticket.",
+		"unlinkBodyComment": "La tâche ne nommera plus ce ticket, et le commentaire écrit dessus sera retiré.",
+		"link": "Lier à un ticket",
+		"tracker": "Tracker",
+		"key": "Clé du ticket",
+		"keyPlaceholder": "WP-12 ou l'adresse du ticket",
+		"read": "Lire le ticket",
+		"confirm": "Lier {{key}}",
+		"replaces": "La tâche est liée à {{key}} : lier un autre ticket le remplace.",
+		"onOtherCard": "La tâche {{card}} est déjà liée à ce ticket.",
+		"comment": "Écrire sur le ticket un commentaire qui nomme cette tâche",
+		"commentHint": "Écrit une fois, avec votre propre jeton, pour retrouver la tâche depuis le ticket. Délier le retire.",
+		"commentFailed": "C'est fait, mais le commentaire du ticket n'a pas pu être écrit ou retiré : {{reason}}"
 	}
 }
