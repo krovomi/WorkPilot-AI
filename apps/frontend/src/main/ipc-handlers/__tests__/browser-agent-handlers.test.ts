@@ -7,6 +7,9 @@
  * built for a runner that calls no model.
  */
 import { EventEmitter } from "node:events";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IPC_CHANNELS } from "../../../shared/constants/ipc";
 
@@ -211,5 +214,123 @@ describe("runner launch", () => {
 		expect(state.spawn).not.toHaveBeenCalled();
 		await call(IPC_CHANNELS.BROWSER_AGENT_GET_DASHBOARD, project);
 		expect(state.spawn).not.toHaveBeenCalled();
+	});
+});
+
+describe("runner results", () => {
+	/** A runner that prints `stderr` and exits with `code`, stdout empty. */
+	function failing(stderr: string, code: number | null) {
+		const child = new EventEmitter() as EventEmitter & {
+			stdout: EventEmitter;
+			stderr: EventEmitter;
+		};
+		child.stdout = new EventEmitter();
+		child.stderr = new EventEmitter();
+		queueMicrotask(() => {
+			child.stderr.emit("data", Buffer.from(stderr));
+			child.emit("close", code);
+		});
+		return child;
+	}
+
+	function unstartable() {
+		const child = Object.assign(new EventEmitter(), {
+			stdout: new EventEmitter(),
+			stderr: new EventEmitter(),
+		});
+		queueMicrotask(() => child.emit("error", new Error("spawn python3 ENOENT")));
+		return child;
+	}
+
+	it("answers the dashboard the runner printed, unwrapped", async () => {
+		const stats = { totalTests: 4, passRate: 75 };
+		state.spawn.mockImplementationOnce(() => runner(JSON.stringify({ success: true, data: { stats } })));
+		expect(await call(IPC_CHANNELS.BROWSER_AGENT_GET_DASHBOARD, PROJECT)).toEqual({
+			success: true,
+			data: { stats },
+		});
+	});
+
+	it("answers an empty dashboard and no baselines when the runner fails", async () => {
+		state.spawn.mockImplementation(() => failing("ModuleNotFoundError: playwright", 1));
+		const dashboard = (await call(IPC_CHANNELS.BROWSER_AGENT_GET_DASHBOARD, PROJECT)) as {
+			success: boolean;
+			data: { stats: { totalTests: number }; recentTestRun: unknown };
+		};
+		expect(dashboard.success).toBe(true);
+		expect(dashboard.data.stats.totalTests).toBe(0);
+		expect(dashboard.data.recentTestRun).toBeNull();
+		expect(await call(IPC_CHANNELS.BROWSER_AGENT_LIST_BASELINES, PROJECT)).toEqual({
+			success: true,
+			data: [],
+		});
+	});
+
+	it("passes on the runner's own error when it exits non-zero with one", async () => {
+		const refused = { success: false, error: "No baseline named home" };
+		state.spawn.mockImplementationOnce(() => runner(JSON.stringify(refused), 1));
+		expect(await call(IPC_CHANNELS.BROWSER_AGENT_COMPARE, PROJECT, "home")).toEqual(refused);
+	});
+
+	it("runs the tests and answers their report", async () => {
+		const report = { success: true, data: { passed: 3, failed: 0 } };
+		state.spawn.mockImplementationOnce(() => runner(JSON.stringify(report)));
+		expect(await call(IPC_CHANNELS.BROWSER_AGENT_RUN_TESTS, PROJECT)).toEqual(report);
+		expect(runnerArgs()).toEqual(["tests"]);
+		expect(state.spawn.mock.calls[0][2]).toMatchObject({ timeout: 300000 });
+	});
+
+	it("says why each action failed when the runner printed nothing", async () => {
+		state.spawn.mockImplementation(() => failing("Traceback: boom", 2));
+		const actions: [string, ...unknown[]][] = [
+			[IPC_CHANNELS.BROWSER_AGENT_CAPTURE_SCREENSHOT, PROJECT, "home", "https://example.com"],
+			[IPC_CHANNELS.BROWSER_AGENT_NAVIGATE, PROJECT, "https://example.com"],
+			[IPC_CHANNELS.BROWSER_AGENT_SET_BASELINE, PROJECT, "home"],
+			[IPC_CHANNELS.BROWSER_AGENT_DELETE_BASELINE, PROJECT, "home"],
+			[IPC_CHANNELS.BROWSER_AGENT_COMPARE, PROJECT, "home"],
+			[IPC_CHANNELS.BROWSER_AGENT_RUN_TESTS, PROJECT],
+		];
+		for (const [channel, ...args] of actions) {
+			expect(await call(channel, ...args), channel).toEqual({
+				success: false,
+				error: "Error: Browser agent runner exited with code 2: Traceback: boom",
+			});
+		}
+	});
+
+	it("says when the runner cannot start", async () => {
+		state.spawn.mockImplementationOnce(() => unstartable());
+		expect(await call(IPC_CHANNELS.BROWSER_AGENT_DELETE_BASELINE, PROJECT, "home")).toEqual({
+			success: false,
+			error: "Error: spawn python3 ENOENT",
+		});
+	});
+});
+
+describe("screenshot image", () => {
+	it("reads a png of the project as base64, and nothing else", async () => {
+		const dir = mkdtempSync(path.join(tmpdir(), "browser-agent-shot-"));
+		try {
+			const shot = path.join(dir, "home.png");
+			writeFileSync(shot, Buffer.from([0x89, 0x50, 0x4e, 0x47]));
+			state.resolveInProject.mockImplementationOnce(() => shot);
+			expect(await call(IPC_CHANNELS.BROWSER_AGENT_GET_SCREENSHOT_IMAGE, `${PROJECT}/home.png`)).toEqual({
+				success: true,
+				data: { base64: "iVBORw==", mimeType: "image/png" },
+			});
+
+			const refused = { success: false, error: "Screenshot not found in a known project" };
+			expect(await call(IPC_CHANNELS.BROWSER_AGENT_GET_SCREENSHOT_IMAGE, "/etc/passwd")).toEqual(refused);
+			expect(await call(IPC_CHANNELS.BROWSER_AGENT_GET_SCREENSHOT_IMAGE, `${PROJECT}/notes.txt`)).toEqual(
+				refused,
+			);
+
+			state.resolveInProject.mockImplementationOnce(() => path.join(dir, "gone.png"));
+			const missing = await call(IPC_CHANNELS.BROWSER_AGENT_GET_SCREENSHOT_IMAGE, `${PROJECT}/gone.png`);
+			expect(missing.success).toBe(false);
+			expect(missing.error).toContain("ENOENT");
+		} finally {
+			rmSync(dir, { recursive: true, force: true });
+		}
 	});
 });

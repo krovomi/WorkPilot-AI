@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Camera, ExternalLink, type Globe, MonitorPlay, RotateCw, WifiOff } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { useBrowserAgentStore } from "@/stores/browser-agent-store";
 import { toArtifactName } from "@shared/utils/browser-agent-inputs";
 
@@ -19,7 +20,16 @@ export function BrowserTab({ projectPath }: BrowserTabProps) {
 		browserScreenshot,
 		isCapturing,
 		captureScreenshot,
-	} = useBrowserAgentStore();
+	} = useBrowserAgentStore(
+		useShallow((s) => ({
+			currentUrl: s.currentUrl,
+			setCurrentUrl: s.setCurrentUrl,
+			browserStatus: s.browserStatus,
+			browserScreenshot: s.browserScreenshot,
+			isCapturing: s.isCapturing,
+			captureScreenshot: s.captureScreenshot,
+		})),
+	);
 
 	const [screenshotName, setScreenshotName] = useState("");
 	const [urlInput, setUrlInput] = useState(currentUrl);
@@ -41,12 +51,13 @@ export function BrowserTab({ projectPath }: BrowserTabProps) {
 		captureScreenshot(projectPath, "preview", url);
 	}, [urlInput, normalizeUrl, setCurrentUrl, captureScreenshot, projectPath]);
 
+	// Refresh and open-outside are disabled until a page is open.
 	const handleRefresh = useCallback(() => {
-		if (!currentUrl) return;
 		captureScreenshot(projectPath, "preview", currentUrl);
 	}, [currentUrl, captureScreenshot, projectPath]);
 
 	const handleCapture = useCallback(() => {
+		// The bar stays open if the browser is reset under it.
 		if (!currentUrl) return;
 		const name = toArtifactName(screenshotName) || `capture_${Date.now()}`;
 		captureScreenshot(projectPath, name, currentUrl);
@@ -59,9 +70,7 @@ export function BrowserTab({ projectPath }: BrowserTabProps) {
 	};
 
 	const handleOpenExternal = () => {
-		if (currentUrl) {
-			window.open(currentUrl, "_blank");
-		}
+		window.open(currentUrl, "_blank");
 	};
 
 	const isNavigating =

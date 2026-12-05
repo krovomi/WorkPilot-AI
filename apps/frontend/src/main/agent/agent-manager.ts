@@ -755,6 +755,26 @@ export class AgentManager extends EventEmitter {
 	}
 
 	/**
+	 * {@link haltTask}, then wait (at most `timeoutMs`) for the process to
+	 * exit, so its files are no longer open: deleting a task stops it first.
+	 */
+	async haltTaskAndWait(taskId: string, timeoutMs = 10_000): Promise<void> {
+		const child = this.state.getProcess(taskId)?.process;
+		const exited =
+			child && child.exitCode === null && child.signalCode === null
+				? new Promise<void>((resolve) => {
+						const timer = setTimeout(resolve, timeoutMs);
+						child.once("exit", () => {
+							clearTimeout(timer);
+							resolve();
+						});
+					})
+				: Promise.resolve();
+		this.haltTask(taskId);
+		await exited;
+	}
+
+	/**
 	 * Stop ideation generation for a project
 	 */
 	stopIdeation(projectId: string): boolean {

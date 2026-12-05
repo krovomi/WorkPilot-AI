@@ -187,8 +187,10 @@ def _package_extras(directory: Path) -> list[tuple[str, str | None]]:
     if not isinstance(pkg, dict):
         return []
     deps = {
-        **(pkg.get("dependencies") or {}),
-        **(pkg.get("devDependencies") or {}),
+        key: value
+        for section in ("dependencies", "devDependencies")
+        if isinstance(pkg.get(section), dict)
+        for key, value in pkg[section].items()
     }
     out: list[tuple[str, str | None]] = []
     if "@nuxt/ui" in deps:

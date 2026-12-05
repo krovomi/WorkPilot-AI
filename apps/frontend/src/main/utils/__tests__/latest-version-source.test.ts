@@ -28,6 +28,10 @@ describe("describeNetworkError", () => {
 		expect(describeNetworkError(timeoutError())).toBe("timed out");
 	});
 
+	it("says an abort in one word", () => {
+		expect(describeNetworkError(new DOMException("The operation was aborted", "AbortError"))).toBe("aborted");
+	});
+
 	it("adds the system error code of a failed connection", () => {
 		expect(describeNetworkError(fetchFailed("ENOTFOUND"))).toBe(
 			"fetch failed (ENOTFOUND)",

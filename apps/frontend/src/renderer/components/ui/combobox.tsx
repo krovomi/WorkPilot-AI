@@ -1,5 +1,6 @@
 import { Check, ChevronDown, Search } from "lucide-react";
 import * as React from "react";
+import { useTranslation } from "react-i18next";
 import { cn } from "../../lib/utils";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 import { ScrollArea } from "./scroll-area";
@@ -43,15 +44,19 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
 			value,
 			onValueChange,
 			options,
-			placeholder = "Select...",
-			searchPlaceholder = "Search...",
-			emptyMessage = "No results found",
+			placeholder: placeholderProp,
+			searchPlaceholder: searchPlaceholderProp,
+			emptyMessage: emptyMessageProp,
 			disabled = false,
 			className,
 			id,
 		},
 		ref,
 	) => {
+		const { t } = useTranslation("common");
+		const placeholder = placeholderProp ?? t("selectSearch.choose");
+		const searchPlaceholder = searchPlaceholderProp ?? t("selectSearch.placeholder");
+		const emptyMessage = emptyMessageProp ?? t("selectSearch.empty");
 		const [open, setOpen] = React.useState(false);
 		const [search, setSearch] = React.useState("");
 		const [focusedIndex, setFocusedIndex] = React.useState(-1);
@@ -100,11 +105,6 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
 			}
 		}, [open]);
 
-		// Reset focused index when filtered options change
-		React.useEffect(() => {
-			setFocusedIndex(-1);
-		}, []);
-
 		// Scroll focused option into view
 		React.useEffect(() => {
 			if (focusedIndex >= 0) {
@@ -120,9 +120,8 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
 			setFocusedIndex(-1);
 		};
 
+		// Only the open popover's content listens: the list is there.
 		const handleKeyDown = (e: React.KeyboardEvent) => {
-			if (!open) return;
-
 			switch (e.key) {
 				case "ArrowDown":
 					e.preventDefault();
@@ -218,7 +217,11 @@ const Combobox = React.forwardRef<HTMLButtonElement, ComboboxProps>(
 							aria-controls={listboxId}
 							aria-activedescendant={activeDescendant}
 							value={search}
-							onChange={(e) => setSearch(e.target.value)}
+							onChange={(e) => {
+								// The list changes: the focused index would point at another option.
+								setSearch(e.target.value);
+								setFocusedIndex(-1);
+							}}
 							placeholder={searchPlaceholder}
 							className={cn(
 								"flex h-10 w-full bg-transparent py-3 px-2 text-sm",

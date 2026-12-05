@@ -73,7 +73,10 @@ export function CICDPipelineIntegration({
 					{t("cicd.providerDescription")}
 				</p>
 				<Select value={providerValue} onValueChange={setProvider}>
-					<SelectTrigger data-guide={GUIDE_ANCHORS.cicd.provider}>
+					<SelectTrigger
+						aria-label={t("cicd.providerLabel")}
+						data-guide={GUIDE_ANCHORS.cicd.provider}
+					>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
@@ -112,10 +115,11 @@ export function CICDPipelineIntegration({
 			{providerValue === "jenkins" && (
 				<>
 					<div className="space-y-2">
-						<Label className="text-sm font-medium text-foreground">
+						<Label htmlFor="cicd-jenkins-url" className="text-sm font-medium text-foreground">
 							{t("cicd.jenkinsUrlLabel")}
 						</Label>
 						<Input
+							id="cicd-jenkins-url"
 							type="url"
 							placeholder="https://jenkins.example.com"
 							value={envConfig.cicdJenkinsUrl || ""}
@@ -125,13 +129,14 @@ export function CICDPipelineIntegration({
 						/>
 					</div>
 					<div className="space-y-2">
-						<Label className="text-sm font-medium text-foreground">
+						<Label htmlFor="cicd-jenkins-job" className="text-sm font-medium text-foreground">
 							{t("cicd.jenkinsJobLabel")}
 						</Label>
 						<p className="text-xs text-muted-foreground">
 							{t("cicd.jenkinsJobDescription")}
 						</p>
 						<Input
+							id="cicd-jenkins-job"
 							placeholder="my-multibranch-job"
 							value={envConfig.cicdJenkinsJob || ""}
 							onChange={(e) =>
@@ -141,10 +146,11 @@ export function CICDPipelineIntegration({
 					</div>
 					<div className="grid grid-cols-2 gap-3">
 						<div className="space-y-2">
-							<Label className="text-sm font-medium text-foreground">
+							<Label htmlFor="cicd-jenkins-user" className="text-sm font-medium text-foreground">
 								{t("cicd.jenkinsUserLabel")}
 							</Label>
 							<Input
+								id="cicd-jenkins-user"
 								placeholder="admin"
 								value={envConfig.cicdJenkinsUser || ""}
 								onChange={(e) =>
@@ -153,11 +159,12 @@ export function CICDPipelineIntegration({
 							/>
 						</div>
 						<div className="space-y-2">
-							<Label className="text-sm font-medium text-foreground">
+							<Label htmlFor="cicd-jenkins-token" className="text-sm font-medium text-foreground">
 								{t("cicd.jenkinsTokenLabel")}
 							</Label>
 							<div className="relative">
 								<Input
+									id="cicd-jenkins-token"
 									type={showJenkinsToken ? "text" : "password"}
 									value={envConfig.cicdJenkinsToken || ""}
 									onChange={(e) =>
@@ -168,6 +175,11 @@ export function CICDPipelineIntegration({
 								<button
 									type="button"
 									onClick={() => setShowJenkinsToken(!showJenkinsToken)}
+									aria-label={t(
+										showJenkinsToken
+											? "common:accessibility.hideSecretAriaLabel"
+											: "common:accessibility.showSecretAriaLabel",
+									)}
 									className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 								>
 									{showJenkinsToken ? (
@@ -197,6 +209,7 @@ export function CICDPipelineIntegration({
 							</p>
 						</div>
 						<Switch
+							aria-label={t("cicd.autoFixLabel")}
 							checked={envConfig.cicdAutoFix !== false}
 							onCheckedChange={(checked) =>
 								updateEnvConfig({ cicdAutoFix: checked })
@@ -206,13 +219,14 @@ export function CICDPipelineIntegration({
 
 					{/* Poll interval */}
 					<div className="space-y-2">
-						<Label className="text-sm font-medium text-foreground">
+						<Label htmlFor="cicd-poll-seconds" className="text-sm font-medium text-foreground">
 							{t("cicd.pollLabel")}
 						</Label>
 						<p className="text-xs text-muted-foreground">
 							{t("cicd.pollDescription")}
 						</p>
 						<Input
+							id="cicd-poll-seconds"
 							type="number"
 							min={15}
 							placeholder="60"

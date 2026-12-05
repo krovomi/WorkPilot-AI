@@ -13,10 +13,12 @@
 		"badges": {
 			"model": "model:",
 			"provider": "provider:",
-			"chars": "{{count}} chars",
+			"chars_one": "{{count}} char",
+			"chars_other": "{{count}} chars",
 			"claudeMd": "CLAUDE.md",
 			"domainAddendum": "domain addendum (+{{count}}ch)",
-			"tools": "{{count}} tools"
+			"tools_one": "{{count}} tool",
+			"tools_other": "{{count}} tools"
 		},
 		"allowedTools": "Allowed tools ({{count}})",
 		"defaultModel": "default"
@@ -29,7 +31,8 @@
 		"loading": "Inspecting spec…",
 		"close": "Close",
 		"restart": "Restart",
-		"willDelete": "Will delete {{count}} file(s):",
+		"willDelete_one": "Will delete {{count}} file:",
+		"willDelete_other": "Will delete {{count}} files:",
 		"modes": {
 			"qa": {
 				"title": "Restart QA only",
