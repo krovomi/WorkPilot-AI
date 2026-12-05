@@ -39,20 +39,6 @@ DEFAULT_FIELDS = [
     "project",
 ]
 
-# Mapping from WorkPilot statuses to Jira status categories
-STATUS_MAPPING_TO_JIRA = {
-    "todo": "To Do",
-    "in_progress": "In Progress",
-    "review": "In Review",
-    "done": "Done",
-}
-
-STATUS_MAPPING_FROM_JIRA = {
-    "new": "todo",
-    "indeterminate": "in_progress",
-    "done": "done",
-}
-
 
 class JiraConnector:
     """Unified connector for Jira Cloud issue tracking integration.
