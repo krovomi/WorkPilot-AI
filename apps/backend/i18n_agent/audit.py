@@ -93,6 +93,12 @@ def issue_to_dict(issue: I18nIssue) -> dict[str, Any]:
 
 
 def _logical(found: str) -> str:
+    # A CSS value names its side after the property: "text-align: left" is
+    # "text-align: start", never the inset its last word would map to.
+    if found.startswith("text-align"):
+        return found.replace("left", "start").replace("right", "end")
+    if found.startswith("float") and ":" in found:
+        return found.replace("left", "inline-start").replace("right", "inline-end")
     match = re.search(r"(?:[a-z]+:)*([a-z-]+?)(?:-[\w.\[\]/]+)?$", found)
     name = (
         found.split(":")[0].strip()
@@ -102,8 +108,6 @@ def _logical(found: str) -> str:
     for candidate in (name.split()[0] if name else "", match.group(1) if match else ""):
         if candidate in _LOGICAL:
             return _LOGICAL[candidate]
-    if found.startswith(("text-align", "float")):
-        return found.replace("left", "start").replace("right", "end")
     return ""
 
 

@@ -145,7 +145,7 @@
   "apps/backend/hermes/brain_link.py": {"blind": 3, "silent": 0},
   "apps/backend/hermes/home.py": {"blind": 1, "silent": 0},
   "apps/backend/hermes/loop.py": {"blind": 1, "silent": 0},
-  "apps/backend/hooks/precommit.py": {"blind": 8, "silent": 0},
+  "apps/backend/hooks/precommit.py": {"blind": 6, "silent": 0},
   "apps/backend/i18n_scaler/api.py": {"blind": 8, "silent": 0},
   "apps/backend/i18n_scaler/editor.py": {"blind": 1, "silent": 0},
   "apps/backend/ideation/analyzer.py": {"blind": 1, "silent": 0},
