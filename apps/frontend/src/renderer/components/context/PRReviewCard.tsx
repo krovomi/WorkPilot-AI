@@ -91,6 +91,12 @@ function VerdictBadge({ verdict }: { readonly verdict: string }) {
 	}
 }
 
+/** A known severity in the app's language; an unknown one as the review wrote it. */
+function useSeverityLabel() {
+	const { t } = useTranslation();
+	return (severity: string) => t(`common:prReview.severity.${severity}`, { defaultValue: severity });
+}
+
 function SeverityBadge({
 	severity,
 	count,
@@ -98,6 +104,7 @@ function SeverityBadge({
 	readonly severity: string;
 	readonly count: number;
 }) {
+	const severityLabel = useSeverityLabel();
 	if (count === 0) return null;
 
 	const colorMap: Record<string, string> = {
@@ -109,13 +116,14 @@ function SeverityBadge({
 
 	return (
 		<Badge className={`${colorMap[severity] || "bg-muted"} text-xs font-mono`}>
-			{count} {severity}
+			{count} {severityLabel(severity)}
 		</Badge>
 	);
 }
 
 export function PRReviewCard({ memory }: PRReviewCardProps) {
 	const { t } = useTranslation();
+	const severityLabel = useSeverityLabel();
 	const [expanded, setExpanded] = useState(false);
 	const parsed = useMemo(
 		() => parsePRReviewContent(memory.content),
@@ -281,7 +289,7 @@ export function PRReviewCard({ memory }: PRReviewCardProps) {
 													}
 													return (
 														<Badge className={`text-xs ${severityClass}`}>
-															{finding.severity}
+															{severityLabel(finding.severity)}
 														</Badge>
 													);
 												})()}
@@ -346,15 +354,15 @@ export function PRReviewCard({ memory }: PRReviewCardProps) {
 									</Badge>
 								</div>
 								<div className="flex flex-wrap gap-2 pl-6">
-									{parsed.patterns.map((pattern) => (
-										<Badge
-											key={typeof pattern === "string" ? pattern.slice(0, 50) : JSON.stringify(pattern).slice(0, 50)}
-											variant="secondary"
-											className="text-xs bg-purple-500/10 text-purple-400"
-										>
-											{pattern}
-										</Badge>
-									))}
+									{parsed.patterns.map((pattern) => {
+										// The memory is stored JSON: a pattern that is not text is shown as JSON, never rendered as an object.
+										const text = typeof pattern === "string" ? pattern : JSON.stringify(pattern);
+										return (
+											<Badge key={text.slice(0, 50)} variant="secondary" className="text-xs bg-purple-500/10 text-purple-400">
+												{text}
+											</Badge>
+										);
+									})}
 								</div>
 							</div>
 						)}

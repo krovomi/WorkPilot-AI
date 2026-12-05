@@ -3633,6 +3633,7 @@
 		},
 		"reasons": {
 			"sensitive_paths": "sensitive paths",
+			"sensitive_tests": "tests of sensitive code",
 			"protected_files": "policy or agent files",
 			"requires_review": "files that need a review",
 			"ci_files": "CI files",
