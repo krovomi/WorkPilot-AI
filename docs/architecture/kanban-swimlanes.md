@@ -24,6 +24,7 @@ Le bouton « Couloirs » de la barre d'outils (`kanban/LaneGroupingMenu.tsx`) of
 | Type | `resolveCardType` (les 14 types de carte) | écrit le type (`cardTypeChoiceMetadata`) ; « Pas encore de type » refuse |
 | Sous-projet | `metadata.area` | écrit ou efface le sous-projet |
 | Sprint | `metadata.sprintId` ([kanban-sprints.md](kanban-sprints.md)) | écrit le sprint s'il est en cours ou planifié ; « Backlog » l'efface ; un sprint terminé refuse |
+| Épopée (Jira) | `metadata.jiraEpic.key` ([jira-integration.md](jira-integration.md)) | refusé : l'épopée se lit dans Jira |
 | Origine | `getTaskSource` (manuelle, Jira, GitHub…) | refusé : l'origine ne se choisit pas |
 | Tâche découpée | `splitGroupId` | refusé : le découpage décide |
 

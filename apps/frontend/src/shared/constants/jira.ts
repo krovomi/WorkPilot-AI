@@ -14,6 +14,7 @@ export const JIRA_ERROR_CODES = [
 	"JIRA_INVALID_PROJECT_KEY",
 	"JIRA_INVALID_ISSUE_KEY",
 	"JIRA_PYTHON_UNAVAILABLE",
+	"JIRA_INVALID_QUERY",
 ] as const;
 
 export type JiraErrorCode = (typeof JIRA_ERROR_CODES)[number];

@@ -1585,7 +1585,38 @@
 		"allStatuses": "Tous les statuts",
 		"dragHint": "Glissez les tickets sélectionnés dans une colonne du Kanban pour les importer",
 		"resize": "Redimensionner",
-		"sidePanelAriaLabel": "Panneau d'import Jira"
+		"sidePanelAriaLabel": "Panneau d'import Jira",
+		"quickFilters": "Filtres rapides exécutés par Jira",
+		"filters": {
+			"mine": "Mes tickets",
+			"currentSprint": "Sprint en cours",
+			"openOnly": "Non terminés"
+		},
+		"jqlToggle": "JQL",
+		"jqlLabel": "Votre propre JQL",
+		"jqlPlaceholder": "labels = backend AND priority = High ORDER BY rank",
+		"jqlHint": "Combiné aux filtres ci-dessus ; une JQL qui nomme project choisit ses projets.",
+		"jqlApply": "Appliquer",
+		"jqlClear": "Effacer",
+		"loadMore": "Charger plus",
+		"alreadyImported": "Importé",
+		"alreadyImportedHint": "Ce ticket est déjà une carte du tableau : le déposer de nouveau n'importe rien.",
+		"points_one": "{{points}} pt",
+		"points_other": "{{points}} pts",
+		"epic": "Épopée : {{key}} · {{summary}}",
+		"parent": "Parent : {{key}} · {{summary}}",
+		"refreshCards_one": "Actualiser {{count}} carte",
+		"refreshCards_other": "Actualiser {{count}} cartes",
+		"refreshCardsHint": "Relit les tickets des cartes importées : statut, sprint, story points et épopée tels que Jira les a maintenant. La colonne et les champs du tableau ne changent pas.",
+		"refreshDone_one": "{{count}} carte actualisée depuis Jira",
+		"refreshDone_other": "{{count}} cartes actualisées depuis Jira",
+		"refreshMissing_one": "{{count}} ticket n'existe plus ou n'est plus accessible.",
+		"refreshMissing_other": "{{count}} tickets n'existent plus ou ne sont plus accessibles.",
+		"refreshNotSaved_one": "{{count}} carte n'a pas pu être enregistrée.",
+		"refreshNotSaved_other": "{{count}} cartes n'ont pas pu être enregistrées.",
+		"refreshFailed": "Jira n'a pas pu être lu",
+		"skippedAlreadyImported_one": "{{count}} ticket était déjà sur le tableau : pas importé de nouveau.",
+		"skippedAlreadyImported_other": "{{count}} tickets étaient déjà sur le tableau : pas importés de nouveau."
 	},
 	"language": {
 		"description": "Sélectionnez la langue de l'interface de l'application",
@@ -3296,6 +3327,7 @@
 		"JIRA_UNREACHABLE": "Impossible de joindre Jira à cette adresse : vérifiez l'URL et la connexion réseau.",
 		"JIRA_INVALID_PROJECT_KEY": "Clé de projet Jira invalide : une lettre suivie de lettres, de chiffres ou de « _ ».",
 		"JIRA_INVALID_ISSUE_KEY": "Clé de ticket invalide : elle s'écrit PROJ-123.",
-		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez."
+		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez.",
+		"JIRA_INVALID_QUERY": "Cette recherche ne peut pas être envoyée à Jira : raccourcissez-la ou retirez des types ou des statuts."
 	}
 }

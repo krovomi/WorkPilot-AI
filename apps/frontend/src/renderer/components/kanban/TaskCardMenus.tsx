@@ -8,6 +8,7 @@ import {
 } from "../../../shared/constants/card-types";
 import type { Task, TaskPriority, TaskStatus } from "../../../shared/types";
 import { toast } from "../../hooks/use-toast";
+import { refreshJiraCards, refreshOutcomeToast } from "../../lib/jira-card-refresh";
 import { canMoveTaskTo, manualMoveTargets } from "../../lib/kanban-columns";
 import { useAbandonRequestStore } from "../../stores/abandon-request-store";
 import { useFlagRequestStore } from "../../stores/flag-request-store";
@@ -70,7 +71,7 @@ export function TaskCardMenus({
 	editOpen,
 	onEditOpenChange,
 }: TaskCardMenusProps) {
-	const { t } = useTranslation(["tasks"]);
+	const { t } = useTranslation(["tasks", "settings"]);
 	const prUrl = task.metadata?.prUrl;
 	const isPaused = !!task.metadata?.paused?.enabled;
 	const currentType = useMemo(
@@ -124,6 +125,12 @@ export function TaskCardMenus({
 			onPause: isRunning && !isPaused ? () => void pauseTask(task.id) : undefined,
 			onResume: isPaused ? () => void resumeTask(task.id) : undefined,
 			onSyncFromBranch: onSync,
+			onRefreshFromJira: task.metadata?.jiraIdentifier
+				? () =>
+						void refreshJiraCards(task.projectId, [task], t).then((outcome) =>
+							toast(refreshOutcomeToast(outcome, t)),
+						)
+				: undefined,
 			onFlag:
 				task.metadata?.flagged === true || task.status === "done"
 					? undefined

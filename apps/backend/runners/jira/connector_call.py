@@ -31,7 +31,15 @@ from typing import Any
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent.parent
 
-OPERATIONS = ("test_connection", "list_issues", "get_issue", "get_image_attachments")
+OPERATIONS = (
+    "test_connection",
+    "list_issues",
+    "get_issue",
+    "get_image_attachments",
+    "search_issues",
+    "get_issues",
+    "project_meta",
+)
 
 #: A Jira project key: a letter, then letters, digits or underscores.
 PROJECT_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}$")
@@ -39,6 +47,11 @@ PROJECT_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}$")
 ISSUE_KEY = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,254}-\d{1,18}$")
 #: More issues than one list reads.
 MAX_ISSUES = 1000
+#: Issues one search page holds, and keys one refresh reads.
+MAX_PAGE = 100
+MAX_KEYS = 100
+#: A page cursor: Jira Cloud's ``nextPageToken`` or a Data Center offset.
+CURSOR = re.compile(r"^[\x21-\x7e]{1,4096}$")
 #: Image attachments copied into an imported task: the types the app writes,
 #: the size cap of the Azure DevOps inlined attachments, at most ten.
 IMAGE_TYPES = frozenset(
@@ -131,6 +144,11 @@ def _image_attachments(connector: Any, issue_key: str) -> list[dict[str, Any]]:
 
 
 def _work_item(issue: Any, url: str) -> dict[str, Any]:
+    parent = (
+        {key: issue.parent[key] for key in ("key", "summary", "type")}
+        if issue.parent
+        else None
+    )
     return {
         "id": issue.key,
         "title": issue.summary,
@@ -145,6 +163,12 @@ def _work_item(issue: Any, url: str) -> dict[str, Any]:
         "projectKey": issue.project_key,
         "url": f"{url}/browse/{issue.key}",
         "acceptanceCriteria": issue.acceptance_criteria or None,
+        "updatedDate": issue.updated.isoformat() if issue.updated else None,
+        "components": issue.components,
+        "storyPoints": issue.story_points,
+        "sprints": issue.sprints,
+        "parent": parent,
+        "epic": issue.epic,
     }
 
 
@@ -154,6 +178,67 @@ def _wanted(value: Any) -> int:
     except (TypeError, ValueError) as error:
         raise CallError("JIRA_API_ERROR", "max_results must be a number") from error
     return max(1, min(wanted, MAX_ISSUES))
+
+
+def _flag(params: dict[str, Any], name: str) -> bool:
+    value = params.get(name, False)
+    if not isinstance(value, bool):
+        raise CallError("JIRA_INVALID_QUERY", f"{name} must be true or false")
+    return value
+
+
+def _texts(params: dict[str, Any], name: str) -> list[str]:
+    value = params.get(name) or []
+    if not isinstance(value, list) or not all(isinstance(v, str) for v in value):
+        raise CallError("JIRA_INVALID_QUERY", f"{name} must be a list of names")
+    return value
+
+
+def _text_param(params: dict[str, Any], name: str) -> str:
+    value = params.get(name) or ""
+    if not isinstance(value, str):
+        raise CallError("JIRA_INVALID_QUERY", f"{name} must be text")
+    return value
+
+
+def _search(params: dict[str, Any], default_key: str | None) -> dict[str, Any]:
+    """One page of the import panel's search (`src/connectors/jira/jql.py`)."""
+    from src.connectors.jira.jql import InvalidSearch, Search, build_jql
+
+    key = _project_key(params.get("project_key")) or default_key
+    if not key:
+        raise CallError("JIRA_PROJECT_KEY_REQUIRED", "Jira project key is required")
+    cursor = params.get("cursor")
+    if cursor is not None and (not isinstance(cursor, str) or not CURSOR.match(cursor)):
+        raise CallError("JIRA_INVALID_QUERY", "Invalid page cursor")
+    search = Search(
+        text=_text_param(params, "text"),
+        jql=_text_param(params, "jql"),
+        mine=_flag(params, "mine"),
+        current_sprint=_flag(params, "current_sprint"),
+        open_only=_flag(params, "open_only"),
+        types=_texts(params, "types"),
+        statuses=_texts(params, "statuses"),
+    )
+    try:
+        jql = build_jql(key, search)
+    except InvalidSearch as error:
+        raise CallError("JIRA_INVALID_QUERY", str(error)) from error
+    size = max(1, min(_wanted(params.get("max_results")), MAX_PAGE))
+    connector, url = _connector()
+    issues, following = connector.search_page(jql, size, cursor)
+    return {"items": [_work_item(i, url) for i in issues], "next": following}
+
+
+def _issue_keys(value: Any) -> list[str]:
+    if not isinstance(value, list) or not value or len(value) > MAX_KEYS:
+        raise CallError("JIRA_INVALID_ISSUE_KEY", f"1 to {MAX_KEYS} issue keys")
+    keys: list[str] = []
+    for raw in value:
+        key = _issue_key(raw)
+        if key not in keys:
+            keys.append(key)
+    return keys
 
 
 def call(operation: str, params: dict[str, Any]) -> Any:
@@ -182,9 +267,23 @@ def call(operation: str, params: dict[str, Any]) -> Any:
         connector, _url = _connector()
         return _image_attachments(connector, issue_key)
 
+    if operation == "search_issues":
+        return _search(params, default_key)
+
+    if operation == "get_issues":
+        issue_keys = _issue_keys(params.get("issue_keys"))
+        connector, url = _connector()
+        found, missing = connector.get_issues(issue_keys)
+        return {"items": [_work_item(i, url) for i in found], "missing": missing}
+
     key = _project_key(params.get("project_key")) or default_key
     if not key:
         raise CallError("JIRA_PROJECT_KEY_REQUIRED", "Jira project key is required")
+
+    if operation == "project_meta":
+        connector, _url = _connector()
+        return connector.project_meta(key)
+
     wanted = _wanted(params.get("max_results"))
     connector, url = _connector()
     return [

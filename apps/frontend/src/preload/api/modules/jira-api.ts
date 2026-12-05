@@ -2,6 +2,10 @@ import { IPC_CHANNELS } from "../../../shared/constants";
 import type {
 	ImageAttachment,
 	IPCResult,
+	JiraIssuesByKey,
+	JiraProjectMeta,
+	JiraSearchPage,
+	JiraSearchQuery,
 	JiraSyncStatus,
 	JiraWorkItem,
 } from "../../../shared/types";
@@ -22,6 +26,18 @@ export interface JiraAPI {
 	checkJiraConnection: (
 		projectId: string,
 	) => Promise<IPCResult<JiraSyncStatus>>;
+	/** One page of a search Jira runs in the project. */
+	searchJiraIssues: (
+		projectId: string,
+		query: JiraSearchQuery,
+	) => Promise<IPCResult<JiraSearchPage>>;
+	/** These issues as Jira has them now (at most 100 keys). */
+	getJiraIssuesByKey: (
+		projectId: string,
+		issueKeys: string[],
+	) => Promise<IPCResult<JiraIssuesByKey>>;
+	/** The project's issue types and statuses. */
+	getJiraProjectMeta: (projectId: string) => Promise<IPCResult<JiraProjectMeta>>;
 	/** The issue's image attachments, as task attachments (base64). */
 	getJiraAttachments: (
 		projectId: string,
@@ -59,6 +75,21 @@ export const createJiraAPI = (): JiraAPI => ({
 		projectId: string,
 	): Promise<IPCResult<JiraSyncStatus>> =>
 		invokeIpc(IPC_CHANNELS.JIRA_CHECK_CONNECTION, projectId),
+
+	searchJiraIssues: (
+		projectId: string,
+		query: JiraSearchQuery,
+	): Promise<IPCResult<JiraSearchPage>> =>
+		invokeIpc(IPC_CHANNELS.JIRA_SEARCH_ISSUES, projectId, query),
+
+	getJiraIssuesByKey: (
+		projectId: string,
+		issueKeys: string[],
+	): Promise<IPCResult<JiraIssuesByKey>> =>
+		invokeIpc(IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY, projectId, issueKeys),
+
+	getJiraProjectMeta: (projectId: string): Promise<IPCResult<JiraProjectMeta>> =>
+		invokeIpc(IPC_CHANNELS.JIRA_GET_PROJECT_META, projectId),
 
 	getJiraAttachments: (
 		projectId: string,

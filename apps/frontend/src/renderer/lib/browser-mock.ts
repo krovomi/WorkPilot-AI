@@ -522,6 +522,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: true,
 		data: [],
 	}),
+	searchJiraIssues: async () => ({ success: true, data: { items: [], next: null } }),
+	getJiraIssuesByKey: async () => ({ success: true, data: { items: [], missing: [] } }),
+	getJiraProjectMeta: async () => ({ success: true, data: { issueTypes: [], statuses: [] } }),
 	getFigmaTokenStatus: async () => ({
 		success: true,
 		data: { configured: false, fromEnvironment: false },
