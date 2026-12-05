@@ -15,6 +15,7 @@ Example:
     >>> items = work_items.list_backlog_items("MyProject")
 """
 
+import html
 import logging
 from typing import Any
 
@@ -45,6 +46,27 @@ def _wiql_literal(value: str) -> str:
     query, and a caller-supplied name can inject arbitrary WIQL clauses.
     """
     return "'" + str(value).replace("'", "''") + "'"
+
+
+def comment_html(text: str) -> str:
+    """``text`` as an inert comment: Azure Boards renders a comment as HTML.
+
+    Every markup character is escaped, so a task title can make no tag, link
+    or mention; each line break becomes ``<br>``.
+    """
+    return "<br>".join(html.escape(line, quote=True) for line in text.split("\n"))
+
+
+def _not_found(exc: BaseException) -> bool:
+    """Whether Azure DevOps answered that the work item or the comment is gone."""
+    message = str(exc).lower()
+    type_key = str(getattr(exc, "type_key", "") or "").lower()
+    return (
+        "notfound" in type_key
+        or "404" in message
+        or "not found" in message
+        or "does not exist" in message
+    )
 
 
 class AzureWorkItemsClient:
@@ -595,3 +617,65 @@ class AzureWorkItemsClient:
             target_id,
         )
         return work_item
+
+    # ── Discussion comments ─────────────────────────────────────────
+
+    def add_text_comment(self, project: str, work_item_id: int, text: str) -> int:
+        """Comments ``text`` as it is written on the work item; gives the comment's id.
+
+        The text is escaped (``comment_html``): a title in it can make no
+        link, mention or markup on the work item.
+
+        Raises:
+            WorkItemNotFoundError: If the work item does not exist.
+            APIError: If the API call fails.
+        """
+        from azure.devops.v7_0.work_item_tracking.models import CommentCreate
+
+        logger.info("Commenting work item %d in project '%s'.", work_item_id, project)
+        try:
+            comment = self._get_wit_client().add_comment(
+                request=CommentCreate(text=comment_html(text)),
+                project=project,
+                work_item_id=work_item_id,
+            )
+        except AzureDevOpsError:
+            raise
+        except Exception as exc:
+            if _not_found(exc):
+                raise WorkItemNotFoundError(
+                    work_item_id=work_item_id, project=project
+                ) from exc
+            raise APIError(
+                f"Failed to comment work item {work_item_id} in project '{project}': {exc}"
+            ) from exc
+        comment_id = getattr(comment, "id", None)
+        if not isinstance(comment_id, int) or comment_id <= 0:
+            raise APIError(f"Azure DevOps gave no id for the comment on {work_item_id}")
+        return comment_id
+
+    def delete_comment(self, project: str, work_item_id: int, comment_id: int) -> bool:
+        """Removes the comment; False when Azure DevOps no longer has it (or the work item).
+
+        Raises:
+            APIError: If the API call fails otherwise.
+        """
+        logger.info(
+            "Removing comment %d of work item %d in project '%s'.",
+            comment_id,
+            work_item_id,
+            project,
+        )
+        try:
+            self._get_wit_client().delete_comment(
+                project=project, work_item_id=work_item_id, comment_id=comment_id
+            )
+        except AzureDevOpsError:
+            raise
+        except Exception as exc:
+            if _not_found(exc):
+                return False
+            raise APIError(
+                f"Failed to remove comment {comment_id} of work item {work_item_id}: {exc}"
+            ) from exc
+        return True
