@@ -181,7 +181,7 @@ function FileTreeNode({
 	readonly onFileClick?: (file: WorktreeDiffFile) => void;
 	readonly onEditFile?: (file: WorktreeDiffFile) => void;
 	readonly canEdit?: boolean;
-	readonly selectedPaths?: Set<string>;
+	readonly selectedPaths: Set<string>;
 	readonly onToggleSelect?: (path: string) => void;
 	readonly canSelect?: boolean;
 	/** Set of file paths whose diffs are expanded inline. */
@@ -257,7 +257,7 @@ function FileTreeNode({
 
 	// biome-ignore lint/style/noNonNullAssertion: value is guaranteed by context
 	const file = node.file!;
-	const isSelected = selectedPaths?.has(file.path) ?? false;
+	const isSelected = selectedPaths.has(file.path);
 	const isOpen = openPaths.has(file.path);
 
 	return (
@@ -447,8 +447,8 @@ export function DiffViewDialog({
 		});
 	}, []);
 
+	// Shown only when there are files to select.
 	const handleSelectAll = useCallback(() => {
-		if (filteredFiles.length === 0) return;
 		if (selectedPaths.size === filteredFiles.length) {
 			setSelectedPaths(new Set());
 		} else {

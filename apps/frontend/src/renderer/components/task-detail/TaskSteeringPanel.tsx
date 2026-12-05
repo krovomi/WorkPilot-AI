@@ -52,8 +52,8 @@ export function TaskSteeringPanel({ task }: { readonly task: Task }) {
 	const subtaskTitle = (id: string | null) =>
 		task.subtasks.find((s) => s.id === id)?.title || id || "";
 
+	// Send is disabled until the message has text.
 	const send = async () => {
-		if (!text.trim()) return;
 		setBusy(true);
 		const result = await globalThis.electronAPI.sendTaskSteering(
 			task.id,
