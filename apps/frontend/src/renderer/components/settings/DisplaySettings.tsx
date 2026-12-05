@@ -75,12 +75,11 @@ export function DisplaySettings({
 	};
 
 	// Apply pending changes to store (triggers view reload)
+	// Only enabled with a pending change, which is then the scale on display
 	const handleApplyChanges = () => {
-		if (pendingScale !== null) {
-			updateStoreSettings({ uiScale: pendingScale });
-			setCommittedScale(pendingScale);
-			setPendingScale(null);
-		}
+		updateStoreSettings({ uiScale: displayScale });
+		setCommittedScale(displayScale);
+		setPendingScale(null);
 	};
 
 	// Handle preset button clicks - apply immediately (presets are intentional selections)
@@ -93,12 +92,6 @@ export function DisplaySettings({
 		updateStoreSettings({ uiScale: clampedScale });
 		setCommittedScale(clampedScale);
 		setPendingScale(null);
-	};
-
-	// Handle slider drag - only update pending state
-	const handleSliderChange = (newScale: number) => {
-		if (Number.isNaN(newScale)) return;
-		updatePendingScale(newScale);
 	};
 
 	// Handle zoom button clicks - increment/decrement by step (updates pending state)
@@ -199,18 +192,20 @@ export function DisplaySettings({
 								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 								"disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent",
 							)}
-							title={`Decrease scale by ${UI_SCALE_STEP}%`}
+							title={t("scale.decrease", { step: UI_SCALE_STEP })}
 						>
 							<ZoomOut className="h-4 w-4" />
 						</button>
 						<input
 							type="range"
+							aria-label={t("scale.fineTune")}
 							min={UI_SCALE_MIN}
 							max={UI_SCALE_MAX}
 							step={UI_SCALE_STEP}
 							value={displayScale}
 							onChange={(e) =>
-								handleSliderChange(Number.parseInt(e.target.value, 10))
+								// Slider drag: only the pending state (a range always holds a number)
+								updatePendingScale(Number.parseInt(e.target.value, 10))
 							}
 							className={cn(
 								"flex-1 h-2 bg-muted rounded-lg appearance-none cursor-pointer",
@@ -245,7 +240,7 @@ export function DisplaySettings({
 								"focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
 								"disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-transparent",
 							)}
-							title={`Increase scale by ${UI_SCALE_STEP}%`}
+							title={t("scale.increase", { step: UI_SCALE_STEP })}
 						>
 							<ZoomIn className="h-4 w-4" />
 						</button>
