@@ -43,6 +43,8 @@ def jira(fake_api, monkeypatch):
     monkeypatch.setenv("JIRA_EMAIL", "ada@example.com")
     monkeypatch.setenv("JIRA_API_TOKEN", "jira-token")
     monkeypatch.setenv("JIRA_PROJECT_KEY", "wp")
+    # The fake Jira is a local address: name the deployment it answers as.
+    monkeypatch.setenv("JIRA_DEPLOYMENT", "cloud")
     return fake_api
 
 

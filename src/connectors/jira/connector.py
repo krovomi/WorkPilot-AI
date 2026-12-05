@@ -144,7 +144,7 @@ class JiraConnector:
         """
         logger.info("Listing Jira projects.")
 
-        data = self._client.get("/rest/api/3/project")
+        data = self._client.get(f"{self._client.api}/project")
 
         # Jira returns a list directly for this endpoint
         if isinstance(data, list):
@@ -170,7 +170,7 @@ class JiraConnector:
         """
         logger.info("Getting project '%s'.", project_key)
 
-        data = self._client.get(f"/rest/api/3/project/{project_key}")
+        data = self._client.get(f"{self._client.api}/project/{project_key}")
         return JiraProject.from_api_response(data)
 
     # ── Acceptance criteria autodetection ────────────────────────────
@@ -188,7 +188,7 @@ class JiraConnector:
 
         self._acceptance_criteria_lookup_done = True
         try:
-            fields = self._client.get("/rest/api/3/field")
+            fields = self._client.get(f"{self._client.api}/field")
         except Exception as exc:  # noqa: BLE001 — autodetection is best-effort
             logger.warning("Failed to list Jira fields for AC autodetect: %s", exc)
             return None
@@ -250,7 +250,7 @@ class JiraConnector:
     ) -> list[JiraIssue]:
         """Search for issues using JQL (Jira Query Language).
 
-        ``/rest/api/3/search/jql`` pages with ``nextPageToken`` (it has no
+        Jira Cloud's ``/search/jql`` pages with ``nextPageToken`` (it has no
         ``startAt`` and no ``total``): pages are read until ``max_results``
         issues are in hand or Jira says the last page was reached.
 
@@ -288,6 +288,26 @@ class JiraConnector:
         if ac_field_id and ac_field_id not in requested_fields:
             requested_fields.append(ac_field_id)
 
+        issues = (
+            self._search_cloud(jql, requested_fields, max_results)
+            if self._client.deployment == "cloud"
+            else self._search_datacenter(jql, requested_fields, max_results)
+        )
+        issues = issues[:max_results]
+        for issue in issues:
+            self._populate_acceptance_criteria(issue)
+
+        logger.info(
+            "Found %d issues for project '%s'.",
+            len(issues),
+            project_key,
+        )
+        return issues
+
+    def _search_cloud(
+        self, jql: str, requested_fields: list[str], max_results: int
+    ) -> list[JiraIssue]:
+        """Jira Cloud: ``/search/jql`` pages with ``nextPageToken``."""
         issues: list[JiraIssue] = []
         token: str | None = None
         while len(issues) < max_results:
@@ -298,22 +318,32 @@ class JiraConnector:
             }
             if token:
                 params["nextPageToken"] = token
-            data = self._client.get("/rest/api/3/search/jql", params=params)
+            data = self._client.get(f"{self._client.api}/search/jql", params=params)
             page = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
             issues.extend(page)
             token = data.get("nextPageToken")
             if not page or not token or data.get("isLast", False):
                 break
+        return issues
 
-        issues = issues[:max_results]
-        for issue in issues:
-            self._populate_acceptance_criteria(issue)
-
-        logger.info(
-            "Found %d issues for project '%s'.",
-            len(issues),
-            project_key,
-        )
+    def _search_datacenter(
+        self, jql: str, requested_fields: list[str], max_results: int
+    ) -> list[JiraIssue]:
+        """Jira Data Center / Server: ``/rest/api/2/search`` pages with ``startAt``."""
+        issues: list[JiraIssue] = []
+        while len(issues) < max_results:
+            params: dict[str, Any] = {
+                "jql": jql,
+                "startAt": len(issues),
+                "maxResults": min(self.SEARCH_PAGE_SIZE, max_results - len(issues)),
+                "fields": ",".join(requested_fields),
+            }
+            data = self._client.get(f"{self._client.api}/search", params=params)
+            page = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            issues.extend(page)
+            total = data.get("total")
+            if not page or (isinstance(total, int) and len(issues) >= total):
+                break
         return issues
 
     def get_issue(self, issue_key: str) -> JiraIssue:
@@ -331,10 +361,26 @@ class JiraConnector:
         """
         logger.info("Getting issue '%s'.", issue_key)
 
-        data = self._client.get(f"/rest/api/3/issue/{issue_key}")
+        data = self._client.get(f"{self._client.api}/issue/{issue_key}")
         issue = JiraIssue.from_api_response(data)
         self._populate_acceptance_criteria(issue)
         return issue
+
+    def get_attachments(self, issue_key: str) -> list[dict[str, Any]]:
+        """The attachment records of an issue (``filename``, ``mimeType``, ``size``, ``content``)."""
+        data = self._client.get(
+            f"{self._client.api}/issue/{issue_key}", params={"fields": "attachment"}
+        )
+        raw = (data.get("fields") or {}).get("attachment")
+        return (
+            [entry for entry in raw if isinstance(entry, dict)]
+            if isinstance(raw, list)
+            else []
+        )
+
+    def download_attachment(self, url: str, max_bytes: int) -> bytes | None:
+        """An attachment's bytes, or None when the link leaves this Jira or is too large."""
+        return self._client.download(url, max_bytes)
 
     def create_issue(
         self,
@@ -379,28 +425,23 @@ class JiraConnector:
         }
 
         if description:
-            fields["description"] = {
-                "type": "doc",
-                "version": 1,
-                "content": [
-                    {
-                        "type": "paragraph",
-                        "content": [{"type": "text", "text": description}],
-                    }
-                ],
-            }
+            fields["description"] = self._client.rich_text(description)
 
         if priority:
             fields["priority"] = {"name": priority}
         if labels:
             fields["labels"] = labels
         if assignee_account_id:
-            fields["assignee"] = {"accountId": assignee_account_id}
+            fields["assignee"] = (
+                {"accountId": assignee_account_id}
+                if self._client.deployment == "cloud"
+                else {"name": assignee_account_id}
+            )
         if custom_fields:
             fields.update(custom_fields)
 
         data = self._client.post(
-            "/rest/api/3/issue",
+            f"{self._client.api}/issue",
             json_data={"fields": fields},
         )
 
@@ -427,7 +468,7 @@ class JiraConnector:
         logger.info("Updating issue '%s'.", issue_key)
 
         self._client.put(
-            f"/rest/api/3/issue/{issue_key}",
+            f"{self._client.api}/issue/{issue_key}",
             json_data={"fields": fields},
         )
 
@@ -450,7 +491,7 @@ class JiraConnector:
         """
         logger.info("Getting transitions for '%s'.", issue_key)
 
-        data = self._client.get(f"/rest/api/3/issue/{issue_key}/transitions")
+        data = self._client.get(f"{self._client.api}/issue/{issue_key}/transitions")
         transitions = [
             JiraTransition.from_api_response(t) for t in data.get("transitions", [])
         ]
@@ -487,26 +528,11 @@ class JiraConnector:
 
         if comment:
             payload["update"] = {
-                "comment": [
-                    {
-                        "add": {
-                            "body": {
-                                "type": "doc",
-                                "version": 1,
-                                "content": [
-                                    {
-                                        "type": "paragraph",
-                                        "content": [{"type": "text", "text": comment}],
-                                    }
-                                ],
-                            }
-                        }
-                    }
-                ]
+                "comment": [{"add": {"body": self._client.rich_text(comment)}}]
             }
 
         self._client.post(
-            f"/rest/api/3/issue/{issue_key}/transitions",
+            f"{self._client.api}/issue/{issue_key}/transitions",
             json_data=payload,
         )
 
@@ -595,19 +621,8 @@ class JiraConnector:
         logger.info("Adding comment to '%s'.", issue_key)
 
         data = self._client.post(
-            f"/rest/api/3/issue/{issue_key}/comment",
-            json_data={
-                "body": {
-                    "type": "doc",
-                    "version": 1,
-                    "content": [
-                        {
-                            "type": "paragraph",
-                            "content": [{"type": "text", "text": body}],
-                        }
-                    ],
-                }
-            },
+            f"{self._client.api}/issue/{issue_key}/comment",
+            json_data={"body": self._client.rich_text(body)},
         )
 
         return JiraComment.from_api_response(data)

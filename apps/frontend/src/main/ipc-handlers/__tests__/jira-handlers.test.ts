@@ -17,7 +17,6 @@ const state = vi.hoisted(() => ({
 	env: {} as Record<string, string>,
 	envThrows: false,
 	projects: new Map<string, Record<string, unknown>>(),
-	images: vi.fn(async () => [{ id: "img" }]),
 }));
 
 vi.mock("electron", () => ({
@@ -38,9 +37,6 @@ vi.mock("../../project-env-file", () => ({
 		if (state.envThrows) throw new Error("unreadable");
 		return state.env;
 	},
-}));
-vi.mock("../shared/jira-attachments", () => ({
-	downloadJiraImageAttachments: state.images,
 }));
 vi.mock("../../updater/path-resolver", () => ({
 	getEffectiveSourcePath: () => "/app/backend",
@@ -98,7 +94,6 @@ function call(channel: string, ...args: unknown[]) {
 beforeEach(() => {
 	state.handlers.clear();
 	state.spawn.mockReset();
-	state.images.mockClear();
 	state.env = { ...CONFIGURED };
 	state.envThrows = false;
 	state.projects.clear();
@@ -132,6 +127,34 @@ describe("jira:checkConnection", () => {
 		state.env = {};
 		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
 		expect(state.spawn).not.toHaveBeenCalled();
+	});
+
+	it("needs the e-mail on Jira Cloud only: Data Center reads the personal access token alone", async () => {
+		const notConfigured = { success: true, data: { connected: false, error: "JIRA_NOT_CONFIGURED" } };
+		state.env = { ...CONFIGURED, JIRA_EMAIL: "" };
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
+		state.env = { ...CONFIGURED, JIRA_EMAIL: "", JIRA_DEPLOYMENT: "cloud", JIRA_INSTANCE_URL: "https://jira.example.com" };
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toEqual(notConfigured);
+		expect(state.spawn).not.toHaveBeenCalled();
+
+		state.env = { ...CONFIGURED, JIRA_EMAIL: "", JIRA_INSTANCE_URL: "https://jira.example.com" };
+		connectorAnswers({ stdout: JSON.stringify({ data: { projectKey: "WP" } }) });
+		await expect(call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1")).resolves.toMatchObject({
+			data: { connected: true },
+		});
+		expect(runnerCall().options.env).toMatchObject({ JIRA_DEPLOYMENT: "auto", JIRA_URL: "https://jira.example.com" });
+		expect(runnerCall().options.env.JIRA_EMAIL).toBeUndefined();
+	});
+
+	it("passes the stored deployment, and reads an unknown one as automatic", async () => {
+		state.env = { ...CONFIGURED, JIRA_DEPLOYMENT: "datacenter" };
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1");
+		expect(runnerCall(0).options.env.JIRA_DEPLOYMENT).toBe("datacenter");
+		state.env = { ...CONFIGURED, JIRA_DEPLOYMENT: "mainframe" };
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_CHECK_CONNECTION, "p1");
+		expect(runnerCall(1).options.env.JIRA_DEPLOYMENT).toBe("auto");
 	});
 
 	it("runs the backend runner with WorkPilot's Python, values as arguments, credentials in the environment", async () => {
@@ -315,22 +338,35 @@ describe("jira:getAttachments", () => {
 			success: false,
 			error: "JIRA_NOT_CONFIGURED",
 		});
-		expect(state.images).not.toHaveBeenCalled();
+		expect(state.spawn).not.toHaveBeenCalled();
 	});
 
-	it("downloads the images in the main process with the project's credentials", async () => {
+	it("has the runner download the images with the project's credentials", async () => {
+		connectorAnswers({
+			stdout: JSON.stringify({
+				data: [{ filename: "shot.png", mimeType: "image/png", size: 3, data: "UE5H" }],
+			}),
+		});
+		const result = (await call(IPC_CHANNELS.JIRA_GET_ATTACHMENTS, "p1", "WP-1")) as {
+			success: boolean;
+			data: { filename: string; mimeType: string; data: string }[];
+		};
+		expect(result.success).toBe(true);
+		expect(result.data).toEqual([
+			expect.objectContaining({ filename: "WP-1-shot.png", mimeType: "image/png", data: "UE5H" }),
+		]);
+		const { operation, params, options } = runnerCall();
+		expect(operation).toBe("get_image_attachments");
+		expect(params).toEqual({ issue_key: "WP-1" });
+		expect(options.env.JIRA_API_TOKEN).toBe(CONFIGURED.JIRA_API_TOKEN);
+	});
+
+	it("imports without images when the runner fails", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ error: "down", code: "JIRA_UNREACHABLE" }), code: 1 });
 		await expect(call(IPC_CHANNELS.JIRA_GET_ATTACHMENTS, "p1", "WP-1")).resolves.toEqual({
 			success: true,
-			data: [{ id: "img" }],
+			data: [],
 		});
-		expect(state.images).toHaveBeenCalledWith(
-			{
-				instanceUrl: CONFIGURED.JIRA_INSTANCE_URL,
-				email: CONFIGURED.JIRA_EMAIL,
-				apiToken: CONFIGURED.JIRA_API_TOKEN,
-			},
-			"WP-1",
-		);
 	});
 });
 
@@ -362,6 +398,33 @@ describe("jira:testConnection", () => {
 		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
 		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1", projectKey: "" });
 		expect(runnerCall(1).options.env.JIRA_PROJECT_KEY).toBeUndefined();
+	});
+
+	it("tests Data Center without an e-mail, and refuses a test without an address", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await expect(
+			call(IPC_CHANNELS.JIRA_TEST_CONNECTION, {
+				instanceUrl: "https://jira.example.com",
+				email: "",
+				apiToken: "pat",
+				projectId: "bare",
+			}),
+		).resolves.toMatchObject({ data: { connected: true } });
+		expect(runnerCall().options.env.JIRA_EMAIL).toBeUndefined();
+		expect(runnerCall().options.cwd).toMatch(/bare$/);
+		await expect(
+			call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { instanceUrl: "", email: "", apiToken: "pat" }),
+		).resolves.toEqual({ success: false, error: "JIRA_NOT_CONFIGURED" });
+	});
+
+	it("tests the deployment the screen chose, the stored one otherwise", async () => {
+		state.env = { ...CONFIGURED, JIRA_DEPLOYMENT: "cloud" };
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1", deployment: "datacenter" });
+		expect(runnerCall(0).options.env.JIRA_DEPLOYMENT).toBe("datacenter");
+		connectorAnswers({ stdout: JSON.stringify({ data: {} }) });
+		await call(IPC_CHANNELS.JIRA_TEST_CONNECTION, { ...fields, projectId: "p1" });
+		expect(runnerCall(1).options.env.JIRA_DEPLOYMENT).toBe("cloud");
 	});
 
 	it("reports a failure as data", async () => {

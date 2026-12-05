@@ -9,12 +9,14 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isJiraDeployment, type JiraDeployment, resolvedJiraDeployment } from "../../../../shared/constants/jira";
 import type { ProjectEnvConfig } from "../../../../shared/types";
 import { jiraErrorText } from "../../../lib/jira-errors";
 import { GUIDE_ANCHORS } from "../../guided-tour/anchors";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
+import { NativeSelect } from "../../ui/native-select";
 import { Separator } from "../../ui/separator";
 import { Switch } from "../../ui/switch";
 
@@ -27,9 +29,16 @@ interface JiraSyncStatus {
 	error?: string;
 }
 
+const DEPLOYMENT_LABELS: Record<JiraDeployment, string> = {
+	auto: "jira.deploymentAuto",
+	cloud: "jira.deploymentCloud",
+	datacenter: "jira.deploymentDatacenter",
+};
+
 /**
  * Jira integration settings component.
- * Manages Jira instance URL, email, API token, and project configuration.
+ * Manages Jira instance URL, deployment (Cloud or Data Center / Server),
+ * email (Cloud only), token, and project configuration.
  *
  * Connects to the backend JIRA connector at src/connectors/jira/.
  */
@@ -62,6 +71,9 @@ export function JiraIntegration({
 	const jiraEmail = envConfig.jiraEmail ?? "";
 	const jiraApiToken = envConfig.jiraApiToken ?? "";
 	const jiraProjectKey = envConfig.jiraProjectKey ?? "";
+	const jiraDeployment: JiraDeployment = envConfig.jiraDeployment ?? "auto";
+	// Data Center reads a personal access token alone; Cloud also needs the e-mail.
+	const isCloud = resolvedJiraDeployment(jiraInstanceUrl, jiraDeployment) === "cloud";
 
 	const handleTestConnection = async () => {
 		setIsTestingConnection(true);
@@ -92,6 +104,7 @@ export function JiraIntegration({
 				email: jiraEmail,
 				apiToken: jiraApiToken,
 				projectKey: jiraProjectKey,
+				deployment: jiraDeployment,
 			});
 			const status = result.data || { connected: false, error: result.error };
 			setConnectionStatus({ ...status, error: jiraErrorText(status.error, t) });
@@ -155,7 +168,39 @@ export function JiraIntegration({
 						</p>
 					</div>
 
-					{/* Email */}
+					{/* Deployment */}
+					<div className="space-y-2">
+						<Label htmlFor="jira-deployment" className="text-sm">
+							{t("jira.deployment", { ns: "settings" })}
+						</Label>
+						<NativeSelect
+							id="jira-deployment"
+							value={jiraDeployment}
+							onChange={(e) => {
+								if (isJiraDeployment(e.target.value)) {
+									updateEnvConfig({ jiraDeployment: e.target.value });
+								}
+							}}
+							className="w-full"
+						>
+							{(Object.keys(DEPLOYMENT_LABELS) as JiraDeployment[]).map((value) => (
+								<option key={value} value={value}>
+									{t(DEPLOYMENT_LABELS[value], { ns: "settings" })}
+								</option>
+							))}
+						</NativeSelect>
+						<p className="text-xs text-muted-foreground">
+							{jiraDeployment === "auto" && jiraInstanceUrl
+								? t("jira.deploymentDetected", {
+										ns: "settings",
+										deployment: t(DEPLOYMENT_LABELS[isCloud ? "cloud" : "datacenter"], { ns: "settings" }),
+									})
+								: t("jira.deploymentDescription", { ns: "settings" })}
+						</p>
+					</div>
+
+					{/* Email (Jira Cloud only) */}
+					{isCloud && (
 					<div className="space-y-2">
 						<Label htmlFor="jira-email" className="text-sm">
 							{t("jira.email", { ns: "settings" })}{" "}
@@ -176,11 +221,12 @@ export function JiraIntegration({
 							{t("jira.emailDescription", { ns: "settings" })}
 						</p>
 					</div>
+					)}
 
 					{/* API Token */}
 					<div className="space-y-2">
 						<Label htmlFor="jira-token" className="text-sm">
-							{t("jira.apiToken", { ns: "settings" })}{" "}
+							{t(isCloud ? "jira.apiToken" : "jira.personalToken", { ns: "settings" })}{" "}
 							<span className="text-destructive">
 								{t("jira.required", { ns: "settings" })}
 							</span>
@@ -195,7 +241,7 @@ export function JiraIntegration({
 									onChange={(e) =>
 										updateEnvConfig({ jiraApiToken: e.target.value })
 									}
-									placeholder={t("jira.apiTokenPlaceholder", {
+									placeholder={t(isCloud ? "jira.apiTokenPlaceholder" : "jira.personalTokenPlaceholder", {
 										ns: "settings",
 									})}
 									className="pr-10 font-mono text-sm"
@@ -218,18 +264,29 @@ export function JiraIntegration({
 								</button>
 							</div>
 						</div>
-						<p className="text-xs text-muted-foreground">
-							{t("jira.apiTokenDescription", { ns: "settings" })}{" "}
-							<a
-								href="https://id.atlassian.com/manage-profile/security/api-tokens"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-primary hover:underline inline-flex items-center gap-0.5"
-							>
-								{t("jira.apiTokenLink", { ns: "settings" })}
-								<ExternalLink className="h-3 w-3" />
-							</a>
-						</p>
+						{isCloud ? (
+							<>
+								<p className="text-xs text-muted-foreground">
+									{t("jira.apiTokenDescription", { ns: "settings" })}{" "}
+									<a
+										href="https://id.atlassian.com/manage-profile/security/api-tokens"
+										target="_blank"
+										rel="noopener noreferrer"
+										className="text-primary hover:underline inline-flex items-center gap-0.5"
+									>
+										{t("jira.apiTokenLink", { ns: "settings" })}
+										<ExternalLink className="h-3 w-3" />
+									</a>
+								</p>
+								<p className="text-xs text-muted-foreground">
+									{t("jira.apiTokenExpiry", { ns: "settings" })}
+								</p>
+							</>
+						) : (
+							<p className="text-xs text-muted-foreground">
+								{t("jira.personalTokenDescription", { ns: "settings" })}
+							</p>
+						)}
 					</div>
 
 					{/* Project Key */}
@@ -263,7 +320,7 @@ export function JiraIntegration({
 							disabled={
 								isTestingConnection ||
 								!jiraInstanceUrl ||
-								!jiraEmail ||
+								(isCloud && !jiraEmail) ||
 								!jiraApiToken
 							}
 							className="gap-2"
