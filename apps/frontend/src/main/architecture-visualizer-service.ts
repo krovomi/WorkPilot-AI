@@ -6,7 +6,7 @@ import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
 import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
-import { stopChild } from "./utils/stop-child";
+import { killProcessGracefully } from "./platform";
 
 const SENTINEL = "__ARCH_VIZ_RESULT__:";
 
@@ -170,7 +170,7 @@ export class ArchitectureVisualizerService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		stopChild(this.activeProcess);
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}

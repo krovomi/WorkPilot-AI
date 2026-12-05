@@ -5,7 +5,6 @@ import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
-import { stopChild } from "./utils/stop-child";
 
 /**
  * Result of auto-refactor analysis
@@ -106,7 +105,7 @@ export class AutoRefactorService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		stopChild(this.activeProcess);
+		this.activeProcess.kill();
 		this.activeProcess = null;
 		return true;
 	}

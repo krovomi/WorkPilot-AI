@@ -33,7 +33,7 @@ import {
 } from "./generated-review/review-run";
 import { reviewSubject } from "./generated-review/review-subject";
 import { getRunnerEnv } from "./ipc-handlers/github/utils/runner-env";
-import { stopChild } from "./utils/stop-child";
+import { killProcessGracefully } from "./platform";
 
 /**
  * Service for test generation
@@ -192,7 +192,7 @@ export class TestGenerationService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		stopChild(this.activeProcess);
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -544,7 +544,7 @@ export class TestGenerationService extends EventEmitter {
 				resolve(value);
 			};
 			const timer = setTimeout(() => {
-				proc.kill();
+				killProcessGracefully(proc);
 				finish(null);
 			}, timeoutMs);
 

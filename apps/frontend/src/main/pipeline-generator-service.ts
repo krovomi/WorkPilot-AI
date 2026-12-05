@@ -5,7 +5,7 @@ import path from "node:path";
 import { app } from "electron";
 import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
-import { stopChild } from "./utils/stop-child";
+import { killProcessGracefully } from "./platform";
 
 /** CI/CD platforms the runner writes a pipeline for. */
 export const SUPPORTED_CI_PLATFORMS = ["github", "gitlab", "circleci", "azure", "bitbucket"] as const;
@@ -78,7 +78,7 @@ export class PipelineGeneratorService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		stopChild(this.activeProcess);
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}

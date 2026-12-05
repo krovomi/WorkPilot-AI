@@ -29,7 +29,7 @@ import {
 	readChangeContent,
 } from "./live-companion-watch";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
-import { stopChild } from "./utils/stop-child";
+import { killProcessGracefully } from "./platform";
 
 const CONFIG_DIR = path.join(os.homedir(), ".workpilot", "live_companion");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
@@ -269,7 +269,7 @@ export class LiveCompanionService extends EventEmitter {
 		}
 
 		if (this.activeProcess) {
-			stopChild(this.activeProcess);
+			killProcessGracefully(this.activeProcess);
 			this.activeProcess = null;
 		}
 
