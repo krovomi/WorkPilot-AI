@@ -45,14 +45,23 @@ const webAddress = (value: unknown): string =>
 
 const text = (value: unknown): string | undefined => (typeof value === "string" && value ? value : undefined);
 
+/** The connector's own words for a work item Azure DevOps does not have (`WorkItemNotFoundError`). */
+const NOT_FOUND = /^Work item \d+ not found\b/;
+
 export function azureDevOpsAdapter(deps: AzureDevOpsAdapterDeps = defaultAzureDevOpsAdapterDeps): TrackerAdapter {
 	return {
 		kind: "azure-devops",
 		available: (project) => deps.available(project),
 		async lookup(project, key) {
-			const item = (await deps.call(project, "get_work_item", {
-				work_item_id: Number(key),
-			})) as Partial<AzureDevOpsWorkItem> | null;
+			let item: Partial<AzureDevOpsWorkItem> | null;
+			try {
+				item = (await deps.call(project, "get_work_item", { work_item_id: Number(key) })) as typeof item;
+			} catch (error) {
+				if (error instanceof Error && NOT_FOUND.test(error.message)) {
+					throw new TrackerLinkError("TRACKER_TICKET_NOT_FOUND");
+				}
+				throw error;
+			}
 			const id = Number(item?.id);
 			const ticket: TrackerTicket = {
 				tracker: "azure-devops",

@@ -120,6 +120,20 @@ describe("the work item read by its number", () => {
 	});
 });
 
+describe("a work item Azure DevOps does not have", () => {
+	it("is named by the model's code; any other failure keeps Azure DevOps' words", async () => {
+		runner.mockRejectedValue(new Error("Work item 999 not found in project 'Shop'."));
+		await expect(azureDevOpsAdapter().lookup(project, "999")).rejects.toMatchObject({
+			code: "TRACKER_TICKET_NOT_FOUND",
+		});
+		const denied = new Error("TF400813: not authorized");
+		runner.mockRejectedValue(denied);
+		await expect(azureDevOpsAdapter().lookup(project, "999")).rejects.toBe(denied);
+		runner.mockRejectedValue("text");
+		await expect(azureDevOpsAdapter().lookup(project, "999")).rejects.toBe("text");
+	});
+});
+
 describe("the comment naming the card", () => {
 	it("is written by the runner and named by its id", async () => {
 		const call = vi.fn().mockResolvedValue({ id: "50" });

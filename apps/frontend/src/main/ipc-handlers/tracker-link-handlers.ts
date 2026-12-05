@@ -13,6 +13,8 @@ import { getAppLanguage } from "../app-language";
 import { projectStore } from "../project-store";
 import { type TrackerAdapter, TrackerLinkError } from "../tracker-links/adapter";
 import { azureDevOpsAdapter } from "../tracker-links/azure-devops-adapter";
+import { githubAdapter } from "../tracker-links/github-adapter";
+import { gitlabAdapter } from "../tracker-links/gitlab-adapter";
 import { jiraAdapter } from "../tracker-links/jira-adapter";
 import {
 	availableTrackers,
@@ -59,9 +61,18 @@ export function trackerFailure(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
 
-/** One adapter per tracker; the others join as their lots land. */
+/**
+ * One adapter per tracker; the others join as their lots land. Bitbucket has
+ * none: Atlassian removed Bitbucket Cloud's issue tracker (UI and API) on
+ * 2026-08-20, so its issues are in Jira, which has its adapter.
+ */
 export function defaultAdapters(): Partial<Record<TrackerKind, TrackerAdapter>> {
-	return { jira: jiraAdapter(), "azure-devops": azureDevOpsAdapter() };
+	return {
+		jira: jiraAdapter(),
+		"azure-devops": azureDevOpsAdapter(),
+		github: githubAdapter(),
+		gitlab: gitlabAdapter(),
+	};
 }
 
 export function defaultTrackerLinkDeps(): TrackerLinkDeps {
