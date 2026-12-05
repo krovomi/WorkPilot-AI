@@ -32,9 +32,10 @@ vi.mock("node:child_process", async (importOriginal) => ({
 	}),
 }));
 
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import type { AgentCliStatus, AgentCliTool } from "../../shared/types/agent-cli";
-import { findExecutable } from "../platform";
+import { getAugmentedEnv } from "../env-utils";
+import { findExecutable, requiresShell } from "../platform";
 import {
 	checkCliUpdate,
 	detectInstallOwner,
@@ -131,6 +132,19 @@ describe("detectInstallOwner", () => {
 	it("never hands cmd.exe a prefix holding a shell metacharacter", () => {
 		expect(
 			detectInstallOwner("C:\\a&b\\npm\\pi.cmd", "C:\\a&b\\npm\\pi.cmd", "win32", "C:\\a&b\\npm"),
+		).toEqual({ kind: "npm", prefix: undefined });
+	});
+
+	it("finds npm's prefix on Windows from the real path, and none in a layout it does not know", () => {
+		expect(
+			detectInstallOwner(
+				"C:\\Users\\me\\AppData\\Roaming\\npm\\opencode.cmd",
+				"C:\\Users\\me\\AppData\\Roaming\\npm\\node_modules\\opencode-ai\\bin\\opencode",
+				"win32",
+			),
+		).toEqual({ kind: "npm", prefix: "C:\\Users\\me\\AppData\\Roaming\\npm" });
+		expect(
+			detectInstallOwner("/srv/tools/pi", "/srv/tools/node_modules/pi/bin/pi", "linux"),
 		).toEqual({ kind: "npm", prefix: undefined });
 	});
 
@@ -240,6 +254,30 @@ describe("planCliUpdate", () => {
 	});
 });
 
+describe("planCliUpdate for pnpm and a bare npm copy", () => {
+	it("updates a pnpm copy with pnpm, and an npm copy without a prefix into npm's own", () => {
+		expect(
+			planCliUpdate("pi", { ...linux, pnpm: "/usr/bin/pnpm" }, { kind: "pnpm" }, "/home/me/.local/share/pnpm/pi"),
+		).toEqual([
+			{
+				method: "npm",
+				command: "/usr/bin/pnpm",
+				args: ["add", "-g", "@earendil-works/pi-coding-agent@latest"],
+				shell: false,
+			},
+		]);
+		expect(planCliUpdate("gemini-cli", linux, { kind: "npm" }, "/srv/gemini")).toEqual([
+			{
+				method: "npm",
+				command: "/usr/bin/npm",
+				args: ["install", "-g", "@google/gemini-cli@latest"],
+				shell: false,
+			},
+		]);
+		expect(planCliUpdate("pi", linux, { kind: "pnpm" }, "/srv/pi")).toEqual([]);
+	});
+});
+
 describe("checkCliUpdate and updateCli", () => {
 	const check = vi.fn(
 		async (tool: AgentCliTool): Promise<AgentCliStatus> => ({
@@ -334,6 +372,97 @@ describe("checkCliUpdate and updateCli", () => {
 			"/home/me/.opencode/bin/opencode",
 			"bash",
 		]);
+	});
+
+	it("compares nothing for a CLI whose vendor publishes no version", async () => {
+		expect(await checkCliUpdate("antigravity", check)).toEqual({
+			tool: "antigravity",
+			installed: true,
+			version: "0.9.0",
+			latest: undefined,
+			isOutdated: false,
+		});
+		expect(fetchMock).not.toHaveBeenCalled();
+	});
+
+	it("reports hermes missing, unrunnable without a shell, or silent about its version", async () => {
+		vi.mocked(findExecutable).mockReturnValueOnce(null);
+		expect(await checkCliUpdate("hermes", check)).toEqual({
+			tool: "hermes",
+			installed: false,
+			isOutdated: false,
+		});
+
+		fetchMock.mockResolvedValue(answer({ tag_name: "v0.23.0" }));
+		vi.mocked(requiresShell).mockReturnValueOnce(true);
+		expect(await checkCliUpdate("hermes", check)).toMatchObject({
+			installed: true,
+			version: undefined,
+			isOutdated: false,
+		});
+
+		vi.mocked(execFile).mockImplementationOnce(((...args: unknown[]) => {
+			(args.at(-1) as (error: Error) => void)(new Error("timed out"));
+		}) as never);
+		expect(await checkCliUpdate("hermes", check)).toMatchObject({ installed: true, version: undefined });
+		expect(execFile).toHaveBeenCalled();
+	});
+
+	it("reports a CLI whose check threw as not installed", async () => {
+		check.mockRejectedValueOnce(new Error("broken"));
+		expect(await checkCliUpdate("pi", check)).toEqual({ tool: "pi", installed: false, isOutdated: false });
+	});
+
+	it("runs one update of a CLI at a time", async () => {
+		// Newer than any latest version an earlier test may have cached.
+		const fresh: typeof check = vi.fn(async (tool: AgentCliTool) => ({ tool, installed: true, version: "99.0.0" }));
+		fetchMock.mockResolvedValue(answer({ version: "0.9.0" }));
+		vi.mocked(spawn).mockImplementation((() => fakeChild(0)) as never);
+		const first = updateCli("opencode", fresh);
+		expect(await updateCli("opencode", fresh)).toEqual({
+			tool: "opencode",
+			success: false,
+			error: "busy",
+		});
+		expect(await first).toMatchObject({ success: true });
+		// Done, it can run again.
+		expect(await updateCli("opencode", fresh)).toMatchObject({ success: true });
+	});
+
+	it("updates a pnpm copy with the pnpm found on PATH", async () => {
+		vi.mocked(findExecutable).mockImplementation((name: string) =>
+			name === "pnpm"
+				? "/usr/bin/pnpm"
+				: name === "brew"
+					? "/home/linuxbrew/.linuxbrew/bin/brew"
+					: name === "pi"
+						? "/home/me/.local/share/pnpm/pi"
+						: name === "npm"
+							? "/usr/bin/npm"
+							: null,
+		);
+		fetchMock.mockResolvedValue(answer({ version: "0.9.0" }));
+		vi.mocked(spawn).mockImplementation((() => fakeChild(0)) as never);
+		const fresh: typeof check = vi.fn(async (tool: AgentCliTool) => ({ tool, installed: true, version: "99.0.0" }));
+		expect(await updateCli("pi", fresh)).toMatchObject({ success: true, method: "npm" });
+		expect(vi.mocked(spawn).mock.calls[0].slice(0, 2)).toEqual([
+			"/usr/bin/pnpm",
+			["add", "-g", "@earendil-works/pi-coding-agent@latest"],
+		]);
+	});
+
+	it("says when no channel can update the copy, and where it is", async () => {
+		vi.mocked(getAugmentedEnv).mockReturnValueOnce({});
+		vi.mocked(findExecutable).mockImplementation((name: string) =>
+			name === "gemini" ? "/srv/tools/gemini" : null,
+		);
+		expect(await updateCli("gemini-cli", check)).toEqual({
+			tool: "gemini-cli",
+			success: false,
+			error: "no_method",
+			detail: "/srv/tools/gemini",
+		});
+		expect(spawn).not.toHaveBeenCalled();
 	});
 
 	it("says when the CLI is not installed", async () => {
