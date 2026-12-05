@@ -146,8 +146,8 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 
 	// Determine if there's meaningful content to show (must be called before early return)
 	const hasContent = useMemo(() => {
-		// Plain text is shown as it is.
-		if (!parsed) return memory.content.trim().length > 0;
+		// Plain text is shown as it is, under the header: nothing to unfold.
+		if (!parsed) return false;
 		const d = parsed.discoveries || {};
 		return (
 			(parsed.what_worked?.length ?? 0) > 0 ||
@@ -159,7 +159,7 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 			(d.changed_files?.length ?? 0) > 0 ||
 			d.approach_outcome?.approach_used
 		);
-	}, [parsed, memory.content]);
+	}, [parsed]);
 
 	// Delegate PR reviews to specialized component
 	if (isPRReviewMemory(memory)) {
