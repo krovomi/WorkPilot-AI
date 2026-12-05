@@ -84,6 +84,7 @@ describe("Jira connection test", () => {
 			email: "someone@example.com",
 			apiToken: "a-token",
 			projectKey: "WP",
+			deployment: "auto",
 		});
 	});
 

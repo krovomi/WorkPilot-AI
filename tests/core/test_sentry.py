@@ -87,7 +87,8 @@ class TestWhenReportingIsOn:
         assert options["environment"] == "production"
         assert options["release"] == f"workpilot@{sentry._get_version()}"
         assert options["traces_sample_rate"] == sentry.PRODUCTION_TRACE_SAMPLE_RATE
-        assert options["send_default_pii"] is False
+        assert options["data_collection"] == sentry.NO_PERSONAL_DATA
+        assert options["data_collection"]["user_info"] is False
         # A second call does not start the SDK again.
         assert sentry.init_sentry() is True
         assert len(reports[1]) == 1

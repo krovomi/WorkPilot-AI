@@ -364,6 +364,9 @@ export const IPC_CHANNELS = {
 	JIRA_CHECK_CONNECTION: "jira:checkConnection",
 	JIRA_TEST_CONNECTION: "jira:testConnection",
 	JIRA_GET_ATTACHMENTS: "jira:getAttachments",
+	JIRA_SEARCH_ISSUES: "jira:searchIssues",
+	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
+	JIRA_GET_PROJECT_META: "jira:getProjectMeta",
 
 	// Figma: the token is written, never read back
 	FIGMA_TOKEN_STATUS: "figma:tokenStatus",

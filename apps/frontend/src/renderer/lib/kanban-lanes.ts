@@ -22,9 +22,18 @@ import { splitGroupId } from "../../shared/utils/task-split";
 import type { CardChoice } from "./card-edits";
 import { getTaskSource, TASK_SOURCES } from "./kanban-filter";
 
-export type LaneGrouping = "none" | "priority" | "type" | "area" | "sprint" | "source" | "parent";
+export type LaneGrouping = "none" | "priority" | "type" | "area" | "sprint" | "epic" | "source" | "parent";
 
-export const LANE_GROUPINGS: readonly LaneGrouping[] = ["none", "priority", "type", "area", "sprint", "source", "parent"];
+export const LANE_GROUPINGS: readonly LaneGrouping[] = [
+	"none",
+	"priority",
+	"type",
+	"area",
+	"sprint",
+	"epic",
+	"source",
+	"parent",
+];
 
 /** The lane of the cards that have no value for the field. */
 export const NO_VALUE_LANE = "__none__";
@@ -82,6 +91,9 @@ function fieldValue(task: Task, grouping: LaneGrouping): string | null {
 			return cleanArea(metadata?.area);
 		case "sprint":
 			return isSprintId(metadata?.sprintId) ? metadata.sprintId : null;
+		case "epic":
+			// The epic of an imported Jira issue: read from Jira, never set by moving a card.
+			return metadata?.jiraEpic?.key || null;
 		case "source":
 			return getTaskSource(task);
 		case "parent":

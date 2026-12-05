@@ -151,13 +151,3 @@ export function compactSessionHistory(task: Task): SessionHandoff | null {
 	};
 }
 
-/**
- * One-line context string suitable for injection into a fresh LLM session when
- * a long task is resumed after a context reset.
- */
-export function injectCompactionContext(handoff: SessionHandoff): string {
-	const points = handoff.criticalPhases
-		.map((p) => `#${p.index} ${p.title}`)
-		.join("; ");
-	return `[Session handoff] ${handoff.contextSummary} Key steps: ${points}`;
-}

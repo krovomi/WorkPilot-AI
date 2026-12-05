@@ -34,6 +34,11 @@ describe("laneKeyOf", () => {
 		expect(laneKeyOf(card("b", { category: "bug_fix" }), { grouping: "type", pinFlagged: false })).toBe("bug");
 		const part = card("p", { splitGroup: { parent: "001-big" } } as Task["metadata"]);
 		expect(laneKeyOf(part, { grouping: "parent", pinFlagged: false })).toBe("001-big");
+		const epic = card("e", { jiraEpic: { key: "WP-9", summary: "Billing" } });
+		expect(laneKeyOf(epic, { grouping: "epic", pinFlagged: false })).toBe("WP-9");
+		expect(laneKeyOf(plain, { grouping: "epic", pinFlagged: false })).toBe(NO_VALUE_LANE);
+		expect(isEditableGrouping("epic")).toBe(false);
+		expect(laneMetadata("epic", "WP-9")).toBeNull();
 	});
 
 	it("puts every card in the no-value lane without a grouping", () => {

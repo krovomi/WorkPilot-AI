@@ -9,7 +9,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hasPermission, usePermissionsStore } from "../permissions-store";
+import { usePermissionsStore } from "../permissions-store";
 
 const INITIAL = {
 	loaded: false,
@@ -159,7 +159,7 @@ describe("permissions store", () => {
 				unrestricted: false,
 				permissions: new Set(["task.merge"]),
 			});
-			expect(hasPermission("task.merge")).toBe(true);
+			expect(usePermissionsStore.getState().can("task.merge")).toBe(true);
 
 			usePermissionsStore.getState().reset();
 			const state = usePermissionsStore.getState();

@@ -547,6 +547,20 @@ export interface TaskMetadata {
 	jiraUrl?: string; // Jira issue URL
 	jiraState?: string; // Jira issue state
 	jiraType?: string; // Jira issue type (Bug, Story, Task, etc.)
+	/** Jira's status category (new, indeterminate, done), the same in every language. */
+	jiraStateCategory?: "new" | "indeterminate" | "done";
+	/** The issue's story points in Jira; a card's points when it has no smart estimate. */
+	jiraStoryPoints?: number;
+	/** The Jira sprint the issue is planned in (the active one, else the next). */
+	jiraSprint?: { id: number; name: string; state: "active" | "future" | "closed" };
+	/** The issue's parent in Jira: the epic of a story, the story of a sub-task. */
+	jiraParent?: { key: string; summary: string; type: string };
+	/** The issue's epic in Jira. */
+	jiraEpic?: { key: string; summary: string };
+	/** The issue's components in Jira. */
+	jiraComponents?: string[];
+	/** When the card last read its issue again (ISO date). */
+	jiraRefreshedAt?: string;
 
 	// Tracker d'origine de l'import (pilote le post-traitement : strip HTML,
 	// inlining des images en pièce jointe, etc.).

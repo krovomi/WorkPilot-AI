@@ -49,6 +49,14 @@ describe("TaskCardMenuItems", () => {
 		expect(onUnflag).toHaveBeenCalled();
 	});
 
+	it("reads an imported card's Jira issue again", async () => {
+		const user = userEvent.setup();
+		const onRefreshFromJira = vi.fn();
+		renderItems({ onRefreshFromJira });
+		await user.click(screen.getByRole("menuitem", { name: "Refresh from Jira" }));
+		expect(onRefreshFromJira).toHaveBeenCalled();
+	});
+
 	it("opens the labels of a task from the edit group", async () => {
 		const user = userEvent.setup();
 		const onEditLabels = vi.fn();

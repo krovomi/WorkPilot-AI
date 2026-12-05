@@ -223,6 +223,40 @@ def _runnable_script(root: Path) -> Step:
     return Step(command=["./deploy"], timeout=5)
 
 
+class _Done:
+    pid = 4243
+    returncode = 0
+
+    def communicate(self, timeout: float | None = None) -> tuple[bytes, bytes]:
+        return b"", b""
+
+
+def test_a_windows_deploy_script_reaches_cmd_with_its_quotes_intact(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import foundation.platform as fp
+
+    monkeypatch.setattr(gates, "is_windows", lambda: True)
+    monkeypatch.setattr(fp, "is_windows", lambda: True)
+    monkeypatch.setenv("ComSpec", "cmd.exe")
+    monkeypatch.setattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x200, raising=False)
+    (tmp_path / "deploy.cmd").write_text("@exit /b 0\n", encoding="utf-8")
+    started: list[object] = []
+    result = run_command(
+        Step(command=["./deploy", "prod"], timeout=5),
+        root=tmp_path,
+        folder="",
+        values={},
+        pass_env=[],
+        source_env={},
+        popen=lambda command, **kwargs: started.append(command) or _Done(),
+    )
+    script = (tmp_path / "deploy.cmd").resolve()
+    # One line, as cmd.exe /s /c needs it: a list would reach it as \"...\".
+    assert started == [f'cmd.exe /d /s /c ""{script}" prod"']
+    assert result.status == "passed"
+
+
 def test_a_smoke_step_runs_its_command_then_calls_its_url(tmp_path: Path) -> None:
     step = _runnable_script(tmp_path)
     step.url = "https://smoke.example.test/"
