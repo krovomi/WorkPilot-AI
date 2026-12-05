@@ -135,11 +135,19 @@ export function readSprints(raw: unknown): Sprint[] {
 	return sprints;
 }
 
-/** A card's points: its Smart Estimation score (the person's own when adjusted), 0 when not estimated. */
+/** Story points from Jira kept on a card, at most (Jira's own scale goes past 13). */
+export const MAX_JIRA_POINTS = 100;
+
+/**
+ * A card's points: its Smart Estimation score (the person's own when
+ * adjusted), else the story points of its Jira issue, 0 when neither.
+ */
 export function taskPoints(task: Pick<Task, "metadata">): number {
 	const estimate = task.metadata?.smartEstimate;
 	const score = estimate?.adjustedScore ?? estimate?.complexityScore;
-	return typeof score === "number" && Number.isFinite(score) && score > 0 ? Math.min(13, Math.round(score)) : 0;
+	if (typeof score === "number" && Number.isFinite(score) && score > 0) return Math.min(13, Math.round(score));
+	const jira = task.metadata?.jiraStoryPoints;
+	return typeof jira === "number" && Number.isFinite(jira) && jira > 0 ? Math.min(MAX_JIRA_POINTS, Math.round(jira)) : 0;
 }
 
 /** True once a card is finished, for a sprint's count. */

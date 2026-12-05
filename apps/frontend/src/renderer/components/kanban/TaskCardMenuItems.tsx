@@ -11,6 +11,7 @@ import {
 	Pause,
 	Pencil,
 	Play,
+	RefreshCw,
 	Shapes,
 	Tag,
 	Trash2,
@@ -53,6 +54,8 @@ export interface TaskCardMenuActions {
 	onPause?: () => void;
 	onResume?: () => void;
 	onSyncFromBranch?: () => void;
+	/** Reads the card's Jira issue again (status, sprint, points, epic); imported cards only. */
+	onRefreshFromJira?: () => void;
 	/** Flags the task « Bloquée » (asks why), or lifts the flag. */
 	onFlag?: () => void;
 	onUnflag?: () => void;
@@ -88,6 +91,7 @@ export function TaskCardMenuItems({
 	onPause,
 	onResume,
 	onSyncFromBranch,
+	onRefreshFromJira,
 	onFlag,
 	onUnflag,
 	onAbandon,
@@ -102,7 +106,7 @@ export function TaskCardMenuItems({
 	const hasMoves = !!moves && moves.targets.length > 0;
 	const hasEditGroup = !!(onOpen || onEdit || onSetType || onSetPriority || onSetSprint || onEditLabels || hasMoves);
 	const hasWorkGroup = !!(
-		onEstimate || onDuplicate || onPause || onResume || onSyncFromBranch || onFlag || onUnflag || onAbandon || onUnabandon
+		onEstimate || onDuplicate || onPause || onResume || onSyncFromBranch || onRefreshFromJira || onFlag || onUnflag || onAbandon || onUnabandon
 	);
 
 	return (
@@ -214,6 +218,12 @@ export function TaskCardMenuItems({
 				<DropdownMenuItem onSelect={onSyncFromBranch}>
 					<GitMerge className="mr-2 h-4 w-4" />
 					{t("tasks:actions.syncFromBranch")}
+				</DropdownMenuItem>
+			)}
+			{onRefreshFromJira && (
+				<DropdownMenuItem onSelect={onRefreshFromJira}>
+					<RefreshCw className="mr-2 h-4 w-4" />
+					{t("tasks:actions.refreshFromJira")}
 				</DropdownMenuItem>
 			)}
 			{onFlag && (

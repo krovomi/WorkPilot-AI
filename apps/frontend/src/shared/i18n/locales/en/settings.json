@@ -2173,7 +2173,38 @@
 		"allStatuses": "All Statuses",
 		"dragHint": "Drag selected issues to a Kanban column to import",
 		"resize": "Resize",
-		"sidePanelAriaLabel": "Jira import panel"
+		"sidePanelAriaLabel": "Jira import panel",
+		"quickFilters": "Quick filters run by Jira",
+		"filters": {
+			"mine": "My tickets",
+			"currentSprint": "Current sprint",
+			"openOnly": "Unfinished"
+		},
+		"jqlToggle": "JQL",
+		"jqlLabel": "Your own JQL",
+		"jqlPlaceholder": "labels = backend AND priority = High ORDER BY rank",
+		"jqlHint": "Joined with the filters above; a JQL naming project chooses its projects.",
+		"jqlApply": "Apply",
+		"jqlClear": "Clear",
+		"loadMore": "Load more",
+		"alreadyImported": "Imported",
+		"alreadyImportedHint": "This issue is already a card on the board: dropping it again imports nothing.",
+		"points_one": "{{points}} pt",
+		"points_other": "{{points}} pts",
+		"epic": "Epic: {{key}} · {{summary}}",
+		"parent": "Parent: {{key}} · {{summary}}",
+		"refreshCards_one": "Refresh {{count}} card",
+		"refreshCards_other": "Refresh {{count}} cards",
+		"refreshCardsHint": "Read the imported cards' issues again: status, sprint, story points and epic as Jira has them now. The column and the board's fields stay as they are.",
+		"refreshDone_one": "{{count}} card refreshed from Jira",
+		"refreshDone_other": "{{count}} cards refreshed from Jira",
+		"refreshMissing_one": "{{count}} issue no longer exists or is out of reach.",
+		"refreshMissing_other": "{{count}} issues no longer exist or are out of reach.",
+		"refreshNotSaved_one": "{{count}} card could not be saved.",
+		"refreshNotSaved_other": "{{count}} cards could not be saved.",
+		"refreshFailed": "Jira could not be read",
+		"skippedAlreadyImported_one": "{{count}} issue was already on the board: not imported again.",
+		"skippedAlreadyImported_other": "{{count}} issues were already on the board: not imported again."
 	},
 	"instructions": {
 		"title": "GitHub Copilot Instructions",
@@ -3300,6 +3331,7 @@
 		"JIRA_UNREACHABLE": "Jira cannot be reached at this address: check the URL and the network connection.",
 		"JIRA_INVALID_PROJECT_KEY": "Invalid Jira project key: a letter followed by letters, digits or \"_\".",
 		"JIRA_INVALID_ISSUE_KEY": "Invalid issue key: it reads PROJ-123.",
-		"JIRA_PYTHON_UNAVAILABLE": "WorkPilot's Python environment is not ready: open the settings to repair it, then try again."
+		"JIRA_PYTHON_UNAVAILABLE": "WorkPilot's Python environment is not ready: open the settings to repair it, then try again.",
+		"JIRA_INVALID_QUERY": "This search cannot be sent to Jira: shorten it or remove some types or statuses."
 	}
 }

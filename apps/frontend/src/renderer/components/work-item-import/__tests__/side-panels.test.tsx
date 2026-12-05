@@ -14,7 +14,13 @@ import { JiraSidePanel } from "../../jira-import/JiraSidePanel";
 
 const api = {
 	checkJiraConnection: vi.fn(),
+	/**
+	 * The panel searches through `searchJiraIssues` (below), which answers
+	 * the plain search with this list: the tests script one list per call.
+	 */
 	getJiraIssues: vi.fn(),
+	searchJiraIssues: vi.fn(),
+	getJiraProjectMeta: vi.fn(),
 	getJiraIssue: vi.fn(),
 	checkAzureDevOpsConnection: vi.fn(),
 	getAzureDevOpsWorkItems: vi.fn(),
@@ -77,6 +83,11 @@ beforeEach(() => {
 		data: { connected: true, projectKey: "PROJ", instanceUrl: "https://jira.example.test" },
 	});
 	api.getJiraIssues.mockResolvedValue({ success: true, data: ISSUES });
+	api.searchJiraIssues.mockImplementation(async (projectId: string) => {
+		const answer = await api.getJiraIssues(projectId, 100);
+		return answer?.success && answer.data ? { success: true, data: { items: answer.data, next: null } } : answer;
+	});
+	api.getJiraProjectMeta.mockResolvedValue({ success: true, data: { issueTypes: [], statuses: [] } });
 	api.checkAzureDevOpsConnection.mockResolvedValue({
 		success: true,
 		data: { connected: true, projectName: "Fabrikam" },
@@ -104,7 +115,7 @@ const rows = () => screen.queryAllByRole("button", { pressed: false }).concat(sc
 const shownIds = () =>
 	screen
 		.queryAllByRole("button")
-		.filter((b) => b.hasAttribute("aria-pressed"))
+		.filter((b) => b.hasAttribute("aria-pressed") && b.querySelector(".font-mono"))
 		.map((b) => b.querySelector(".font-mono")?.textContent);
 
 async function openJira(props: Partial<Parameters<typeof JiraSidePanel>[0]> = {}) {
@@ -359,18 +370,17 @@ describe("JiraSidePanel: the list kept for five minutes", () => {
 });
 
 describe("JiraSidePanel: search, filters and selection", () => {
-	it("searches the title, the key and the description", async () => {
+	it("narrows the list by a key at once, and leaves words to Jira", async () => {
 		await openJira();
 		const search = screen.getByLabelText("Search issues...");
-		fireEvent.change(search, { target: { value: "EXPORT" } });
-		expect(shownIds()).toEqual(["PROJ-2"]);
 		fireEvent.change(search, { target: { value: "proj-3" } });
 		expect(shownIds()).toEqual(["PROJ-3"]);
-		fireEvent.change(search, { target: { value: "attachment" } });
-		expect(shownIds()).toEqual(["PROJ-1"]);
-		fireEvent.change(search, { target: { value: "nothing like it" } });
-		expect(screen.getByText("No Jira issues found")).toBeInTheDocument();
-		expect(screen.getByText("Try adjusting your filters")).toBeInTheDocument();
+		// Words are Jira's to search (in comments too): the list read is not narrowed here.
+		fireEvent.change(search, { target: { value: "EXPORT" } });
+		expect(shownIds()).toEqual(["PROJ-1", "PROJ-2", "PROJ-3"]);
+		await waitFor(() =>
+			expect(api.searchJiraIssues).toHaveBeenLastCalledWith("p1", { maxResults: 50, text: "EXPORT" }),
+		);
 	});
 
 	it("filters by type and by status, each offered once and sorted", async () => {
