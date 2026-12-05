@@ -25,9 +25,7 @@ from . import model_info as _model_info  # noqa: F401
 __all__ = [
     "run_autonomous_agent",
     "run_followup_planner",
-    "WorkspaceManager",
     "WorktreeManager",
-    "ProgressTracker",
     "create_agent_client",
     "AgentClient",
 ]
@@ -39,22 +37,10 @@ def __getattr__(name):
         from .agent import run_autonomous_agent, run_followup_planner
 
         return locals()[name]
-    elif name == "WorkspaceManager":
-        from .workspace import WorkspaceManager
-
-        return WorkspaceManager
     elif name == "WorktreeManager":
         from .worktree import WorktreeManager
 
         return WorktreeManager
-    elif name == "ProgressTracker":
-        from .progress import ProgressTracker
-
-        return ProgressTracker
-    elif name in ("create_claude_client", "ClaudeClient"):
-        from . import client as _client
-
-        return getattr(_client, name)
     elif name == "create_agent_client":
         from .client import create_agent_client
 

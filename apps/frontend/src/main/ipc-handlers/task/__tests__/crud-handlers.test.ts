@@ -7,7 +7,8 @@
  * HTML for display. An edit writes the plan, spec.md, metadata and
  * requirements, keeps text with `$` as text, and saves only attachments
  * that are images inside their folder. Delete and reset clean the worktree
- * and every spec copy, and refuse a running task. A thumbnail is only read
+ * and every spec copy; delete stops a running task first, reset refuses
+ * it. A thumbnail is only read
  * from the task's own spec folder.
  */
 
@@ -36,6 +37,7 @@ const state = vi.hoisted(() => ({
 	rmRefuses: null as null | { match: RegExp; error: unknown },
 	clearAll: vi.fn(),
 	clearTask: vi.fn(),
+	unwatch: vi.fn(async () => undefined),
 	server: {
 		create: vi.fn(async () => ({ success: true, data: "created on server" })),
 		update: vi.fn(async () => ({ success: true, data: "updated on server" })),
@@ -97,6 +99,7 @@ vi.mock("node:fs/promises", async (importOriginal) => {
 
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../../../shared/constants";
+import { TASK_DELETE_ERRORS } from "../../../../shared/constants/task-delete";
 import type { Task } from "../../../../shared/types";
 import { registerTaskCRUDHandlers } from "../crud-handlers";
 
@@ -108,7 +111,15 @@ const invoke = (channel: string, ...args: unknown[]): Promise<Result> =>
 		}
 	).invokeHandler(channel, {}, ...args);
 
-const agent = { running: false, isRunning: vi.fn(() => agent.running) };
+const agent = {
+	running: false,
+	/** Whether haltTaskAndWait leaves the task running (its process did not stop). */
+	stubborn: false,
+	isRunning: vi.fn(() => agent.running),
+	haltTaskAndWait: vi.fn(async () => {
+		if (!agent.stubborn) agent.running = false;
+	}),
+};
 registerTaskCRUDHandlers(agent as never);
 
 let base = "";
@@ -242,15 +253,35 @@ describe("TASK_DELETE", () => {
 		return wt;
 	};
 
-	it("hands a server card to the server, and refuses an unknown or running task", async () => {
+	it("hands a server card to the server, and refuses an unknown task", async () => {
 		state.serverCard = { cardId: "c" };
 		expect(await del()).toEqual({ success: true, data: "deleted on server" });
 		state.serverCard = null;
-		expect(await del()).toEqual({ success: false, error: "Task or project not found" });
+		expect(await del()).toEqual({ success: false, error: TASK_DELETE_ERRORS.notFound });
+	});
+
+	it("stops a running task, then deletes it", async () => {
 		addTask();
 		agent.running = true;
-		expect(await del()).toEqual({ success: false, error: "Cannot delete a running task. Stop the task first." });
+		expect(await del()).toEqual({ success: true });
+		expect(agent.haltTaskAndWait).toHaveBeenCalledWith("t1");
+		expect(state.unwatch).toHaveBeenCalledWith("t1");
+		expect(state.clearTask).toHaveBeenCalledWith("t1");
+		expect(existsSync(specDir)).toBe(false);
+	});
+
+	it("keeps a task whose process does not stop", async () => {
+		addTask();
+		agent.running = true;
+		agent.stubborn = true;
+		expect(await del()).toEqual({ success: false, error: TASK_DELETE_ERRORS.stillRunning });
 		expect(existsSync(specDir)).toBe(true);
+	});
+
+	it("does not stop a task that is not running", async () => {
+		addTask();
+		expect(await del()).toEqual({ success: true });
+		expect(agent.haltTaskAndWait).not.toHaveBeenCalled();
 	});
 
 	it("cleans the worktree (closing its PR) and deletes every spec copy", async () => {

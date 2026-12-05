@@ -1,0 +1,161 @@
+/**
+ * The Jira form: each field saves as it is typed, the token can be shown, and
+ * the connection test can only run once the three required fields are filled.
+ */
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProjectEnvConfig } from "../../../../../shared/types";
+import { JiraIntegration } from "../JiraIntegration";
+
+const testJiraConnection = vi.fn();
+const update = vi.fn();
+const setShowJiraToken = vi.fn();
+const filled = {
+	jiraEnabled: true,
+	jiraInstanceUrl: "https://acme.atlassian.net",
+	jiraEmail: "dev@acme.test",
+	jiraApiToken: "token",
+} as Partial<ProjectEnvConfig>;
+
+const show = (config: Partial<ProjectEnvConfig> | null, showJiraToken = false) =>
+	render(
+		<JiraIntegration
+			projectId="p1"
+			envConfig={config as ProjectEnvConfig | null}
+			updateEnvConfig={update}
+			showJiraToken={showJiraToken}
+			setShowJiraToken={setShowJiraToken}
+		/>,
+	);
+const testButton = () => screen.getByRole("button", { name: "Test Connection" });
+
+let api: Record<string, unknown>;
+beforeEach(() => {
+	api = (globalThis as unknown as { electronAPI: Record<string, unknown> }).electronAPI;
+	api.testJiraConnection = testJiraConnection;
+	testJiraConnection.mockReset();
+	update.mockReset();
+	setShowJiraToken.mockReset();
+});
+afterEach(() => {
+	delete api.testJiraConnection;
+});
+
+describe("JiraIntegration — form", () => {
+	it("renders nothing until the project's configuration is read", () => {
+		const { container } = show(null);
+		expect(container).toBeEmptyDOMElement();
+	});
+
+	it("shows only the switch while Jira is off, and turns it on", () => {
+		show({});
+		const enable = screen.getByRole("switch", { name: "Enable Jira Integration" });
+		expect(enable).not.toBeChecked();
+		expect(screen.queryByRole("button", { name: "Test Connection" })).not.toBeInTheDocument();
+		fireEvent.click(enable);
+		expect(update).toHaveBeenCalledWith({ jiraEnabled: true });
+	});
+
+	it("saves every field as it is typed", () => {
+		show({ jiraEnabled: true });
+		const typeIn = (label: RegExp, value: string) =>
+			fireEvent.change(screen.getByLabelText(label), { target: { value } });
+		typeIn(/Jira Instance URL/, "https://x.atlassian.net");
+		expect(update).toHaveBeenLastCalledWith({ jiraInstanceUrl: "https://x.atlassian.net" });
+		typeIn(/^Email/, "a@b.test");
+		expect(update).toHaveBeenLastCalledWith({ jiraEmail: "a@b.test" });
+		typeIn(/^API Token/, "t0k");
+		expect(update).toHaveBeenLastCalledWith({ jiraApiToken: "t0k" });
+		typeIn(/Default Project Key/, "WP");
+		expect(update).toHaveBeenLastCalledWith({ jiraProjectKey: "WP" });
+		fireEvent.click(screen.getByRole("switch", { name: "Auto-sync issues" }));
+		expect(update).toHaveBeenLastCalledWith({ jiraAutoSync: true });
+		expect(screen.getByRole("link", { name: "Atlassian API Tokens" })).toHaveAttribute(
+			"href",
+			"https://id.atlassian.com/manage-profile/security/api-tokens",
+		);
+	});
+
+	it("masks the token until asked, and asks the parent to flip it", () => {
+		const { unmount } = show({ ...filled });
+		expect(screen.getByLabelText(/^API Token/)).toHaveAttribute("type", "password");
+		fireEvent.click(screen.getByRole("button", { name: "Show the value" }));
+		expect(setShowJiraToken).toHaveBeenCalledWith(true);
+		unmount();
+		show({ ...filled }, true);
+		expect(screen.getByLabelText(/^API Token/)).toHaveAttribute("type", "text");
+		fireEvent.click(screen.getByRole("button", { name: "Hide the value" }));
+		expect(setShowJiraToken).toHaveBeenCalledWith(false);
+	});
+
+	it("cannot test while a required field is empty", () => {
+		show({ ...filled, jiraEmail: "" });
+		expect(testButton()).toBeDisabled();
+	});
+});
+
+describe("JiraIntegration — connection test", () => {
+	it("names the instance and project Jira answered for, and locks the button meanwhile", async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		testJiraConnection.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		show({ ...filled, jiraAutoSync: true });
+		expect(screen.getByRole("switch", { name: "Auto-sync issues" })).toBeChecked();
+		fireEvent.click(testButton());
+		expect(testButton()).toBeDisabled();
+		await act(async () =>
+			answer({
+				success: true,
+				data: { connected: true, instanceUrl: "https://acme.atlassian.net", projectKey: "WP" },
+			}),
+		);
+		expect(screen.getByText("Connected")).toBeInTheDocument();
+		expect(
+			screen.getByText("Instance: https://acme.atlassian.net • Project: WP"),
+		).toBeInTheDocument();
+		expect(testButton()).toBeEnabled();
+	});
+
+	it("names the instance alone when Jira gave no project", async () => {
+		testJiraConnection.mockResolvedValue({
+			success: true,
+			data: { connected: true, instanceUrl: "https://acme.atlassian.net" },
+		});
+		show({ ...filled });
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText("Instance: https://acme.atlassian.net")).toBeInTheDocument();
+	});
+
+	it("says connected without an instance line when Jira did not name one", async () => {
+		testJiraConnection.mockResolvedValue({ success: true, data: { connected: true } });
+		show({ ...filled });
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText("Connected")).toBeInTheDocument();
+		expect(screen.queryByText(/^Instance:/)).not.toBeInTheDocument();
+	});
+
+	it("shows a refusal Jira sent back as data", async () => {
+		testJiraConnection.mockResolvedValue({
+			success: true,
+			data: { connected: false, error: "Project WP not found" },
+		});
+		show({ ...filled });
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText("Connection failed")).toBeInTheDocument();
+		expect(screen.getByText("Project WP not found")).toBeInTheDocument();
+	});
+
+	it("shows why the bridge itself failed", async () => {
+		testJiraConnection.mockRejectedValueOnce(new Error("socket hang up"));
+		testJiraConnection.mockRejectedValueOnce("timeout");
+		show({ ...filled });
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText("socket hang up")).toBeInTheDocument();
+		await act(async () => fireEvent.click(testButton()));
+		expect(screen.getByText("timeout")).toBeInTheDocument();
+		expect(screen.queryByText("socket hang up")).not.toBeInTheDocument();
+	});
+});

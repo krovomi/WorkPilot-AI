@@ -14,6 +14,7 @@ import {
 	getSpecsDir,
 	IPC_CHANNELS,
 } from "../../../shared/constants";
+import { TASK_DELETE_ERRORS } from "../../../shared/constants/task-delete";
 import type {
 	IPCResult,
 	PlanConflictReport,
@@ -24,6 +25,7 @@ import type {
 import { slugifySpecTitle } from "../../../shared/utils/spec-slug";
 import type { AgentManager } from "../../agent";
 import { getAppLanguage } from "../../app-language";
+import { fileWatcher } from "../../file-watcher";
 import { readProjectForgeEnv } from "../../forge/forge-credentials";
 import { projectStore } from "../../project-store";
 import { getRemoteTasks } from "../../remote-board";
@@ -440,16 +442,18 @@ export function registerTaskCRUDHandlers(agentManager: AgentManager): void {
 			const { task, project } = findTaskAndProject(taskId);
 
 			if (!task || !project) {
-				return { success: false, error: "Task or project not found" };
+				return { success: false, error: TASK_DELETE_ERRORS.notFound };
 			}
 
-			// Check if task is currently running
-			const isRunning = agentManager.isRunning(taskId);
-			if (isRunning) {
-				return {
-					success: false,
-					error: "Cannot delete a running task. Stop the task first.",
-				};
+			// The person confirmed the deletion: a running task is stopped first,
+			// and its process given time to exit so its files are released.
+			if (agentManager.isRunning(taskId)) {
+				await agentManager.haltTaskAndWait(taskId);
+				await fileWatcher.unwatch(taskId);
+				taskStateManager.clearTask(taskId);
+				if (agentManager.isRunning(taskId)) {
+					return { success: false, error: TASK_DELETE_ERRORS.stillRunning };
+				}
 			}
 
 			let hasErrors = false;
@@ -542,7 +546,7 @@ export function registerTaskCRUDHandlers(agentManager: AgentManager): void {
 			if (hasErrors) {
 				return {
 					success: false,
-					error: `Failed to delete some task files: ${errors.join("; ")}`,
+					error: `${TASK_DELETE_ERRORS.filesPrefix}${errors.join("; ")}`,
 				};
 			}
 
