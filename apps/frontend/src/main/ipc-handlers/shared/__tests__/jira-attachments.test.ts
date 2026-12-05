@@ -1,123 +1,64 @@
 /**
- * Tests pour le téléchargement des pièces jointes images Jira.
+ * Tests pour la mise en forme des images Jira rendues par le runner.
  *
- * Deux propriétés comptent : les identifiants ne partent que vers l'instance
- * configurée, et un échec coûte des images, jamais l'import.
+ * Le runner télécharge et filtre ; ici, une entrée inattendue coûte une
+ * image, jamais l'import, et deux images du même nom ne s'écrasent pas.
  */
-import { describe, expect, it, vi } from "vitest";
-import {
-	downloadJiraImageAttachments,
-	MAX_JIRA_IMAGE_BYTES,
-	selectImageAttachments,
-} from "../jira-attachments";
+import { describe, expect, it } from "vitest";
+import { MAX_JIRA_IMAGE_BYTES, MAX_JIRA_IMAGES, toImageAttachments } from "../jira-attachments";
 
-const BASE = "https://acme.atlassian.net";
-const credentials = { instanceUrl: BASE, email: "a@b.c", apiToken: "tok" };
-
-function attachment(overrides: Record<string, unknown> = {}) {
-	return {
-		filename: "error.png",
-		mimeType: "image/png",
-		size: 10,
-		content: `${BASE}/rest/api/2/attachment/content/1`,
-		...overrides,
-	};
+function image(overrides: Record<string, unknown> = {}) {
+	return { filename: "error.png", mimeType: "image/png", size: 3, data: "UE5H", ...overrides };
 }
 
-describe("selectImageAttachments", () => {
-	it("garde les images de l'instance, sous le plafond", () => {
-		const selected = selectImageAttachments(
-			{
-				fields: {
-					attachment: [
-						attachment(),
-						attachment({ filename: "spec.pdf", mimeType: "application/pdf" }),
-						attachment({ filename: "huge.png", size: MAX_JIRA_IMAGE_BYTES + 1 }),
-						attachment({
-							filename: "elsewhere.png",
-							content: "https://evil.example.com/x.png",
-						}),
-					],
-				},
-			},
-			BASE,
-		);
-		expect(selected.map((a) => a.filename)).toEqual(["error.png"]);
+describe("toImageAttachments", () => {
+	it("préfixe la clé de l'issue et donne un id à chaque image", () => {
+		const [first] = toImageAttachments("WP-1", [image()]);
+		expect(first).toMatchObject({ filename: "WP-1-error.png", mimeType: "image/png", size: 3, data: "UE5H" });
+		expect(first.id).toMatch(/^[0-9a-f-]{36}$/);
 	});
 
-	it("tolère une réponse sans pièce jointe", () => {
-		expect(selectImageAttachments({}, BASE)).toEqual([]);
-		expect(selectImageAttachments(null, BASE)).toEqual([]);
-	});
-});
-
-describe("downloadJiraImageAttachments", () => {
-	function fakeFetch(files: Record<string, string>, list: unknown[]) {
-		return vi.fn(async (url: string, init?: RequestInit) => {
-			expect(new URL(url).host).toBe("acme.atlassian.net");
-			expect(
-				(init?.headers as Record<string, string> | undefined)?.Authorization,
-			).toMatch(/^Basic /);
-			if (url.includes("?fields=attachment")) {
-				return new Response(JSON.stringify({ fields: { attachment: list } }));
-			}
-			const body = files[url];
-			return body === undefined
-				? new Response("", { status: 404 })
-				: new Response(body);
-		}) as unknown as typeof fetch;
-	}
-
-	it("renvoie les images en pièces jointes de tâche, noms uniques", async () => {
-		const first = `${BASE}/rest/api/2/attachment/content/1`;
-		const second = `${BASE}/rest/api/2/attachment/content/2`;
-		const fetchImpl = fakeFetch({ [first]: "one", [second]: "two" }, [
-			attachment({ content: first }),
-			attachment({ content: second }),
+	it("ignore ce qui n'est pas une image acceptée", () => {
+		const kept = toImageAttachments("WP-1", [
+			image({ mimeType: "application/pdf" }),
+			image({ filename: "" }),
+			image({ data: 42 }),
+			image({ size: 0 }),
+			image({ size: "beaucoup" }),
+			image({ size: MAX_JIRA_IMAGE_BYTES + 1 }),
+			null,
+			"texte",
+			image({ filename: "ok.gif", mimeType: "image/gif" }),
 		]);
+		expect(kept.map((a) => a.filename)).toEqual(["WP-1-ok.gif"]);
+	});
 
-		const images = await downloadJiraImageAttachments(
-			credentials,
-			"PROJ-12",
-			fetchImpl,
-		);
+	it("tolère une réponse qui n'est pas une liste", () => {
+		expect(toImageAttachments("WP-1", undefined)).toEqual([]);
+		expect(toImageAttachments("WP-1", { images: [] })).toEqual([]);
+	});
 
-		expect(images.map((i) => i.filename)).toEqual([
-			"PROJ-12-error.png",
-			"PROJ-12-error-2.png",
+	it("garde au plus dix images", () => {
+		const many = Array.from({ length: MAX_JIRA_IMAGES + 3 }, (_, n) => image({ filename: `${n}.png` }));
+		expect(toImageAttachments("WP-1", many)).toHaveLength(MAX_JIRA_IMAGES);
+	});
+
+	it("ne laisse pas deux pièces jointes du même nom s'écraser, ni un séparateur passer", () => {
+		const names = toImageAttachments("WP-1", [
+			image(),
+			image({ filename: "ERROR.png" }),
+			image(),
+			image({ filename: "sans-extension" }),
+			image({ filename: "sans-extension" }),
+			image({ filename: "a/b\\c.png" }),
+		]).map((a) => a.filename);
+		expect(names).toEqual([
+			"WP-1-error.png",
+			"WP-1-ERROR-2.png",
+			"WP-1-error-3.png",
+			"WP-1-sans-extension",
+			"WP-1-sans-extension-2",
+			"WP-1-a_b_c.png",
 		]);
-		expect(Buffer.from(images[1].data ?? "", "base64").toString()).toBe("two");
-		expect(images[0].mimeType).toBe("image/png");
-	});
-
-	it("un téléchargement raté coûte l'image, pas le reste", async () => {
-		const ok = `${BASE}/rest/api/2/attachment/content/2`;
-		const fetchImpl = fakeFetch({ [ok]: "two" }, [
-			attachment({ content: `${BASE}/rest/api/2/attachment/content/1` }),
-			attachment({ filename: "mockup.png", content: ok }),
-		]);
-		const images = await downloadJiraImageAttachments(
-			credentials,
-			"PROJ-12",
-			fetchImpl,
-		);
-		expect(images.map((i) => i.filename)).toEqual(["PROJ-12-mockup.png"]);
-	});
-
-	it("refuse une clé qui n'en est pas une, sans appel réseau", async () => {
-		const fetchImpl = vi.fn() as unknown as typeof fetch;
-		expect(
-			await downloadJiraImageAttachments(credentials, "../../admin", fetchImpl),
-		).toEqual([]);
-		expect(fetchImpl).not.toHaveBeenCalled();
-	});
-
-	it("une instance injoignable donne une liste vide", async () => {
-		const fetchImpl = vi.fn(async () => {
-			throw new Error("offline");
-		}) as unknown as typeof fetch;
-		expect(
-			await downloadJiraImageAttachments(credentials, "PROJ-1", fetchImpl),
-		).toEqual([]);
 	});
 });

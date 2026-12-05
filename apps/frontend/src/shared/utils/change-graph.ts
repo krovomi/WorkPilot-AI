@@ -1295,24 +1295,6 @@ export function describeEdge(
 	return sentence;
 }
 
-/**
- * Le récit de la tâche : les nœuds dans l'ordre où la fonctionnalité se
- * construit, chacun suivi des liens qui en partent.
- */
-export function describeGraph(
-	graph: ChangeGraph,
-	t: ChangeGraphTranslate,
-): Array<{ nodeId: string; text: string; edges: Array<{ edgeId: string; text: string }> }> {
-	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-	return graph.nodes.map((node) => ({
-		nodeId: node.id,
-		text: describeNode(node, t),
-		edges: graph.edges
-			.filter((e) => e.source === node.id)
-			.map((e) => ({ edgeId: e.id, text: describeEdge(e, byId, t) })),
-	}));
-}
-
 // ---------------------------------------------------------------------------
 // Graphify
 // ---------------------------------------------------------------------------

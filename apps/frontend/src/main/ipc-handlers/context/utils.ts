@@ -1,11 +1,7 @@
 import { existsSync } from "node:fs";
 import { readSettingsFile } from "../../settings-utils";
 
-export interface EnvironmentVars {
-	[key: string]: string;
-}
-
-export interface GlobalSettings {
+interface GlobalSettings {
 	autoBuildPath?: string;
 	globalOpenAIApiKey?: string;
 }
@@ -19,39 +15,8 @@ export function getAutoBuildSourcePath(): string | null {
 }
 
 /**
- * Parse .env file content into key-value pairs
- * Handles both Unix and Windows line endings
- */
-export function parseEnvFile(envContent: string): EnvironmentVars {
-	const vars: EnvironmentVars = {};
-
-	for (const line of envContent.split(/\r?\n/)) {
-		const trimmed = line.trim();
-		if (!trimmed || trimmed.startsWith("#")) continue;
-
-		const eqIndex = trimmed.indexOf("=");
-		if (eqIndex > 0) {
-			const key = trimmed.substring(0, eqIndex).trim();
-			let value = trimmed.substring(eqIndex + 1).trim();
-
-			// Remove quotes if present
-			if (
-				(value.startsWith('"') && value.endsWith('"')) ||
-				(value.startsWith("'") && value.endsWith("'"))
-			) {
-				value = value.slice(1, -1);
-			}
-
-			vars[key] = value;
-		}
-	}
-
-	return vars;
-}
-
-/**
  * Load global settings from user data directory (secret fields decrypted)
  */
-export function loadGlobalSettings(): GlobalSettings {
+function loadGlobalSettings(): GlobalSettings {
 	return (readSettingsFile() as GlobalSettings | undefined) ?? {};
 }

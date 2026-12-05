@@ -9,7 +9,7 @@ import type {
 	ForgeAccountInput,
 	ForgeAccountTestResult,
 	ForgeAccountView,
-	ForgeKind,
+	AccountKind,
 } from "@shared/types/forge-accounts";
 
 interface ForgeAccountsState {
@@ -60,6 +60,6 @@ export const useForgeAccountsStore = create<ForgeAccountsState>((set, get) => ({
 }));
 
 /** The saved accounts of one forge. */
-export function accountsOf(accounts: readonly ForgeAccountView[], forge: ForgeKind) {
+export function accountsOf(accounts: readonly ForgeAccountView[], forge: AccountKind) {
 	return accounts.filter((account) => account.forge === forge);
 }

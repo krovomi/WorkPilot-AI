@@ -318,6 +318,12 @@ class ServerSettings:
     # hosts listed (comma-separated). A rule naming any other host fails.
     sentry_hosts: tuple[str, ...]
 
+    # The Jira Data Center / Server hosts a server project's Jira may be on,
+    # read with each member's own token (comma-separated). Jira Cloud sites
+    # (*.atlassian.net) are always allowed; a project naming any other host
+    # gets no Jira, and nothing is sent there.
+    jira_hosts: tuple[str, ...]
+
     # Notifications to the mobile app through Expo's push service
     # (exp.host), which hands them to Apple and Google. Off by default: the
     # server then sends nothing outside, and phones simply get no push.
@@ -435,6 +441,15 @@ class ServerSettings:
                 os.environ.get("WORKPILOT_SENTRY_HOSTS", ""),
                 "sentry.io",
                 "WORKPILOT_SENTRY_HOSTS",
+            ),
+            jira_hosts=tuple(
+                host
+                for host in _hosts(
+                    os.environ.get("WORKPILOT_JIRA_HOSTS", ""),
+                    "",
+                    "WORKPILOT_JIRA_HOSTS",
+                )
+                if host
             ),
             push_enabled=_env_bool("WORKPILOT_PUSH_ENABLED", False),
             needs_you_enabled=_env_bool("WORKPILOT_NEEDS_YOU_ENABLED", False),

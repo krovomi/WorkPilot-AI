@@ -178,7 +178,8 @@
 		"syncFromBranch": "Sync from branch",
 		"duplicate": "Duplicate",
 		"duplicateSuffix": "(copy)",
-		"estimate": "Estimate complexity"
+		"estimate": "Estimate complexity",
+		"refreshFromJira": "Refresh from Jira"
 	},
 	"confirmDelete": {
 		"title": "Delete Task",
@@ -835,6 +836,7 @@
 				"type": "Type",
 				"area": "Sub-project",
 				"sprint": "Sprint",
+				"epic": "Epic (Jira)",
 				"source": "Origin",
 				"parent": "Split task"
 			},
@@ -847,6 +849,7 @@
 				"type": "No type yet",
 				"area": "No sub-project",
 				"sprint": "Backlog (no sprint)",
+				"epic": "No epic",
 				"source": "No origin",
 				"parent": "Not split"
 			},
