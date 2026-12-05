@@ -298,15 +298,6 @@ def _prune_expired(conn: sqlite3.Connection) -> int:
     return removed
 
 
-def prune_expired() -> int:
-    """Public convenience wrapper. Returns the number of rows removed."""
-    conn = get_db()
-    try:
-        return _prune_expired(conn)
-    finally:
-        conn.close()
-
-
 # Reset hook for tests (singletons are evil in test contexts).
 def _reset_fernet_for_tests() -> None:
     global _fernet_cipher

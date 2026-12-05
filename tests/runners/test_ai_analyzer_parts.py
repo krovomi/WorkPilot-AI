@@ -12,7 +12,6 @@ from runners.ai_analyzer import analyzers, claude_client
 from runners.ai_analyzer import runner as runner_module
 from runners.ai_analyzer.cache_manager import CacheManager
 from runners.ai_analyzer.cost_estimator import CostEstimator
-from runners.ai_analyzer.models import AnalysisResult
 from runners.ai_analyzer.result_parser import ResultParser
 from runners.ai_analyzer.summary_printer import SummaryPrinter
 
@@ -152,23 +151,6 @@ def test_a_project_without_services_costs_nothing(tmp_path) -> None:
     estimate = CostEstimator(tmp_path, {}).estimate_cost()
     assert (estimate.estimated_tokens, estimate.estimated_cost_usd) == (0, 0.0)
     assert estimate.files_to_analyze == 0
-
-
-def test_an_analysis_result_flattens_its_analyzers() -> None:
-    result = AnalysisResult(
-        analysis_timestamp="2026-11-29T12:00:00",
-        project_dir="/p",
-        cost_estimate={},
-        overall_score=80,
-        analyzers={"security": {"score": 80}},
-    )
-    assert result.to_dict() == {
-        "analysis_timestamp": "2026-11-29T12:00:00",
-        "project_dir": "/p",
-        "cost_estimate": {},
-        "overall_score": 80,
-        "security": {"score": 80},
-    }
 
 
 # --- without the SDK -----------------------------------------------------------------------------

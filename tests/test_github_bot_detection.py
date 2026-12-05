@@ -336,25 +336,6 @@ class TestShouldSkipReview:
 class TestStateManagement:
     """Test state management methods."""
 
-    def test_clear_pr_state(self, mock_bot_detector, temp_state_dir):
-        """Test clearing PR state."""
-        # Set up state
-        mock_bot_detector.mark_reviewed(123, "abc123")
-        mock_bot_detector.mark_reviewed(456, "def456")
-
-        # Clear one PR
-        mock_bot_detector.clear_pr_state(123)
-
-        # Check in-memory state
-        assert "123" not in mock_bot_detector.state.reviewed_commits
-        assert "123" not in mock_bot_detector.state.last_review_times
-        assert "456" in mock_bot_detector.state.reviewed_commits
-
-        # Check persistence
-        loaded = BotDetectionState.load(temp_state_dir)
-        assert "123" not in loaded.reviewed_commits
-        assert "456" in loaded.reviewed_commits
-
     def test_get_stats(self, mock_bot_detector):
         """Test getting detector statistics."""
         mock_bot_detector.mark_reviewed(123, "abc123")

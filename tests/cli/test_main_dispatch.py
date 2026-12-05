@@ -290,6 +290,26 @@ def test_create_pr_with_an_unreadable_body_answers_in_json(
     assert calls == []
 
 
+def test_create_pr_writes_its_result_file_for_the_server(project, calls, tmp_path):
+    result_file = tmp_path / "pr_result.json"
+    calls.result = {"success": True, "pr_url": "https://github.com/a/b/pull/1"}
+    _run(project, "--spec", "001", "--create-pr", "--pr-result-file", str(result_file))
+    assert json.loads(result_file.read_text(encoding="utf-8")) == calls.result
+
+
+def test_an_unwritable_result_file_loses_only_the_address(project, calls, tmp_path):
+    calls.result = {"success": True}
+    _run(
+        project,
+        "--spec",
+        "001",
+        "--create-pr",
+        "--pr-result-file",
+        str(tmp_path / "gone" / "pr_result.json"),
+    )
+    assert len(calls) == 1
+
+
 def test_a_failed_pr_exits_non_zero(project, calls):
     calls.result = {"success": False}
     with pytest.raises(SystemExit):

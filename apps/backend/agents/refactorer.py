@@ -816,20 +816,6 @@ class RefactoringAgent:
 
     # -- Query / Stats -------------------------------------------------------
 
-    def get_proposals(
-        self,
-        status: str | None = None,
-    ) -> list[RefactoringProposal]:
-        """Get all proposals, optionally filtered by status."""
-        proposals = self._proposals
-        if status:
-            proposals = [p for p in proposals if p.status.value == status]
-        return proposals
-
-    def get_results(self) -> list[RefactoringResult]:
-        """Get all execution results."""
-        return list(self._results)
-
     def get_stats(self) -> dict[str, Any]:
         """Get overall refactoring statistics."""
         return {

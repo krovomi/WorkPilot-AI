@@ -90,12 +90,6 @@ from project.command_registry.base import BASE_COMMANDS
 from project.command_registry.languages import LANGUAGE_COMMANDS
 ```
 
-### Legacy Import (Backward Compatible)
-```python
-# Still works via the facade in project/command_registry.py
-from project.command_registry import BASE_COMMANDS
-```
-
 ## Benefits
 
 1. **Maintainability** - Each module has a single, clear responsibility

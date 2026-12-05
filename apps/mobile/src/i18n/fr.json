@@ -21,7 +21,20 @@
 		"entra_misconfigured": "Les réglages de connexion Microsoft du serveur sont invalides.",
 		"approval_waiting": "Votre approbation est enregistrée : {{given}} sur {{needed}}. Le build démarre quand la carte a toutes les approbations qu'il lui faut.",
 		"sso_disabled": "Ce serveur ne propose pas l'authentification unique.",
-		"sso_failed": "L'authentification unique n'a pas abouti."
+		"sso_failed": "L'authentification unique n'a pas abouti.",
+		"codes": {
+			"JIRA_NOT_CONFIGURED": "Jira n'est pas encore configuré pour ce projet.",
+			"JIRA_HOST_NOT_ALLOWED": "Cette adresse Jira n'est pas autorisée sur ce serveur : utilisez un site Atlassian Cloud, ou demandez à l'opérateur du serveur d'autoriser votre Jira Data Center.",
+			"JIRA_TOKEN_MISSING": "Ajoutez d'abord votre jeton Jira.",
+			"JIRA_AUTH_FAILED": "Jira a refusé votre jeton. Vérifiez-le, ainsi que votre e-mail Atlassian pour Jira Cloud.",
+			"JIRA_UNREACHABLE": "Le serveur n'arrive pas à joindre Jira.",
+			"JIRA_PROJECT_NOT_FOUND": "Jira ne connaît pas cette clé de projet, ou votre compte ne la voit pas.",
+			"JIRA_ISSUE_NOT_FOUND": "Jira ne connaît pas ce ticket, ou votre compte ne le voit pas.",
+			"JIRA_INVALID_PROJECT_KEY": "Ce n'est pas une clé de projet Jira (lettres, chiffres et _ seulement, en commençant par une lettre).",
+			"JIRA_INVALID_ISSUE_KEY": "Ce n'est pas une clé de ticket Jira.",
+			"JIRA_PROJECT_KEY_REQUIRED": "Indiquez d'abord la clé Jira du projet.",
+			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant."
+		}
 	},
 	"signIn": {
 		"title": "WorkPilot AI",
@@ -284,7 +297,8 @@
 		"openCard": "Ouvrir sa carte",
 		"context": "Contexte",
 		"governance": "Gouvernance",
-		"waves": "Vagues"
+		"waves": "Vagues",
+		"jira": "Jira"
 	},
 	"roadmap": {
 		"empty": "Pas encore de roadmap. Générez-en une : un agent étudie le projet et propose des phases et des fonctionnalités.",
@@ -578,6 +592,7 @@
 			"gitlab_token": "GitLab",
 			"azure_pat": "Azure DevOps",
 			"jira_token": "Jira",
+			"jira_email": "E-mail Jira (compte Atlassian)",
 			"linear_api_key": "Linear",
 			"sentry_token": "Sentry"
 		},
@@ -976,6 +991,10 @@
 			"waves": {
 				"title": "Vagues",
 				"hint": "Le backlog planifié en vagues de cartes qui peuvent tourner côte à côte"
+			},
+			"jira": {
+				"title": "Jira",
+				"hint": "Les tickets Jira du projet, importés en cartes avec votre propre jeton"
 			}
 		}
 	},
@@ -1343,5 +1362,42 @@
 		"later": "Plus tard",
 		"resume_one": "Reprendre ({{count}})",
 		"resume_other": "Reprendre ({{count}})"
+	},
+	"jira": {
+		"notConfigured": "Jira n'est pas configuré pour ce projet. Un administrateur de l'organisation peut le faire ici ou sur l'application de bureau.",
+		"configTitle": "Le Jira du projet",
+		"configIntro": "Où sont les tickets du projet. Aucun mot de passe ni jeton n'est gardé ici : chaque membre lit Jira avec son propre jeton.",
+		"siteUrl": "Adresse de Jira",
+		"deployment": "Type",
+		"deployments": {
+			"auto": "Déduit de l'adresse",
+			"cloud": "Jira Cloud",
+			"datacenter": "Jira Data Center / Server"
+		},
+		"projectKey": "Clé du projet",
+		"projectKeyLine": "Projet {{key}}",
+		"save": "Enregistrer",
+		"edit": "Changer le Jira du projet",
+		"issuesTitle": "Tickets",
+		"search": "Chercher un ticket",
+		"searchPlaceholder": "Clé ou mots du titre",
+		"empty": "Jira n'a aucun ticket dans ce projet.",
+		"noMatch": "Aucun ticket ne correspond.",
+		"onBoard": "Sur le tableau",
+		"openCard": "Ouvrir la carte de {{key}}",
+		"import_one": "Importer {{count}} ticket",
+		"import_other": "Importer {{count}} tickets",
+		"imported_one": "{{count}} carte créée.",
+		"imported_other": "{{count}} cartes créées.",
+		"alreadyThere_one": "{{count}} ticket était déjà sur le tableau.",
+		"alreadyThere_other": "{{count}} tickets étaient déjà sur le tableau.",
+		"failed_one": "{{count}} ticket n'a pas pu être importé.",
+		"failed_other": "{{count}} tickets n'ont pas pu être importés.",
+		"readOnly": "Votre rôle ne permet pas d'ajouter des cartes au tableau.",
+		"tokenTitle": "Votre jeton Jira",
+		"tokenIntro": "Jira se lit avec votre propre jeton : un jeton d'API pour Jira Cloud (avec votre e-mail Atlassian s'il n'est pas votre adresse de connexion), un jeton d'accès personnel pour Jira Data Center. Le serveur le garde chiffré et ne l'affiche plus jamais.",
+		"email": "E-mail Atlassian (Jira Cloud, facultatif)",
+		"token": "Jeton Jira",
+		"saveToken": "Enregistrer mon jeton"
 	}
 }

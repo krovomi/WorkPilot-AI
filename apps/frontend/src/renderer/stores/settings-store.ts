@@ -59,9 +59,6 @@ interface SettingsState {
 		/** Needed when apiKey is the mask: main uses this profile's stored key */
 		profileId?: string,
 	) => Promise<ModelInfo[] | null>;
-	setProviderPriorityOrder: (
-		order: import("../components/settings/multiconnector/types").LLMProvider[],
-	) => void;
 }
 
 export const useSettingsStore = create<SettingsState>((set, _get) => ({
@@ -351,13 +348,6 @@ export const useSettingsStore = create<SettingsState>((set, _get) => ({
 		}
 	},
 
-	setProviderPriorityOrder: (order) => {
-		set((state) => ({
-			settings: { ...state.settings, providerPriorityOrder: order },
-		}));
-		// Persiste côté main process
-		window.electronAPI.saveSettings({ providerPriorityOrder: order });
-	},
 }));
 
 /**

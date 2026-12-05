@@ -158,7 +158,6 @@ interface DesignToCodeActions {
 
 	startPipeline: () => void;
 	applyProgress: (progress: DesignToCodeProgress) => void;
-	updatePhase: (phase: PipelinePhase, status: string) => void;
 	setPipelineResult: (result: DesignToCodeResult) => void;
 	setPipelineError: (error: string) => void;
 	resetPipeline: () => void;
@@ -306,7 +305,6 @@ export const useDesignToCodeStore = create<
 				phase === "complete" || phase === "error" ? s.phase : phase;
 			return { live, journal, phase: nextPhase, status: progress.status };
 		}),
-	updatePhase: (phase, status) => set({ phase, status }),
 	setPipelineResult: (result) =>
 		set((s) => {
 			const firstFile = result.generated_files?.[0]?.path ?? null;

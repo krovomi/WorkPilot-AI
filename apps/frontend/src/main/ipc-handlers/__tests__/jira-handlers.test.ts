@@ -512,3 +512,99 @@ describe("jira:testConnection", () => {
 		expect(runnerCall().options.cwd).toBe(process.cwd());
 	});
 });
+
+describe("jira:searchIssues", () => {
+	it("refuses an unconfigured project or one without a key", async () => {
+		await expect(call(IPC_CHANNELS.JIRA_SEARCH_ISSUES, "bare", {})).resolves.toEqual({
+			success: false,
+			error: "JIRA_NOT_CONFIGURED",
+		});
+		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
+		await expect(call(IPC_CHANNELS.JIRA_SEARCH_ISSUES, "p1", {})).resolves.toEqual({
+			success: false,
+			error: "JIRA_PROJECT_KEY_REQUIRED",
+		});
+		await expect(call(IPC_CHANNELS.JIRA_SEARCH_ISSUES, "nope", {})).resolves.toEqual({
+			success: false,
+			error: "Project not found",
+		});
+		expect(state.spawn).not.toHaveBeenCalled();
+	});
+
+	it("passes the search to the runner, which writes the JQL", async () => {
+		const page = { items: [{ id: "WP-1" }], next: "n" };
+		connectorAnswers({ stdout: JSON.stringify({ data: page }) });
+		await expect(
+			call(IPC_CHANNELS.JIRA_SEARCH_ISSUES, "p1", {
+				text: "login",
+				jql: "labels = a",
+				mine: true,
+				currentSprint: true,
+				openOnly: true,
+				types: ["Bug"],
+				statuses: ["Done"],
+				cursor: "c1",
+				maxResults: 50,
+			}),
+		).resolves.toEqual({ success: true, data: page });
+		expect(runnerCall()).toMatchObject({
+			operation: "search_issues",
+			params: {
+				project_key: "WP",
+				text: "login",
+				jql: "labels = a",
+				mine: true,
+				current_sprint: true,
+				open_only: true,
+				types: ["Bug"],
+				statuses: ["Done"],
+				cursor: "c1",
+				max_results: 50,
+			},
+		});
+	});
+
+	it("returns the connector's error", async () => {
+		connectorAnswers({ stdout: JSON.stringify({ error: "x", code: "JIRA_INVALID_QUERY" }), code: 1 });
+		await expect(call(IPC_CHANNELS.JIRA_SEARCH_ISSUES, "p1", {})).resolves.toEqual({
+			success: false,
+			error: "JIRA_INVALID_QUERY",
+		});
+	});
+});
+
+describe("jira:getIssuesByKey", () => {
+	it("reads the issues again by key", async () => {
+		const answer = { items: [{ id: "WP-1" }], missing: ["WP-2"] };
+		connectorAnswers({ stdout: JSON.stringify({ data: answer }) });
+		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY, "p1", ["WP-1", "WP-2"])).resolves.toEqual({
+			success: true,
+			data: answer,
+		});
+		expect(runnerCall()).toMatchObject({ operation: "get_issues", params: { issue_keys: ["WP-1", "WP-2"] } });
+	});
+
+	it("refuses an unconfigured project", async () => {
+		await expect(call(IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY, "bare", ["WP-1"])).resolves.toEqual({
+			success: false,
+			error: "JIRA_NOT_CONFIGURED",
+		});
+	});
+});
+
+describe("jira:getProjectMeta", () => {
+	it("reads the project's types and statuses", async () => {
+		const meta = { issueTypes: [{ id: "1", name: "Bug" }], statuses: [] };
+		connectorAnswers({ stdout: JSON.stringify({ data: meta }) });
+		await expect(call(IPC_CHANNELS.JIRA_GET_PROJECT_META, "p1")).resolves.toEqual({ success: true, data: meta });
+		expect(runnerCall()).toMatchObject({ operation: "project_meta", params: { project_key: "WP" } });
+	});
+
+	it("needs a project key", async () => {
+		state.env = { ...CONFIGURED, JIRA_PROJECT_KEY: "" };
+		await expect(call(IPC_CHANNELS.JIRA_GET_PROJECT_META, "p1")).resolves.toEqual({
+			success: false,
+			error: "JIRA_PROJECT_KEY_REQUIRED",
+		});
+	});
+});

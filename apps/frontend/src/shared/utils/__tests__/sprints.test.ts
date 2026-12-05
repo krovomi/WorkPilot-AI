@@ -76,6 +76,21 @@ describe("points and progress", () => {
 		expect(taskPoints(task("s", "done"))).toBe(0);
 	});
 
+	it("falls back on the Jira issue's story points, its own scale up to 100", () => {
+		const jira = (points: unknown, estimate?: number) => ({
+			metadata: { ...task("s", "done", estimate).metadata, jiraStoryPoints: points } as Task["metadata"],
+		});
+		expect(taskPoints(jira(21))).toBe(21);
+		expect(taskPoints(jira(0.4))).toBe(0);
+		expect(taskPoints(jira(2.6))).toBe(3);
+		expect(taskPoints(jira(500))).toBe(100);
+		expect(taskPoints(jira(-1))).toBe(0);
+		expect(taskPoints(jira("8"))).toBe(0);
+		expect(taskPoints(jira(Number.NaN))).toBe(0);
+		// The smart estimate, the person's own measure, comes first.
+		expect(taskPoints(jira(21, 5))).toBe(5);
+	});
+
 	it("sums one sprint's cards", () => {
 		const tasks = [task("sp-1", "done", 3), task("sp-1", "in_progress", 5), task("sp-1", "backlog"), task("sp-2", "done", 8)];
 		expect(sprintProgress(tasks, "sp-1")).toEqual({ cards: 3, done: 1, points: 8, donePoints: 3, unestimated: 1 });

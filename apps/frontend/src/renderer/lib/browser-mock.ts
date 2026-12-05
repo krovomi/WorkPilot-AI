@@ -522,6 +522,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: true,
 		data: [],
 	}),
+	searchJiraIssues: async () => ({ success: true, data: { items: [], next: null } }),
+	getJiraIssuesByKey: async () => ({ success: true, data: { items: [], missing: [] } }),
+	getJiraProjectMeta: async () => ({ success: true, data: { issueTypes: [], statuses: [] } }),
 	getFigmaTokenStatus: async () => ({
 		success: true,
 		data: { configured: false, fromEnvironment: false },
@@ -798,20 +801,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: false,
 		error: "browser preview",
 	}),
-
-	// Swarm API — the store degrades on a missing bridge, but a preview without
-	// these entries would silently have no listeners at all.
-	swarm: {
-		analyze: async () => {
-			throw new Error("Swarm is unavailable in the browser preview");
-		},
-		start: async () => ({ success: false, error: "browser preview" }),
-		cancel: async () => ({ success: false, cancelled: false }),
-		status: async () => null,
-		onEvent: () => () => {
-			/* noop */
-		},
-	},
 
 	// Automations API
 	automations: {

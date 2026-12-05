@@ -10,31 +10,7 @@ the project and every agent connected to the brain.
 
 from pathlib import Path
 
-from .store import get_project_memory, remember
-
-
-def update_codebase_map(spec_dir: Path, discoveries: dict[str, str]) -> None:
-    """
-    Record newly discovered file purposes. An existing file's note is updated.
-
-    Args:
-        spec_dir: Path to spec directory
-        discoveries: Dictionary mapping file paths to their purposes
-            Example: {
-                "src/api/auth.py": "Handles JWT authentication",
-                "src/models/user.py": "User database model"
-            }
-    """
-    if not discoveries:
-        return
-
-    def write(memory) -> bool:
-        wrote = False
-        for path, purpose in discoveries.items():
-            wrote |= memory.record_discovery(str(path), str(purpose))
-        return wrote
-
-    remember(spec_dir, write)
+from .store import get_project_memory
 
 
 def load_codebase_map(spec_dir: Path) -> dict[str, str]:

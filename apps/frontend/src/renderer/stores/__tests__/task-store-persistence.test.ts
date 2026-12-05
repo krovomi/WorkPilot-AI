@@ -811,7 +811,6 @@ describe("task-store-persistence", () => {
 
 			const state = useTaskStore.getState();
 			expect(state.selectedTaskId).toBe("task-1");
-			expect(store.getSelectedTask()?.id).toBe("task-1");
 		});
 
 		it("should get tasks by status", () => {

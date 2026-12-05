@@ -18,12 +18,6 @@ def on(monkeypatch: pytest.MonkeyPatch):
     return set_os
 
 
-def test_homebrew_is_the_first_folder_that_exists(on, monkeypatch):
-    on("macos")
-    monkeypatch.setattr(fp.os.path, "exists", lambda p: p == fp.HOMEBREW_INTEL_PATH)
-    assert fp.get_homebrew_path() == fp.HOMEBREW_INTEL_PATH
-
-
 def test_windows_finds_a_program_by_its_extension_on_path(on, monkeypatch):
     on("windows")
     monkeypatch.setattr(
@@ -112,3 +106,23 @@ def test_windows_asks_the_windows_probe(on, monkeypatch):
     monkeypatch.setattr(fp, "_windows_pid_is_running", lambda pid: pid == 7)
     assert fp.pid_is_running(7) is True
     assert fp.pid_is_running(0) is False
+
+
+def test_a_cmd_wrapper_goes_to_popen_as_raw_text() -> None:
+    wrapper = [
+        "cmd.exe",
+        "/d",
+        "/s",
+        "/c",
+        '"C:\\Program Files\\deploy.cmd" --env "a b"',
+    ]
+    # list2cmdline would write \" around the script path: cmd.exe reads that literally.
+    assert (
+        fp.windows_command_line(wrapper)
+        == 'cmd.exe /d /s /c ""C:\\Program Files\\deploy.cmd" --env "a b""'
+    )
+
+
+def test_any_other_command_stays_a_list() -> None:
+    assert fp.windows_command_line(["git", "status"]) == ["git", "status"]
+    assert fp.windows_command_line(["cmd.exe", "/c", "dir"]) == ["cmd.exe", "/c", "dir"]

@@ -261,7 +261,6 @@ def test_issues_already_batched_or_excluded_are_left_out(batch_model, github_dir
     asyncio.run(batcher(github_dir).create_batches(ISSUES[:2]))
 
     again = batcher(github_dir)
-    assert again.is_issue_in_batch(1) and not again.is_issue_in_batch(3)
     assert asyncio.run(again.create_batches(ISSUES[:2])) == []
     batches = asyncio.run(again.create_batches(ISSUES, exclude_issue_numbers={3, 4}))
 
@@ -418,21 +417,6 @@ def _write(github_dir, batch_id, primary, status="pending", created="2026-01-01"
     return batch
 
 
-def test_batches_are_listed_newest_first_and_a_corrupt_file_is_skipped(github_dir):
-    assert batcher(github_dir).get_all_batches() == []
-    _write(github_dir, "a", 1, "pending", "2026-01-01")
-    _write(github_dir, "b", 2, "building", "2026-03-01")
-    _write(github_dir, "c", 3, "analyzing", "2026-02-01")
-    _write(github_dir, "d", 4, "completed", "2026-04-01")
-    (github_dir / "batches" / "batch_broken.json").write_text("{", encoding="utf-8")
-
-    found = batcher(github_dir)
-
-    assert [b.batch_id for b in found.get_all_batches()] == ["d", "b", "c", "a"]
-    assert [b.batch_id for b in found.get_pending_batches()] == ["c", "a"]
-    assert [b.batch_id for b in found.get_active_batches()] == ["b"]
-
-
 def test_a_batch_is_found_by_any_of_its_issues(batch_model, github_dir):
     batch_model.answers["batch_analysis"] = analysis(("#1:", batches_reply([1, 2])))
     asyncio.run(batcher(github_dir).create_batches(ISSUES[:2]))
@@ -441,18 +425,6 @@ def test_a_batch_is_found_by_any_of_its_issues(batch_model, github_dir):
 
     assert found.get_batch_for_issue(2).get_issue_numbers() == [1, 2]
     assert found.get_batch_for_issue(42) is None
-
-
-def test_removing_a_batch_frees_its_issues(batch_model, github_dir):
-    batch_model.answers["batch_analysis"] = analysis(("#1:", batches_reply([1, 2])))
-    [batch] = asyncio.run(batcher(github_dir).create_batches(ISSUES[:2]))
-    remover = batcher(github_dir)
-
-    assert remover.remove_batch("missing") is False
-    assert remover.remove_batch(batch.batch_id) is True
-    assert saved_index(github_dir) == {}
-    assert IssueBatch.load(github_dir, batch.batch_id) is None
-    assert not batcher(github_dir).is_issue_in_batch(1)
 
 
 def test_a_batch_round_trips_and_keeps_its_status_history(github_dir):

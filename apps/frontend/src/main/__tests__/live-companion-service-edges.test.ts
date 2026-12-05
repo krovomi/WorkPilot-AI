@@ -79,6 +79,7 @@ vi.mock("node:child_process", async (importOriginal) => {
 	const { EventEmitter: Emitter } = await import("node:events");
 	const spawn = () => {
 		const proc = Object.assign(new Emitter(), {
+			pid: 4242,
 			stdout: new Emitter(),
 			stderr: new Emitter(),
 			stdin: Object.assign(new Emitter(), { end: () => undefined }),

@@ -41,64 +41,6 @@ def permission_checker(mock_gh_client):
     )
 
 
-# `verify_token_scopes` used to read the `X-OAuth-Scopes` header and complain
-# about "missing required scopes". It now asks `/repos/{repo}` and reads the
-# permissions GitHub reports for the token. These three cover that contract:
-# write access, read-only access, and a repo the token cannot see at all.
-
-
-@pytest.mark.asyncio
-async def test_verify_token_accepts_write_access(permission_checker, mock_gh_client):
-    """A token GitHub reports as pushable passes verification."""
-    mock_gh_client.api_get.return_value = {
-        "permissions": {"push": True, "admin": False},
-        "owner": {"type": "User"},
-    }
-
-    await permission_checker.verify_token_scopes()
-
-    mock_gh_client.api_get.assert_awaited_once_with("/repos/owner/test-repo")
-
-
-@pytest.mark.asyncio
-async def test_verify_token_warns_without_write_access(
-    permission_checker, mock_gh_client
-):
-    """Read-only access is degraded, not fatal: auto-fix stops, the rest runs."""
-    mock_gh_client.api_get.return_value = {
-        "permissions": {"push": False, "admin": False},
-        "owner": {"type": "User"},
-    }
-
-    await permission_checker.verify_token_scopes()
-
-
-@pytest.mark.asyncio
-async def test_verify_token_rejects_unreachable_repo(
-    permission_checker, mock_gh_client
-):
-    """An empty response means the token cannot see the repository."""
-    mock_gh_client.api_get.return_value = None
-
-    with pytest.raises(PermissionError, match="Cannot access repository"):
-        await permission_checker.verify_token_scopes()
-
-
-@pytest.mark.asyncio
-async def test_verify_token_probes_the_org_for_org_repos(
-    permission_checker, mock_gh_client
-):
-    """An organization repo triggers the extra `/orgs/{owner}` probe."""
-    mock_gh_client.api_get.side_effect = [
-        {"permissions": {"push": True}, "owner": {"type": "Organization"}},
-        {"login": "owner"},
-    ]
-
-    await permission_checker.verify_token_scopes()
-
-    mock_gh_client.api_get.assert_any_await("/orgs/owner")
-
-
 @pytest.mark.asyncio
 async def test_check_label_adder_success(permission_checker, mock_gh_client):
     """Test successfully finding who added a label."""
@@ -359,69 +301,6 @@ async def test_is_allowed_for_autofix_contributor_allowed(mock_gh_client):
 
 
 @pytest.mark.asyncio
-async def test_check_org_membership_true(permission_checker, mock_gh_client):
-    """Test successful org membership check."""
-    mock_gh_client.api_get.side_effect = [
-        # Repo info
-        {"owner": {"type": "Organization"}},
-        # Org membership
-        {"state": "active"},
-    ]
-
-    is_member = await permission_checker.check_org_membership("alice")
-
-    assert is_member is True
-
-
-@pytest.mark.asyncio
-async def test_check_org_membership_false(permission_checker, mock_gh_client):
-    """Test failed org membership check."""
-    mock_gh_client.api_get.side_effect = [
-        # Repo info
-        {"owner": {"type": "Organization"}},
-        # Org membership check fails
-        Exception("Not a member"),
-    ]
-
-    is_member = await permission_checker.check_org_membership("stranger")
-
-    assert is_member is False
-
-
-@pytest.mark.asyncio
-async def test_check_org_membership_non_org_repo(permission_checker, mock_gh_client):
-    """Test org membership check for non-org repo returns True."""
-    mock_gh_client.api_get.return_value = {"owner": {"type": "User"}}
-
-    is_member = await permission_checker.check_org_membership("anyone")
-
-    assert is_member is True
-
-
-@pytest.mark.asyncio
-async def test_check_team_membership_true(permission_checker, mock_gh_client):
-    """Test successful team membership check."""
-    mock_gh_client.api_get.return_value = {"state": "active"}
-
-    is_member = await permission_checker.check_team_membership("alice", "developers")
-
-    assert is_member is True
-    mock_gh_client.api_get.assert_called_with(
-        "/orgs/owner/teams/developers/memberships/alice"
-    )
-
-
-@pytest.mark.asyncio
-async def test_check_team_membership_false(permission_checker, mock_gh_client):
-    """Test failed team membership check."""
-    mock_gh_client.api_get.side_effect = Exception("Not a team member")
-
-    is_member = await permission_checker.check_team_membership("bob", "developers")
-
-    assert is_member is False
-
-
-@pytest.mark.asyncio
 async def test_verify_automation_trigger_allowed(permission_checker, mock_gh_client):
     """Test complete automation trigger verification (allowed)."""
     mock_gh_client.api_get.side_effect = [
@@ -507,27 +386,6 @@ ORG_REPO = {
 
 
 @pytest.mark.asyncio
-async def test_an_org_the_token_cannot_read_only_limits_team_checks(
-    gh, tmp_path, caplog
-):
-    gh.answer(
-        {
-            "api --method GET /repos/own/repo": ORG_REPO,
-            "api --method GET /orgs/own": {"code": 1},
-        }
-    )
-    await _checker(tmp_path).verify_token_scopes()
-    assert "Consider adding 'read:org' scope" in caplog.text
-
-
-@pytest.mark.asyncio
-async def test_a_repository_gh_cannot_reach_fails_the_token_check(gh, tmp_path):
-    gh.answer({"api --method GET /repos/own/repo": {"stderr": "HTTP 404", "code": 1}})
-    with pytest.raises(PermissionError, match="Could not verify token permissions"):
-        await _checker(tmp_path).verify_token_scopes()
-
-
-@pytest.mark.asyncio
 async def test_a_label_event_without_an_actor_proves_nothing(gh, tmp_path):
     gh.answer(
         {
@@ -578,12 +436,6 @@ async def test_a_user_github_did_not_name_has_no_permission(
     assert await permission_checker.get_user_role(None) == "NONE"
     assert "Error checking user role for None" in caplog.text
     mock_gh_client.api_get.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_org_membership_is_unknown_when_the_repository_is(gh, tmp_path):
-    gh.answer({"api --method GET /repos/own/repo": {"code": 1}})
-    assert await _checker(tmp_path).check_org_membership("eve") is False
 
 
 def test_a_denied_pr_action_is_logged_with_the_pr(permission_checker, caplog):

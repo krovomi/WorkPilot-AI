@@ -364,6 +364,9 @@ export const IPC_CHANNELS = {
 	JIRA_CHECK_CONNECTION: "jira:checkConnection",
 	JIRA_TEST_CONNECTION: "jira:testConnection",
 	JIRA_GET_ATTACHMENTS: "jira:getAttachments",
+	JIRA_SEARCH_ISSUES: "jira:searchIssues",
+	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
+	JIRA_GET_PROJECT_META: "jira:getProjectMeta",
 
 	// Figma: the token is written, never read back
 	FIGMA_TOKEN_STATUS: "figma:tokenStatus",
@@ -1458,11 +1461,6 @@ export const IPC_CHANNELS = {
 	SPRINTS_PROPOSE: "sprints:propose",
 	SPRINTS_SAVE: "sprints:save",
 	SPRINTS_START: "sprints:start",
-	SWARM_ANALYZE: "swarm:analyze",
-	SWARM_CANCEL: "swarm:cancel",
-	SWARM_EVENT: "swarm:event",
-	SWARM_START: "swarm:start",
-	SWARM_STATUS: "swarm:status",
 	TASK_PAUSE: "TASK_PAUSE",
 	TASK_RESUME: "TASK_RESUME",
 	TEAM_BOT_GET_CONFIG: "teamBot:getConfig",

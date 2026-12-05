@@ -331,8 +331,8 @@ describe("useXterm, fonts", () => {
 	it("applies a font change to the open terminal, and not after dispose", () => {
 		const { xterm } = mount();
 		act(() => {
-			useTerminalFontSettingsStore.getState().setFontSize(18);
-			useTerminalFontSettingsStore.getState().setCursorAccentColor("#ff00ff");
+			useTerminalFontSettingsStore.getState().applySettings({ fontSize: 18 });
+			useTerminalFontSettingsStore.getState().applySettings({ cursorAccentColor: "#ff00ff" });
 		});
 		expect(xterm.options.fontSize).toBe(18);
 		expect((xterm.options.theme as { cursorAccent: string }).cursorAccent).toBe("#ff00ff");
@@ -341,7 +341,7 @@ describe("useXterm, fonts", () => {
 
 		act(() => hook.dispose());
 		xterm.refresh.mockClear();
-		act(() => useTerminalFontSettingsStore.getState().setFontSize(20));
+		act(() => useTerminalFontSettingsStore.getState().applySettings({ fontSize: 20 }));
 		expect(xterm.options.fontSize).toBe(18);
 		expect(xterm.refresh).not.toHaveBeenCalled();
 	});

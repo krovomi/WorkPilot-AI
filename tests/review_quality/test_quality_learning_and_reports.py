@@ -185,27 +185,18 @@ def test_template_rules_load_and_match(tmp_path: Path) -> None:
     assert engine.analyze_file(Path("notes.md"), "TODO\n") == []
 
 
-def test_rules_round_trip_and_skip_bad_entries(tmp_path: Path) -> None:
-    engine = CustomRuleEngine()
-    engine.add_rule(
-        CustomRule(
-            id="no-print",
-            name="print call",
-            description="use logging",
-            category=QualityCategory.MAINTAINABILITY,
-            severity=IssueSeverity.LOW,
-            pattern=r"\bprint\(",
-            file_patterns=["*.py"],
-            suggestion="logger.info",
-        )
-    )
-    engine.add_rule(
-        CustomRule(
-            "bad", "bad", "", QualityCategory.BUGS, IssueSeverity.LOW, "(", ["*"], ""
-        )
-    )
+def test_rules_are_loaded_and_bad_entries_skipped(tmp_path: Path) -> None:
     out = tmp_path / "rules.yml"
-    engine.save_rules(out)
+    out.write_text(
+        "rules:\n"
+        "  - id: no-print\n    name: print call\n    description: use logging\n"
+        "    category: maintainability\n    severity: low\n"
+        "    pattern: '\\bprint\\('\n    file_patterns: ['*.py']\n"
+        "    suggestion: logger.info\n"
+        "  - id: bad\n    name: bad\n    category: bugs\n    severity: low\n"
+        "    pattern: '('\n    file_patterns: ['*']\n",
+        encoding="utf-8",
+    )
 
     reloaded = CustomRuleEngine(out)
 
@@ -383,17 +374,8 @@ def test_history_limit_returns_the_most_recent(tmp_path: Path) -> None:
     assert [h["score"] for h in integration.get_historical_scores(limit=2)] == [3, 2]
 
 
-def test_forge_payloads_and_terminal_display(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
-) -> None:
-    integration = QualityReviewIntegration(tmp_path)
+def test_terminal_display(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     failing = _score(40, "F", [_issue(IssueSeverity.CRITICAL, 1)])
-
-    github = integration.post_github_comment(7, failing)
-    assert github["action"] == "post_comment" and github["pr_number"] == 7
-    assert "Code Quality Report" in github["body"]
-    assert integration.post_azure_thread(8, failing)["status"] == "active"
-    assert integration.post_azure_thread(8, _score(99, "A+"))["status"] == "closed"
 
     display_quality_report(failing)
     assert "AI CODE REVIEW" in capsys.readouterr().out

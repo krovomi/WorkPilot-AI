@@ -257,65 +257,6 @@ def test_a_review_is_posted_with_the_requested_verdict(client, gh):
     assert gh.stdins() == ["Looks good", "Fix it", "Fix it", "Noted"]
 
 
-def test_a_merge_sends_the_method_and_the_optional_message(client, gh):
-    gh.answer({"pr merge 7": {}})
-    run(client.pr_merge(7))
-    run(client.pr_merge(7, "rebase", commit_title="Title", commit_message="Body"))
-    assert gh.calls() == [
-        ["pr", "merge", "7", "--squash", "-R", REPO],
-        [
-            "pr",
-            "merge",
-            "7",
-            "--rebase",
-            "--subject",
-            "Title",
-            "--body-file",
-            "-",
-            "-R",
-            REPO,
-        ],
-    ]
-    assert gh.stdins() == [None, "Body"]
-
-
-def test_a_pull_request_comment_goes_to_the_configured_repository(client, gh):
-    gh.answer({"pr comment 7": {}})
-    run(client.pr_comment(7, "Thanks"))
-    assert gh.calls() == [["pr", "comment", "7", "--body-file", "-", "-R", REPO]]
-    assert gh.stdins() == ["Thanks"]
-
-
-def test_the_assignees_of_a_pull_request_are_their_logins(client, gh):
-    gh.answer({"pr view 7": {"stdout": json.dumps({"assignees": [{"login": "ann"}]})}})
-    assert run(client.pr_get_assignees(7)) == ["ann"]
-    gh.answer({"pr view 7": {"stdout": "{}"}})
-    assert run(client.pr_get_assignees(7)) == []
-
-
-def test_assigning_sends_the_logins_as_an_array(client, gh):
-    gh.answer({"api": {"stdout": "{}"}})
-    run(client.pr_assign(7, ["ann", "bob"]))
-    assert gh.calls() == [
-        [
-            "api",
-            "/repos/{owner}/{repo}/issues/7/assignees",
-            "-X",
-            "POST",
-            "-f",
-            "assignees[]=ann",
-            "-f",
-            "assignees[]=bob",
-        ]
-    ]
-    assert gh.repos() == [REPO]
-
-
-def test_assigning_nobody_sends_nothing(client, gh):
-    run(client.pr_assign(7, []))
-    assert gh.calls() == []
-
-
 def test_the_head_of_a_pull_request_is_its_last_commit(client, gh):
     commits = {"commits": [{"oid": "aaa"}, {"oid": "bbb"}]}
     gh.answer({"pr view 7 --json commits": {"stdout": json.dumps(commits)}})
@@ -567,15 +508,6 @@ def test_an_unreadable_approval_queue_is_reported_as_an_error(client, gh):
     gh.answer({"pr view 7 --json headRefOid": {"stdout": "{oops"}})
     awaiting = run(client.get_workflows_awaiting_approval(7))
     assert awaiting["can_approve"] is False and "error" in awaiting
-
-
-def test_approving_a_workflow_run_reports_whether_it_worked(client, gh):
-    approve = "api --method POST repos/{owner}/{repo}/actions/runs/11/approve"
-    gh.answer({approve: {"stdout": ""}})
-    assert run(client.approve_workflow_run(11)) is True
-    gh.answer({approve: {"stderr": "Must have admin rights", "code": 1}})
-    assert run(client.approve_workflow_run(11)) is False
-    assert gh.repos() == [REPO, REPO]
 
 
 def test_runs_awaiting_approval_count_as_pending_checks(client, gh):

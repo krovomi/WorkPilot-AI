@@ -10,7 +10,12 @@ import time
 from contextlib import suppress
 from typing import Any
 
-from foundation.platform import build_windows_command, find_executable, is_windows
+from foundation.platform import (
+    build_windows_command,
+    find_executable,
+    is_windows,
+    windows_command_line,
+)
 
 TIMEOUT_SECONDS = 10
 MAX_LINE_BYTES = 1024 * 1024
@@ -19,9 +24,7 @@ MAX_LINE_BYTES = 1024 * 1024
 def _command(executable: str) -> list[str] | str:
     command = build_windows_command(executable, ["app-server"])
     if is_windows() and executable.lower().endswith((".cmd", ".bat")):
-        # Popen's list2cmdline escapes the wrapper's quotes as backslash-quote,
-        # which cmd.exe treats literally. Keep its /s /c command as raw text.
-        return subprocess.list2cmdline(command[:4]) + ' "' + command[4] + '"'
+        return windows_command_line(command)
     return command
 
 
