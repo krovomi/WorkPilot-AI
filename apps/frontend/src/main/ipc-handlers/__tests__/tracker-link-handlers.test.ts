@@ -153,6 +153,6 @@ describe("the channels", () => {
 		expect(deps.find("p2", "t1")).toBeNull();
 		expect(deps.project("p1")).toBe(project);
 		expect(deps.language()).toBe("en");
-		expect(Object.keys(defaultAdapters())).toEqual(["jira"]);
+		expect(Object.keys(defaultAdapters())).toEqual(["jira", "github", "gitlab"]);
 	});
 });

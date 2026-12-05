@@ -1,7 +1,7 @@
 ---
 feature: Lier une tâche à un ticket
 summary: >-
-  Une carte existante se lie à un ticket de n'importe quel tracker (Jira d'abord) par un seul
+  Une carte existante se lie à un ticket de n'importe quel tracker (Jira, GitHub, GitLab) par un seul
   modèle : l'identité du ticket reste dans les champs de l'import, `trackerLinks` garde ce que le
   lien ajoute ; un adaptateur par tracker lit le ticket et y écrit, une fois, le commentaire qui
   nomme la carte.
@@ -10,8 +10,10 @@ summary: >-
 # Lier une tâche à un ticket
 
 Une personne lie une carte qu'elle a écrite à un ticket de son tracker, la change de ticket ou la
-délie ; depuis le ticket, un commentaire mène à la carte. Jira d'abord ; Azure DevOps, GitHub,
-GitLab et Bitbucket entrent par le même chemin (plan :
+délie ; depuis le ticket, un commentaire mène à la carte. Jira, GitHub et GitLab ; Azure DevOps
+entre par le même chemin. Bitbucket n'a pas d'adaptateur : Atlassian a retiré les issues de
+Bitbucket Cloud (interface et API) le 20 août 2026, ses dépôts suivent leurs tickets dans Jira
+(plan :
 `/mnt/project-files/plans/tracker-links-2026-12-05.md` du projet).
 
 ## Un seul modèle (`shared/tracker-links.ts`)
@@ -63,12 +65,34 @@ d'adresse web, et Jira Cloud n'ouvre que des liens `http(s)` (JRACLOUD-59015) ; 
 
 Le texte est inerte dans chaque format : Jira Cloud reçoit un paragraphe ADF de texte brut, Data
 Center un texte dont les caractères du wiki markup sont échappés (`src/connectors/jira/wiki.py`),
-pour qu'un titre ne fasse ni lien, ni mention, ni macro. Un adaptateur de forge le citera de même
-(Markdown, aucune mention `@`).
+pour qu'un titre ne fasse ni lien, ni mention, ni macro. Sur une forge (GitHub, GitLab), le
+Markdown est rendu inerte par `main/tracker-links/forge-comment.ts` : un mot qui appellerait
+quelqu'un (`@nom`, `@all`), renverrait à une autre issue, MR, étiquette ou jalon (`#7`,
+`org/app#7`, `!3`, `~bug`, `%v1`, `GH-7`) ou ferait un lien (`https://…`) est cité en code, où
+aucune forge ne le lit ; les caractères d'emphase, de code, de lien et de HTML sont échappés, et une
+ligne qui commencerait une action rapide GitLab (`/close`) aussi.
 
 Opérations du runner Jira : `get_issue`, `add_comment` (texte de 4 000 caractères au plus, sans
 caractère de contrôle), `delete_comment` (id numérique ; un commentaire que Jira n'a plus est
 tenu pour retiré).
+
+## Les forges (GitHub, GitLab)
+
+`main/tracker-links/forge-adapter.ts` fait un adaptateur d'une `ForgeIssueApi` : l'issue lue par
+son numéro (une PR GitHub n'est pas une issue : `TRACKER_TICKET_NOT_FOUND`, comme un 404 ou un
+410), le commentaire écrit (son id gardé) et retiré (un 404 ou 410 vaut retiré ; un id qui n'est pas
+un nombre n'entre jamais dans un chemin).
+
+- **GitHub** (`github-adapter.ts`) : `GET /repos/{repo}/issues/{n}`,
+  `POST …/issues/{n}/comments`, `DELETE …/issues/comments/{id}`, avec `getGitHubConfig` : dépôt
+  et jeton du projet, son compte GitHub enregistré, sinon son remote github.com et `gh`.
+  Disponible quand `GITHUB_ENABLED=true` (ou un jeton, pour un ancien `.env`) et un dépôt connu.
+- **GitLab** (`gitlab-adapter.ts`) : `GET /projects/:id/issues/:iid`,
+  `POST …/issues/:iid/notes`, `DELETE …/notes/:note_id`, avec `getGitLabConfig` : instance,
+  projet et jeton du projet, son compte GitLab enregistré, sinon son remote sur l'instance et
+  `glab`. Disponible avec un jeton (sans `GITLAB_ENABLED=false`) ou `GITLAB_ENABLED=true`, et un
+  projet connu.
+- Un projet du serveur n'a pas ces liens ici : ses cartes sont celles du serveur (lot 4).
 
 ## Ce qui reste sur la carte (RGPD)
 
