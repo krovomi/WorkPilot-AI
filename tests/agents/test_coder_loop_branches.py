@@ -832,3 +832,62 @@ async def test_a_broken_hot_swap_marker_leaves_the_session_as_it_was(loop, monke
     await coder.run_autonomous_agent(project, spec, "test-model", max_iterations=3)
 
     assert len(prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_hot_swap_asked_before_the_session_is_applied_and_logged(loop):
+    from agents.hot_swap import write_hot_swap_marker
+
+    coder, project, spec, sessions, _ = loop
+    _write_plan(spec, _subtask("1.1"))
+    assert write_hot_swap_marker(spec, "coding", model="claude-haiku-test")
+    prompts = sessions(_complete(spec, "1.1"))
+
+    await coder.run_autonomous_agent(project, spec, "test-model", max_iterations=3)
+
+    assert len(prompts) == 1
+    metadata = json.loads((spec / "task_metadata.json").read_text(encoding="utf-8"))
+    assert "claude-haiku-test" in json.dumps(metadata)
+    logs = (spec / "task_logs.json").read_text(encoding="utf-8")
+    assert "claude-haiku-test" in logs
+
+
+@pytest.mark.asyncio
+async def test_a_complete_build_whose_done_event_fails_still_ends(
+    loop, monkeypatch, caplog
+):
+    import logging
+
+    coder, project, spec, sessions, _ = loop
+    _write_plan(spec, _subtask("1.1", "completed"))
+    prompts = sessions()
+
+    def unwritable(_spec_dir):
+        raise OSError("event pipe closed")
+
+    monkeypatch.setattr(coder.TaskEventEmitter, "from_spec_dir", unwritable)
+    with caplog.at_level(logging.DEBUG, logger=coder.logger.name):
+        await coder.run_autonomous_agent(project, spec, "test-model", max_iterations=3)
+
+    assert prompts == []
+    assert "Failed to emit ALL_SUBTASKS_DONE event" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_without_a_task_log_the_reset_notice_is_printed(
+    loop, monkeypatch, capsys
+):
+    from context_mgmt.reset_limit import MAX_CONSECUTIVE_RESETS
+
+    coder, project, spec, sessions, _ = loop
+    monkeypatch.setattr(coder, "get_task_logger", lambda _spec: None)
+    _write_plan(spec, _subtask("1.1"))
+    reset = ("context_reset", "", {"context_reset": True, "action": "clear"})
+    sessions(*[reset] * MAX_CONSECUTIVE_RESETS, _complete(spec, "1.1"))
+
+    await coder.run_autonomous_agent(
+        project, spec, "test-model", max_iterations=MAX_CONSECUTIVE_RESETS + 2
+    )
+
+    assert _status_of(spec, "1.1") == "completed"
+    assert "automatic compact/clear is off" in capsys.readouterr().out

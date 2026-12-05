@@ -306,6 +306,26 @@ def test_a_fenced_plan_is_repaired_before_the_qa_sign_off(spec: Path) -> None:
     assert _read_plan(spec)["qa_signoff"]["status"] == "approved"
 
 
+def test_a_repaired_plan_the_update_still_cannot_take_says_why(spec: Path) -> None:
+    """The fence is repaired, then the plan's own shape refuses the update:
+    the tool answers with both reasons instead of raising."""
+    _plan_file(spec).write_text('```json\n{"phases": 3}\n```', encoding="utf-8")
+    subtask = _call(spec, "update_subtask_status", subtask_id="1.1", status="pending")
+
+    _plan_file(spec).write_text(
+        '```json\n{"phases": [], "qa_signoff": "pending"}\n```', encoding="utf-8"
+    )
+    qa = _call(spec, "update_qa_status", status="approved")
+
+    assert subtask == (
+        "Error: Subtask update failed after auto-fix: 'int' object is not iterable"
+    )
+    assert qa.startswith(
+        "Error: QA update failed after auto-fix: "
+        "'str' object has no attribute 'get' (original JSON error: "
+    )
+
+
 def test_a_qa_sign_off_on_a_broken_plan_is_an_error(spec: Path) -> None:
     _plan_file(spec).write_text("the planner crashed", encoding="utf-8")
     assert _call(spec, "update_qa_status", status="approved").startswith(
