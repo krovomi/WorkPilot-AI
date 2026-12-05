@@ -147,19 +147,66 @@ class TestSearchIssues:
         call_args = mock_jira_client.get.call_args
         params = call_args.kwargs["params"]
         jql = params["jql"]
-        assert "project = PROJ" in jql
+        assert 'project = "PROJ"' in jql
         assert "status = 'To Do'" in jql
 
-    def test_passes_pagination_params(self, connector, mock_jira_client):
-        """search_issues() passes maxResults and startAt."""
-        mock_jira_client.get.return_value = {"issues": [], "total": 0}
+    def test_asks_for_the_size_it_wants(self, connector, mock_jira_client):
+        """search_issues() asks one page of max_results, without startAt."""
+        mock_jira_client.get.return_value = {"issues": [], "isLast": True}
 
-        connector.search_issues("PROJ", max_results=10, start_at=20)
+        connector.search_issues("PROJ", max_results=10)
 
-        call_args = mock_jira_client.get.call_args
-        params = call_args.kwargs["params"]
+        params = mock_jira_client.get.call_args.kwargs["params"]
         assert params["maxResults"] == 10
-        assert params["startAt"] == 20
+        assert "startAt" not in params
+        assert "nextPageToken" not in params
+
+    def test_follows_next_page_tokens_up_to_the_maximum(
+        self, connector, mock_jira_client
+    ):
+        """Pages are read with nextPageToken until max_results is reached."""
+
+        def page(start, count, token):
+            issues = [
+                {"key": f"PROJ-{n}", "id": str(n), "fields": {"summary": "s"}}
+                for n in range(start, start + count)
+            ]
+            return {"issues": issues, "nextPageToken": token, "isLast": False}
+
+        mock_jira_client.get.side_effect = [
+            [],  # /field: no acceptance criteria field
+            page(0, 100, "t1"),
+            page(100, 100, "t2"),
+            page(200, 50, "t3"),
+        ]
+
+        result = connector.search_issues("PROJ", max_results=250)
+
+        assert [i.key for i in result][:2] == ["PROJ-0", "PROJ-1"]
+        assert len(result) == 250
+        calls = mock_jira_client.get.call_args_list[1:]
+        assert [c.kwargs["params"]["maxResults"] for c in calls] == [100, 100, 50]
+        assert [c.kwargs["params"].get("nextPageToken") for c in calls] == [
+            None,
+            "t1",
+            "t2",
+        ]
+
+    def test_stops_on_the_last_page(self, connector, mock_jira_client):
+        """isLast or a missing token ends the reading."""
+        mock_jira_client.get.side_effect = [
+            [],
+            {
+                "issues": [{"key": "PROJ-1", "id": "1", "fields": {}}],
+                "nextPageToken": "t",
+                "isLast": True,
+            },
+        ]
+
+        result = connector.search_issues("PROJ", max_results=500)
+
+        assert [i.key for i in result] == ["PROJ-1"]
+        assert mock_jira_client.get.call_count == 2
 
     def test_returns_empty_list(self, connector, mock_jira_client):
         """search_issues() returns empty list when no issues match."""

@@ -3,6 +3,7 @@
  * The panel itself is `WorkItemSidePanel`; this file says how a Jira issue reads.
  */
 import { useTranslation } from "react-i18next";
+import { translatedJiraResult } from "@/lib/jira-errors";
 import { cn } from "@/lib/utils";
 import type { JiraSyncStatus, JiraWorkItem } from "../../../shared/types/integrations";
 import { badgeVariants } from "../ui/badge";
@@ -36,8 +37,8 @@ export function JiraSidePanel({ projectId, open, onOpenChange, onOpenSettings }:
 	const source = useWorkItemSource<JiraWorkItem, JiraSyncStatus>({
 		open,
 		cacheKey: `jira-workitems-cache-${projectId}`,
-		checkConnection: () => globalThis.electronAPI.checkJiraConnection(projectId),
-		listItems: () => globalThis.electronAPI.getJiraIssues(projectId, MAX_ISSUES),
+		checkConnection: async () => translatedJiraResult(await globalThis.electronAPI.checkJiraConnection(projectId), t),
+		listItems: async () => translatedJiraResult(await globalThis.electronAPI.getJiraIssues(projectId, MAX_ISSUES), t),
 		messages: {
 			notConfigured: t("jiraImport.errorNotConfigured"),
 			checkFailed: t("jiraImport.errorCheckConnectionFailed"),

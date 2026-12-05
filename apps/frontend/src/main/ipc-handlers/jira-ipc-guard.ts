@@ -3,7 +3,7 @@
  * `azure-devops-ipc-guard.ts` does for Azure DevOps. What the renderer sends
  * after the project id reaches the connector as a value, so it is checked
  * before the handler runs: an issue key reads `PROJ-123`, a list size is a
- * bounded positive integer, and the connection test carries its four texts
+ * bounded positive integer, and the connection test carries its own texts
  * only. A refused `invoke` rejects.
  */
 
@@ -26,7 +26,7 @@ const isConnectionTest = (value: unknown) =>
 	!Array.isArray(value) &&
 	Object.entries(value).every(
 		([key, field]) =>
-			(key === "projectId" && optional(isField)(field)) ||
+			((key === "projectId" || key === "projectKey") && optional(isField)(field)) ||
 			((key === "instanceUrl" || key === "email" || key === "apiToken") && isField(field)),
 	);
 
