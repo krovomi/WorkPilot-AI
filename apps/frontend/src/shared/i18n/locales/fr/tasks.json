@@ -207,8 +207,10 @@
 		"prOpen": "PR ouverte",
 		"openInTracker": "Ouvrir dans {{tracker}}",
 		"currentPhase": "Phase actuelle",
-		"compactedPhases": "{{count}} phases",
-		"sessionCompactionHint": "{{count}} phases d'exécution — cliquez pour voir le résumé compacté",
+		"compactedPhases_one": "{{count}} phase",
+		"compactedPhases_other": "{{count}} phases",
+		"sessionCompactionHint_one": "{{count}} phase d'exécution — cliquez pour voir le résumé compacté",
+		"sessionCompactionHint_other": "{{count}} phases d'exécution — cliquez pour voir le résumé compacté",
 		"sessionCompaction": "Compaction de session",
 		"criticalPhases": "Étapes clés",
 		"lastError": "Dernière erreur",
@@ -333,19 +335,30 @@
 		"orderSaveFailedDescription": "Votre changement d'ordre des tâches a été appliqué mais n'a pas pu être sauvegardé. Il sera perdu lors du rafraîchissement.",
 		"selectAll": "Tout sélectionner",
 		"deselectAll": "Tout désélectionner",
-		"selectedCount": "{{count}} sélectionné(s)",
-		"selectedCountOne": "{{count}} tâche sélectionnée",
-		"selectedCountOther": "{{count}} tâches sélectionnées",
+		"selectedCount_one": "{{count}} sélectionné",
+		"selectedCount_other": "{{count}} sélectionnés",
+		"selectedTasks_one": "{{count}} tâche sélectionnée",
+		"selectedTasks_other": "{{count}} tâches sélectionnées",
 		"createPRs": "Créer les PRs",
 		"deleteSelected": "Supprimer",
 		"deleteConfirmTitle": "Supprimer les tâches sélectionnées",
 		"deleteConfirmDescription": "Êtes-vous sûr de vouloir supprimer définitivement ces tâches ?",
 		"deleteWarning": "Cette action est irréversible. Tous les fichiers de tâche, y compris le spec, le plan d'implémentation et tout code généré seront définitivement supprimés du projet.",
 		"tasksToDelete": "Tâches à supprimer",
-		"deleteConfirmButton": "Supprimer {{count}} tâches",
-		"deleteSuccess": "{{count}} tâche(s) supprimée(s) avec succès",
+		"deleteConfirmButton_one": "Supprimer {{count}} tâche",
+		"deleteConfirmButton_other": "Supprimer {{count}} tâches",
+		"deleteSuccess_one": "{{count}} tâche supprimée",
+		"deleteSuccess_other": "{{count}} tâches supprimées",
 		"deleteSuccessSingle": "Tâche \"{{title}}\" supprimée avec succès",
-		"deleteError": "Échec de la suppression de certaines tâches",
+		"deleteFailed_one": "La tâche n'a pas pu être supprimée",
+		"deleteFailed_other": "{{count}} tâches n'ont pas pu être supprimées",
+		"deleteFailedItem": "« {{title}} » : {{reason}}",
+		"deleteReasons": {
+			"notFound": "elle n'est plus dans le projet. Actualisez le tableau.",
+			"stillRunning": "elle tournait et ne s'est pas arrêtée. Arrêtez-la, puis supprimez-la à nouveau.",
+			"files": "certains de ses fichiers n'ont pas pu être effacés ({{detail}}). Fermez ce qui les utilise, puis supprimez-la à nouveau.",
+			"unknown": "aucune raison n'a été donnée."
+		},
 		"restoreSuccess": "Tâche restaurée avec succès",
 		"restoreError": "Échec de la restauration de la tâche",
 		"duplicateSuccess": "Tâche dupliquée avec succès",
@@ -355,11 +368,13 @@
 		"mixedColumnWarning": "Colonnes différentes — déplacement impossible",
 		"markAsDone": "Terminer & Créer les PRs",
 		"markAsDoneConfirmTitle": "Terminer les tâches sélectionnées",
-		"markAsDoneConfirmDescription": "Vous êtes sur le point de marquer {{count}} tâche(s) comme terminée(s). Le flux de création de PR va s'ouvrir pour toutes les tâches sélectionnées.",
+		"markAsDoneConfirmDescription_one": "Vous êtes sur le point de marquer {{count}} tâche comme terminée. Le flux de création de PR va s'ouvrir pour la tâche sélectionnée.",
+		"markAsDoneConfirmDescription_other": "Vous êtes sur le point de marquer {{count}} tâches comme terminées. Le flux de création de PR va s'ouvrir pour toutes les tâches sélectionnées.",
 		"markAsDoneConfirmInfo": "Des Pull Requests seront créées pour toutes les tâches sélectionnées et elles seront déplacées dans la colonne Terminé.",
 		"markAsDoneConfirmButton": "Confirmer & Créer les PRs",
 		"tasksToComplete": "Tâches à terminer",
-		"bulkMoveSuccess": "{{count}} tâche(s) déplacée(s) avec succès",
+		"bulkMoveSuccess_one": "{{count}} tâche déplacée",
+		"bulkMoveSuccess_other": "{{count}} tâches déplacées",
 		"bulkMoveError": "Échec du déplacement de {{failed}} tâche(s) sur {{total}}",
 		"groupMove": {
 			"queued_one": "{{count}} carte attend dans File d'attente : En cours est plein ({{slots}} à la fois).",
@@ -379,11 +394,13 @@
 		"unlockColumn": "Déverrouiller la largeur de la colonne",
 		"columnLocked": "La largeur de la colonne est verrouillée",
 		"expandAll": "Développer toutes les colonnes",
-		"showMore": "Afficher les {{count}} restantes",
+		"showMore_one": "Afficher la dernière",
+		"showMore_other": "Afficher les {{count}} restantes",
 		"showLess": "Réduire la liste",
 		"azureDevOpsNotConnected": "Azure DevOps non connecté — cliquez pour configurer",
 		"jiraNotConnected": "Jira non connecté — cliquez pour configurer",
-		"bulkRestoreSuccess": "{{count}} tâche(s) restaurée(s)",
+		"bulkRestoreSuccess_one": "{{count}} tâche restaurée",
+		"bulkRestoreSuccess_other": "{{count}} tâches restaurées",
 		"sortActiveDragHint": "Réorganisation manuelle désactivée tant qu'un tri est actif. Repassez en « Ordre manuel » pour glisser-déposer.",
 		"aging": {
 			"idleFor": "Inactive depuis {{duration}}",
@@ -392,7 +409,8 @@
 			"minutes": "{{count}}min"
 		},
 		"stale": {
-			"chip": "{{count}} inactive(s)",
+			"chip_one": "{{count}} inactive",
+			"chip_other": "{{count}} inactives",
 			"title": "Tâches inactives",
 			"subtitle": "Sans mise à jour depuis un moment — cliquez pour ouvrir la tâche.",
 			"rowMeta": "{{column}} · depuis {{duration}}"
@@ -401,14 +419,17 @@
 			"forecastTooltipTitle": "Prévision de coût du board",
 			"tooltipActive": "En cours : {{cost}}",
 			"tooltipPending": "À venir : {{cost}}",
-			"tooltipNoEstimate": "{{count}} ticket(s) sans estimation"
+			"tooltipNoEstimate_one": "{{count}} ticket sans estimation",
+			"tooltipNoEstimate_other": "{{count}} tickets sans estimation"
 		},
 		"conflict": {
-			"badge": "Conflit potentiel : {{count}} fichier(s) partagé(s) avec {{tasks}}",
+			"badge_one": "Conflit potentiel : {{count}} fichier partagé avec {{tasks}}",
+			"badge_other": "Conflit potentiel : {{count}} fichiers partagés avec {{tasks}}",
 			"label": "Conflit",
 			"title": "Conflit de plan potentiel",
 			"description": "Le plan de cette tâche prévoit de modifier des fichiers que d'autres tâches comptent aussi toucher. Les lancer en parallèle risque de provoquer des conflits de fusion.",
-			"files": "{{count}} fichier(s) en commun",
+			"files_one": "{{count}} fichier en commun",
+			"files_other": "{{count}} fichiers en commun",
 			"withTasks": "En conflit avec : {{tasks}}"
 		},
 		"views": {
@@ -622,8 +643,10 @@
 		"capacity": {
 			"slots": "créneaux",
 			"wip": "limite {{limit}}",
-			"slotsAria": "{{count}} créneaux parallèles occupés sur {{limit}}",
-			"wipAria": "{{count}} tâches, limite {{limit}}"
+			"slotsAria_one": "{{count}} créneau parallèle occupé sur {{limit}}",
+			"slotsAria_other": "{{count}} créneaux parallèles occupés sur {{limit}}",
+			"wipAria_one": "{{count}} tâche, limite {{limit}}",
+			"wipAria_other": "{{count}} tâches, limite {{limit}}"
 		},
 		"pulse": {
 			"urgent_one": "{{count}} urgente",
@@ -1127,9 +1150,11 @@
 		"limitReached": "Limite de tâches parallèles atteinte ({{current}}/{{max}}). Tâche déplacée vers la file d'attente.",
 		"movedToQueue": "Tâche déplacée vers la file d'attente.",
 		"autoPromoted": "Tâche auto-promue de la file d'attente vers En cours.",
-		"capacityAvailable": "{{count}} emplacement(s) disponible(s) dans En cours.",
+		"capacityAvailable_one": "{{count}} emplacement disponible dans En cours.",
+		"capacityAvailable_other": "{{count}} emplacements disponibles dans En cours.",
 		"queueAll": "Tout ajouter à la file d'attente",
-		"queueAllSuccess": "{{count}} tâches déplacées vers la file d'attente.",
+		"queueAllSuccess_one": "{{count}} tâche déplacée vers la file d'attente.",
+		"queueAllSuccess_other": "{{count}} tâches déplacées vers la file d'attente.",
 		"settings": {
 			"title": "Paramètres de la file d'attente",
 			"description": "Configurer le nombre maximal de tâches pouvant s'exécuter en parallèle dans le tableau \"En cours\"",
@@ -1195,11 +1220,15 @@
 		},
 		"logMessages": {
 			"qaCoverageRejected": "Passe QA n°{{n}} rejetée par le contrôle de couverture ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
-			"qaArchRejected": "Passe QA n°{{n}} rejetée : {{count}} violation(s) d'architecture ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
-			"qaRejected": "Passe QA n°{{n}} rejetée : {{count}} problème(s) trouvé(s) ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
+			"qaArchRejected_one": "Passe QA n°{{n}} rejetée : {{count}} violation d'architecture ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
+			"qaArchRejected_other": "Passe QA n°{{n}} rejetée : {{count}} violations d'architecture ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
+			"qaRejected_one": "Passe QA n°{{n}} rejetée : {{count}} problème trouvé ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
+			"qaRejected_other": "Passe QA n°{{n}} rejetée : {{count}} problèmes trouvés ; un correctif va être appliqué, puis une nouvelle revue (passe n°{{next}}).",
 			"qaCoverageRejectedHandover": "Passe QA n°{{n}} rejetée par le contrôle de couverture ; la tâche passe en revue humaine.",
-			"qaArchRejectedHandover": "Passe QA n°{{n}} rejetée : {{count}} violation(s) d'architecture ; la tâche passe en revue humaine.",
-			"qaRejectedHandover": "Passe QA n°{{n}} rejetée : {{count}} problème(s) trouvé(s) ; la tâche passe en revue humaine.",
+			"qaArchRejectedHandover_one": "Passe QA n°{{n}} rejetée : {{count}} violation d'architecture ; la tâche passe en revue humaine.",
+			"qaArchRejectedHandover_other": "Passe QA n°{{n}} rejetée : {{count}} violations d'architecture ; la tâche passe en revue humaine.",
+			"qaRejectedHandover_one": "Passe QA n°{{n}} rejetée : {{count}} problème trouvé ; la tâche passe en revue humaine.",
+			"qaRejectedHandover_other": "Passe QA n°{{n}} rejetée : {{count}} problèmes trouvés ; la tâche passe en revue humaine.",
 			"qaApproved": "Passe QA n°{{n}} approuvée : tous les critères validés, architecture conforme. Validation terminée.",
 			"qaManualVerification": "Passe QA n°{{n}} : code validé par la revue ; vérification manuelle requise. Validation terminée.",
 			"qaManualVerificationSandbox": "Passe QA n°{{n}} : code validé par la revue ; vérification manuelle requise (limite de l'environnement : tests non exécutables ici). Validation terminée.",
@@ -1239,7 +1268,8 @@
 			"deleted": "Supprimé",
 			"renamed": "Renommé",
 			"unknown": "Touché par une sous-tâche"
-		}
+		},
+		"readFailed": "Le fichier n'a pas pu être lu."
 	},
 	"visualProof": {
 		"apiSmoke": {
@@ -1511,7 +1541,8 @@
 		"placeholder": "Décrivez les problèmes ou les modifications nécessaires...",
 		"dragDropHint": "Glissez-déposez des images ou collez des captures d'écran",
 		"imageAdded": "Image ajoutée avec succès !",
-		"maxImagesError": "Maximum de {{count}} images autorisées",
+		"maxImagesError_one": "Maximum de {{count}} image autorisée",
+		"maxImagesError_other": "Maximum de {{count}} images autorisées",
 		"invalidTypeError": "Type d'image invalide. Autorisés : {{types}}",
 		"removeImage": "Supprimer l'image",
 		"processingError": "Échec du traitement de l'image",
@@ -1688,7 +1719,8 @@
 		"doneDescription_one": "{{count}} fichier de test écrit dans le worktree.",
 		"doneDescription_other": "{{count}} fichiers de test écrits dans le worktree.",
 		"destinationAppliesToBatch": "Ce dossier sera utilisé pour tous les fichiers de cette génération.",
-		"outsideWorktree": "Les tests ont été écrits dans {{path}}, hors du worktree de cette tâche : ils ne font donc pas partie de son diff."
+		"outsideWorktree": "Les tests ont été écrits dans {{path}}, hors du worktree de cette tâche : ils ne font donc pas partie de son diff.",
+		"writeFailed": "Impossible d'écrire le fichier de test dans le worktree."
 	},
 	"interview": {
 		"banner": "Clarifiez la spec avant de lancer : l'agent vous pose 3-5 questions ciblées.",
@@ -1835,7 +1867,8 @@
 		"selectionMode": "Mode sélection actif",
 		"exitSelectionMode": "Quitter le mode sélection",
 		"noTasksToSelect": "Aucune tâche disponible à sélectionner",
-		"confirmBulkAction": "Confirmer l'action groupée pour {{count}} tâches",
+		"confirmBulkAction_one": "Confirmer l'action groupée pour {{count}} tâche",
+		"confirmBulkAction_other": "Confirmer l'action groupée pour {{count}} tâches",
 		"processingTasks": "Traitement des tâches sélectionnées..."
 	},
 	"screenshot": {
@@ -1995,6 +2028,14 @@
 			"desc": "Changement demandé. La requête en cours peut continuer ; utilisez Refaire pour relancer immédiatement.",
 			"pending": "Bascule…",
 			"pendingTip": "Changement demandé. La requête en cours peut continuer ; utilisez Refaire pour relancer immédiatement."
+		},
+		"tools": {
+			"read": "Lecture",
+			"glob": "Recherche de fichiers",
+			"grep": "Recherche dans le code",
+			"edit": "Modification",
+			"write": "Écriture",
+			"bash": "Exécution"
 		}
 	},
 	"modal": {
@@ -2085,7 +2126,6 @@
 			"cannotResumeDescription": "Échec du chargement du plan d'implémentation. Veuillez réessayer ou vérifier les fichiers de la tâche."
 		},
 		"errors": {
-			"failedToDelete": "Échec de la suppression de la tâche",
 			"failedToMerge": "Échec de la fusion des modifications",
 			"failedToDiscard": "Échec de l'abandon des modifications"
 		},
@@ -2130,8 +2170,10 @@
 			"conflictsChecking": "Vérification des chevauchements de fichiers avec les tâches parallèles...",
 			"conflictsNone": "Aucun chevauchement de fichiers avec les autres tâches actives",
 			"conflictsTitle": "Conflits potentiels avec des tâches parallèles",
-			"conflictsDescription": "{{count}} fichier(s) de ce plan sont aussi modifiés par d'autres tâches actives. La fusion des deux worktrees provoquera probablement un conflit — terminez une tâche d'abord ou ajustez le plan.",
-			"conflictsMoreFiles": "+{{count}} autre(s) fichier(s)",
+			"conflictsDescription_one": "{{count}} fichier de ce plan est aussi modifié par d'autres tâches actives. La fusion des deux worktrees provoquera probablement un conflit — terminez une tâche d'abord ou ajustez le plan.",
+			"conflictsDescription_other": "{{count}} fichiers de ce plan sont aussi modifiés par d'autres tâches actives. La fusion des deux worktrees provoquera probablement un conflit — terminez une tâche d'abord ou ajustez le plan.",
+			"conflictsMoreFiles_one": "+{{count}} autre fichier",
+			"conflictsMoreFiles_other": "+{{count}} autres fichiers",
 			"conflictsMakeDependency": "Faire dépendre de celle-ci",
 			"conflictsDependencyAdded": "Prérequis ajouté : « {{title}} »",
 			"conflictsDependencyExists": "Déjà un prérequis",
@@ -2804,7 +2846,8 @@
 		"schemaOk": "conforme",
 		"schemaKo": "non conforme",
 		"ms": "{{value}} ms",
-		"latency": "Latence de l'API : p50 {{p50}} ms, p95 {{p95}} ms sur {{count}} appel(s)",
+		"latency_one": "Latence de l'API : p50 {{p50}} ms, p95 {{p95}} ms sur {{count}} appel",
+		"latency_other": "Latence de l'API : p50 {{p50}} ms, p95 {{p95}} ms sur {{count}} appels",
 		"scoredOn": "Score calculé sur : {{metrics}}",
 		"startup": "démarrage à froid {{value}} ms",
 		"window": "Fenêtre",
@@ -3024,7 +3067,8 @@
 		"pushed": "Correctif poussé : {{sha}}",
 		"failing": "En échec : {{names}}",
 		"baseFailing": "Rouge aussi sur la branche de base : {{names}}",
-		"threads": "{{count}} fil(s) de revue confié(s) au fixer",
+		"threads_one": "{{count}} fil de revue confié au fixer",
+		"threads_other": "{{count}} fils de revue confiés au fixer",
 		"violations": "Annulé avant le push : {{list}}",
 		"decision": {
 			"unknown": "Inconnu",
@@ -3216,7 +3260,8 @@
 			"you": "Vous :",
 			"arbiter": "Arbitre :",
 			"metrics": "Bilan",
-			"metricsLine": "{{month}} : {{arbitrated}}, suivis à {{percent}} %, {{merges}}",
+			"metricsLine_one": "{{month}} : {{arbitrated}}, suivi à {{percent}} %, {{merges}}",
+			"metricsLine_other": "{{month}} : {{arbitrated}}, suivis à {{percent}} %, {{merges}}",
 			"metricsArbitrated_one": "{{count}} arbitré",
 			"metricsArbitrated_other": "{{count}} arbitrés",
 			"metricsMerges_one": "{{count}} fusion proposée",
@@ -3388,7 +3433,8 @@
 		"title_one": "{{count}} leçon appliquée à cette tâche",
 		"title_other": "{{count}} leçons appliquées à cette tâche",
 		"description": "Ce que la boucle d'apprentissage a donné aux agents de cette tâche : les règles adoptées en revue, les motifs appris des builds précédents, et les points de contrôle du type de tâche quand l'historique QA de ce dépôt les demande.",
-		"disabledCount": "{{count}} désactivée(s)",
+		"disabledCount_one": "{{count}} désactivée",
+		"disabledCount_other": "{{count}} désactivées",
 		"show": "Afficher",
 		"hide": "Masquer",
 		"kind": {
@@ -3600,6 +3646,7 @@
 		},
 		"reasons": {
 			"sensitive_paths": "chemins sensibles",
+			"sensitive_tests": "tests de code sensible",
 			"protected_files": "fichiers de politique ou d'agent",
 			"requires_review": "fichiers à faire relire",
 			"ci_files": "fichiers de CI",

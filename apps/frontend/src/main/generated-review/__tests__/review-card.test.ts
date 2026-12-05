@@ -21,6 +21,7 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Project } from "../../../shared/types";
 import {
+	abandonReviewWorkspace,
 	findOpenReviewCard,
 	openReviewWorkspace,
 	recordReviewStep,
@@ -266,6 +267,45 @@ describe("recordReviewStep", () => {
 
 		expect(deps.cleanup).not.toHaveBeenCalled();
 		expect(readSpec(first.specId, "implementation_plan.json").phases[0].subtasks).toHaveLength(1);
+	});
+});
+
+describe("a card's edges", () => {
+	it("targets the branch the worktree was cut from when it is not the one asked for", async () => {
+		const run = deps.run;
+		deps = {
+			...deps,
+			run: async (args) => {
+				const answer = (await run(args)) as Record<string, unknown>;
+				return args.includes("create") ? { ...answer, base_branch: "main" } : answer;
+			},
+		};
+		const ws = await openReviewWorkspace(project, { source: "test-studio", subject: "A" }, deps);
+		expect(readSpec(ws.specId, "task_metadata.json").baseBranch).toBe("main");
+	});
+
+	it("finds no open card in a broken specs folder, or one whose worktree is gone", async () => {
+		const specs = path.join(root, ".workpilot", "specs");
+		mkdirSync(path.join(root, ".workpilot"), { recursive: true });
+		writeFileSync(specs, "not a folder");
+		expect(findOpenReviewCard(project, "test-studio")).toBeNull();
+		rmSync(specs);
+
+		const ws = await openReviewWorkspace(project, { source: "test-studio", subject: "A" }, deps);
+		await recordReviewStep(ws, { message: "m", summary: "s" }, deps);
+		mkdirSync(path.join(specs, "999-broken"));
+		writeFileSync(path.join(specs, "999-broken", "task_metadata.json"), "{ not json");
+		expect(findOpenReviewCard(project, "test-studio")?.specId).toBe(ws.specId);
+		rmSync(ws.worktreePath, { recursive: true, force: true });
+		expect(findOpenReviewCard(project, "test-studio")).toBeNull();
+	});
+
+	it("keeps a card already put in review when the run is abandoned", async () => {
+		const ws = await openReviewWorkspace(project, { source: "test-studio", subject: "A" }, deps);
+		await recordReviewStep(ws, { message: "m", summary: "s" }, deps);
+		await abandonReviewWorkspace(ws, deps);
+		expect(deps.cleanup).not.toHaveBeenCalled();
+		expect(existsSync(ws.worktreePath)).toBe(true);
 	});
 });
 

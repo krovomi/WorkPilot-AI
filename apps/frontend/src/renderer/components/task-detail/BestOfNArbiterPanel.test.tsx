@@ -161,7 +161,7 @@ describe("BestOfNArbiterPanel", () => {
 		try {
 			render(<BestOfNArbiterPanel taskId="001-login" state={stateWith(verdict)} busy={false} call={call} />);
 			fireEvent.click(screen.getByRole("button", { name: "Bilan" }));
-			expect(await screen.findByText(/^octobre 2026 : 1 arbitré, suivis à 100 %, 0 fusion proposée$/i)).toBeInTheDocument();
+			expect(await screen.findByText(/^octobre 2026 : 1 arbitré, suivi à 100 %, 0 fusion proposée$/i)).toBeInTheDocument();
 			expect(screen.getByText(/^novembre 2026 : 3 arbitrés, suivis à 66 %, 2 fusions proposées$/i)).toBeInTheDocument();
 		} finally {
 			await act(() => i18n.changeLanguage("en"));

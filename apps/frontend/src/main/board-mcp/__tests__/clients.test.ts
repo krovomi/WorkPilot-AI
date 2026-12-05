@@ -191,3 +191,22 @@ describe("clientDefinitions", () => {
 		);
 	});
 });
+
+describe("an entry stored in another shape", () => {
+	const plain: ServerEntry = { command: "x", args: [] };
+
+	it("is stale when it is not an object or its command is not text", () => {
+		expect(entryState("mcp-servers", JSON.stringify({ mcpServers: { n: "x" } }), "n", plain)).toBe("stale");
+		expect(entryState("mcp-servers", JSON.stringify({ mcpServers: { n: { command: 3 } } }), "n", plain)).toBe("stale");
+	});
+
+	it("reads a TOML command that is not a string as none, and arguments that are not a list as none", () => {
+		expect(entryState("codex-toml", "[mcp_servers.n]\ncommand = x\n", "n", plain)).toBe("stale");
+		expect(entryState("codex-toml", '[mcp_servers.n]\ncommand = "x"\nargs = [oops\n', "n", plain)).toBe("current");
+	});
+
+	it("leaves a TOML file alone when the entry to remove is not there", () => {
+		const text = 'model = "o5"\n';
+		expect(withEntry("codex-toml", text, "n", null)).toBe(text);
+	});
+});

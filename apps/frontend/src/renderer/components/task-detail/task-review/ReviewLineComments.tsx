@@ -66,15 +66,15 @@ export function FileComments({
 	const comments = commentsFor(api, group, path);
 	if (comments.length === 0 && !target) return null;
 
-	const submit = async () => {
-		if (!target || !text.trim()) return;
+	// Only the composer, open on a target and with text, can submit.
+	const submit = async (line: DiffLineTarget) => {
 		setBusy(true);
 		const ok = await api.add({
 			path,
-			side: target.side,
-			line: target.line,
+			side: line.side,
+			line: line.line,
 			text,
-			commit: groupVersion(group, target.side),
+			commit: groupVersion(group, line.side),
 		});
 		setBusy(false);
 		if (ok) {
@@ -143,7 +143,7 @@ export function FileComments({
 						<Button variant="ghost" size="sm" onClick={onCloseComposer}>
 							{t("taskReview:comments.cancel")}
 						</Button>
-						<Button size="sm" disabled={busy || !text.trim()} onClick={() => void submit()}>
+						<Button size="sm" disabled={busy || !text.trim()} onClick={() => void submit(target)}>
 							{t("taskReview:comments.add")}
 						</Button>
 					</div>

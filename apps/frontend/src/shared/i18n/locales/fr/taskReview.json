@@ -133,7 +133,8 @@
 				"passed": "réussie",
 				"failed": "échouée",
 				"skipped": "ignorée"
-			}
+			},
+			"retryFailed": "La preuve visuelle n'a pas pu être relancée."
 		},
 		"actions": {
 			"retry": "Réessayer",
@@ -257,7 +258,8 @@
 			"modified": "modifié",
 			"renamed": "renommé"
 		},
-		"selectedSuffix": " ({{count}} sélectionné(s))",
+		"selectedSuffix_one": " ({{count}} sélectionné)",
+		"selectedSuffix_other": " ({{count}} sélectionnés)",
 		"attribution": {
 			"fileBadge": "IA {{ai}} %",
 			"fileTitle": "Des lignes ajoutées à ce fichier : {{ai}} % écrites par l'agent, {{human}} % par vous, {{unknown}} % non enregistrées (Agent Trace)",
@@ -267,13 +269,15 @@
 	},
 	"bulkPR": {
 		"title": "Créer des Pull Requests",
-		"description": "Créer des pull requests pour {{count}} tâches sélectionnées",
+		"description_one": "Créer une pull request pour {{count}} tâche sélectionnée",
+		"description_other": "Créer des pull requests pour {{count}} tâches sélectionnées",
 		"creating": "Création de la PR {{current}} sur {{total}}...",
 		"creatingPR": "Création de la PR {{current}} sur {{total}}",
 		"resultsDescription": "{{success}} réussies, {{failed}} échouées",
 		"tasksToProcess": "Tâches à traiter",
 		"targetBranchHint": "Laissez vide pour utiliser la branche par défaut de chaque tâche. Ceci sera appliqué à toutes les PRs.",
-		"createAll": "Créer {{count}} PRs",
+		"createAll_one": "Créer {{count}} PR",
+		"createAll_other": "Créer {{count}} PRs",
 		"completed": "terminées",
 		"succeeded": "réussies",
 		"failed": "échouées",
@@ -300,9 +304,13 @@
 		},
 		"syncButton": "{{strategy}}",
 		"syncing": "Synchronisation...",
-		"moreConflicts": "+ {{count}} autres",
+		"moreConflicts_one": "+ {{count}} autre",
+		"moreConflicts_other": "+ {{count}} autres",
 		"errors": {
-			"unknown": "Une erreur inattendue s'est produite lors de la synchronisation"
+			"unknown": "Une erreur inattendue s'est produite lors de la synchronisation",
+			"noProjectPath": "Le dossier du projet n'est pas disponible.",
+			"loadFailed": "Les branches n'ont pas pu être chargées.",
+			"noBranches": "Aucune branche trouvée dans ce dépôt."
 		},
 		"local": "Locale",
 		"remote": "Distante"
@@ -339,7 +347,8 @@
 	"conflicts": {
 		"detected_one": "{{count}} conflit potentiel détecté.",
 		"detected_other": "{{count}} conflits potentiels détectés.",
-		"autoMergeable": "{{count}} fusionnable(s) automatiquement.",
+		"autoMergeable_one": "{{count}} fusionnable automatiquement.",
+		"autoMergeable_other": "{{count}} fusionnables automatiquement.",
 		"title": "Aperçu des conflits de fusion",
 		"autoMerge": "fusion auto",
 		"location": "Emplacement :",

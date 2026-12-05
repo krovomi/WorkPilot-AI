@@ -37,9 +37,10 @@ export async function detectRepositoryProvider(
 					for (const match of urlMatches) {
 						const url = match.split("=", 2)[1].trim();
 
-						// Extract hostname from URL (supports both https:// and git@ formats)
+						// Extract hostname from URL (supports both https:// and git@ formats),
+						// past any `user[:token]@` written before it.
 						const hostMatch = url.match(
-							/(?:\/\/|@)([^/:]+)/,
+							/(?:\/\/(?:[^@/]+@)?|^[^@/:]+@)([^/:@]+)/,
 						);
 						const host = hostMatch?.[1]?.toLowerCase() ?? "";
 

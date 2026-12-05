@@ -74,10 +74,12 @@ export function getClaimedSessionIds(): Set<string> {
 
 /**
  * Get the Claude project slug from a project path.
- * Claude uses the full path with forward slashes replaced by dashes.
+ * Claude names it after the full path, each character other than a letter or
+ * a digit replaced by a dash (so `C:\work` gives `C--work`: no colon, which
+ * Windows refuses in a folder name).
  */
 function getClaudeProjectSlug(projectPath: string): string {
-	return projectPath.replace(/[/\\]/g, "-");
+	return projectPath.replace(/[^a-zA-Z0-9]/g, "-");
 }
 
 /**

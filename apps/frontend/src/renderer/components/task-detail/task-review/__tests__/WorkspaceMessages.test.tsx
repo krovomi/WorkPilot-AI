@@ -212,6 +212,24 @@ describe("NoWorkspaceMessage", () => {
 	});
 });
 
+describe("NoWorkspaceMessage, closing from the pull request", () => {
+	it("shows the close in progress and blocks a second click", async () => {
+		const getPRDetails = vi.fn(async () => ({ success: true, data: { data: PR } }));
+		api.restore();
+		api = installRendererApi({ getPRDetails });
+		render(
+			<NoWorkspaceMessage
+				task={makeTask({ metadata: { prUrl: PR.url } })}
+				onRequestComplete={vi.fn()}
+				isCompleting
+			/>,
+		);
+		expect(await screen.findByText("workpilot/001-spec")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Mark as Done" })).toBeNull();
+		expect(screen.getByRole("button", { name: /Updating/ })).toBeDisabled();
+	});
+});
+
 describe("StagedInProjectMessage", () => {
 	const staged = makeTask({ stagedInMainProject: true, stagedAt: "2026-11-02T10:00:00Z" });
 

@@ -268,6 +268,7 @@ function DiffBlock({ diff }: { diff: VisualDiff }) {
 
 function MockupRow({ mockup }: { mockup: VisualMockup }) {
 	const { t } = useTranslation(["tasks"]);
+	const missing = mockup.missing ?? [];
 	return (
 		<div className="mb-1">
 			<p>
@@ -279,10 +280,10 @@ function MockupRow({ mockup }: { mockup: VisualMockup }) {
 					total: mockup.total ?? 0,
 				})}
 			</p>
-			{(mockup.missing ?? []).length > 0 && (
+			{missing.length > 0 && (
 				<p className="ml-3 text-muted-foreground">
 					{t("tasks:visualReview.missing")}{" "}
-					{(mockup.missing ?? []).slice(0, MAX_LABELS).map((label) => (
+					{missing.slice(0, MAX_LABELS).map((label) => (
 						<code key={label} className="mr-1 rounded bg-muted px-1">
 							{label}
 						</code>

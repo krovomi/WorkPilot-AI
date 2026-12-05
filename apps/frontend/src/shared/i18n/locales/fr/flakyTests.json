@@ -43,7 +43,8 @@
 		"remote": "Projet serveur : les tests s'exécutent sur le serveur, avec la commande de test détectée là-bas.",
 		"noCommand": "Aucune commande de test prise en charge n'a été trouvée dans ce projet. Pris en charge : .NET (dotnet test), pytest, Vitest, Jest avec jest-junit, Maven, Gradle et Go.",
 		"help": "Chaque exécution lance toute la suite et écrit son rapport dans .workpilot/flaky-tests/ : les analyses suivantes en tiennent compte aussi. .NET compile une fois, puis réutilise ce build.",
-		"start": "Exécuter {{count}} fois"
+		"start_one": "Exécuter {{count}} fois",
+		"start_other": "Exécuter {{count}} fois"
 	},
 	"actions": {
 		"runScan": "Analyser les rapports existants",
@@ -55,7 +56,8 @@
 	},
 	"progress": {
 		"discovering": "Recherche des rapports de tests…",
-		"parsing": "Lecture de {{count}} rapports de tests…",
+		"parsing_one": "Lecture de {{count}} rapport de tests…",
+		"parsing_other": "Lecture de {{count}} rapports de tests…",
 		"starting": "Démarrage de {{command}}…",
 		"run": "Exécution {{run}} sur {{runs}} : {{command}}",
 		"analysing": "Analyse des résultats…",
@@ -71,7 +73,8 @@
 		"fewRuns": "Seulement {{runs}} exécution(s) analysée(s) : il en faut au moins {{min}} pour révéler un test instable. Exécutez les tests plus de fois."
 	},
 	"alwaysFailing": {
-		"title": "{{count}} test(s) en échec à chaque exécution",
+		"title_one": "{{count}} test en échec à chaque exécution",
+		"title_other": "{{count}} tests en échec à chaque exécution",
 		"description": "Ces tests sont cassés plutôt qu'instables : ils n'ont jamais réussi."
 	},
 	"errors": {
@@ -116,8 +119,10 @@
 	},
 	"suspects": {
 		"hint": "Suite trop longue pour tout relancer ? Ne relancez que ces tests.",
-		"rerun": "Relancer les {{count}} suspects",
-		"ranOnly": "Ce passage n'a gardé que {{count}} test(s) suspect(s)."
+		"rerun_one": "Relancer le suspect",
+		"rerun_other": "Relancer les {{count}} suspects",
+		"ranOnly_one": "Ce passage n'a gardé que {{count}} test suspect.",
+		"ranOnly_other": "Ce passage n'a gardé que {{count}} tests suspects."
 	},
 	"quarantine": {
 		"pytest": "Marquer le test `@pytest.mark.xfail(reason=\"flaky: <lien vers cette carte>\", strict=False)` pour qu'il tourne toujours sans faire échouer la suite, et déclarer un marqueur `quarantine` si le projet liste ses marqueurs.",

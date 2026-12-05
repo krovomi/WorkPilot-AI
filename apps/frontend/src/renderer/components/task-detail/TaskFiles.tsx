@@ -93,12 +93,12 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	// Files of the spec folder (spec.md, plan, JSON artifacts)
 	const [specFiles, setSpecFiles] = useState<FileNode[]>([]);
 	const [isLoadingFiles, setIsLoadingFiles] = useState(true);
-	const [specError, setSpecError] = useState<string | null>(null);
+	const [specError, setSpecError] = useState(false);
 
 	// State for file content
 	const [selected, setSelected] = useState<Selection | null>(null);
 	// The latest pick, set as soon as it is made: a read that answers after a
-	// newer pick, or an auto-select that runs after the user's click, is dropped.
+	// newer pick is dropped.
 	const pickRef = useRef<Selection | null>(null);
 	const [fileContent, setFileContent] = useState<string | null>(null);
 	/** True when the content shown is the file's diff, not its text. */
@@ -139,7 +139,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		} catch (err) {
 			diff = {
 				success: false,
-				error: err instanceof Error ? err.message : "Unknown error",
+				error: err instanceof Error ? err.message : String(err),
 			};
 		}
 		return resolveTaskFiles({
@@ -154,7 +154,8 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		if (!task.specsPath) return [];
 		const result = await window.electronAPI.listDirectory(task.specsPath);
 		if (!result.success || !result.data) {
-			throw new Error(result.error || "Failed to load directory");
+			// Only the failure is shown, not its reason.
+			throw new Error(result.error);
 		}
 		const filtered = result.data.filter(
 			(file) =>
@@ -162,42 +163,28 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 				ALLOWED_SPEC_EXTENSIONS.some((ext) => file.name.endsWith(ext)),
 		);
 		// spec.md first, then alphabetically
-		filtered.sort((a, b) => {
-			if (a.name === "spec.md") return -1;
-			if (b.name === "spec.md") return 1;
-			return a.name.localeCompare(b.name);
-		});
+		filtered.sort(
+			(a, b) =>
+				Number(b.name === "spec.md") - Number(a.name === "spec.md") ||
+				a.name.localeCompare(b.name),
+		);
 		return filtered;
 	}, [task.specsPath]);
 
 	const loadFiles = useCallback(async () => {
 		setIsLoadingFiles(true);
-		setSpecError(null);
-		const [taskResult, specResult] = await Promise.allSettled([
+		setSpecError(false);
+		// loadTaskFiles catches its own failures and reports them in its result.
+		const [taskResult, specResult] = await Promise.all([
 			loadTaskFiles(),
-			loadSpecFiles(),
+			loadSpecFiles().then(
+				(files) => ({ files, failed: false }),
+				() => ({ files: [] as FileNode[], failed: true }),
+			),
 		]);
-		setTaskFiles(
-			taskResult.status === "fulfilled"
-				? taskResult.value
-				: {
-						...EMPTY_TASK_FILES,
-						error:
-							taskResult.reason instanceof Error
-								? taskResult.reason.message
-								: "Unknown error",
-					},
-		);
-		if (specResult.status === "fulfilled") {
-			setSpecFiles(specResult.value);
-		} else {
-			setSpecFiles([]);
-			setSpecError(
-				specResult.reason instanceof Error
-					? specResult.reason.message
-					: "Unknown error",
-			);
-		}
+		setTaskFiles(taskResult);
+		setSpecFiles(specResult.files);
+		setSpecError(specResult.failed);
 		setIsLoadingFiles(false);
 	}, [loadTaskFiles, loadSpecFiles]);
 
@@ -214,8 +201,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 
 	// Load the selected file's content
 	const loadContent = useCallback(
-		async (selection: Selection, auto = false) => {
-			if (auto && pickRef.current !== null) return;
+		async (selection: Selection) => {
 			pickRef.current = selection;
 			const current = () => pickRef.current === selection;
 			setSelected(selection);
@@ -230,7 +216,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 						selection.file.path,
 					);
 					if (!result.success || result.data === undefined) {
-						throw new Error(result.error || "Failed to read file");
+						throw new Error(result.error || t("tasks:files.readFailed"));
 					}
 					if (!current()) return;
 					setFileContent(result.data);
@@ -258,15 +244,15 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 					setContentIsPatch(true);
 					return;
 				}
-				throw new Error(readError || "Failed to read file");
+				throw new Error(readError || t("tasks:files.readFailed"));
 			} catch (err) {
 				if (!current()) return;
-				setContentError(err instanceof Error ? err.message : "Unknown error");
+				setContentError(err instanceof Error ? err.message : String(err));
 			} finally {
 				if (current()) setIsLoadingContent(false);
 			}
 		},
-		[taskFiles.root],
+		[taskFiles.root, t],
 	);
 
 	// Load files on mount and when the task's paths change
@@ -277,7 +263,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	// Auto-select the first file (a file the task created, else spec.md)
 	useEffect(() => {
 		if (entries.length > 0 && selected === null) {
-			void loadContent(entries[0], true);
+			void loadContent(entries[0]);
 		}
 	}, [entries, loadContent, selected]);
 
@@ -294,13 +280,17 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	}, [contentIsPatch, fileContent]);
 
 	// Open the selected file's folder in the IDE
+	// The button only shows with an IDE set and a file picked.
 	const handleOpenInIDE = useCallback(async () => {
-		if (!settings.preferredIDE || !selected) return;
-		const target =
-			selected.kind === "task" ? taskFiles.root : (task.specsPath ?? null);
+		const pick = selected as Selection;
+		// A spec file is listed only when the task has a spec folder.
+		const target = pick.kind === "task" ? taskFiles.root : task.specsPath;
 		if (!target) return;
 		try {
-			await window.electronAPI.worktreeOpenInIDE(target, settings.preferredIDE);
+			await window.electronAPI.worktreeOpenInIDE(
+				target,
+				settings.preferredIDE as NonNullable<typeof settings.preferredIDE>,
+			);
 		} catch (err) {
 			console.error("Failed to open in IDE:", err);
 		}
@@ -310,9 +300,10 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	const handleKeyDown = useCallback(
 		(e: React.KeyboardEvent) => {
 			if (entries.length === 0) return;
-			const currentIndex = selectedKey
-				? entries.findIndex((entry) => selectionKey(entry) === selectedKey)
-				: -1;
+			// -1 when nothing is selected yet.
+			const currentIndex = entries.findIndex(
+				(entry) => selectionKey(entry) === selectedKey,
+			);
 			let next: number | null = null;
 			switch (e.key) {
 				case "ArrowDown":
@@ -341,7 +332,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		const isSelected = key === selectedKey;
 		const name =
 			selection.kind === "task"
-				? (selection.entry.path.split("/").pop() ?? selection.entry.path)
+				? (selection.entry.path.split("/").pop() as string)
 				: selection.file.name;
 		const folder =
 			selection.kind === "task" && selection.entry.path.includes("/")
@@ -443,7 +434,8 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			);
 		}
 
-		if (fileContent === null) return null;
+		// Not loading and no error: every read path has set the content.
+		const content = fileContent as string;
 
 		if (contentIsPatch) {
 			return (
@@ -470,7 +462,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		// Render JSON with formatting
 		if (selectionName(selected).endsWith(".json")) {
 			try {
-				const formatted = JSON.stringify(JSON.parse(fileContent), null, 2);
+				const formatted = JSON.stringify(JSON.parse(content), null, 2);
 				return (
 					<pre className="text-xs font-mono text-foreground whitespace-pre-wrap break-words p-4">
 						{formatted}
@@ -481,7 +473,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			}
 		}
 
-		if (fileContent === "") {
+		if (content === "") {
 			return (
 				<p className="p-4 text-xs italic text-muted-foreground">
 					{t("tasks:files.emptyFile")}
@@ -492,7 +484,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		// Render text files
 		return (
 			<pre className="text-xs font-mono text-foreground whitespace-pre-wrap break-words p-4">
-				{fileContent}
+				{content}
 			</pre>
 		);
 	};

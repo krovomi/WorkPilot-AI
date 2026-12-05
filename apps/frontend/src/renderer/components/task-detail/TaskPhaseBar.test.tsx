@@ -202,3 +202,22 @@ describe("TaskPhaseBar", () => {
 		expect(screen.getByRole("status")).toBeInTheDocument();
 	});
 });
+
+describe("TaskPhaseBar, partial logs", () => {
+	it("shows a scrolled-to phase the logs do not have yet, without an activity", () => {
+		render(
+			<TaskPhaseBar
+				phaseLogs={{ phases: { coding: { status: "active", entries: [] } } } as unknown as TaskLogs}
+				currentPhase="validation"
+			/>,
+		);
+		expect(screen.getByRole("button")).toHaveTextContent("Step 3/3");
+		expect(screen.queryByText("-")).not.toBeInTheDocument();
+	});
+
+	it("shows no activity made only of dots", () => {
+		render(<TaskPhaseBar phaseLogs={makePhaseLogs("coding")} currentActivity="..." />);
+		expect(screen.queryByText("-")).not.toBeInTheDocument();
+		expect(screen.getByRole("status")).toBeInTheDocument();
+	});
+});
