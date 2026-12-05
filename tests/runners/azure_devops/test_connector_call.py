@@ -85,6 +85,14 @@ class FakeConnector:
         FakeConnector.calls.append(("get", (project, item_id)))
         return _item(item_id, "2026-11-16")
 
+    def add_text_comment(self, project: str, item_id: int, text: str) -> int:
+        FakeConnector.calls.append(("comment", (project, item_id, text)))
+        return 50
+
+    def delete_comment(self, project: str, item_id: int, comment_id: int) -> bool:
+        FakeConnector.calls.append(("uncomment", (project, item_id, comment_id)))
+        return FakeConnector.behaviour.get("comment_gone") is not True
+
     def list_repositories(self, project: str) -> list:
         return [
             SimpleNamespace(
@@ -172,6 +180,80 @@ def test_gets_one_work_item(world: Path, capsys) -> None:
     code, answer = run(world, "get_work_item", {"work_item_id": "42"}, capsys)
     assert (code, answer["data"]["id"]) == (0, 42)
     assert ("get", ("Configured", 42)) in FakeConnector.calls
+    # The page people open, beside the REST address the SDK gives.
+    assert (
+        answer["data"]["webUrl"]
+        == "https://dev.azure.com/o/Configured/_workitems/edit/42"
+    )
+
+
+def test_the_web_address_needs_an_organization_and_a_project(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("AZURE_DEVOPS_ORG_URL", "https://tfs.example/Collection/")
+    assert (
+        connector_call._web_url(7, "My Project")
+        == "https://tfs.example/Collection/My%20Project/_workitems/edit/7"
+    )
+    assert connector_call._web_url(7, None) is None
+    assert connector_call._web_url("7", "P") is None
+    monkeypatch.delenv("AZURE_DEVOPS_ORG_URL")
+    assert connector_call._web_url(7, "P") is None
+
+
+def test_comments_a_work_item_and_removes_the_comment(world: Path, capsys) -> None:
+    code, answer = run(
+        world,
+        "add_comment",
+        {"work_item_id": 42, "text": " Linked\x07 to\ttask\nline 2 "},
+        capsys,
+    )
+    assert (code, answer) == (0, {"data": {"id": "50"}})
+    assert (
+        "comment",
+        ("Configured", 42, "Linked  to task\nline 2"),
+    ) in FakeConnector.calls
+
+    assert run(
+        world, "delete_comment", {"work_item_id": "42", "comment_id": "50"}, capsys
+    ) == (0, {"data": {"deleted": True}})
+    assert ("uncomment", ("Configured", 42, 50)) in FakeConnector.calls
+    FakeConnector.behaviour = {"comment_gone": True}
+    assert run(
+        world, "delete_comment", {"work_item_id": 42, "comment_id": 50}, capsys
+    ) == (0, {"data": {"deleted": False}})
+
+
+@pytest.mark.parametrize(
+    ("operation", "params", "message"),
+    [
+        ("add_comment", {"work_item_id": 0, "text": "t"}, "Invalid work item"),
+        ("add_comment", {"work_item_id": True, "text": "t"}, "Invalid work item"),
+        ("add_comment", {"work_item_id": "4.2", "text": "t"}, "Invalid work item"),
+        ("add_comment", {"work_item_id": 2**31, "text": "t"}, "Invalid work item"),
+        ("add_comment", {"text": "t"}, "Invalid work item"),
+        ("add_comment", {"work_item_id": 1, "text": " \x00 "}, "Invalid comment"),
+        ("add_comment", {"work_item_id": 1, "text": 42}, "Invalid comment"),
+        ("add_comment", {"work_item_id": 1, "text": "x" * 4001}, "Invalid comment"),
+        ("delete_comment", {"work_item_id": 1, "comment_id": "abc"}, "Invalid comment"),
+        ("delete_comment", {"work_item_id": 1}, "Invalid comment"),
+    ],
+)
+def test_refuses_a_comment_call_it_cannot_trust(
+    world: Path, capsys, operation: str, params: dict, message: str
+) -> None:
+    assert run(world, operation, params, capsys) == (1, {"error": message})
+    assert FakeConnector.calls == []
+
+
+def test_a_comment_needs_a_project(
+    world: Path, capsys, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv("AZURE_DEVOPS_PROJECT")
+    assert run(world, "add_comment", {"work_item_id": 1, "text": "t"}, capsys) == (
+        1,
+        {"error": "Project name is required to comment a work item"},
+    )
 
 
 def test_lists_repositories_only_for_a_project(

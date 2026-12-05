@@ -12,6 +12,7 @@ import type { IPCResult, Project, Task } from "../../shared/types";
 import { getAppLanguage } from "../app-language";
 import { projectStore } from "../project-store";
 import { type TrackerAdapter, TrackerLinkError } from "../tracker-links/adapter";
+import { azureDevOpsAdapter } from "../tracker-links/azure-devops-adapter";
 import { jiraAdapter } from "../tracker-links/jira-adapter";
 import {
 	availableTrackers,
@@ -60,7 +61,7 @@ export function trackerFailure(error: unknown): string {
 
 /** One adapter per tracker; the others join as their lots land. */
 export function defaultAdapters(): Partial<Record<TrackerKind, TrackerAdapter>> {
-	return { jira: jiraAdapter() };
+	return { jira: jiraAdapter(), "azure-devops": azureDevOpsAdapter() };
 }
 
 export function defaultTrackerLinkDeps(): TrackerLinkDeps {

@@ -24,7 +24,9 @@ export type AzureDevOpsOperation =
 	| "list_work_items"
 	| "get_work_item"
 	| "list_repositories"
-	| "detect_repository";
+	| "detect_repository"
+	| "add_comment"
+	| "delete_comment";
 
 /** The arguments of one call: the runner, then values only. */
 export function azureDevOpsCallArgs(

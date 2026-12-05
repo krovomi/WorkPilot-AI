@@ -77,7 +77,8 @@ export interface AzureDevOpsWorkItem {
 	createdDate?: string;
 	areaPath?: string;
 	iterationPath?: string;
-	url?: string;
+	url?: string; // The REST address (`_apis/wit/workItems/<id>`)
+	webUrl?: string | null; // The page people open in Azure Boards
 	repository?: string; // Repository name where the work item is associated
 	acceptanceCriteria?: string; // HTML from Microsoft.VSTS.Common.AcceptanceCriteria
 }

@@ -10,7 +10,7 @@ summary: >-
 # Lier une tâche à un ticket
 
 Une personne lie une carte qu'elle a écrite à un ticket de son tracker, la change de ticket ou la
-délie ; depuis le ticket, un commentaire mène à la carte. Jira d'abord ; Azure DevOps, GitHub,
+délie ; depuis le ticket, un commentaire mène à la carte. Jira et Azure DevOps ; GitHub,
 GitLab et Bitbucket entrent par le même chemin (plan :
 `/mnt/project-files/plans/tracker-links-2026-12-05.md` du projet).
 
@@ -69,6 +69,26 @@ pour qu'un titre ne fasse ni lien, ni mention, ni macro. Un adaptateur de forge 
 Opérations du runner Jira : `get_issue`, `add_comment` (texte de 4 000 caractères au plus, sans
 caractère de contrôle), `delete_comment` (id numérique ; un commentaire que Jira n'a plus est
 tenu pour retiré).
+
+### Azure DevOps
+
+L'adaptateur `main/tracker-links/azure-devops-adapter.ts` passe par le runner
+`runners/azure_devops/connector_call.py`, avec les réglages du projet (ou le compte qu'il nomme) ;
+il est disponible quand `AZURE_DEVOPS_ENABLED=true` et qu'une organisation et un jeton sont
+définis. La clé est le numéro du work item, rangé `ADO-<id>` dans `azureDevOpsIdentifier`.
+
+- `get_work_item` donne aussi `webUrl`, la page du work item dans Azure Boards
+  (`<organisation>/<projet>/_workitems/edit/<id>`) : c'est elle que la carte ouvre, jamais `url`,
+  l'adresse REST que donne le SDK. L'import l'écrit aussi dans `azureDevOpsUrl`.
+- `add_comment` (id entier positif sur 32 bits, texte de 4 000 caractères au plus, sans caractère
+  de contrôle hors saut de ligne) écrit un commentaire de la discussion
+  (`POST …/_apis/wit/workItems/{id}/comments`). Azure Boards le rend en HTML : le connecteur
+  échappe tout (`comment_html` de `src/connectors/azure_devops/work_items.py`), chaque ligne
+  devient `<br>` ; un titre ne fait ni balise, ni lien, ni mention.
+- `delete_comment` (ids entiers positifs) le retire ; un work item ou un commentaire qu'Azure
+  DevOps n'a plus (404, `…NotFound…`, « does not exist ») est tenu pour retiré.
+- Les deux appels demandent le projet Azure DevOps (remote git, sinon `AZURE_DEVOPS_PROJECT`) :
+  la route de l'API des commentaires le porte.
 
 ## Ce qui reste sur la carte (RGPD)
 
