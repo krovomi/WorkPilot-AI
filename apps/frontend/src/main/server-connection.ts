@@ -14,6 +14,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { app, safeStorage } from "electron";
 import { asyncEncryptionUsable } from "./secret-storage";
+import { serverUrlFrom } from "./server-url";
 
 export type ConnectionMode = "local" | "server";
 
@@ -156,15 +157,24 @@ export function getAuthState(): ServerAuthState {
 	};
 }
 
-export function setMode(newMode: ConnectionMode, url?: string): void {
+/**
+ * Switches between the local backend and a server. A session belongs to the
+ * server that opened it: leaving that server, for local mode or another URL,
+ * ends it. Returns false, changing nothing, for an unknown mode or a server URL
+ * that is not http(s).
+ */
+export function setMode(newMode: unknown, url?: unknown): boolean {
+	if (newMode !== "local" && newMode !== "server") return false;
+	let nextUrl = serverUrl;
+	if (newMode === "server" && url !== undefined && url !== "") {
+		nextUrl = serverUrlFrom(url);
+		if (!nextUrl) return false;
+	}
+	if (newMode === "local" || nextUrl !== serverUrl) clearSession();
 	mode = newMode;
-	if (newMode === "server" && url) {
-		serverUrl = url.replace(/\/+$/, "");
-	}
-	if (newMode === "local") {
-		clearSession();
-	}
+	serverUrl = nextUrl;
 	persist();
+	return true;
 }
 
 const signInListeners = new Set<() => void>();
