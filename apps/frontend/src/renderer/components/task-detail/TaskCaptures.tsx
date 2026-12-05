@@ -242,8 +242,8 @@ export function TaskCaptures({ task }: { readonly task: Task }) {
 
 	const choice: ChoiceValue = task.metadata?.captures ?? "project";
 	const saveChoice = (value: string) => {
-		const next = CHOICES.find((c) => c === value);
-		if (!next) return;
+		// The picker only offers CHOICES.
+		const next = value as ChoiceValue;
 		void persistUpdateTask(task.id, {
 			metadata: { captures: next === "project" ? undefined : next },
 		});
