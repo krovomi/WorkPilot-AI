@@ -7,9 +7,10 @@
  * the server.
  */
 
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { ipcMain } from "electron";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
@@ -19,7 +20,8 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("electron", () => ({ ipcMain: { handle: vi.fn() } }));
-vi.mock("../../../app-logger", () => ({ appLog: { info: vi.fn(), warn: vi.fn() } }));
+const log = vi.hoisted(() => ({ info: vi.fn(), warn: vi.fn() }));
+vi.mock("../../../app-logger", () => ({ appLog: log }));
 vi.mock("../../../server-board-actions", () => ({ findServerCard: () => state.card }));
 vi.mock("../../../server-connection", () => ({ authedFetch: state.fetch }));
 vi.mock("../shared", () => ({
@@ -31,7 +33,7 @@ vi.mock("../resume-task", () => ({
 	allSpecDirs: () => state.dirs,
 }));
 
-import { listSteering, sendSteering } from "../steering-handlers";
+import { listSteering, queueLocal, registerSteeringHandlers, sendSteering } from "../steering-handlers";
 
 beforeEach(() => {
 	const root = mkdtempSync(path.join(tmpdir(), "steer-"));
@@ -49,6 +51,8 @@ describe("steering handlers", () => {
 		["task-1", "ok", "../plan", "invalid_subtask"],
 		["task-1", 42, null, "empty_message"],
 		["nope", "ok", null, "task_not_found"],
+		["task-1", "ok", 7, "invalid_subtask"],
+		[7, "ok", null, "task_not_found"],
 	])("refuses %j / %j / %j", async (taskId, text, target, code) => {
 		expect(await sendSteering(taskId, text, target)).toEqual({ success: false, error: code });
 	});
@@ -86,5 +90,45 @@ describe("steering handlers", () => {
 			"POST",
 			{ text: "hello", target_subtask_id: null },
 		);
+	});
+
+	it("lists a server card's messages from the server, and refuses an unknown task", async () => {
+		expect(await listSteering("x".repeat(301))).toEqual({ success: false, error: "task_not_found" });
+		expect(await listSteering("nope")).toEqual({ success: false, error: "task_not_found" });
+		state.card = { project: { id: "proj" }, cardId: "001 x" };
+		const message = { id: "m", text: "hi" };
+		state.fetch.mockResolvedValueOnce({ ok: true, data: { messages: [message] } });
+		expect(await listSteering("server:proj:001 x")).toEqual({ success: true, data: [message] });
+		expect(state.fetch).toHaveBeenCalledWith("/api/board/cards/001%20x/steering?project_id=proj", "GET");
+		state.fetch.mockResolvedValueOnce({ ok: true, data: {} });
+		expect(await listSteering("server:proj:001 x")).toEqual({ success: true, data: [] });
+		state.fetch.mockResolvedValueOnce({ ok: false, error: "forbidden" });
+		expect(await listSteering("server:proj:001 x")).toEqual({ success: false, error: "forbidden" });
+		state.fetch.mockResolvedValueOnce({ ok: true });
+		expect(await sendSteering("server:proj:001 x", "hello", "")).toEqual({ success: true, data: [] });
+		state.fetch.mockResolvedValueOnce({ ok: false, error: "offline" });
+		expect(await sendSteering("server:proj:001 x", "hello", undefined)).toEqual({ success: false, error: "offline" });
+	});
+
+	it("reads an empty list when no copy has a message", async () => {
+		expect(await listSteering("task-1")).toEqual({ success: true, data: [] });
+	});
+
+	it("queues in the copies it can write, and refuses when none can be written", async () => {
+		rmSync(state.dirs[1], { recursive: true });
+		expect((await sendSteering("task-1", "first", null)).data?.map((m) => m.text)).toEqual(["first"]);
+		expect(log.warn).toHaveBeenCalledWith(expect.stringContaining(`[STEERING] Could not write ${state.dirs[1]}:`));
+		rmSync(state.dirs[0], { recursive: true });
+		expect(await sendSteering("task-1", "second", null)).toEqual({ success: false, error: "queue_unwritable" });
+		state.dirs = [];
+		expect(await queueLocal("task-1", "third", null)).toEqual({ success: false, error: "task_not_found" });
+	});
+
+	it("registers the list and send channels", async () => {
+		registerSteeringHandlers();
+		const handlers = vi.mocked(ipcMain.handle).mock.calls.map(([, fn]) => fn as (...a: unknown[]) => Promise<unknown>);
+		expect(handlers).toHaveLength(2);
+		expect(await handlers[0]({}, "nope")).toEqual({ success: false, error: "task_not_found" });
+		expect(await handlers[1]({}, "task-1", " ", null)).toEqual({ success: false, error: "empty_message" });
 	});
 });

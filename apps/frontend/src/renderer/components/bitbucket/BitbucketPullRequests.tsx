@@ -20,6 +20,7 @@ import {
 	loadBitbucketPullRequests,
 	useBitbucketPrStore,
 } from "../../stores/bitbucket-pr-store";
+import { ForgeRepoWarning } from "../forge-binding/ForgeRepoWarning";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { EmptyState } from "../ui/empty-state";
@@ -56,6 +57,11 @@ export function BitbucketPullRequests({ projectId, onOpenSettings }: BitbucketPu
 
 	return (
 		<div className="flex h-full flex-col">
+			<ForgeRepoWarning
+				binding={syncStatus.repoBinding}
+				repoName={syncStatus.fullName}
+				onOpenSettings={onOpenSettings}
+			/>
 			<div className="flex gap-1 border-b border-border px-3 pt-2" role="tablist">
 				{(["pullRequests", "pipelines"] as const).map((id) => (
 					<button
