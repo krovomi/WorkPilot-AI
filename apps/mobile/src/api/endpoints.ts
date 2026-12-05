@@ -45,6 +45,7 @@ import type {
 	JiraIssuePage,
 	JiraSearch,
 } from "../jira/types";
+import type { CardTrackerLinks, TrackerKind, TrackerLinkResult, TrackerLookup } from "../tracker-links/types";
 import { decided, type MemoryDecision, type MemoryLifecycle } from "../context/lifecycle";
 import type { EngineOption, SettingsPayload } from "../new-card/engine";
 import type { AnalysisKind, CostSummary, DashboardSnapshot, WorkSession } from "../insights/types";
@@ -310,6 +311,32 @@ export function api(client: ServerClient) {
 			client.request<WaveRunAnswer>("DELETE", featurePath("execution-waves", "/run", projectId)),
 		waveHistory: (projectId: string) =>
 			client.request<WaveHistory>("GET", featurePath("execution-waves", "/history", projectId)),
+		/** The tickets a card is linked to, and the trackers the person can link it to. */
+		trackerLinks: (projectId: string, cardId: string) =>
+			client.request<CardTrackerLinks>("GET", cardsPath(projectId, cardId, "tracker-links")),
+		/** A ticket read before linking, with the card that has it already. */
+		lookupTicket: (projectId: string, tracker: TrackerKind, key: string) =>
+			client.request<TrackerLookup>(
+				"POST",
+				`/api/board/tracker-links/${enc(tracker)}/lookup?project_id=${enc(projectId)}`,
+				{ key },
+			),
+		/** Link the card (another ticket of the tracker is replaced); the comment in `language`. */
+		linkTicket: (
+			projectId: string,
+			cardId: string,
+			tracker: TrackerKind,
+			key: string,
+			comment: boolean,
+			language: "en" | "fr",
+		) =>
+			client.request<TrackerLinkResult>("PUT", cardsPath(projectId, cardId, `tracker-links/${enc(tracker)}`), {
+				key,
+				comment,
+				language,
+			}),
+		unlinkTicket: (projectId: string, cardId: string, tracker: TrackerKind) =>
+			client.request<TrackerLinkResult>("DELETE", cardsPath(projectId, cardId, `tracker-links/${enc(tracker)}`)),
 		/** The project's Jira: where it is, never a credential (`shared_features/jira.py`). */
 		jiraConfig: (projectId: string) => client.request<JiraConfig>("GET", featurePath("jira", "/config", projectId)),
 		saveJiraConfig: (projectId: string, config: JiraConfigInput) =>

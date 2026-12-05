@@ -160,3 +160,12 @@ Le retour vers Jira d'un run du serveur (`jira_write_back.py`) lit `jiraIdentifi
 `importSource` : une carte liée à la main a son lien de PR et ses changements de statut comme une
 carte importée.
 
+Sur le téléphone (`apps/mobile`), la fiche d'une tâche a la même rubrique « Tickets liés »
+(`card/TrackerLinksSection.tsx`, routes typées dans `api/endpoints.ts`) : chaque ticket avec sa
+clé, son titre, son statut, « Importé » pour un ticket venu d'un import, « Ouvrir » (navigateur)
+et « Délier » (confirmation qui dit si le commentaire sera retiré). « Lier à un ticket » lit
+d'abord le ticket tapé ou collé, montre son titre, son statut et la tâche qui l'a déjà, puis lie,
+avec la case du commentaire cochée par défaut ; le commentaire part dans la langue de l'app. Les
+boutons n'apparaissent qu'avec `task.write`, et « Lier » seulement pour un tracker que le serveur
+dit disponible pour cette personne.
+
