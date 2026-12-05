@@ -9,7 +9,8 @@ called with the caller's own token, through its adapter: Jira today
 project configures.
 
 Every route takes a ``project_id`` (``resolve_project_scope``) and a card
-id, never a path. Reading a card's links is ``task.read``; reading a ticket
+id, never a path. Reading a card's links, or the trackers the caller can
+link the project's cards to, is ``task.read``; reading a ticket
 before linking it is ``task.read`` and the tracker's own permission
 (``integration.read`` for Jira); linking and unlinking write the card
 (``task.write`` and the member role), linking also reads the tracker. A
@@ -235,6 +236,16 @@ def _lock(scope: ProjectScope, card_id: str) -> asyncio.Lock:
 
 
 # -- routes --------------------------------------------------------------------
+
+
+@router.get("/tracker-links")
+async def get_trackers(
+    request: Request,
+    scope: ProjectScope = Depends(resolve_project_scope),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    """The trackers the caller can link the project's cards to."""
+    return {"trackers": await _available(db, scope, get_principal(request))}
 
 
 @router.get("/cards/{card_id}/tracker-links")

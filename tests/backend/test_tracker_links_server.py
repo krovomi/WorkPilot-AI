@@ -395,11 +395,12 @@ async def test_a_viewer_does_not_unlink(jira):
 
 
 async def test_the_card_lists_its_links_and_the_trackers_to_link(jira):
-    from shared_features.tracker_links import get_links
+    from shared_features.tracker_links import get_links, get_trackers
 
     _card(jira, jiraIdentifier="shop-3", jiraUrl="javascript:alert(1)")
     async with await _db() as db:
         before = await get_links("001-login", _request(), _scope(jira), db)
+        assert await get_trackers(_request(), _scope(jira), db) == {"trackers": []}
         await _configure(jira)
         after = await get_links("001-login", _request(), _scope(jira), db)
         reader = await get_links(

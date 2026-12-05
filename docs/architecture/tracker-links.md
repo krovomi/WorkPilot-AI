@@ -96,6 +96,7 @@ du bureau, un test les garde égaux), écrit dans la langue de l'app de la perso
 
 | Route (`shared_features/tracker_links.py`) | Permission |
 |---|---|
+| `GET /api/board/tracker-links` : les trackers que l'appelant peut lier aux cartes du projet | `task.read` |
 | `GET /api/board/cards/{card_id}/tracker-links` : les tickets de la carte, les trackers que l'appelant peut lier | `task.read` |
 | `POST /api/board/tracker-links/{tracker}/lookup` : lire un ticket avant de lier, et la carte qui l'a déjà | `task.read` + celle du tracker (`integration.read` pour Jira) |
 | `PUT /api/board/cards/{card_id}/tracker-links/{tracker}` : lier, changer de ticket | `task.write`, rôle membre, + celle du tracker |
