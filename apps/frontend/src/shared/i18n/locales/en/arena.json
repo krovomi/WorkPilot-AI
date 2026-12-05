@@ -83,7 +83,8 @@
 		"recommendations": "Current Recommendations",
 		"noRecommendations": "No recommendations yet",
 		"noRecommendationsHint": "Run at least 5 battles per task type",
-		"needMoreData": "Run {{count}} more battle(s) to improve recommendation confidence",
+		"needMoreData_one": "Run {{count}} more battle to improve recommendation confidence",
+		"needMoreData_other": "Run {{count}} more battles to improve recommendation confidence",
 		"confidence": {
 			"low": "Low confidence",
 			"medium": "Medium confidence",

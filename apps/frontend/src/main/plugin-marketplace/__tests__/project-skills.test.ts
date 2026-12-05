@@ -100,6 +100,12 @@ describe("install / uninstall in a project", () => {
 		expect(listInstalledPlugins(project)).toEqual([]);
 	});
 
+	it("refuses a project folder that is a file", () => {
+		const file = path.join(project, "not-a-folder");
+		fs.writeFileSync(file, "x");
+		expect(() => installPlugin(file, "tdd")).toThrow("Project folder not found");
+	});
+
 	it("rejects a plugin that is not in the catalog", () => {
 		expect(() => installPlugin(project, "../../etc")).toThrow(/not found/);
 		expect(() => uninstallPlugin(project, "nope")).toThrow(/not found/);

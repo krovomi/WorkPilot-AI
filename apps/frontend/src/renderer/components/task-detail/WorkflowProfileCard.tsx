@@ -329,7 +329,8 @@ function PhaseRow({ phase }: { readonly phase: WorkflowPhasePayload }) {
 				{phase.runs && (phase.whenTask?.length ?? 0) > 0 && (
 					<div className="mt-0.5 text-muted-foreground">
 						{t("workflowProfile:phase.conditionalTask", {
-							facts: (phase.whenTask ?? []).join(", "),
+							// The row only renders when the phase names task facts.
+							facts: (phase.whenTask as string[]).join(", "),
 						})}
 					</div>
 				)}

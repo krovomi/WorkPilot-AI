@@ -67,15 +67,8 @@ export function JiraIntegration({
 		setIsTestingConnection(true);
 		setConnectionStatus(null);
 
+		// The button stays disabled until the three required fields are filled.
 		try {
-			if (!jiraInstanceUrl || !jiraEmail || !jiraApiToken) {
-				setConnectionStatus({
-					connected: false,
-					error: t("jira.fillAllFields", { ns: "settings" }),
-				});
-				return;
-			}
-
 			// The bridge is `testJiraConnection` (preload/api/modules/jira-api.ts).
 			// This used to call `jiraTestConnection` — a name only `window.d.ts`
 			// ever declared — so the guard never matched and the fallback branch
@@ -105,7 +98,7 @@ export function JiraIntegration({
 		} catch (err) {
 			setConnectionStatus({
 				connected: false,
-				error: err instanceof Error ? err.message : "Connection failed",
+				error: err instanceof Error ? err.message : String(err),
 			});
 		} finally {
 			setIsTestingConnection(false);
@@ -125,6 +118,7 @@ export function JiraIntegration({
 					</p>
 				</div>
 				<Switch
+					aria-label={t("jira.enable", { ns: "settings" })}
 					data-guide={GUIDE_ANCHORS.jira.enable}
 					checked={jiraEnabled}
 					onCheckedChange={(checked) =>
@@ -209,6 +203,11 @@ export function JiraIntegration({
 								<button
 									type="button"
 									onClick={() => setShowJiraToken(!showJiraToken)}
+									aria-label={t(
+										showJiraToken
+											? "common:accessibility.hideSecretAriaLabel"
+											: "common:accessibility.showSecretAriaLabel",
+									)}
 									className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 								>
 									{showJiraToken ? (
@@ -264,6 +263,7 @@ export function JiraIntegration({
 							</p>
 						</div>
 						<Switch
+							aria-label={t("jira.autoSync", { ns: "settings" })}
 							checked={jiraAutoSync}
 							onCheckedChange={(checked) =>
 								updateEnvConfig({ jiraAutoSync: checked })

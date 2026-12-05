@@ -115,25 +115,43 @@ describe("Bitbucket project settings", () => {
 		});
 	});
 
-	it("keeps the stored token when its mask comes back, and an empty field never erases one", async () => {
+	it("keeps the stored token when its mask comes back, and an empty token never erases one", async () => {
 		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", {
 			bitbucketToken: "bb-test-0000",
+			bitbucketUsername: "ada",
 			bitbucketWorkspace: "acme",
 			bitbucketRepo: "api",
 		});
 		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", {
 			bitbucketToken: MASKED_SECRET,
-			bitbucketWorkspace: "",
-			bitbucketRepo: "",
 			bitbucketEnabled: false,
 		});
+		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", { bitbucketToken: "", bitbucketUsername: "" });
 		const raw = envFile();
 		expect(raw).toContain(`BITBUCKET_TOKEN=${fakeEncrypted("bb-test-0000")}`);
+		expect(raw).toContain("BITBUCKET_USERNAME=ada");
 		expect(raw).toContain("BITBUCKET_WORKSPACE=acme");
 		expect(raw).toContain("BITBUCKET_REPO=api");
 		const config = await getConfig();
 		expect(config.bitbucketEnabled).toBe(false);
 		expect(config.bitbucketAutoSync).toBe(false);
+	});
+
+	it("clears the repository when asked: it is no secret", async () => {
+		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", {
+			bitbucketToken: "bb-test-0000",
+			bitbucketWorkspace: "acme",
+			bitbucketRepo: "api",
+		});
+		// The settings page clearing a repository copied from another project.
+		await invoke(IPC_CHANNELS.ENV_UPDATE, "p1", { bitbucketWorkspace: "", bitbucketRepo: "" });
+		const raw = envFile();
+		expect(raw).toContain("# BITBUCKET_WORKSPACE=");
+		expect(raw).toContain("# BITBUCKET_REPO=");
+		expect(raw).toContain(`BITBUCKET_TOKEN=${fakeEncrypted("bb-test-0000")}`);
+		const config = await getConfig();
+		expect(config.bitbucketWorkspace).toBeUndefined();
+		expect(config.bitbucketRepo).toBeUndefined();
 	});
 
 	it("reads a token without BITBUCKET_ENABLED as enabled, and nothing as disabled", async () => {

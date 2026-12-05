@@ -1,6 +1,8 @@
 import { AlertTriangle, Copy, Layers, Play, Square, Workflow } from "lucide-react";
 import type React from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
+import type { PipelineGeneratorResult } from "../../../main/pipeline-generator-service";
 import {
 	CI_PLATFORMS,
 	type CiPlatform,
@@ -42,13 +44,26 @@ export function PipelineGenerator(): React.ReactElement {
 		selectedPlatformView,
 		togglePlatform,
 		setSelectedPlatformView,
-	} = usePipelineGeneratorStore();
+	} = usePipelineGeneratorStore(
+		useShallow((s) => ({
+			phase: s.phase,
+			status: s.status,
+			streamingOutput: s.streamingOutput,
+			result: s.result,
+			error: s.error,
+			selectedPlatforms: s.selectedPlatforms,
+			selectedPlatformView: s.selectedPlatformView,
+			togglePlatform: s.togglePlatform,
+			setSelectedPlatformView: s.setSelectedPlatformView,
+		})),
+	);
 
 	const isRunning = phase === "generating";
 	const isComplete = phase === "complete";
-	const view = selectedPlatformView ?? result?.platforms_generated?.[0] ?? null;
-	const pipeline = isComplete && result && view ? result.pipelines[view] : null;
-	const savedTo = result && view ? result.saved_files?.[view] : undefined;
+	const shown = isComplete && result ? shownPipeline(result, selectedPlatformView) : null;
+	const view = shown?.view;
+	const pipeline = shown?.pipeline;
+	const savedTo = shown?.savedTo;
 	const stack = isComplete ? result?.stack : undefined;
 
 	return (
@@ -120,7 +135,7 @@ export function PipelineGenerator(): React.ReactElement {
 
 				<Column
 					kicker={t("pipelineGenerator:kickers.pipeline")}
-					title={view && isComplete ? PLATFORM_LABELS[view] : t("pipelineGenerator:viewPipeline")}
+					title={view ? PLATFORM_LABELS[view] : t("pipelineGenerator:viewPipeline")}
 					meta={pipeline ? t("pipelineGenerator:lineCount", { count: pipeline.split("\n").length }) : undefined}
 					actions={
 						pipeline ? (
@@ -147,11 +162,11 @@ export function PipelineGenerator(): React.ReactElement {
 								{error}
 							</Notice>
 						)}
-						{isComplete && result && result.platforms_generated.length > 1 && (
+						{shown && shown.platforms.length > 1 && (
 							<Tabs<CiPlatform>
 								label={t("pipelineGenerator:viewPipeline")}
-								tabs={result.platforms_generated.map((p) => ({ id: p, label: PLATFORM_LABELS[p] }))}
-								value={view ?? result.platforms_generated[0]}
+								tabs={shown.platforms.map((p) => ({ id: p, label: PLATFORM_LABELS[p] }))}
+								value={shown.view}
 								onChange={setSelectedPlatformView}
 							/>
 						)}
@@ -179,6 +194,17 @@ export function PipelineGenerator(): React.ReactElement {
 			</Columns>
 		</ModuleStage>
 	);
+}
+
+/**
+ * The pipeline to show: the platform picked if this run generated it (one
+ * picked in an earlier run may be missing), else the first generated.
+ */
+function shownPipeline(result: PipelineGeneratorResult, picked: CiPlatform | null) {
+	const platforms = result.platforms_generated;
+	const view = platforms.find((p) => p === picked) ?? platforms[0];
+	if (!view) return null;
+	return { platforms, view, pipeline: result.pipelines[view], savedTo: result.saved_files[view] };
 }
 
 function StackChips({
