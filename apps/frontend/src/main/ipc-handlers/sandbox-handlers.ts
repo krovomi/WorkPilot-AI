@@ -24,6 +24,7 @@ import { requirePythonPath } from "../utils/ensure-python";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
 import { findSpecDir } from "./bounty-board-handlers";
+import { lineReader } from "../utils/line-reader";
 import { decodeRunnerError } from "../utils/runner-error";
 
 interface RunRequest {
@@ -99,9 +100,9 @@ export function registerSandboxHandlers(): void {
 		try {
 			args = buildSandboxArgs(runnerPath, request);
 		} catch (err) {
-			const message = err instanceof Error ? err.message : String(err);
-			broadcast(IPC_CHANNELS.SANDBOX_ERROR, message);
-			throw err instanceof Error ? err : new Error(message);
+			// buildSandboxArgs only throws an Error, with the message to show.
+			broadcast(IPC_CHANNELS.SANDBOX_ERROR, (err as Error).message);
+			throw err;
 		}
 
 		const pythonExe = await requirePythonPath();
@@ -116,37 +117,29 @@ export function registerSandboxHandlers(): void {
 		);
 		currentProcess = child;
 
-		let buffer = "";
 		let result: unknown = null;
 		let errorMessage: string | null = null;
 
-		child.stdout?.on("data", (chunk: Buffer) => {
-			buffer += chunk.toString();
-			let newlineIdx = buffer.indexOf("\n");
-			while (newlineIdx >= 0) {
-				const line = buffer.slice(0, newlineIdx).trim();
-				buffer = buffer.slice(newlineIdx + 1);
-				newlineIdx = buffer.indexOf("\n");
-				if (!line) continue;
-
-				if (line.startsWith(EVENT_PREFIX)) {
-					try {
-						const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
-						broadcast(IPC_CHANNELS.SANDBOX_EVENT, payload);
-					} catch (err) {
-						console.error("[Sandbox] Bad event line:", err);
-					}
-				} else if (line.startsWith(RESULT_PREFIX)) {
-					try {
-						result = JSON.parse(line.slice(RESULT_PREFIX.length));
-					} catch (err) {
-						console.error("[Sandbox] Bad result line:", err);
-					}
-				} else if (line.startsWith(ERROR_PREFIX)) {
-					errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
+		const lines = lineReader((raw) => {
+			const line = raw.trim();
+			if (line.startsWith(EVENT_PREFIX)) {
+				try {
+					const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
+					broadcast(IPC_CHANNELS.SANDBOX_EVENT, payload);
+				} catch (err) {
+					console.error("[Sandbox] Bad event line:", err);
 				}
+			} else if (line.startsWith(RESULT_PREFIX)) {
+				try {
+					result = JSON.parse(line.slice(RESULT_PREFIX.length));
+				} catch (err) {
+					console.error("[Sandbox] Bad result line:", err);
+				}
+			} else if (line.startsWith(ERROR_PREFIX)) {
+				errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
 			}
 		});
+		child.stdout?.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
 
 		child.stderr?.on("data", (chunk: Buffer) => {
 			console.error("[Sandbox] stderr:", chunk.toString());
@@ -154,7 +147,8 @@ export function registerSandboxHandlers(): void {
 
 		return new Promise((resolve, reject) => {
 			child.on("close", (code) => {
-				currentProcess = null;
+				lines.end();
+				if (currentProcess === child) currentProcess = null;
 				if (code === 0 && result) {
 					broadcast(IPC_CHANNELS.SANDBOX_RESULT, result);
 					resolve(result);
@@ -167,7 +161,7 @@ export function registerSandboxHandlers(): void {
 			});
 
 			child.on("error", (err) => {
-				currentProcess = null;
+				if (currentProcess === child) currentProcess = null;
 				const message = `Failed to start sandbox runner: ${err.message}`;
 				broadcast(IPC_CHANNELS.SANDBOX_ERROR, message);
 				reject(new Error(message));

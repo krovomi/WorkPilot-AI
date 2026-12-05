@@ -31,6 +31,7 @@ import {
 	relayServerAnalysis,
 	serverProjectAtPath,
 } from "./server-analyses";
+import { lineReader } from "../utils/line-reader";
 import { decodeRunnerError } from "../utils/runner-error";
 
 interface RunRequest {
@@ -108,37 +109,29 @@ export function registerDocDriftHandlers(): void {
 			);
 			currentProcess = child;
 
-			let buffer = "";
 			let result: unknown = null;
 			let errorMessage: string | null = null;
 
-			child.stdout?.on("data", (chunk: Buffer) => {
-				buffer += chunk.toString();
-				let newlineIdx = buffer.indexOf("\n");
-				while (newlineIdx >= 0) {
-					const line = buffer.slice(0, newlineIdx).trim();
-					buffer = buffer.slice(newlineIdx + 1);
-					newlineIdx = buffer.indexOf("\n");
-					if (!line) continue;
-
-					if (line.startsWith(EVENT_PREFIX)) {
-						try {
-							const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
-							broadcast(IPC_CHANNELS.DOC_DRIFT_EVENT, payload);
-						} catch (err) {
-							console.error("[DocDrift] Bad event line:", err);
-						}
-					} else if (line.startsWith(RESULT_PREFIX)) {
-						try {
-							result = JSON.parse(line.slice(RESULT_PREFIX.length));
-						} catch (err) {
-							console.error("[DocDrift] Bad result line:", err);
-						}
-					} else if (line.startsWith(ERROR_PREFIX)) {
-						errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
+			const lines = lineReader((raw) => {
+				const line = raw.trim();
+				if (line.startsWith(EVENT_PREFIX)) {
+					try {
+						const payload = JSON.parse(line.slice(EVENT_PREFIX.length));
+						broadcast(IPC_CHANNELS.DOC_DRIFT_EVENT, payload);
+					} catch (err) {
+						console.error("[DocDrift] Bad event line:", err);
 					}
+				} else if (line.startsWith(RESULT_PREFIX)) {
+					try {
+						result = JSON.parse(line.slice(RESULT_PREFIX.length));
+					} catch (err) {
+						console.error("[DocDrift] Bad result line:", err);
+					}
+				} else if (line.startsWith(ERROR_PREFIX)) {
+					errorMessage = decodeRunnerError(line.slice(ERROR_PREFIX.length));
 				}
 			});
+			child.stdout?.on("data", (chunk: Buffer) => lines.push(chunk.toString()));
 
 			child.stderr?.on("data", (chunk: Buffer) => {
 				console.error("[DocDrift] stderr:", chunk.toString());
@@ -146,7 +139,8 @@ export function registerDocDriftHandlers(): void {
 
 			return new Promise((resolve, reject) => {
 				child.on("close", (code) => {
-					currentProcess = null;
+					lines.end();
+					if (currentProcess === child) currentProcess = null;
 					if (code === 0 && result) {
 						broadcast(IPC_CHANNELS.DOC_DRIFT_RESULT, result);
 						resolve(result);
@@ -159,7 +153,7 @@ export function registerDocDriftHandlers(): void {
 				});
 
 				child.on("error", (err) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					const message = `Failed to start doc drift runner: ${err.message}`;
 					broadcast(IPC_CHANNELS.DOC_DRIFT_ERROR, message);
 					reject(new Error(message));
