@@ -888,7 +888,7 @@ message. WorkPilot's own integrations read other names, in the last column.
 | --- | --- | --- |
 | `github` | `GITHUB_PERSONAL_ACCESS_TOKEN` | `GITHUB_TOKEN`, or the `gh` CLI |
 | `brave-search` | `BRAVE_API_KEY` | — |
-| `jira` | `JIRA_URL`, `JIRA_USERNAME`, `JIRA_API_TOKEN` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` |
+| `jira` | `JIRA_URL`, `JIRA_USERNAME`, `JIRA_API_TOKEN` | `JIRA_URL`, `JIRA_EMAIL` (Cloud), `JIRA_API_TOKEN`, `JIRA_DEPLOYMENT` |
 | `azure-devops` | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_TOKEN` | `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PAT` |
 | `sentry` | `SENTRY_AUTH_TOKEN` | the same, for the « production incident » automation (the project's root `.env` or `.workpilot/.env`); on a server, each person's Sentry token. The app's own error reporting uses `SENTRY_DSN` |
 | `slack` | `SLACK_BOT_TOKEN` | — |

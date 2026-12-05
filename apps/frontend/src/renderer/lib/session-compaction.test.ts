@@ -7,7 +7,6 @@ import { describe, expect, it } from "vitest";
 import type { Subtask, SubtaskStatus, Task } from "../../shared/types";
 import {
 	compactSessionHistory,
-	injectCompactionContext,
 	MIN_PHASES_TO_COMPACT,
 } from "./session-compaction";
 
@@ -119,13 +118,3 @@ describe("compactSessionHistory", () => {
 	});
 });
 
-describe("injectCompactionContext", () => {
-	it("produces a single-line handoff string with key steps", () => {
-		const handoff = compactSessionHistory(createTask(manySubtasks(10)));
-		// biome-ignore lint/style/noNonNullAssertion: guarded by the 10-phase task
-		const line = injectCompactionContext(handoff!);
-		expect(line).toMatch(/^\[Session handoff\]/);
-		expect(line).toContain("Key steps:");
-		expect(line).not.toContain("\n");
-	});
-});

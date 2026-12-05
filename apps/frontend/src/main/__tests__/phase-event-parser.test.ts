@@ -6,7 +6,6 @@
 
 import { describe, expect, it } from "vitest";
 import {
-	hasPhaseMarker,
 	PHASE_MARKER_PREFIX,
 	parsePhaseEvent,
 } from "../agent/phase-event-parser";
@@ -388,42 +387,6 @@ describe("Phase Event Parser", () => {
 				expect(result?.phase).toBe("failed");
 				expect(result?.message).toContain("TypeError");
 			});
-		});
-	});
-
-	describe("hasPhaseMarker", () => {
-		it("should return true when marker present at start", () => {
-			const line = '__EXEC_PHASE__:{"phase":"coding","message":""}';
-			expect(hasPhaseMarker(line)).toBe(true);
-		});
-
-		it("should return true when marker present in middle", () => {
-			const line = 'Some prefix __EXEC_PHASE__:{"phase":"coding","message":""}';
-			expect(hasPhaseMarker(line)).toBe(true);
-		});
-
-		it("should return false when marker absent", () => {
-			const line = "Just a regular log line without marker";
-			expect(hasPhaseMarker(line)).toBe(false);
-		});
-
-		it("should return false for partial marker", () => {
-			const line = "__EXEC_PHASE";
-			expect(hasPhaseMarker(line)).toBe(false);
-		});
-
-		it("should return false for similar but different marker", () => {
-			const line = '__EXEC_PHASE_:{"phase":"coding"}';
-			expect(hasPhaseMarker(line)).toBe(false);
-		});
-
-		it("should return false for empty string", () => {
-			expect(hasPhaseMarker("")).toBe(false);
-		});
-
-		it("should be case-sensitive", () => {
-			const line = '__exec_phase__:{"phase":"coding","message":""}';
-			expect(hasPhaseMarker(line)).toBe(false);
 		});
 	});
 

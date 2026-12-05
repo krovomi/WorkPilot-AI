@@ -115,9 +115,7 @@ de modèles ou une raison courte (200 caractères), jamais le corps de la répon
 provider avec leur plan, jamais une clé ni un jeton : `team`, `enterprise`, `max`, `pro` pour un
 profil Claude (le `subscriptionType` que `claude-account-plan.ts` demande à Anthropic puis garde
 dans le profil), `api` pour un compte à clé, `unknown` sinon ; plus `isDefault` et `signedIn`.
-`hasClaudeOrganizationPlan()` dit si un compte Claude connecté est sur une organisation Team ou
-Enterprise : une feature réservée à ces plans s'allume d'elle-même dessus. Le renderer lit le même
-`subscriptionType` dans `getClaudeProfiles`.
+Le renderer lit le même `subscriptionType` dans `getClaudeProfiles`.
 
 ## Les comptes des outils CLI
 

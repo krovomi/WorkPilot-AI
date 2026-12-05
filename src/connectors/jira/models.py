@@ -40,7 +40,8 @@ class JiraUser:
         if not data:
             return None
         return cls(
-            account_id=data.get("accountId", ""),
+            # Jira Data Center names a user by ``name`` (no account id).
+            account_id=data.get("accountId") or data.get("name") or "",
             display_name=data.get("displayName", ""),
             email=data.get("emailAddress"),
             active=data.get("active", True),

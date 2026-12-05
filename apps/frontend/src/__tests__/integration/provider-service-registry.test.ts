@@ -8,7 +8,6 @@ import { describe, expect, it } from "vitest";
 import {
 	getModelsForProvider,
 	getProvider,
-	getProviders,
 	providerRegistry,
 } from "../../shared/services/providerRegistry";
 
@@ -259,12 +258,6 @@ describe("ProviderRegistry — Unit & Integration", () => {
 	});
 
 	describe("Utility functions", () => {
-		it("getProviders should return providers and status", async () => {
-			const result = await getProviders([]);
-			expect(result.providers).toBeDefined();
-			expect(result.providers.length).toBeGreaterThan(0);
-			expect(result.status).toBeDefined();
-		});
 
 		it("getProvider should return provider by name", () => {
 			const provider = getProvider("anthropic");

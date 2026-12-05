@@ -62,6 +62,9 @@ describe("what the renderer may send to Jira", () => {
 		expect(test({ ...fields, projectId: undefined })).toBe(true);
 		expect(test({ ...fields, extra: "x" })).toBe(false);
 		expect(test({ ...fields, apiToken: 7 })).toBe(false);
+		expect(test({ ...fields, deployment: "datacenter" })).toBe(true);
+		expect(test({ ...fields, deployment: undefined })).toBe(true);
+		expect(test({ ...fields, deployment: "mainframe" })).toBe(false);
 		expect(test({ ...fields, email: "x".repeat(4097) })).toBe(false);
 		expect(test([fields])).toBe(false);
 		expect(test(null)).toBe(false);

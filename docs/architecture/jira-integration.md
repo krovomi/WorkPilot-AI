@@ -1,16 +1,34 @@
 ---
 feature: Intégration Jira
 summary: >-
-  Les tickets Jira d'un projet glissés dans le Kanban : le processus principal appelle le runner
-  backend `runners/jira/connector_call.py` avec le Python de WorkPilot, chaque valeur en argument
-  et les identifiants du projet dans l'environnement seulement ; les échecs connus voyagent comme
-  un code que l'écran traduit.
+  Les tickets Jira d'un projet dans le Kanban, sur Jira Cloud (jeton d'API, avec ou sans portées)
+  comme sur Data Center (jeton d'accès personnel) : le main appelle le runner
+  `runners/jira/connector_call.py` avec le Python de WorkPilot, valeurs en argument, identifiants
+  dans l'environnement ; un échec connu voyage comme un code que l'écran traduit.
 ---
 
 # Intégration Jira
 
 Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `JIRA_EMAIL`,
-`JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)) et `JIRA_PROJECT_KEY`.
+`JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)), `JIRA_PROJECT_KEY` et
+`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`).
+
+## Cloud ou Data Center
+
+| | Jira Cloud | Jira Data Center / Server |
+|---|---|---|
+| Choisi par | adresse `*.atlassian.net` (ou `JIRA_DEPLOYMENT=cloud`) | toute autre adresse (ou `datacenter`) |
+| Identifiants | e-mail + jeton d'API, HTTP Basic | jeton d'accès personnel, `Authorization: Bearer` |
+| API | REST v3, texte riche en ADF | REST v2, texte brut |
+| Recherche | `/search/jql`, pages par `nextPageToken` | `/search`, pages par `startAt` jusqu'à `total` |
+| Utilisateur | `accountId` | `name` |
+
+Un jeton Cloud créé **avec portées** ne répond que par la passerelle d'Atlassian,
+`https://api.atlassian.com/ex/jira/{cloudId}`. Quand le site refuse le jeton (401),
+`JiraClient.connect` demande au site son `cloudId` (`/_edge/tenant_info`, sans identifiants, sans
+suivre de redirection, id accepté s'il n'a que des lettres, chiffres et tirets) et réessaie une
+fois par la passerelle. Les liens de pièces jointes, qui nomment le site, sont alors relus par
+la passerelle. L'écran rappelle qu'un jeton d'API Atlassian expire au plus tard au bout d'un an.
 
 ## Chemin d'un appel
 
@@ -27,8 +45,9 @@ Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `
 
 ## Lecture des tickets
 
-`/rest/api/3/search/jql` pagine par `nextPageToken` (ni `startAt`, ni `total`) :
-`JiraConnector.search_issues` lit les pages de 100 jusqu'au nombre demandé ou `isLast`. La clé de
+Sur Cloud, `/rest/api/3/search/jql` pagine par `nextPageToken` (ni `startAt`, ni `total`) :
+`JiraConnector.search_issues` lit les pages de 100 jusqu'au nombre demandé ou `isLast`. Sur Data
+Center, `/rest/api/2/search` pagine par `startAt`. La clé de
 projet est citée dans le JQL (`project = "WP"`). Un ticket hors de la liste se lit par sa clé
 (`get_issue`).
 
@@ -37,9 +56,11 @@ projet est citée dans le JQL (`project = "WP"`). Un ticket hors de la liste se 
 `renderer/lib/jira-import.ts` donne les métadonnées de la carte : clé, lien, statut, type,
 critères d'acceptation, priorité et catégorie. Jira répond les types et les priorités dans la
 langue du compte : les deux sont lus en anglais et en français ; un type inconnu laisse la
-catégorie au classifieur (`apps/backend/tasks/classify.py`). Les images jointes sont téléchargées
-par le processus principal (`shared/jira-attachments.ts`), jamais vers un autre hôte que
-l'instance.
+catégorie au classifieur (`apps/backend/tasks/classify.py`). Les images jointes (PNG, JPEG, GIF,
+WebP, SVG ; 5 Mo et 10 images au plus) sont téléchargées par le runner (`get_image_attachments`,
+`JiraClient.download`) avec les identifiants du projet, jamais vers un autre hôte que le site ou
+la passerelle, sans suivre de redirection ; `shared/jira-attachments.ts` en fait des pièces
+jointes de tâche.
 
 Rien ne repart encore vers Jira : l'ancien interrupteur « Synchro auto » n'était lu par rien et a
 été retiré.
