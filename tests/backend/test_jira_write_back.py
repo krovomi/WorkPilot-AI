@@ -23,17 +23,13 @@ from tests.backend.test_jira_server import (  # noqa: F401  (fixture)
 
 _PR = "https://github.com/acme/shop/pull/7"
 
+#: The runner's own ``call``, before the ``server`` fixture fakes it.
+_RUNNER_CALL = __import__("runners.jira.connector_call", fromlist=["call"]).call
+
 
 @pytest.fixture
-def ops(monkeypatch, server):  # noqa: F811
-    """The runner offers lot 4's operations; each answers an empty object."""
-    from runners.jira import connector_call
-
-    monkeypatch.setattr(
-        connector_call,
-        "OPERATIONS",
-        (*connector_call.OPERATIONS, "link_pull_request", "move_issue"),
-    )
+def ops(server):  # noqa: F811
+    """Lot 4's operations of the runner each answer an empty object."""
     server["answers"]["link_pull_request"] = {}
     server["answers"]["move_issue"] = {}
     return server
@@ -196,9 +192,17 @@ async def test_without_configuration_or_token_nothing_is_called(ops):
     assert _jira_calls(ops) == []
 
 
-async def test_an_operation_the_runner_lacks_is_skipped(server):  # noqa: F811
+async def test_an_operation_the_runner_lacks_is_skipped(server, monkeypatch):  # noqa: F811
+    from runners.jira import connector_call
     from shared_features.jira_write_back import write_back
 
+    # An older runner, without lot 4's operations.
+    offered = tuple(
+        op
+        for op in connector_call.OPERATIONS
+        if op not in {"link_pull_request", "move_issue"}
+    )
+    monkeypatch.setattr(connector_call, "OPERATIONS", offered)
     await _configure(server, statusOnPr="31")
     card = _card(server)
     await write_back(_ended(server))
@@ -457,3 +461,46 @@ async def test_an_issue_already_there_is_marked_and_not_moved_again(ops):
     await write_back(_ended(ops, phase="merge", pr=""))
     assert len(_jira_calls(ops)) == 1
     assert _meta(card)["jiraMovedOnMerge"] == "41"
+
+
+async def test_the_runner_does_what_the_server_asks(server, monkeypatch):  # noqa: F811
+    """Through the runner's real operations, down to the Jira connector."""
+    from runners.jira import connector_call
+    from shared_features.jira_write_back import write_back
+
+    done: list[tuple[Any, ...]] = []
+
+    class Connector:
+        def add_remote_link(self, key: str, url: str, title: str) -> None:
+            done.append(("link", key, url, title))
+
+        def add_link_comment(self, key: str, text: str, url: str) -> None:
+            done.append(("comment", key, url))
+
+        def move_to_status(self, key: str, status_id: str) -> dict[str, Any]:
+            done.append(("move", key, status_id))
+            return {"moved": True, "status": "In review"}
+
+    monkeypatch.setattr(connector_call, "call", _RUNNER_CALL)
+    monkeypatch.setattr(
+        connector_call,
+        "_connector",
+        lambda: (Connector(), "https://acme.atlassian.net"),
+    )
+    await _configure(server, statusOnPr="31", statusOnMerge="41")
+    card = _card(server)
+    await write_back(_ended(server))
+    await write_back(_ended(server, phase="merge", pr=""))
+
+    assert done == [
+        ("link", "SHOP-1", _PR, _PR),
+        ("comment", "SHOP-1", _PR),
+        ("move", "SHOP-1", "31"),
+        ("move", "SHOP-1", "41"),
+    ]
+    meta = _meta(card)
+    assert (meta["jiraPrLinked"], meta["jiraMovedOnPr"], meta["jiraMovedOnMerge"]) == (
+        _PR,
+        "31",
+        "41",
+    )
