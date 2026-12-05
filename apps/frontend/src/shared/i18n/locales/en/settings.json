@@ -1880,7 +1880,6 @@
 		"connectionFailed": "Connection failed",
 		"instance": "Instance",
 		"required": "*",
-		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
@@ -1921,7 +1920,8 @@
 			}
 		},
 		"triggerMemoryConflict": "When a teammate's sync brings a memory that contradicts another one",
-		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail)."
+		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail).",
+		"webhookUrl": "Webhook URL ({{channel}})"
 	},
 	"cicd": {
 		"title": "CI/CD Pipeline",

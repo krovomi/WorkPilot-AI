@@ -126,4 +126,18 @@ describe("unmergedSiblingBlocker", () => {
 		} as Task;
 		expect(unmergedSiblingBlocker(second, [stranger, second])).toBeUndefined();
 	});
+
+	it("is none for a task outside any split, and for an abandoned or archived part", () => {
+		const first = part("012-oauth-part1", 1);
+		const second = part("012-oauth-part2", 2);
+		const lone = { ...second, metadata: { blockedBy: ["012-oauth-part1"] } } as Task;
+		expect(unmergedSiblingBlocker(lone, [first, lone])).toBeUndefined();
+		expect(unmergedSiblingBlocker(second, [first, second])).toBe(first);
+		const abandoned = part("012-oauth-part1", 1, { status: "error" });
+		abandoned.metadata = { ...abandoned.metadata, abandoned: true } as Task["metadata"];
+		expect(unmergedSiblingBlocker(second, [abandoned, second])).toBeUndefined();
+		const archived = part("012-oauth-part1", 1);
+		archived.metadata = { ...archived.metadata, archivedAt: "2026-12-01" } as Task["metadata"];
+		expect(unmergedSiblingBlocker(second, [archived, second])).toBeUndefined();
+	});
 });
