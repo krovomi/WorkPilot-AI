@@ -90,18 +90,6 @@ function setStatus(
 }
 
 /**
- * Update an idea's status
- */
-export async function updateIdeaStatus(
-	_event: IpcMainInvokeEvent,
-	projectId: string,
-	ideaId: string,
-	status: IdeationStatus,
-): Promise<IPCResult> {
-	return setStatus(projectId, ideaId, status, "Failed to update idea");
-}
-
-/**
  * Dismiss a single idea
  */
 export async function dismissIdea(
