@@ -9,7 +9,6 @@ from pathlib import Path
 
 import ideation.analyzer as analyzer_module
 import ideation.generator as generator_module
-import ideation.phase_executor as executor_module
 import ideation.runner as runner_module
 import ideation.script_runner as script_module
 import pytest
