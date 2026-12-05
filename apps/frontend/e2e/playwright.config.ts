@@ -15,6 +15,8 @@ import { defineConfig } from "@playwright/test";
 export default defineConfig({
 	testDir: ".",
 	testMatch: "**/*.e2e.ts",
+	// Pays the cold first start of Electron before the first spec (warm-up.ts).
+	globalSetup: "./warm-up.ts",
 	timeout: 90_000,
 	expect: {
 		timeout: 10_000,
