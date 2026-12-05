@@ -1997,6 +1997,7 @@
 			"github_token": "GitHub token",
 			"gitlab_token": "GitLab token",
 			"jira_token": "Jira API token",
+			"jira_email": "Jira e-mail (Atlassian account, when it is not your sign-in address)",
 			"linear_api_key": "Linear API key",
 			"azure_pat": "Azure DevOps personal access token",
 			"sentry_token": "Sentry token"
@@ -2004,6 +2005,7 @@
 		"stored": "Stored",
 		"placeholder": "Paste a token",
 		"replacePlaceholder": "Paste a new token to replace it",
+		"emailPlaceholder": "name@company.com",
 		"save": "Save",
 		"remove": "Remove from the server",
 		"unavailable": "The server could not be reached"

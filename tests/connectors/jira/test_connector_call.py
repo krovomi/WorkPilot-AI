@@ -244,3 +244,30 @@ def test_the_script_runs_with_its_values_as_arguments(tmp_path):
         json.loads(result.stdout.strip().splitlines()[-1])["code"]
         == "JIRA_INVALID_ISSUE_KEY"
     )
+
+
+def test_the_server_settings_replace_the_environment(monkeypatch):
+    """A call the team server makes reads its own settings, never the
+    environment, and only for that call."""
+    from runners.jira import connector_call
+
+    monkeypatch.setenv("JIRA_URL", "https://env.atlassian.net")
+    monkeypatch.setenv("JIRA_PROJECT_KEY", "ENV")
+    seen: list[tuple[str, str]] = []
+
+    def fake(operation, params):
+        seen.append(
+            (
+                connector_call._setting("JIRA_URL"),
+                connector_call._setting("JIRA_PROJECT_KEY"),
+            )
+        )
+        return operation
+
+    monkeypatch.setattr(connector_call, "call", fake)
+    settings = {"JIRA_URL": "https://team.atlassian.net"}
+    assert (
+        connector_call.call_with(settings, "test_connection", {}) == "test_connection"
+    )
+    assert seen == [("https://team.atlassian.net", "")]
+    assert connector_call._setting("JIRA_URL") == "https://env.atlassian.net"

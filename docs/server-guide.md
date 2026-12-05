@@ -176,6 +176,7 @@ Les plus utilisées :
 | `WORKPILOT_SELF_APPROVAL` | `when-alone` | `deny` pour qu'un auteur n'approuve jamais sa propre carte, `allow` pour une équipe d'une personne |
 | `WORKPILOT_APPROVAL_QUORUM` | `low=1,medium=1,high=1` | plusieurs approbations selon la criticité |
 | `WORKPILOT_GITLAB_HOSTS` | — (gitlab.com) | une instance GitLab auto-hébergée |
+| `WORKPILOT_JIRA_HOSTS` | — (Jira Cloud toujours) | un Jira Data Center / Server de l'équipe |
 | `WORKPILOT_PUSH_ENABLED` | `false` | notifications sur le téléphone |
 | `WORKPILOT_NEEDS_YOU_ENABLED` | `false` | alertes « Besoin de toi » sur ntfy, Telegram ou Teams |
 | `GIT_AUTHOR_NAME`, `GIT_AUTHOR_EMAIL` | WorkPilot Server | l'identité des commits faits par le serveur |
