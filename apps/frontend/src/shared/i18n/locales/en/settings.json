@@ -548,69 +548,124 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Scheduled Tasks",
-		"description": "Recurring and one-off tasks managed by the scheduler.",
-		"addTask": "Add Task",
-		"table": {
-			"task": "Task",
-			"cron": "Cron",
-			"priority": "Priority",
-			"status": "Status",
-			"nextRun": "Next Run"
-		},
-		"settings": {
-			"title": "Scheduler Settings",
-			"description": "Global configuration for the background task scheduler.",
+	"planner": {
+		"title": "Scheduled tasks",
+		"description": "Cards your projects create on a schedule: each scheduled task is an automation of its project. A chain creates several cards that start one after the other.",
+		"engine": {
+			"title": "Scheduler",
+			"description": "Looks at the clock for the scheduled tasks of this computer's projects. A team project's tasks are run by the server.",
+			"reading": "Reading the scheduler's state…",
+			"running": "Running",
+			"stopped": "Stopped",
+			"lastCheck": "Last check {{at}}",
+			"noCheckYet": "No check yet",
+			"nextCheck": "next check {{at}}",
+			"stoppedWarning": "The scheduled tasks of this computer's projects will not run until the scheduler starts again.",
+			"start": "Start",
+			"stop": "Stop",
+			"statusError": "The scheduler's state could not be read: {{error}}",
 			"autoStart": {
-				"label": "Auto-start scheduler",
-				"description": "Start the scheduler daemon when the app launches"
+				"label": "Start the scheduler with the app",
+				"description": "Off: the scheduler waits for Start each time the app opens."
 			},
 			"checkInterval": {
-				"label": "Check interval (seconds)",
-				"description": "How often the scheduler checks for due tasks"
+				"label": "Check interval",
+				"value": "{{seconds}} s",
+				"description": "How often the scheduler looks for due tasks; read again at each check once the settings are saved. The projects' other automations keep their 5-minute pass."
 			}
 		},
-		"chains": {
-			"title": "Task Chains",
-			"description": "Sequential task pipelines. When one task completes, the next starts automatically. Optionally stop on error.",
-			"noChains": "No task chains configured"
+		"list": {
+			"title": "Scheduled tasks",
+			"add": "Add a scheduled task",
+			"empty": "No scheduled task yet. Add one here, or an « At a time of day » rule in a project's Automations.",
+			"noProject": "Add a project first: a scheduled task creates its cards in a project.",
+			"loadFailed": "{{project}}: its scheduled tasks could not be read ({{error}}).",
+			"columns": {
+				"task": "Task",
+				"when": "When",
+				"status": "Status",
+				"lastRun": "Last run",
+				"nextRun": "Next run",
+				"actions": "Actions"
+			},
+			"server": "Server",
+			"chain_one": "Chain of {{count}} card",
+			"chain_other": "Chain of {{count}} cards",
+			"drafts": "Drafts",
+			"starts": "Starts by itself",
+			"status": {
+				"active": "Active",
+				"paused": "Paused",
+				"error": "Error"
+			},
+			"never": "Never",
+			"noNextRun": "—",
+			"confirmDelete": {
+				"title": "Delete « {{name}} »?",
+				"description": "The task is removed from {{project}}. The cards it already created stay on the board."
+			}
 		},
-		"status": {
-			"pending": "pending",
-			"running": "running",
-			"paused": "paused",
-			"completed": "completed",
-			"failed": "failed"
+		"editor": {
+			"addTitle": "New scheduled task",
+			"editTitle": "Edit « {{name}} »",
+			"project": "Project",
+			"name": "Name",
+			"when": "When",
+			"modes": {
+				"days": "Days and time",
+				"cron": "Cron expression"
+			},
+			"cron": "Cron expression",
+			"cronHelp": "Minute, hour, day of month, month, day of week. Example: 0 9 * * 1-5.",
+			"cronInvalid": "Not five valid fields (minute hour day-of-month month day-of-week).",
+			"nextRuns": "Next runs: {{list}}",
+			"noNextRun": "This expression never fires in the next five years.",
+			"timeZone": "Times are those of the machine that runs the task: this computer, or the server for a team project.",
+			"title": "Card title",
+			"prompt": "What the agent has to do",
+			"incomplete": "To save, fill in the name, the card title and description, a valid schedule, and every card of the chain.",
+			"chain": {
+				"title": "Then, in order",
+				"description": "Cards created with the first one, each blocked by the previous one.",
+				"step": "Card {{n}}",
+				"stepTitle": "Title of card {{n}}",
+				"stepPrompt": "Description of card {{n}}",
+				"moveUp": "Move card {{n}} up",
+				"moveDown": "Move card {{n}} down",
+				"remove": "Remove card {{n}}",
+				"add": "Add a card",
+				"max": "At most {{max}} cards follow the first one.",
+				"drafts": "Drafts: every card of the chain waits for you to start it.",
+				"starts": "The first card starts by itself, then each one when the previous card is done."
+			},
+			"save": "Save the task"
+		},
+		"chains": {
+			"title": "Chains in progress",
+			"description": "The latest run of each chained task, card by card.",
+			"empty": "No chain has run yet.",
+			"startedAt": "created {{at}}",
+			"state": {
+				"waiting": "Waiting",
+				"running": "In progress",
+				"done": "Done",
+				"missing": "No longer on the board"
+			}
 		},
 		"cronReference": {
-			"title": "Cron Expression Reference",
-			"description": "Standard 5-field POSIX cron syntax: minute hour day-of-month month day-of-week",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Cron expressions",
+			"description": "Five fields: minute hour day-of-month month day-of-week (0 or 7 is Sunday). Numbers, *, lists, ranges and steps; no names.",
+			"expression": "Expression",
+			"meaning": "Meaning",
+			"use": "Use",
+			"useLabel": "Use {{cron}}",
 			"examples": {
 				"daily": "Every day at 22:00",
 				"every15min": "Every 15 minutes",
 				"weekly": "Every Monday at 03:00",
 				"monthly": "First day of each month at midnight",
-				"workHours": "Every hour, Mon-Fri, 9 AM to 5 PM"
+				"workHours": "Every hour from 9:00 to 17:00, Monday to Friday"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Daily security scan",
-				"nextRun": "Tonight 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Weekly dependency update",
-				"nextRun": "Monday 03:00"
-			},
-			"hourlyLog": {
-				"name": "Hourly log check"
-			},
-			"ciPipeline": "CI Pipeline"
 		}
 	},
 	"apiProfiles": {
