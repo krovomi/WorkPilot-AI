@@ -7,12 +7,14 @@
  */
 
 import { describe, expect, it, vi } from "vitest";
-import type { ForgeAccountView } from "../../../shared/types/forge-accounts";
+import type { ForgeAccountView, ForgeKind } from "../../../shared/types/forge-accounts";
 import { forgeAccountProbe, testForgeAccount } from "../forge-account-test";
 
 const TOKEN = "pat-test-0000";
 
-function account(over: Partial<ForgeAccountView>): ForgeAccountView {
+function account(
+	over: Partial<ForgeAccountView> & { forge?: ForgeKind },
+): ForgeAccountView & { forge: ForgeKind } {
 	return { id: "a", forge: "github", label: "x", host: "https://github.com", hasToken: true, createdAt: "", ...over };
 }
 
@@ -54,6 +56,15 @@ describe("forgeAccountProbe", () => {
 });
 
 describe("testForgeAccount", () => {
+	it("hands a Jira account to the Jira runner's test", async () => {
+		const testJira = vi.fn(async () => ({ ok: true, username: "me@x.test" }));
+		const fetchImpl = vi.fn();
+		const jira = { ...account({}), forge: "jira" as const, host: "https://x.atlassian.net" };
+		expect(await testForgeAccount(jira, TOKEN, fetchImpl, testJira)).toEqual({ ok: true, username: "me@x.test" });
+		expect(testJira).toHaveBeenCalledWith(jira, TOKEN);
+		expect(fetchImpl).not.toHaveBeenCalled();
+	});
+
 	it("needs a token", async () => {
 		const fetchImpl = vi.fn();
 		expect(await testForgeAccount(account({}), undefined, fetchImpl)).toEqual({ ok: false, error: "No token saved" });

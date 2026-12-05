@@ -54,15 +54,30 @@ export interface WorkItemPicker<T extends PanelWorkItem> {
 	readonly reset: () => void;
 }
 
-export function useWorkItemPicker<T extends PanelWorkItem>(items: T[]): WorkItemPicker<T> {
+/**
+ * A tracker that searches itself (Jira): the words typed go to the tracker,
+ * which answers the matching items, so the list is not narrowed by them
+ * again here; its types and statuses are the project's, not only those of
+ * the items read.
+ */
+export interface RemoteSearchOptions {
+	readonly types?: readonly string[];
+	readonly states?: readonly string[];
+	/** A search the tracker is not asked (an item key): the list read is narrowed by it here. */
+	readonly isLocalSearch?: (text: string) => boolean;
+}
+
+export function useWorkItemPicker<T extends PanelWorkItem>(items: T[], remote?: RemoteSearchOptions): WorkItemPicker<T> {
 	const [query, setQuery] = useState("");
 	const [type, setType] = useState(ALL);
 	const [state, setState] = useState(ALL);
 	const [selectedIds, setSelectedIds] = useState<ReadonlySet<T["id"]>>(new Set());
 	const trimmed = query.trim();
 
+	const isLocalSearch = remote ? (remote.isLocalSearch ?? (() => false)) : () => true;
+	const localText = isLocalSearch(trimmed);
 	const filtered = useMemo(() => {
-		const needle = trimmed.toLowerCase();
+		const needle = localText ? trimmed.toLowerCase() : "";
 		return items.filter(
 			(item) =>
 				(!needle ||
@@ -72,9 +87,17 @@ export function useWorkItemPicker<T extends PanelWorkItem>(items: T[]): WorkItem
 				(type === ALL || item.workItemType === type) &&
 				(state === ALL || item.state === state),
 		);
-	}, [items, trimmed, type, state]);
-	const types = useMemo(() => sorted(items.map((item) => item.workItemType)), [items]);
-	const states = useMemo(() => sorted(items.map((item) => item.state)), [items]);
+	}, [items, trimmed, type, state, localText]);
+	const remoteTypes = remote?.types;
+	const remoteStates = remote?.states;
+	const types = useMemo(
+		() => sorted([...(remoteTypes ?? []), ...items.map((item) => item.workItemType)]),
+		[items, remoteTypes],
+	);
+	const states = useMemo(
+		() => sorted([...(remoteStates ?? []), ...items.map((item) => item.state)]),
+		[items, remoteStates],
+	);
 	const selectedShown = filtered.filter((item) => selectedIds.has(item.id)).length;
 	const allChecked = selectedShown === 0 ? false : selectedShown === filtered.length || "indeterminate";
 

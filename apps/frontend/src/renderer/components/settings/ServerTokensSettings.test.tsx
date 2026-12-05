@@ -53,8 +53,16 @@ describe("ServerTokensSettings", () => {
 		render(<ServerTokensSettings />);
 		const field = await screen.findByLabelText(/Linear API key/);
 		fireEvent.change(field, { target: { value: "lin_test0000" } });
-		fireEvent.click(screen.getAllByRole("button", { name: "Save" })[3]);
+		fireEvent.click(screen.getAllByRole("button", { name: "Save" })[4]);
 		expect(await screen.findByRole("alert")).toHaveTextContent("Invalid token");
+	});
+
+	it("asks the Jira e-mail as an address, not as a hidden token", async () => {
+		render(<ServerTokensSettings />);
+		const email = await screen.findByLabelText(/Jira e-mail/);
+		expect(email).toHaveAttribute("type", "email");
+		expect(email).toHaveAttribute("placeholder", "name@company.com");
+		expect(screen.getByLabelText(/Jira API token/)).toHaveAttribute("type", "password");
 	});
 
 	it.each([

@@ -21,6 +21,7 @@
  */
 
 import {
+	type AccountKind,
 	FORGE_KINDS,
 	type ForgeAccountView,
 	type ForgeKind,
@@ -28,12 +29,13 @@ import {
 import { type ProjectLocation, readProjectEnv } from "../project-env-file";
 import { type ForgeAccountStore, forgeAccountStore } from "./forge-accounts";
 
-/** The project variable naming each forge's account. */
-export const FORGE_ACCOUNT_KEYS: Readonly<Record<ForgeKind, string>> = {
+/** The project variable naming each forge's account (and Jira's, lent by `jira-account.ts`). */
+export const FORGE_ACCOUNT_KEYS: Readonly<Record<AccountKind, string>> = {
 	github: "GITHUB_ACCOUNT_ID",
 	gitlab: "GITLAB_ACCOUNT_ID",
 	azure_devops: "AZURE_DEVOPS_ACCOUNT_ID",
 	bitbucket: "BITBUCKET_ACCOUNT_ID",
+	jira: "JIRA_ACCOUNT_ID",
 };
 
 type Vars = Record<string, string>;
@@ -60,7 +62,7 @@ const LEND: Readonly<
 };
 
 /** The account id a project names for `forge`, or "" when it names none. */
-export function projectForgeAccountId(vars: Vars, forge: ForgeKind): string {
+export function projectForgeAccountId(vars: Vars, forge: AccountKind): string {
 	return (vars[FORGE_ACCOUNT_KEYS[forge]] ?? "").trim();
 }
 

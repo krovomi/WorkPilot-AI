@@ -245,11 +245,6 @@ export function blockLabelKey(type: string): string {
 	return BY_TYPE[type]?.labelKey ?? type;
 }
 
-/** Accent colour for a type, falling back to the neutral custom accent. */
-export function blockAccent(type?: string): string {
-	return blockMeta(type)?.accent ?? "#64748b";
-}
-
 /**
  * Stacks offered for a block type. A type absent from this table is created
  * straight away instead of opening the technology dialog — asking "which

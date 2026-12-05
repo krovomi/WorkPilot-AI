@@ -54,6 +54,55 @@ describe("what the renderer may send to Jira", () => {
 		}
 	});
 
+	it("takes a search of known fields, each within the runner's bounds", () => {
+		const search = IPC_CHANNELS.JIRA_SEARCH_ISSUES;
+		expect(allowed(search, {})).toBe(true);
+		expect(
+			allowed(search, {
+				text: "login",
+				jql: "labels = a",
+				mine: true,
+				currentSprint: false,
+				openOnly: true,
+				types: ["Bug"],
+				statuses: ["To Do"],
+				cursor: "eyJ0b2tlbiI6MX0=",
+				maxResults: 50,
+			}),
+		).toBe(true);
+		for (const bad of [
+			{ other: 1 },
+			{ text: "x".repeat(201) },
+			{ jql: "x".repeat(2001) },
+			{ mine: "yes" },
+			{ types: "Bug" },
+			{ types: Array(21).fill("Bug") },
+			{ statuses: ["s".repeat(256)] },
+			{ cursor: "a b" },
+			{ cursor: "" },
+			{ maxResults: 101 },
+			{ maxResults: 0 },
+			null,
+			[],
+			"text",
+		]) {
+			expect(allowed(search, bad)).toBe(false);
+		}
+		expect(allowed(search)).toBe(false);
+		expect(allowed(search, {}, "extra")).toBe(false);
+	});
+
+	it("takes 1 to 100 issue keys to read again, and nothing to read the project's types", () => {
+		const keys = IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY;
+		expect(allowed(keys, ["WP-1", "WP-2"])).toBe(true);
+		expect(allowed(keys, [])).toBe(false);
+		expect(allowed(keys, Array(101).fill("WP-1"))).toBe(false);
+		expect(allowed(keys, ["WP-1/x"])).toBe(false);
+		expect(allowed(keys, "WP-1")).toBe(false);
+		expect(allowed(IPC_CHANNELS.JIRA_GET_PROJECT_META)).toBe(true);
+		expect(allowed(IPC_CHANNELS.JIRA_GET_PROJECT_META, "x")).toBe(false);
+	});
+
 	it("takes the connection test's own fields, project id optional", () => {
 		const test = (...args: unknown[]) => jiraArgsAllowed(IPC_CHANNELS.JIRA_TEST_CONNECTION, args);
 		const fields = { instanceUrl: "https://x.atlassian.net", email: "a@b.c", apiToken: "t" };
@@ -62,6 +111,11 @@ describe("what the renderer may send to Jira", () => {
 		expect(test({ ...fields, projectId: undefined })).toBe(true);
 		expect(test({ ...fields, extra: "x" })).toBe(false);
 		expect(test({ ...fields, apiToken: 7 })).toBe(false);
+		expect(test({ ...fields, deployment: "datacenter" })).toBe(true);
+		expect(test({ ...fields, deployment: undefined })).toBe(true);
+		expect(test({ ...fields, deployment: "mainframe" })).toBe(false);
+		expect(test({ ...fields, accountId: "acc-1" })).toBe(true);
+		expect(test({ ...fields, accountId: 7 })).toBe(false);
 		expect(test({ ...fields, email: "x".repeat(4097) })).toBe(false);
 		expect(test([fields])).toBe(false);
 		expect(test(null)).toBe(false);

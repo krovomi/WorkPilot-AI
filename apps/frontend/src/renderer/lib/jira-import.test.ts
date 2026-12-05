@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { jiraCategory, jiraImportMetadata, jiraPriority } from "./jira-import";
+import {
+	importedJiraKeys,
+	jiraBoardMetadata,
+	jiraCategory,
+	jiraImportMetadata,
+	jiraPlannedSprint,
+	jiraPriority,
+	jiraTrackedMetadata,
+} from "./jira-import";
 
 describe("what a Jira issue becomes on a card", () => {
 	it("reads priorities in English and French, medium when unknown", () => {
@@ -54,5 +62,88 @@ describe("what a Jira issue becomes on a card", () => {
 		expect(jiraImportMetadata({ id: "WP-4", title: "t", state: "s", workItemType: "x", tags: [] })).not.toHaveProperty(
 			"acceptanceCriteria",
 		);
+	});
+});
+
+describe("the agile fields of a Jira issue", () => {
+	const item = {
+		id: "WP-5",
+		title: "t",
+		state: "In Review",
+		stateCategory: "indeterminate" as const,
+		workItemType: "Story",
+		tags: ["api", "API", " front  end ", "x".repeat(31)],
+		components: ["\u0007bad", "Billing", "Payments"],
+		storyPoints: 8,
+		sprints: [
+			{ id: 1, name: "Sprint 1", state: "closed" as const },
+			{ id: 3, name: "Sprint 3", state: "future" as const },
+			{ id: 2, name: "Sprint 2", state: "active" as const },
+		],
+		parent: { key: "WP-1", summary: "Billing", type: "Epic" },
+		epic: { key: "WP-1", summary: "Billing" },
+	};
+
+	it("keeps what Jira says of the issue's place in the work", () => {
+		expect(jiraTrackedMetadata(item)).toEqual({
+			jiraState: "In Review",
+			jiraType: "Story",
+			jiraStateCategory: "indeterminate",
+			jiraStoryPoints: 8,
+			jiraSprint: { id: 2, name: "Sprint 2", state: "active" },
+			jiraParent: { key: "WP-1", summary: "Billing", type: "Epic" },
+			jiraEpic: { key: "WP-1", summary: "Billing" },
+			jiraComponents: ["\u0007bad", "Billing", "Payments"],
+		});
+	});
+
+	it("clears what the issue no longer has", () => {
+		expect(
+			jiraTrackedMetadata({
+				id: "WP-6",
+				title: "t",
+				state: "Done",
+				stateCategory: null,
+				workItemType: "Bug",
+				tags: [],
+				storyPoints: Number.NaN,
+				sprints: [{ id: 1, name: "Sprint 1", state: "closed" }],
+				components: [],
+			}),
+		).toEqual({
+			jiraState: "Done",
+			jiraType: "Bug",
+			jiraStateCategory: undefined,
+			jiraStoryPoints: undefined,
+			jiraSprint: { id: 1, name: "Sprint 1", state: "closed" },
+			jiraParent: undefined,
+			jiraEpic: undefined,
+			jiraComponents: undefined,
+		});
+	});
+
+	it("fills the board's labels and sub-project, the planned sprint apart", () => {
+		expect(jiraBoardMetadata(item)).toEqual({ labels: ["api", "front end"], area: "Billing" });
+		expect(jiraBoardMetadata({ ...item, tags: [], components: undefined })).toEqual({});
+		expect(jiraPlannedSprint(item)).toEqual({ id: 2, name: "Sprint 2", state: "active" });
+		expect(jiraPlannedSprint({ sprints: [item.sprints[0], item.sprints[1]] })?.id).toBe(3);
+		expect(jiraPlannedSprint({ sprints: [item.sprints[0]] })).toBeUndefined();
+		expect(jiraPlannedSprint({})).toBeUndefined();
+	});
+
+	it("puts it all on the card, without empty keys", () => {
+		const metadata = jiraImportMetadata(item);
+		expect(metadata).toMatchObject({ jiraStoryPoints: 8, labels: ["api", "front end"], area: "Billing" });
+		expect(Object.values(metadata)).not.toContain(undefined);
+	});
+
+	it("names the issues already on the board, whatever their case", () => {
+		const keys = importedJiraKeys([
+			{ metadata: { jiraIdentifier: "wp-1" } },
+			{ metadata: { jiraIdentifier: "" } },
+			{ metadata: {} },
+			{},
+		]);
+		expect([...keys]).toEqual(["WP-1"]);
 	});
 });

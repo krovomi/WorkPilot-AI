@@ -36,7 +36,8 @@ def jira(fake_api):
 
 @pytest.fixture
 def client(jira) -> JiraClient:
-    built = JiraClient(base_url=jira.url, email=EMAIL, token=TOKEN)
+    # The fake Jira is a local address: name the deployment it answers as.
+    built = JiraClient(base_url=jira.url, email=EMAIL, token=TOKEN, deployment="cloud")
     built.connect()
     return built
 
@@ -68,12 +69,15 @@ class TestClient:
             "base_url": jira.url,
             "email": EMAIL,
             "connected": "True",
+            "deployment": "cloud",
+            "gateway": "False",
         }
 
     def test_from_env_connects(self, jira, monkeypatch):
         monkeypatch.setenv("JIRA_URL", jira.url)
         monkeypatch.setenv("JIRA_EMAIL", EMAIL)
         monkeypatch.setenv("JIRA_API_TOKEN", TOKEN)
+        monkeypatch.setenv("JIRA_DEPLOYMENT", "cloud")
 
         assert JiraClient.from_env().is_connected
         assert JiraConnector.from_env().is_connected

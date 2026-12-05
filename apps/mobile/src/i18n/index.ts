@@ -41,6 +41,7 @@ export function describeError(err: unknown): string {
 		if (err.status === 401) return i18n.t("errors.signed_out");
 		if (err.status === 403) return i18n.t("errors.forbidden");
 		if (err.status === 429) return i18n.t("errors.too_many");
+		if (err.code && i18n.exists(`errors.codes.${err.code}`)) return i18n.t(`errors.codes.${err.code}`);
 		return i18n.t("errors.generic", { message: err.message });
 	}
 	if (err instanceof ApprovalWaiting) {
