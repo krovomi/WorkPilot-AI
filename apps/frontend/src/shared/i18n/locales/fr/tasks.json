@@ -178,7 +178,8 @@
 		"syncFromBranch": "Synchroniser depuis une branche",
 		"duplicate": "Dupliquer",
 		"duplicateSuffix": "(copie)",
-		"estimate": "Estimer la complexité"
+		"estimate": "Estimer la complexité",
+		"refreshFromJira": "Actualiser depuis Jira"
 	},
 	"confirmDelete": {
 		"title": "Supprimer la tâche",
@@ -835,6 +836,7 @@
 				"type": "Type",
 				"area": "Sous-projet",
 				"sprint": "Sprint",
+				"epic": "Épopée (Jira)",
 				"source": "Origine",
 				"parent": "Tâche découpée"
 			},
@@ -847,6 +849,7 @@
 				"type": "Pas encore de type",
 				"area": "Sans sous-projet",
 				"sprint": "Backlog (sans sprint)",
+				"epic": "Sans épopée",
 				"source": "Sans origine",
 				"parent": "Non découpées"
 			},

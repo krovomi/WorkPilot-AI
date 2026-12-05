@@ -400,6 +400,14 @@ RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/features/execution-waves/run/step"): scoped("agent.execute"),
     ("DELETE", "/api/features/execution-waves/run"): scoped("task.write"),
     ("GET", "/api/features/execution-waves/history"): scoped("task.read"),
+    # A server project's Jira: its configuration is the integration's; the
+    # issues are read with the caller's token; an import writes cards.
+    ("GET", "/api/features/jira/config"): scoped("integration.read"),
+    ("PUT", "/api/features/jira/config"): scoped("integration.write"),
+    ("DELETE", "/api/features/jira/config"): scoped("integration.write"),
+    ("POST", "/api/features/jira/test"): scoped("integration.read"),
+    ("POST", "/api/features/jira/issues"): scoped("integration.read"),
+    ("POST", "/api/features/jira/import"): scoped("task.write"),
 }
 
 #: Values for the path parameters: ids that exist nowhere, except the

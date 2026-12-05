@@ -769,6 +769,7 @@ ${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_PR, "10001")}
 ${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_MERGE, "10002")}
 ${envLine(existingVars, JIRA_ENV_KEYS.MCP_SERVER, "auto")}
 ${envLine(existingVars, JIRA_ENV_KEYS.MCP_WRITE, "false")}
+${envLine(existingVars, "JIRA_ACCOUNT_ID")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair

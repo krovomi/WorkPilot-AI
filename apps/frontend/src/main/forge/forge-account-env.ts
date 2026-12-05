@@ -5,7 +5,7 @@
  * thing the project file holds: the token stays in the account store.
  */
 
-import type { ForgeKind } from "../../shared/types/forge-accounts";
+import type { AccountKind } from "../../shared/types/forge-accounts";
 import type { ProjectEnvConfig } from "../../shared/types/project";
 import { forgeAccountStore } from "./forge-accounts";
 import { FORGE_ACCOUNT_KEYS } from "./forge-credentials";
@@ -16,7 +16,8 @@ export const FORGE_ACCOUNT_FIELDS = {
 	gitlabAccountId: "gitlab",
 	azureDevOpsAccountId: "azure_devops",
 	bitbucketAccountId: "bitbucket",
-} as const satisfies Partial<Record<keyof ProjectEnvConfig, ForgeKind>>;
+	jiraAccountId: "jira",
+} as const satisfies Partial<Record<keyof ProjectEnvConfig, AccountKind>>;
 
 type AccountField = keyof typeof FORGE_ACCOUNT_FIELDS;
 

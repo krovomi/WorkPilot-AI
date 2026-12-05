@@ -89,8 +89,10 @@ export function JiraWriteBackSettings({
 	const apiToken = envConfig.jiraApiToken ?? "";
 	const projectKey = envConfig.jiraProjectKey ?? "";
 	const deployment = envConfig.jiraDeployment ?? "auto";
+	// A saved Jira account brings its own address and token.
+	const accountId = envConfig.jiraAccountId ?? "";
 	const isCloud = resolvedJiraDeployment(instanceUrl, deployment) === "cloud";
-	const ready = Boolean(instanceUrl && apiToken && projectKey && (!isCloud || email));
+	const ready = Boolean(projectKey && (accountId || (instanceUrl && apiToken && (!isCloud || email))));
 	const mcpServer: JiraMcpServer = envConfig.jiraMcpServer ?? "auto";
 	const mcpKind = mcpServer === "auto" ? (isCloud ? "official" : "community") : mcpServer;
 
@@ -100,7 +102,15 @@ export function JiraWriteBackSettings({
 		setLoading(true);
 		setError(null);
 		try {
-			const result = await list({ projectId, instanceUrl, email, apiToken, projectKey, deployment });
+			const result = await list({
+				projectId,
+				instanceUrl,
+				email,
+				apiToken,
+				projectKey,
+				deployment,
+				...(accountId ? { accountId } : {}),
+			});
 			if (result.success && result.data) setStatuses(result.data);
 			else setError(jiraErrorText(result.error, t) ?? null);
 		} catch (err) {
@@ -108,7 +118,7 @@ export function JiraWriteBackSettings({
 		} finally {
 			setLoading(false);
 		}
-	}, [projectId, instanceUrl, email, apiToken, projectKey, deployment, t]);
+	}, [projectId, instanceUrl, email, apiToken, projectKey, deployment, accountId, t]);
 
 	// Read once, as soon as the configuration is complete; the button reads again.
 	const readOnce = useRef(false);

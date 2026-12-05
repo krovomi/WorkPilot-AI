@@ -104,8 +104,9 @@ describe("withForgeAccounts", () => {
 		);
 	});
 
-	it("names one variable per forge", () => {
-		expect(Object.values(FORGE_ACCOUNT_KEYS)).toHaveLength(4);
+	it("names one variable per forge, and one for Jira", () => {
+		expect(Object.values(FORGE_ACCOUNT_KEYS)).toHaveLength(5);
+		expect(FORGE_ACCOUNT_KEYS.jira).toBe("JIRA_ACCOUNT_ID");
 		expect(projectForgeAccountId({ GITLAB_ACCOUNT_ID: " gl " }, "gitlab")).toBe("gl");
 		expect(projectForgeAccountId({}, "gitlab")).toBe("");
 	});

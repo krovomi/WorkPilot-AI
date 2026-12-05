@@ -21,7 +21,20 @@
 		"entra_misconfigured": "The server's Microsoft sign-in settings are invalid.",
 		"approval_waiting": "Your approval is recorded: {{given}} of {{needed}}. The build starts once the card has every approval it needs.",
 		"sso_disabled": "This server doesn't offer single sign-on.",
-		"sso_failed": "Single sign-on didn't complete."
+		"sso_failed": "Single sign-on didn't complete.",
+		"codes": {
+			"JIRA_NOT_CONFIGURED": "Jira is not set up for this project yet.",
+			"JIRA_HOST_NOT_ALLOWED": "This Jira address is not allowed on this server: use an Atlassian Cloud site, or ask the server's operator to allow your Jira Data Center.",
+			"JIRA_TOKEN_MISSING": "Add your Jira token first.",
+			"JIRA_AUTH_FAILED": "Jira refused your token. Check it, and your Atlassian e-mail for Jira Cloud.",
+			"JIRA_UNREACHABLE": "Jira can't be reached from the server.",
+			"JIRA_PROJECT_NOT_FOUND": "Jira doesn't know this project key, or your account can't see it.",
+			"JIRA_ISSUE_NOT_FOUND": "Jira doesn't know this issue, or your account can't see it.",
+			"JIRA_INVALID_PROJECT_KEY": "This is not a Jira project key (letters, digits and _ only, starting with a letter).",
+			"JIRA_INVALID_ISSUE_KEY": "This is not a Jira issue key.",
+			"JIRA_PROJECT_KEY_REQUIRED": "Set the project's Jira key first.",
+			"BOARD_BUSY": "The board is busy. Try again in a moment."
+		}
 	},
 	"signIn": {
 		"title": "WorkPilot AI",
@@ -284,7 +297,8 @@
 		"openCard": "Open its card",
 		"context": "Context",
 		"governance": "Governance",
-		"waves": "Waves"
+		"waves": "Waves",
+		"jira": "Jira"
 	},
 	"roadmap": {
 		"empty": "No roadmap yet. Generate one: an agent studies the project and proposes phases and features.",
@@ -578,6 +592,7 @@
 			"gitlab_token": "GitLab",
 			"azure_pat": "Azure DevOps",
 			"jira_token": "Jira",
+			"jira_email": "Jira e-mail (Atlassian account)",
 			"linear_api_key": "Linear",
 			"sentry_token": "Sentry"
 		},
@@ -976,6 +991,10 @@
 			"waves": {
 				"title": "Waves",
 				"hint": "The backlog planned in waves of cards that can run side by side"
+			},
+			"jira": {
+				"title": "Jira",
+				"hint": "The project's Jira issues, imported as cards with your own token"
 			}
 		}
 	},
@@ -1343,5 +1362,42 @@
 		"later": "Later",
 		"resume_one": "Resume ({{count}})",
 		"resume_other": "Resume ({{count}})"
+	},
+	"jira": {
+		"notConfigured": "Jira is not set up for this project. An administrator of the organization can set it up here or on the desktop.",
+		"configTitle": "The project's Jira",
+		"configIntro": "Where the project's issues are. No password or token is kept here: each member reads Jira with their own token.",
+		"siteUrl": "Jira address",
+		"deployment": "Kind",
+		"deployments": {
+			"auto": "Detect from the address",
+			"cloud": "Jira Cloud",
+			"datacenter": "Jira Data Center / Server"
+		},
+		"projectKey": "Project key",
+		"projectKeyLine": "Project {{key}}",
+		"save": "Save",
+		"edit": "Change the project's Jira",
+		"issuesTitle": "Issues",
+		"search": "Find an issue",
+		"searchPlaceholder": "Key or words of the title",
+		"empty": "Jira has no issue in this project.",
+		"noMatch": "No issue matches.",
+		"onBoard": "On the board",
+		"openCard": "Open the card of {{key}}",
+		"import_one": "Import {{count}} issue",
+		"import_other": "Import {{count}} issues",
+		"imported_one": "{{count}} card created.",
+		"imported_other": "{{count}} cards created.",
+		"alreadyThere_one": "{{count}} issue was already on the board.",
+		"alreadyThere_other": "{{count}} issues were already on the board.",
+		"failed_one": "{{count}} issue could not be imported.",
+		"failed_other": "{{count}} issues could not be imported.",
+		"readOnly": "Your role does not let you add cards to the board.",
+		"tokenTitle": "Your Jira token",
+		"tokenIntro": "Jira is read with your own token: an API token for Jira Cloud (with your Atlassian e-mail if it is not your sign-in address), a personal access token for Jira Data Center. The server keeps it encrypted and never shows it again.",
+		"email": "Atlassian e-mail (Jira Cloud, optional)",
+		"token": "Jira token",
+		"saveToken": "Save my token"
 	}
 }

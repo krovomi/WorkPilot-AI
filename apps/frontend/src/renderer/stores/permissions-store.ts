@@ -153,7 +153,3 @@ export function useAnyPermission(permissions: string[]): boolean {
 	});
 }
 
-/** Non-reactive read, for event handlers and one-off checks. */
-export function hasPermission(permission: string): boolean {
-	return usePermissionsStore.getState().can(permission);
-}
