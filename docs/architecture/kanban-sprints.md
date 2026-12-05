@@ -33,7 +33,9 @@ local comme sur le serveur (`BOARD_ONLY_KEYS` de `shared_board/settings.py`, qui
 
 **Points.** Les points d'une carte sont le score de son estimation intelligente
 (`smartEstimate.adjustedScore`, sinon `complexityScore`), arrondi et borné à 13 (`taskPoints`) ;
-une carte non estimée compte 0 et le menu dit combien il y en a. Aucune durée n'est estimée.
+sinon, pour une carte importée de Jira, les story points de son ticket (`jiraStoryPoints`, arrondis,
+100 au plus : [jira-integration.md](jira-integration.md)) ; une carte sans l'un ni l'autre compte 0
+et le menu dit combien il y en a. Aucune durée n'est estimée.
 
 Au démarrage, le sprint garde ce qu'il contient (`committed` : cartes et points), pour le burndown
 du lot 6. À la fin, il garde son bilan (`report` : cartes et points terminés, cartes et points

@@ -19,6 +19,7 @@ const KINDS: readonly ServerSecretKind[] = [
 	"github_token",
 	"gitlab_token",
 	"jira_token",
+	"jira_email",
 	"linear_api_key",
 	"azure_pat",
 	"sentry_token",
@@ -89,10 +90,14 @@ export function ServerTokensSettings() {
 								</Label>
 								<Input
 									id={`server-token-${kind}`}
-									type="password"
+									type={kind === "jira_email" ? "email" : "password"}
 									autoComplete="off"
 									placeholder={
-										isSet ? t("serverTokens.replacePlaceholder") : t("serverTokens.placeholder")
+										kind === "jira_email"
+											? t("serverTokens.emailPlaceholder")
+											: isSet
+												? t("serverTokens.replacePlaceholder")
+												: t("serverTokens.placeholder")
 									}
 									value={draft}
 									onChange={(e) =>

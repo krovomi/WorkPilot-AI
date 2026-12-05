@@ -7,7 +7,7 @@
  */
 import { ChevronLeft, ChevronRight, Download, Settings, X } from "lucide-react";
 import type React from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { IPCResult } from "../../../shared/types";
 import { Button } from "../ui/button";
@@ -19,6 +19,7 @@ import type { SourceStatus, WorkItemSource } from "./use-work-item-source";
 import {
 	type PanelWorkItem,
 	type PickerFilterLabels,
+	type RemoteSearchOptions,
 	PickerFilters,
 	PickerList,
 	type PickerListLabels,
@@ -57,7 +58,17 @@ interface WorkItemSidePanelProps<T extends PanelWorkItem, K> {
 	readonly renderBadges?: (item: T) => React.ReactNode;
 	/** A line under the description (assignee…). */
 	readonly renderDetails?: (item: T) => React.ReactNode;
+	/** Choices above the search (Jira's quick filters and JQL). */
+	readonly toolbar?: React.ReactNode;
+	/** Under the list (« Load more »). */
+	readonly listFooter?: React.ReactNode;
+	/** A tracker that searches itself: told the words, type and state chosen. */
+	readonly remoteSearch?: RemoteSearchOptions & {
+		readonly onChange: (search: { text: string; type: string | null; state: string | null }) => void;
+	};
 }
+
+const ALL_VALUES = "all";
 
 const sameId = (a: PanelWorkItem, b: PanelWorkItem) => a.id === b.id;
 
@@ -77,11 +88,23 @@ export function WorkItemSidePanel<T extends PanelWorkItem, K>({
 	typeColor,
 	renderBadges,
 	renderDetails,
+	toolbar,
+	listFooter,
+	remoteSearch,
 }: WorkItemSidePanelProps<T, K>) {
 	const { t } = useTranslation("common");
 	const layout = useSidePanelLayout(`${kind}-panel-width-${projectId}`, open, onOpenChange);
 	const { items, status, error, loading, refreshing } = source;
-	const picker = useWorkItemPicker(items);
+	const picker = useWorkItemPicker(items, remoteSearch);
+	const onRemoteChange = remoteSearch?.onChange;
+	const { trimmed, type: pickedType, state: pickedState } = picker;
+	useEffect(() => {
+		onRemoteChange?.({
+			text: trimmed,
+			type: pickedType === ALL_VALUES ? null : pickedType,
+			state: pickedState === ALL_VALUES ? null : pickedState,
+		});
+	}, [onRemoteChange, trimmed, pickedType, pickedState]);
 	const [draggedIds, setDraggedIds] = useState<ReadonlySet<T["id"]>>(new Set());
 	const ghost = useRef<HTMLElement | null>(null);
 
@@ -168,6 +191,7 @@ export function WorkItemSidePanel<T extends PanelWorkItem, K>({
 
 			{status?.connected && (
 				<div className="p-4 space-y-4 border-b border-border">
+					{toolbar}
 					<PickerFilters
 						idPrefix={kind}
 						picker={picker}
@@ -206,6 +230,7 @@ export function WorkItemSidePanel<T extends PanelWorkItem, K>({
 							/>
 						)}
 					/>
+					{listFooter}
 				</div>
 			</ScrollArea>
 

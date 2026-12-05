@@ -1288,14 +1288,14 @@
 		"connectionFailed": "Échec de la connexion",
 		"description": "Connecter un projet Jira pour importer ses tickets dans le Kanban",
 		"email": "E-mail",
-		"emailDescription": "L'adresse e-mail associée à votre compte Atlassian",
+		"emailDescription": "L'adresse e-mail de votre compte Atlassian (Jira Cloud seulement)",
 		"emailPlaceholder": "utilisateur@exemple.com",
 		"enable": "Activer l'intégration Jira",
 		"enableDescription": "Importer des tickets Jira dans le Kanban, avec leurs images et leurs critères d'acceptation",
 		"bridgeUnavailable": "Le test de connexion n'est pas disponible dans cet environnement",
 		"instance": "Instance",
 		"instanceUrl": "URL de l'instance Jira",
-		"instanceUrlDescription": "L'URL de votre instance Jira Cloud (ex : https://votre-org.atlassian.net)",
+		"instanceUrlDescription": "L'adresse de votre Jira : Jira Cloud (https://votre-org.atlassian.net) ou Jira Data Center / Server (https://jira.votre-entreprise.com)",
 		"instanceUrlPlaceholder": "https://votre-org.atlassian.net",
 		"projectKey": "Clé de projet par défaut",
 		"projectKeyDescription": "La clé du projet Jira depuis lequel synchroniser les tickets (ex : PROJ, DEV, TEAM)",
@@ -1305,7 +1305,17 @@
 		"title": "Intégration Jira",
 		"instanceLabel": "Instance : {{url}}",
 		"projectSuffix": " • Projet : {{project}}",
-		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog"
+		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog",
+		"deployment": "Type d'instance",
+		"deploymentAuto": "Détecter depuis l'adresse",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Détecté depuis l'adresse : {{deployment}}",
+		"deploymentDescription": "Jira Cloud se connecte avec votre e-mail et un jeton d'API ; Data Center et Server avec un jeton d'accès personnel",
+		"apiTokenExpiry": "Un jeton d'API Atlassian expire au plus tard au bout d'un an : si la connexion échoue soudain, créez-en un nouveau. Un jeton avec portées (scopes) fonctionne aussi, à condition d'inclure la lecture de Jira.",
+		"personalToken": "Jeton d'accès personnel",
+		"personalTokenDescription": "Créez-le dans Jira : votre profil, puis Jetons d'accès personnels. Il remplace l'e-mail et le mot de passe.",
+		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel"
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1401,6 +1411,7 @@
 			"github_token": "Jeton GitHub",
 			"gitlab_token": "Jeton GitLab",
 			"jira_token": "Jeton d'API Jira",
+			"jira_email": "E-mail Jira (compte Atlassian, s'il n'est pas votre adresse de connexion)",
 			"linear_api_key": "Clé d'API Linear",
 			"azure_pat": "Jeton d'accès personnel Azure DevOps",
 			"sentry_token": "Jeton Sentry"
@@ -1408,6 +1419,7 @@
 		"stored": "Enregistré",
 		"placeholder": "Collez un jeton",
 		"replacePlaceholder": "Collez un nouveau jeton pour le remplacer",
+		"emailPlaceholder": "nom@entreprise.fr",
 		"save": "Enregistrer",
 		"remove": "Retirer du serveur",
 		"unavailable": "Le serveur est injoignable"
@@ -1575,7 +1587,38 @@
 		"allStatuses": "Tous les statuts",
 		"dragHint": "Glissez les tickets sélectionnés dans une colonne du Kanban pour les importer",
 		"resize": "Redimensionner",
-		"sidePanelAriaLabel": "Panneau d'import Jira"
+		"sidePanelAriaLabel": "Panneau d'import Jira",
+		"quickFilters": "Filtres rapides exécutés par Jira",
+		"filters": {
+			"mine": "Mes tickets",
+			"currentSprint": "Sprint en cours",
+			"openOnly": "Non terminés"
+		},
+		"jqlToggle": "JQL",
+		"jqlLabel": "Votre propre JQL",
+		"jqlPlaceholder": "labels = backend AND priority = High ORDER BY rank",
+		"jqlHint": "Combiné aux filtres ci-dessus ; une JQL qui nomme project choisit ses projets.",
+		"jqlApply": "Appliquer",
+		"jqlClear": "Effacer",
+		"loadMore": "Charger plus",
+		"alreadyImported": "Importé",
+		"alreadyImportedHint": "Ce ticket est déjà une carte du tableau : le déposer de nouveau n'importe rien.",
+		"points_one": "{{points}} pt",
+		"points_other": "{{points}} pts",
+		"epic": "Épopée : {{key}} · {{summary}}",
+		"parent": "Parent : {{key}} · {{summary}}",
+		"refreshCards_one": "Actualiser {{count}} carte",
+		"refreshCards_other": "Actualiser {{count}} cartes",
+		"refreshCardsHint": "Relit les tickets des cartes importées : statut, sprint, story points et épopée tels que Jira les a maintenant. La colonne et les champs du tableau ne changent pas.",
+		"refreshDone_one": "{{count}} carte actualisée depuis Jira",
+		"refreshDone_other": "{{count}} cartes actualisées depuis Jira",
+		"refreshMissing_one": "{{count}} ticket n'existe plus ou n'est plus accessible.",
+		"refreshMissing_other": "{{count}} tickets n'existent plus ou ne sont plus accessibles.",
+		"refreshNotSaved_one": "{{count}} carte n'a pas pu être enregistrée.",
+		"refreshNotSaved_other": "{{count}} cartes n'ont pas pu être enregistrées.",
+		"refreshFailed": "Jira n'a pas pu être lu",
+		"skippedAlreadyImported_one": "{{count}} ticket était déjà sur le tableau : pas importé de nouveau.",
+		"skippedAlreadyImported_other": "{{count}} tickets étaient déjà sur le tableau : pas importés de nouveau."
 	},
 	"language": {
 		"description": "Sélectionnez la langue de l'interface de l'application",
@@ -3149,12 +3192,12 @@
 		"saveDetected": "L'enregistrer dans les réglages"
 	},
 	"forgeAccounts": {
-		"navLabel": "Comptes des forges",
-		"title": "Comptes des forges",
-		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps et Bitbucket (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
-		"empty": "Aucun compte de forge enregistré.",
+		"navLabel": "Comptes des forges et Jira",
+		"title": "Comptes des forges et Jira",
+		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps, Bitbucket et Jira (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
+		"empty": "Aucun compte enregistré.",
 		"add": "Ajouter un compte",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Nom",
 		"labelPlaceholder": "Travail, Perso, Client X…",
 		"gitlabHost": "Instance GitLab",
@@ -3180,10 +3223,12 @@
 			"ownToken": "Le jeton propre à ce projet",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Compte supprimé",
-			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges.",
-			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges.",
+			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges et Jira.",
+			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges et Jira.",
 			"missingHint": "Le compte qu'utilisait ce projet a été supprimé : choisissez-en un autre ou saisissez un jeton pour ce projet."
-		}
+		},
+		"jiraHost": "Adresse du site Jira",
+		"jiraEmail": "E-mail du compte Atlassian"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Liens de rejeu",
@@ -3286,6 +3331,7 @@
 		"JIRA_UNREACHABLE": "Impossible de joindre Jira à cette adresse : vérifiez l'URL et la connexion réseau.",
 		"JIRA_INVALID_PROJECT_KEY": "Clé de projet Jira invalide : une lettre suivie de lettres, de chiffres ou de « _ ».",
 		"JIRA_INVALID_ISSUE_KEY": "Clé de ticket invalide : elle s'écrit PROJ-123.",
-		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez."
+		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez.",
+		"JIRA_INVALID_QUERY": "Cette recherche ne peut pas être envoyée à Jira : raccourcissez-la ou retirez des types ou des statuts."
 	}
 }

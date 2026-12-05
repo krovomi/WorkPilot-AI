@@ -190,7 +190,7 @@ describe("my tokens", () => {
 		await openApp("/tokens");
 		expect(await screen.findByText("GitHub")).toBeTruthy();
 		expect(screen.getAllByText("Saved")).toHaveLength(1);
-		expect(screen.getAllByText("Not set")).toHaveLength(5);
+		expect(screen.getAllByText("Not set")).toHaveLength(6);
 
 		const addButtons = screen.getAllByRole("button", { name: "Add" });
 		await fireEvent.press(addButtons[0]); // GitLab, the first kind not set
@@ -222,8 +222,19 @@ describe("my tokens", () => {
 
 		await fireEvent.press(screen.getByRole("button", { name: "Remove" }));
 		expect(alert.mock.calls[0][0]).toBe("Remove the GitHub token?");
-		await waitFor(() => expect(screen.getAllByText("Not set")).toHaveLength(6));
+		await waitFor(() => expect(screen.getAllByText("Not set")).toHaveLength(7));
 		expect(server.called("DELETE /users/me/secrets/github_token")).toHaveLength(1);
+	});
+
+	it("asks the Jira e-mail as an address, in the open", async () => {
+		fakeServer({ "GET /users/me/secrets": { kinds: [] } });
+		await openApp("/tokens");
+		expect(await screen.findByText("Jira e-mail (Atlassian account)")).toBeTruthy();
+		const addButtons = screen.getAllByRole("button", { name: "Add" });
+		await fireEvent.press(addButtons[4]); // GitHub, GitLab, Azure DevOps, the Jira token, then the Jira e-mail
+		const field = screen.getByLabelText("Jira e-mail (Atlassian account)");
+		expect(field.props.secureTextEntry).toBe(false);
+		expect(field.props.keyboardType).toBe("email-address");
 	});
 
 	it("shows the server's refusal next to the token", async () => {

@@ -1,9 +1,10 @@
 /**
- * The forge accounts saved for the whole app: several GitHub, GitLab, Azure
- * DevOps and Bitbucket accounts, each with the host its token is valid for.
- * A project names the one it uses (`<FORGE>_ACCOUNT_ID` in its
+ * The accounts saved for the whole app: several GitHub, GitLab, Azure
+ * DevOps, Bitbucket and Jira accounts, each with the host its token is valid
+ * for. A project names the one it uses (`<FORGE>_ACCOUNT_ID` in its
  * `.workpilot/.env`) and `forge-credentials.ts` lends that account's token to
- * the readers of the project's forge settings.
+ * the readers of the project's forge settings (`jira-account.ts` to the Jira
+ * calls).
  *
  * `<userData>/config/forge-accounts.json`, written whole (temporary file then
  * rename), mode 0600; each token is stored as `secret-storage.ts` decides
@@ -17,11 +18,13 @@ import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
+import { resolvedJiraDeployment } from "../../shared/constants/jira";
 import {
-	FORGE_KINDS,
+	ACCOUNT_KINDS,
+	type AccountKind,
 	type ForgeAccountInput,
 	type ForgeAccountView,
-	type ForgeKind,
+	type JiraAccountDeployment,
 } from "../../shared/types/forge-accounts";
 import { decryptSecret, encryptSecret } from "../secret-storage";
 import { unmaskSecret } from "../utils/masked-secret";
@@ -33,23 +36,25 @@ const MAX_TOKEN = 4096;
 
 interface StoredAccount {
 	id: string;
-	forge: ForgeKind;
+	forge: AccountKind;
 	label: string;
 	host: string;
 	username?: string;
+	/** Jira only. */
+	deployment?: JiraAccountDeployment;
 	/** As written to disk: `enc:` ciphertext, or clear without a keyring. */
 	token?: string;
 	createdAt: string;
 }
 
 /** Hosts whose token works for one fixed address. */
-const FIXED_HOSTS: Partial<Record<ForgeKind, string>> = {
+const FIXED_HOSTS: Partial<Record<AccountKind, string>> = {
 	github: "https://github.com",
 	bitbucket: "https://bitbucket.org",
 };
 
-export function isForgeKind(value: unknown): value is ForgeKind {
-	return typeof value === "string" && (FORGE_KINDS as readonly string[]).includes(value);
+export function isAccountKind(value: unknown): value is AccountKind {
+	return typeof value === "string" && (ACCOUNT_KINDS as readonly string[]).includes(value);
 }
 
 function clean(value: unknown, max: number): string {
@@ -65,10 +70,12 @@ function clean(value: unknown, max: number): string {
 /**
  * The address an account's token is valid for, normalized: the fixed one of
  * GitHub and Bitbucket, the origin of a GitLab instance (gitlab.com by
- * default), `https://dev.azure.com/<org>` or `https://<org>.visualstudio.com`.
- * Throws for anything else, a URL with credentials included.
+ * default), `https://dev.azure.com/<org>` or `https://<org>.visualstudio.com`,
+ * a Jira site (with the context path of a Data Center behind one, as in
+ * `https://intranet.example/jira`). Throws for anything else, a URL with
+ * credentials included.
  */
-export function normalizeForgeHost(forge: ForgeKind, host: unknown): string {
+export function normalizeForgeHost(forge: AccountKind, host: unknown): string {
 	const fixed = FIXED_HOSTS[forge];
 	if (fixed) return fixed;
 	const raw = clean(host, 512) || (forge === "gitlab" ? "https://gitlab.com" : "");
@@ -79,6 +86,10 @@ export function normalizeForgeHost(forge: ForgeKind, host: unknown): string {
 		throw new Error("Invalid address");
 	}
 	if (url.username || url.password) throw new Error("Invalid address");
+	if (forge === "jira") {
+		if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Invalid address");
+		return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+	}
 	if (forge === "gitlab") {
 		if (url.protocol !== "https:" && url.protocol !== "http:") throw new Error("Invalid address");
 		return url.origin;
@@ -95,12 +106,25 @@ export function normalizeForgeHost(forge: ForgeKind, host: unknown): string {
 	throw new Error("Invalid address");
 }
 
+/** A Jira account's instance type, chosen or detected from its address; undefined for a forge. */
+function jiraDeploymentOf(input: ForgeAccountInput, host: string): JiraAccountDeployment | undefined {
+	if (input.forge !== "jira") return undefined;
+	const chosen: unknown = input.deployment;
+	if (chosen !== undefined && chosen !== "auto" && chosen !== "cloud" && chosen !== "datacenter") {
+		throw new Error("Invalid instance type");
+	}
+	return resolvedJiraDeployment(host, chosen);
+}
+
 function isStoredAccount(value: unknown): value is StoredAccount {
 	if (!value || typeof value !== "object") return false;
 	const account = value as Record<string, unknown>;
 	return (
 		typeof account.id === "string" &&
-		isForgeKind(account.forge) &&
+		isAccountKind(account.forge) &&
+		(account.deployment === undefined ||
+			account.deployment === "cloud" ||
+			account.deployment === "datacenter") &&
 		typeof account.label === "string" &&
 		typeof account.host === "string" &&
 		(account.token === undefined || typeof account.token === "string") &&
@@ -150,7 +174,7 @@ export class ForgeAccountStore {
 
 	/** Creates (no id) or updates an account; throws a short reason when refused. */
 	save(input: ForgeAccountInput): ForgeAccountView {
-		if (!input || typeof input !== "object" || !isForgeKind(input.forge)) {
+		if (!input || typeof input !== "object" || !isAccountKind(input.forge)) {
 			throw new Error("Invalid forge");
 		}
 		const label = clean(input.label, MAX_LABEL);
@@ -161,6 +185,9 @@ export class ForgeAccountStore {
 		const typed = unmaskSecret(typeof input.token === "string" ? input.token : undefined);
 		const token = typed === undefined ? undefined : clean(typed, MAX_TOKEN + 1);
 		if (token !== undefined && token.length > MAX_TOKEN) throw new Error("Token too long");
+		const deployment = jiraDeploymentOf(input, host);
+		// Jira Cloud signs in with the account's e-mail and the token.
+		if (deployment === "cloud" && !username) throw new Error("An e-mail is required");
 
 		const accounts = this.read();
 		if (input.id === undefined) {
@@ -171,6 +198,7 @@ export class ForgeAccountStore {
 				label,
 				host,
 				...(username ? { username } : {}),
+				...(deployment ? { deployment } : {}),
 				...(token ? { token: encryptSecret(token) } : {}),
 				createdAt: new Date().toISOString(),
 			};
@@ -191,6 +219,7 @@ export class ForgeAccountStore {
 			label,
 			host,
 			username: username || undefined,
+			deployment,
 			token: token === undefined ? existing.token : token ? encryptSecret(token) : undefined,
 		};
 		accounts[index] = updated;
