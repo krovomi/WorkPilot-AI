@@ -6,9 +6,9 @@
  * labels and descriptions, groups, and the keyboard (arrows wrapping, Home,
  * End, Enter, Escape) moving an active option that a new search resets.
  */
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../../shared/i18n";
 import { Combobox, type ComboboxOption } from "../combobox";
 
@@ -61,6 +61,15 @@ beforeEach(() => {
 	act(() => {
 		void i18n.changeLanguage("en");
 	});
+});
+
+// Unmount while the fake clock still runs, then fire what the unmount queued (Radix's
+// focus scope sends its unmount event on a timer): a clock left advancing would fire
+// it after this file's DOM is gone.
+afterEach(() => {
+	cleanup();
+	act(() => vi.runOnlyPendingTimers());
+	vi.useRealTimers();
 });
 
 describe("the trigger", () => {
