@@ -168,15 +168,6 @@ const MODEL_SHORT_LABELS: Record<string, string> = {
 	haiku: "Haiku",
 };
 
-// Short labels for thinking levels
-const THINKING_SHORT_LABELS: Record<ThinkingLevel, string> = {
-	none: "None",
-	low: "Low",
-	medium: "Med",
-	high: "High",
-	ultrathink: "Ultra",
-};
-
 // Helper to get model and thinking info for a log phase.
 //
 // Résolution par phase (du plus prioritaire au moins prioritaire) :
@@ -191,9 +182,7 @@ function getPhaseConfig(
 	logPhase: TaskLogPhase,
 	settings?: Parameters<typeof resolvePhaseDefaults>[0],
 ): {
-	model: string;
 	modelValue: string;
-	thinking: string;
 	thinkingValue: ThinkingLevel;
 	provider: string;
 } | null {
@@ -238,13 +227,7 @@ function getPhaseConfig(
 		metadata.thinkingLevel ||
 		defaults.phaseThinking[configPhase];
 
-	return {
-		model: MODEL_SHORT_LABELS[modelValue] || modelValue,
-		modelValue,
-		thinking: THINKING_SHORT_LABELS[thinkingValue] || thinkingValue,
-		thinkingValue,
-		provider,
-	};
+	return { modelValue, thinkingValue, provider };
 }
 
 // biome-ignore lint/suspicious/noRedeclare: redeclaration is intentional in this context
@@ -339,15 +322,14 @@ export function TaskLogs({
 		return map;
 	}, [task.subtasks]);
 
+	const comparing = Boolean(compare && !isLoadingLogs && phaseLogs);
+
 	// Open the side-by-side comparison for a phase, pre-selecting its first two
-	// models. Guarded so it never opens with fewer than two (the trigger is
-	// hidden in that case anyway).
+	// models. The trigger only shows for a phase that ran two models or more.
 	const handleCompare = useCallback(
 		(phase: TaskLogPhase) => {
-			const models = mergeGroupsByModel(
-				phaseLogs?.phases[phase]?.entries ?? [],
-			);
-			if (models.length < 2) return;
+			const log = phaseLogs?.phases[phase] as TaskPhaseLog;
+			const models = mergeGroupsByModel(log.entries);
 			setCompare({ phase, leftKey: models[0].key, rightKey: models[1].key });
 		},
 		[phaseLogs],
@@ -402,7 +384,7 @@ export function TaskLogs({
 			setSavingPhase(logPhase);
 			try {
 				const ok = await persistUpdateTask(task.id, { metadata });
-				if (!ok) throw new Error("update failed");
+				if (!ok) throw new Error(t("common:errors.unknownError"));
 				toast({ title: updatedTitle, description: updatedDesc });
 			} catch (error) {
 				toast({
@@ -549,7 +531,7 @@ export function TaskLogs({
 				} else {
 					toast({
 						title: t("tasks:logs.rerun.errorTitle", "Échec de la relance"),
-						description: res?.error || "Unknown error",
+						description: res?.error || t("common:errors.unknownError"),
 						variant: "destructive",
 					});
 				}
@@ -601,22 +583,24 @@ export function TaskLogs({
 
 	// Own following here, where the actual viewport is mounted (including
 	// Radix's deferred tab mount). ResizeObserver catches later layout changes.
+	// The comparison view replaces the viewport: these effects re-run when it
+	// closes, so the new viewport div is followed and labelled again.
 	useLayoutEffect(() => {
-		const container = logsContainerRef.current;
-		if (!container) return;
+		if (comparing) return;
+		const container = logsContainerRef.current as HTMLDivElement;
 		return followLogViewport(
 			container,
 			settings.logOrder === "reverse-chronological",
 		);
-	}, [logsContainerRef, settings.logOrder]);
+	}, [logsContainerRef, settings.logOrder, comparing]);
 
 	const scrollToTop = useCallback(() => {
 		logsContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" });
 	}, [logsContainerRef]);
 
+	// Only called from the viewport's own keys and buttons, so it is mounted.
 	const scrollToBottom = useCallback(() => {
-		const container = logsContainerRef.current;
-		if (!container) return;
+		const container = logsContainerRef.current as HTMLDivElement;
 		container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
 	}, [logsContainerRef]);
 
@@ -626,8 +610,9 @@ export function TaskLogs({
 	const scrollPhaseIntoView = useCallback(
 		(phase: TaskLogPhase) => {
 			const el = phaseRefs.current[phase];
-			const container = logsContainerRef.current;
-			if (!el || !container) return;
+			const container = logsContainerRef.current as HTMLDivElement;
+			// A phase hidden by the phase filter has no section to scroll to.
+			if (!el) return;
 			const delta =
 				el.getBoundingClientRect().top - container.getBoundingClientRect().top;
 			container.scrollTo({
@@ -655,8 +640,8 @@ export function TaskLogs({
 	// Le focus + les attributs ARIA sont posés impérativement pour garder un
 	// viewport accessible sans alourdir le JSX d'attributs conflictuels.
 	useEffect(() => {
-		const container = logsContainerRef.current;
-		if (!container) return;
+		if (comparing) return;
+		const container = logsContainerRef.current as HTMLDivElement;
 
 		container.tabIndex = 0;
 		container.setAttribute("role", "region");
@@ -678,7 +663,7 @@ export function TaskLogs({
 
 		container.addEventListener("keydown", onKeyDown);
 		return () => container.removeEventListener("keydown", onKeyDown);
-	}, [logsContainerRef, scrollToTop, scrollToBottom, t]);
+	}, [logsContainerRef, scrollToTop, scrollToBottom, t, comparing]);
 
 	// Determine which phase section currently sits at the top of the scroll
 	// container and notify the parent so the sticky phase bar can follow.
@@ -717,13 +702,13 @@ export function TaskLogs({
 			);
 			for (const header of headers) {
 				if (header.getBoundingClientRect().top - containerTop <= 8) {
-					subStep = header.dataset.substep || null;
+					subStep = header.dataset.substep as string;
 				}
 			}
 			// Avant d'avoir défilé sous la première borne, on affiche tout de même
 			// la sous-étape initiale plutôt qu'un libellé vide.
 			if (!subStep && headers.length > 0) {
-				subStep = headers[0].dataset.substep || null;
+				subStep = headers[0].dataset.substep as string;
 			}
 		}
 		setVisibleSubStep(subStep);
@@ -767,7 +752,7 @@ export function TaskLogs({
 
 	// Comparison mode takes over the whole panel: a focused two-column view of one
 	// phase's models, so two plans read side by side with their own scroll.
-	if (compare && !isLoadingLogs && phaseLogs) {
+	if (comparing && compare && phaseLogs) {
 		return (
 			<div className="relative flex h-full flex-col">
 				<PhaseCompareView
@@ -989,9 +974,8 @@ export function TaskLogs({
 			    (Planification efface Codage+Validation ; Codage efface Validation). */}
 			<AlertDialog
 				open={rerunConfirm !== null}
-				onOpenChange={(open) => {
-					if (!open) setRerunConfirm(null);
-				}}
+				// No trigger opens this dialog: it only ever reports a close.
+				onOpenChange={() => setRerunConfirm(null)}
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
@@ -1017,9 +1001,10 @@ export function TaskLogs({
 						</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
-								const target = rerunConfirm;
+								// The dialog is open, so a phase is waiting for confirmation.
+								const target = rerunConfirm as TaskLogPhase;
 								setRerunConfirm(null);
-								if (target) void doRerunPhase(target);
+								void doRerunPhase(target);
 							}}
 						>
 							{t("tasks:logs.rerun.confirmAction", "Relancer")}
@@ -1042,34 +1027,32 @@ interface PhaseLogSectionProps {
 	onToggle: () => void;
 	isTaskStuck?: boolean;
 	phaseConfig?: {
-		model: string;
 		modelValue: string;
-		thinking: string;
 		thinkingValue: ThinkingLevel;
 		provider: string;
 	} | null;
-	providers?: readonly { name: string; label: string }[];
-	onThinkingChange?: (phase: TaskLogPhase, level: ThinkingLevel) => void;
-	onModelChange?: (phase: TaskLogPhase, model: string) => void;
-	onProviderChange?: (phase: TaskLogPhase, provider: string) => void;
+	providers: readonly { name: string; label: string }[];
+	onThinkingChange: (phase: TaskLogPhase, level: ThinkingLevel) => void;
+	onModelChange: (phase: TaskLogPhase, model: string) => void;
+	onProviderChange: (phase: TaskLogPhase, provider: string) => void;
 	isSavingPhase?: boolean;
 	/** Active text search (null = none). */
-	matcher?: LogMatcher | null;
+	matcher: LogMatcher | null;
 	/** Entry types kept by the "Type" filter (null = all). */
-	kinds?: ReadonlySet<LogEntryKind> | null;
+	kinds: ReadonlySet<LogEntryKind> | null;
 	/** A search or filter is active: hide when empty, force-expand otherwise. */
-	isFiltering?: boolean;
+	isFiltering: boolean;
 	/** Map id → titre de sous-tâche, pour le repli de sous-étape du codage. */
 	subtaskTitles?: Record<string, string>;
 	/** Open the side-by-side comparison for this phase (shown only when ≥2 models). */
-	onCompare?: (phase: TaskLogPhase) => void;
+	onCompare: (phase: TaskLogPhase) => void;
 	/** Re-run this phase on demand (rewinds the plan + restarts). */
-	onRerunPhase?: (phase: TaskLogPhase) => void;
+	onRerunPhase: (phase: TaskLogPhase) => void;
 	/** True while this phase's re-run request is in flight. */
 	isRerunning?: boolean;
 	/** Request a live LLM swap. The parent gates on `phaseStatus` (only "active"
 	 * phases actually swap live). */
-	onHotSwap?: (
+	onHotSwap: (
 		phase: TaskLogPhase,
 		phaseStatus: string | undefined,
 		change: { model?: string; provider?: string; effort?: string },
@@ -1091,9 +1074,9 @@ function PhaseLogSection({
 	onModelChange,
 	onProviderChange,
 	isSavingPhase,
-	matcher = null,
-	kinds = null,
-	isFiltering = false,
+	matcher,
+	kinds,
+	isFiltering,
 	subtaskTitles,
 	onCompare,
 	onRerunPhase,
@@ -1145,7 +1128,7 @@ function PhaseLogSection({
 	// Provider options: the configured providers, augmented with the current
 	// one so a previously-saved (now unconfigured) provider stays visible.
 	const providerOptions = useMemo(() => {
-		const list = [...(providers ?? [])];
+		const list = [...providers];
 		const current = phaseConfig?.provider;
 		if (current && !list.some((p) => p.name === current)) {
 			list.unshift({ name: current, label: current });
@@ -1301,8 +1284,8 @@ function PhaseLogSection({
 			setEditingCustomModel(true);
 			return;
 		}
-		onModelChange?.(phase, value);
-		onHotSwap?.(phase, status, { model: value });
+		onModelChange(phase, value);
+		onHotSwap(phase, status, { model: value });
 		if (!isLocal) return;
 		const opt = modelOptions.find((o) => o.value === value);
 		// `installed === true` is the only proof the model is there. An option the
@@ -1437,12 +1420,11 @@ function PhaseLogSection({
 					{phaseConfig && (
 						<div className="contents text-3xs text-muted-foreground">
 							{/* Provider selector */}
-							{onProviderChange ? (
-								<Select
+							<Select
 									value={phaseConfig.provider}
 									onValueChange={(value) => {
 										onProviderChange(phase, value);
-										onHotSwap?.(phase, status, { provider: value });
+										onHotSwap(phase, status, { provider: value });
 									}}
 									disabled={isSavingPhase}
 								>
@@ -1468,19 +1450,9 @@ function PhaseLogSection({
 										))}
 									</SelectContent>
 								</Select>
-							) : (
-								<div
-									className="flex items-center gap-0.5"
-									title={`Provider: ${phaseConfig.provider}`}
-								>
-									<Server className="h-3 w-3" />
-									<span>{phaseConfig.provider}</span>
-								</div>
-							)}
 							<span className="text-muted-foreground/50">|</span>
 							{/* Model selector */}
-							{onModelChange ? (
-								<Select
+							<Select
 									value={modelSelectValue}
 									onValueChange={handleModelChange}
 									disabled={isSavingPhase}
@@ -1501,9 +1473,9 @@ function PhaseLogSection({
 											{modelOptions.find(
 												(option) => option.value === modelSelectValue,
 											)?.label ??
-												(modelSelectValue
-													? phaseConfig.model
-													: t("tasks:logs.model.selectAria"))}
+												// A non-empty value is always one of the options
+												// (buildModelSelectOptions adds it), so only "no model" lands here.
+												t("tasks:logs.model.selectAria")}
 										</SelectValue>
 									</SelectTrigger>
 									<SelectContent
@@ -1612,15 +1584,6 @@ function PhaseLogSection({
 										))}
 									</SelectContent>
 								</Select>
-							) : (
-								<div
-									className="flex items-center gap-0.5"
-									title={`Model: ${phaseConfig.model}`}
-								>
-									<Cpu className="h-3 w-3" />
-									<span>{phaseConfig.model}</span>
-								</div>
-							)}
 							{editingCustomModel && (
 								<OfficialModelSearch
 									onClose={() => setEditingCustomModel(false)}
@@ -1644,12 +1607,11 @@ function PhaseLogSection({
 							)}
 							<span className="text-muted-foreground/50">|</span>
 							{/* Thinking-effort selector */}
-							{onThinkingChange ? (
-								<Select
+							<Select
 									value={phaseConfig.thinkingValue}
 									onValueChange={(value) => {
 										onThinkingChange(phase, value as ThinkingLevel);
-										onHotSwap?.(phase, status, { effort: value });
+										onHotSwap(phase, status, { effort: value });
 									}}
 									disabled={isSavingPhase}
 								>
@@ -1679,19 +1641,10 @@ function PhaseLogSection({
 										))}
 									</SelectContent>
 								</Select>
-							) : (
-								<div
-									className="flex items-center gap-0.5"
-									title={`Thinking: ${phaseConfig.thinking}`}
-								>
-									<Brain className="h-3 w-3" />
-									<span>{phaseConfig.thinking}</span>
-								</div>
-							)}
 						</div>
 					)}
 					{/* Compare models side by side — only when the phase ran ≥2 models. */}
-					{canCompare && onCompare && (
+					{canCompare && (
 						<button
 							type="button"
 							onClick={() => onCompare(phase)}
@@ -1712,8 +1665,7 @@ function PhaseLogSection({
 						</button>
 					)}
 					{/* Re-run this phase on demand (rewinds the plan + restarts). */}
-					{onRerunPhase && (
-						<button
+					<button
 							type="button"
 							onClick={() => onRerunPhase(phase)}
 							disabled={isRerunning}
@@ -1736,7 +1688,6 @@ function PhaseLogSection({
 								{t("tasks:logs.rerun.button", "Refaire")}
 							</span>
 						</button>
-					)}
 					{isHotSwapPending && (
 						<Badge
 							variant="outline"
