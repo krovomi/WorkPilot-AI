@@ -2,7 +2,7 @@
 # SDK 0.1.25+ required for improved tool use concurrency handling
 # Earlier versions had 400 errors when tool_use blocks had partial failures
 # Utiliser le nom correct du package (tiret) pour l'installation via pip
-claude-agent-sdk>=0.2.182
+claude-agent-sdk>=0.2.189
 python-dotenv>=1.2.4
 
 # Local multilingual Kanban dictation (explicit model download from the UI).
@@ -50,7 +50,7 @@ bandit>=1.9.4
 # Install separately: pip install pip-audit
 
 fastapi>=0.165.0
-uvicorn[standard]>=0.54.0
+uvicorn[standard]>=0.55.0
 slowapi>=0.1.10
 
 # Multi-user server mode (central deployment)
