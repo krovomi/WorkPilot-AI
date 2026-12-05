@@ -94,8 +94,9 @@ export function standInBackend(...runnerNames: string[]): StandInBackend {
 			return existsSync(path.join(runners, "seen.json"));
 		},
 		cleanup() {
-			// Windows keeps the folder busy while a run that just finished or was killed exits.
-			rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 });
+			// Windows keeps the folder busy while a run that just finished or was killed exits,
+			// and a background run (recordTaskOutcome) may still be exiting: up to 10 s on a busy runner.
+			rmSync(dir, { recursive: true, force: true, maxRetries: 100, retryDelay: 100 });
 		},
 	};
 }

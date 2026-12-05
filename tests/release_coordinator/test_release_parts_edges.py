@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import http.server
 import json
+import os
 import subprocess
 import sys
 import threading
@@ -211,17 +212,30 @@ def test_a_url_with_a_placeholder_without_value_is_an_error() -> None:
     assert result.status == "error" and "no value for {environment}" in result.detail
 
 
+def _runnable_script(root: Path) -> Step:
+    """A deploy script this OS runs: ``./deploy`` finds ``deploy.cmd`` on Windows."""
+    if gates.is_windows():
+        (root / "deploy.cmd").write_text("@exit /b 0\r\n", encoding="utf-8")
+    else:
+        script = root / "deploy"
+        script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        script.chmod(0o755)
+    return Step(command=["./deploy"], timeout=5)
+
+
 def test_a_smoke_step_runs_its_command_then_calls_its_url(tmp_path: Path) -> None:
-    step = _script(tmp_path)
+    step = _runnable_script(tmp_path)
     step.url = "https://smoke.example.test/"
     fetched: list[str] = []
+    # The system's own variables only: Windows starts no process without SYSTEMROOT.
+    system = {k: os.environ[k] for k in ("PATH", "SYSTEMROOT") if k in os.environ}
     result = run_step(
         step,
         root=tmp_path,
         folder="",
         values={},
         pass_env=[],
-        source_env={"PATH": "/usr/bin:/bin"},
+        source_env=system,
         fetch=lambda url: fetched.append(url) or 200,
         sleep=lambda s: None,
     )
