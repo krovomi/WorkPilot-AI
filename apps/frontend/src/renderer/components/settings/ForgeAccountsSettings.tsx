@@ -183,11 +183,11 @@ export function ForgeAccountsSettings() {
 		void load();
 	}, [load]);
 
+	// Only the open form submits, and it is shown only with a draft.
 	const submit = async () => {
-		if (!draft) return;
 		setBusy("form");
 		setError(null);
-		const result = await save(inputOf(draft));
+		const result = await save(inputOf(draft as Draft));
 		setBusy(null);
 		if (result.error) setError(result.error);
 		else setDraft(null);

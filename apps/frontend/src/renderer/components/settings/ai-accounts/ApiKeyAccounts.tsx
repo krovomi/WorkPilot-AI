@@ -196,18 +196,19 @@ export function ApiKeyAccounts({ provider, providerName }: ApiKeyAccountsProps) 
 		setBusy(null);
 	};
 
+	// Only the open form submits, and it is shown only with a draft.
 	const submit = async () => {
-		if (!draft) return;
+		const form = draft as Draft;
 		setBusy("form");
 		setError(null);
-		const creating = draft.id === undefined;
+		const creating = form.id === undefined;
 		const result = await save({
-			...(draft.id ? { id: draft.id } : {}),
+			...(form.id ? { id: form.id } : {}),
 			provider,
-			name: draft.name,
+			name: form.name,
 			// Nothing typed keeps the saved key.
-			apiKey: draft.apiKey ? draft.apiKey : undefined,
-			...(pair ? { secretKey: draft.secretKey || undefined, region: draft.region.trim() || undefined } : {}),
+			apiKey: form.apiKey ? form.apiKey : undefined,
+			...(pair ? { secretKey: form.secretKey || undefined, region: form.region.trim() || undefined } : {}),
 		});
 		setBusy(null);
 		if (result.error || !result.account) {

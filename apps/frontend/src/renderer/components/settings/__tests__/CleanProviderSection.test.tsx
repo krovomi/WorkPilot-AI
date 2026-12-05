@@ -456,6 +456,24 @@ describe("CleanProviderSection", () => {
 		expect(screen.getByText(i18n.t("settings:aiAccounts.stats.failoverOff"))).toBeInTheDocument();
 	});
 
+	it("drops the providers that arrive after the page is gone", async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		getStaticProviders.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					answer = resolve;
+				}),
+		);
+		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+		const { unmount } = renderSection();
+		unmount();
+		await act(async () => {
+			answer({ providers: PROVIDERS, status: STATUS });
+		});
+		expect(error).not.toHaveBeenCalled();
+		error.mockRestore();
+	});
+
 	it("shows a failed load and retries it in place", async () => {
 		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 		getAllConnectors.mockRejectedValueOnce(new Error("offline"));
