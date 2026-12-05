@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -169,7 +169,8 @@ describe("PipelineGeneratorService", () => {
 		const cwd = process.cwd();
 
 		beforeEach(() => {
-			root = mkdtempSync(path.join(tmpdir(), "wp-pipelines-find-"));
+			// Resolved: process.cwd() reads /private/var/… for /var/… on macOS.
+			root = realpathSync(mkdtempSync(path.join(tmpdir(), "wp-pipelines-find-")));
 		});
 
 		afterEach(() => {
