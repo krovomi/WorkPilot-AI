@@ -3159,12 +3159,12 @@
 		"saveDetected": "Save it in the settings"
 	},
 	"forgeAccounts": {
-		"navLabel": "Forge accounts",
-		"title": "Forge accounts",
-		"description": "Save your GitHub, GitLab, Azure DevOps and Bitbucket accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
-		"empty": "No forge account saved yet.",
+		"navLabel": "Forge and Jira accounts",
+		"title": "Forge and Jira accounts",
+		"description": "Save your GitHub, GitLab, Azure DevOps, Bitbucket and Jira accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
+		"empty": "No account saved yet.",
 		"add": "Add an account",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Name",
 		"labelPlaceholder": "Work, Personal, Client X…",
 		"gitlabHost": "GitLab instance",
@@ -3190,10 +3190,12 @@
 			"ownToken": "This project's own token",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Deleted account",
-			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge accounts.",
-			"noneHint": "To use the same account in several projects, save it once in Settings, Forge accounts.",
+			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge and Jira accounts.",
+			"noneHint": "To use the same account in several projects, save it once in Settings, Forge and Jira accounts.",
 			"missingHint": "The account this project used was deleted: pick another one or enter a token for this project."
-		}
+		},
+		"jiraHost": "Jira site address",
+		"jiraEmail": "Atlassian account e-mail"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Replay links",

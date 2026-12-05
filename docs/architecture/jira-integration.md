@@ -11,7 +11,10 @@ summary: >-
 
 Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `JIRA_EMAIL`,
 `JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)), `JIRA_PROJECT_KEY` et
-`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`).
+`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`). Ou un compte Jira enregistré une fois
+pour l'app (Réglages, Comptes des forges et Jira) que le projet nomme par `JIRA_ACCOUNT_ID` :
+`withJiraAccount` met alors son adresse, son type, son e-mail et son jeton à la place des champs
+du projet, pour les appels Jira seulement ([forge-accounts.md](forge-accounts.md#les-comptes-jira)).
 
 ## Cloud ou Data Center
 
