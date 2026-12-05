@@ -2027,6 +2027,14 @@
 			"desc": "Change requested. The current request may continue; use Rerun to restart immediately.",
 			"pending": "Swapping…",
 			"pendingTip": "Change requested. The current request may continue; use Rerun to restart immediately."
+		},
+		"tools": {
+			"read": "Reading",
+			"glob": "Searching files",
+			"grep": "Searching code",
+			"edit": "Editing",
+			"write": "Writing",
+			"bash": "Running"
 		}
 	},
 	"modal": {
