@@ -28,6 +28,7 @@ from src.connectors.jira.models import (
     JiraComment,
     JiraIssue,
     JiraProject,
+    JiraStatus,
     JiraTransition,
     _extract_adf_text,
 )
@@ -631,6 +632,83 @@ class JiraConnector:
         )
 
         logger.info("Transitioned issue '%s'.", issue_key)
+
+    # ── Write-back: statuses, PR links, moves ────────────────────────
+
+    def list_statuses(self, project_key: str) -> list[JiraStatus]:
+        """The statuses a project's workflows use, each once, in Jira's order.
+
+        ``/project/{key}/statuses`` answers them per issue type; a status
+        shared by several types is kept once.
+        """
+        data = self._client.get(f"{self._client.api}/project/{project_key}/statuses")
+        statuses: list[JiraStatus] = []
+        seen: set[str] = set()
+        for issue_type in data if isinstance(data, list) else []:
+            for raw in (
+                issue_type.get("statuses", []) if isinstance(issue_type, dict) else []
+            ):
+                status = JiraStatus.from_api_response(raw)
+                if status.status_id and status.status_id not in seen:
+                    seen.add(status.status_id)
+                    statuses.append(status)
+        return statuses
+
+    def add_remote_link(self, issue_key: str, url: str, title: str) -> None:
+        """Links ``url`` from the issue ("Web links"). Jira updates the link
+        that has the same ``globalId`` instead of adding a second one."""
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/remotelink",
+            json_data={
+                "globalId": f"workpilot-pr={url}"[:255],
+                "relationship": "pull request",
+                "object": {"url": url, "title": title[:255]},
+            },
+        )
+
+    def add_link_comment(self, issue_key: str, text: str, url: str) -> None:
+        """Comments ``text`` followed by ``url`` as a link the issue page opens."""
+        if self._client.api == "/rest/api/2":
+            body: Any = f"{text} [{url}]"
+        else:
+            body = {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": f"{text} "},
+                            {
+                                "type": "text",
+                                "text": url,
+                                "marks": [{"type": "link", "attrs": {"href": url}}],
+                            },
+                        ],
+                    }
+                ],
+            }
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/comment", json_data={"body": body}
+        )
+
+    def move_to_status(self, issue_key: str, status_id: str) -> dict[str, Any]:
+        """Moves the issue to the status ``status_id`` by the transition that
+        leads there. Nothing happens when it is there already or when its
+        workflow has no transition to it from where it is."""
+        issue = self._client.get(
+            f"{self._client.api}/issue/{issue_key}", params={"fields": "status"}
+        )
+        current = JiraStatus.from_api_response(
+            (issue.get("fields") or {}).get("status")
+        )
+        if current.status_id == status_id:
+            return {"moved": False, "status": current.name, "reason": "already"}
+        for transition in self.get_transitions(issue_key):
+            if transition.to_status.status_id == status_id:
+                self.transition_issue(issue_key, transition.transition_id)
+                return {"moved": True, "status": transition.to_status.name}
+        return {"moved": False, "status": current.name, "reason": "no_transition"}
 
     # ── Comment operations ───────────────────────────────────────────
 

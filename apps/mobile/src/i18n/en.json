@@ -32,6 +32,7 @@
 			"JIRA_ISSUE_NOT_FOUND": "Jira doesn't know this issue, or your account can't see it.",
 			"JIRA_INVALID_PROJECT_KEY": "This is not a Jira project key (letters, digits and _ only, starting with a letter).",
 			"JIRA_INVALID_ISSUE_KEY": "This is not a Jira issue key.",
+			"JIRA_INVALID_QUERY": "Jira did not accept this search.",
 			"JIRA_PROJECT_KEY_REQUIRED": "Set the project's Jira key first.",
 			"BOARD_BUSY": "The board is busy. Try again in a moment."
 		}
@@ -1380,7 +1381,14 @@
 		"edit": "Change the project's Jira",
 		"issuesTitle": "Issues",
 		"search": "Find an issue",
-		"searchPlaceholder": "Key or words of the title",
+		"searchPlaceholder": "Key or words",
+		"searchJira": "Search Jira",
+		"mine": "My issues",
+		"currentSprint": "Current sprint",
+		"openOnly": "Open issues only",
+		"more": "More issues",
+		"points_one": "{{count}} point",
+		"points_other": "{{count}} points",
 		"empty": "Jira has no issue in this project.",
 		"noMatch": "No issue matches.",
 		"onBoard": "On the board",

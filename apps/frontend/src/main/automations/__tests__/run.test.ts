@@ -32,6 +32,8 @@ function deps(overrides: Partial<RunDeps> = {}): RunDeps {
 			started.push(card.specId);
 		},
 		isCardOpen: (_project, specId) => open.has(specId),
+		cardState: () => "missing",
+		startWaitingCard: async () => undefined,
 		issueNumbersOnBoard,
 		hasPRReview: async (_project, prNumber) => reviewed.has(prNumber),
 		startPRReview: async (_project, prNumber) => {

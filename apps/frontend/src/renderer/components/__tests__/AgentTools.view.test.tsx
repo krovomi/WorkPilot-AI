@@ -319,7 +319,7 @@ describe("an agent's servers", () => {
 		expect(within(within(dialog).getByRole("button", { name: /^Jira/ })).getByText("Setup required")).toBeTruthy();
 		expect(within(within(dialog).getByRole("button", { name: /^Puppeteer/ })).queryByText("Setup required")).toBeNull();
 
-		await userEvent.type(within(dialog).getByPlaceholderText("Search MCP servers…"), "confluence");
+		await userEvent.type(within(dialog).getByPlaceholderText("Search MCP servers…"), "data center");
 		expect(within(dialog).queryByRole("button", { name: /^Puppeteer/ })).toBeNull();
 		await userEvent.click(within(dialog).getByRole("button", { name: /^Jira/ }));
 

@@ -455,6 +455,10 @@ export interface AppSettings {
 	kanbanAbandonClosedPrs?: boolean;
 	// Done cards archived after this many days: 0 (off, default), 7, 14 or 30
 	kanbanAutoArchiveDays?: number;
+	// Planner: start the automations' scheduler with the app (default on)
+	schedulerAutoStart?: boolean;
+	// Planner: seconds between two looks at the clock for due scheduled rules (5-120, default 30)
+	schedulerCheckSeconds?: number;
 	// « Interroger le tableau »: rank the tickets by meaning too (default auto)
 	boardAskSemantic?: "auto" | "local" | "off";
 	// « Interroger le tableau »: the sources read besides the cards (default all)
