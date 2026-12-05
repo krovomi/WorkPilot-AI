@@ -358,3 +358,101 @@ def test_a_router_that_cannot_be_imported_is_left_out(
     assert "/projects" in mounted
     assert "/users/me/page-activity" not in mounted
     assert "Server mode: usage router unavailable" in caplog.text
+
+
+# -- an account gone between its token and its route ----------------------------------------
+
+
+def _gone_user():
+    from server.auth.deps import CurrentUser
+
+    return CurrentUser(
+        id="no-such-user", email="gone@example.com", display_name="Gone", role="member"
+    )
+
+
+async def test_me_for_an_account_gone_is_unauthorized(world: World) -> None:
+    from fastapi import HTTPException
+    from server.routers.auth import me
+
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await me(user=_gone_user(), db=db)
+
+    assert refused.value.status_code == 401
+    assert refused.value.detail == "Account is disabled or gone"
+
+
+async def test_switching_organization_for_an_account_gone_is_unauthorized(
+    world: World,
+) -> None:
+    from fastapi import HTTPException
+    from server.routers.auth import SwitchOrgRequest, switch_org
+
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await switch_org(
+                SwitchOrgRequest(org_id=world.orgs["a"]),
+                request=None,
+                user=_gone_user(),
+                db=db,
+            )
+
+    assert refused.value.status_code == 401
+
+
+async def test_a_password_change_for_an_account_gone_is_unauthorized(
+    world: World,
+) -> None:
+    from fastapi import HTTPException
+    from server.routers.auth import ChangePasswordRequest, update_password
+
+    body = ChangePasswordRequest(
+        current_password="pw-test-0000-long-enough",
+        new_password="pw-test-0001-long-enough",
+    )
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await update_password.__wrapped__(
+                body, request=None, user=_gone_user(), db=db
+            )
+
+    assert refused.value.status_code == 401
+    assert refused.value.detail == "Unknown user"
+
+
+# -- clones -------------------------------------------------------------------------------
+
+
+async def test_a_clone_never_overwrites_a_folder_in_place(world: World) -> None:
+    from server.services.repos import RepoError, clone_project
+
+    with pytest.raises(RepoError, match="Clone destination already exists"):
+        await clone_project(
+            world.projects["a"], "https://example.invalid/team/app.git", "main"
+        )
+
+    assert (world.clone("a") / ".git").exists()
+
+
+async def test_a_git_command_past_its_time_is_stopped(tmp_path) -> None:
+    from server.services.repos import RepoError, _run_git
+
+    with pytest.raises(RepoError, match=r"git --version timed out after 0s"):
+        await _run_git(["--version"], cwd=tmp_path, timeout=0)
+
+
+# -- the principal in local mode -------------------------------------------------------------
+
+
+def test_local_mode_without_a_principal_is_the_local_user(monkeypatch) -> None:
+    from types import SimpleNamespace
+
+    import server.config as config
+    from server.authz.principal import LOCAL_PRINCIPAL, get_principal
+
+    monkeypatch.setattr(
+        config, "get_settings", lambda: SimpleNamespace(server_mode=False)
+    )
+
+    assert get_principal(SimpleNamespace(state=SimpleNamespace())) is LOCAL_PRINCIPAL
