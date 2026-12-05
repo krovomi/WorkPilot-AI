@@ -7,6 +7,7 @@ import type {
 	AutomationTriggerType,
 	AutomationsState,
 	EngineTrio,
+	ScheduleChainStep,
 	TaskKind,
 } from "../../../../shared/types";
 import { TASK_KINDS } from "../../../../shared/types/task";
@@ -59,6 +60,10 @@ interface Draft {
 	base: string;
 	time: string;
 	days: number[];
+	/** `schedule`: a cron expression instead of the time and days, when the rule has one. */
+	cron: string;
+	/** `schedule`: the cards that follow the first one (Settings › Planner). */
+	chain: ScheduleChainStep[];
 	title: string;
 	prompt: string;
 	/** `prod_incident`: the Sentry organisation, project and host; empty for the inbox only. */
@@ -81,6 +86,8 @@ function emptyDraft(): Draft {
 		base: "",
 		time: "09:00",
 		days: [1, 2, 3, 4, 5],
+		cron: "",
+		chain: [],
 		title: "",
 		prompt: "",
 		sentryOrg: "",
@@ -106,8 +113,10 @@ function draftOf(rule: AutomationRule): Draft {
 		branch: trigger.type === "ci_failed" ? (trigger.branch ?? "") : "",
 		base: trigger.type === "pr_opened" ? (trigger.base ?? "") : "",
 		...(trigger.type === "schedule" && {
-			time: trigger.time,
-			days: trigger.days,
+			...(trigger.cron !== undefined
+				? { cron: trigger.cron }
+				: { time: trigger.time, days: trigger.days }),
+			chain: trigger.chain ?? [],
 			title: trigger.title,
 			prompt: trigger.prompt,
 		}),
@@ -140,10 +149,10 @@ function ruleInput(draft: Draft): Record<string, unknown> {
 							}
 						: {
 							type: draft.type,
-							time: draft.time,
-							days: draft.days,
+							...(draft.cron ? { cron: draft.cron } : { time: draft.time, days: draft.days }),
 							title: draft.title,
 							prompt: draft.prompt,
+							...(draft.chain.length > 0 && { chain: draft.chain }),
 						};
 	return {
 		...(draft.id && { id: draft.id }),
@@ -257,11 +266,19 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 				return t("automations.summary.ci_failed", {
 					branch: trigger.branch || t("automations.mainBranch"),
 				});
-			case "schedule":
-				return t("automations.summary.schedule", {
-					time: trigger.time,
-					days: trigger.days.map(dayName).join(", "),
-				});
+			case "schedule": {
+				const when =
+					trigger.cron !== undefined
+						? t("automations.summary.scheduleCron", { cron: trigger.cron })
+						: t("automations.summary.schedule", {
+								time: trigger.time,
+								days: trigger.days.map(dayName).join(", "),
+							});
+				const chained = trigger.chain?.length ?? 0;
+				return chained > 0
+					? t("automations.summary.withChain", { when, count: chained + 1 })
+					: when;
+			}
 			case "pr_opened":
 				return t("automations.summary.pr_opened", {
 					base: trigger.base || t("automations.anyBranch"),
@@ -439,6 +456,18 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 
 					{editing.type === "schedule" && (
 						<div className="space-y-4">
+							{editing.cron ? (
+								<div className="space-y-2">
+									<Label htmlFor="automation-cron">{t("automations.fields.cron")}</Label>
+									<Input
+										id="automation-cron"
+										className="font-mono"
+										value={editing.cron}
+										maxLength={100}
+										onChange={(e) => setEditing({ ...editing, cron: e.target.value })}
+									/>
+								</div>
+							) : (
 							<div className="flex flex-wrap items-end gap-4">
 								<div className="space-y-2">
 									<Label htmlFor="automation-time">{t("automations.fields.time")}</Label>
@@ -476,6 +505,7 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 									</div>
 								</fieldset>
 							</div>
+							)}
 							<div className="space-y-2">
 								<Label htmlFor="automation-title">{t("automations.fields.title")}</Label>
 								<Input
@@ -494,6 +524,11 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 									onChange={(e) => setEditing({ ...editing, prompt: e.target.value })}
 								/>
 								<p className="text-xs text-muted-foreground">{t("automations.help.schedule")}</p>
+								{editing.chain.length > 0 && (
+									<p className="text-xs text-muted-foreground">
+										{t("automations.help.chainKept", { count: editing.chain.length })}
+									</p>
+								)}
 							</div>
 						</div>
 					)}

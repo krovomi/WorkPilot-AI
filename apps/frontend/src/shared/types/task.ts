@@ -453,6 +453,9 @@ export interface AutomationOrigin {
 	ruleName: string;
 	eventKey: string;
 	url?: string;
+	/** A card of a chain: its place (from 1) and the chain's length. */
+	chainStep?: number;
+	chainTotal?: number;
 }
 
 /** A task's place in an automatic split (`apps/backend/task_split/`). */

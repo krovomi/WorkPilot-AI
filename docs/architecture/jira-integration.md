@@ -166,7 +166,7 @@ l'opérateur coupe Jira pour le projet.
 | `GET /config` | `integration.read` | la configuration du projet, sans identifiant |
 | `PUT` / `DELETE /config` | `integration.write` + rôle membre du projet | la change ou la retire |
 | `POST /test` | `integration.read` | le jeton de l'appelant ouvre-t-il ce Jira ? |
-| `POST /issues` | `integration.read` | les tickets récents, chacun avec la carte qui l'a déjà importé |
+| `POST /issues` | `integration.read` | une page de la recherche du bureau (`search_issues` : mots, mes tickets, sprint en cours, ouverts, curseur), chaque ticket avec la carte qui l'a déjà importé |
 | `POST /import` | `task.write` + `integration.read` + rôle membre | jusqu'à 20 tickets en cartes |
 
 Les appels sont ceux du bureau : `runners/jira/connector_call.py`, appelé **dans** le processus
@@ -178,7 +178,8 @@ terminée. La politique hors-ligne stricte du projet bloque tout appel.
 
 L'import écrit la carte comme celui du bureau (`shared_features/jira_cards.py`, portage de
 `jiraImportMetadata`) : clé, lien, statut, type, priorité et catégorie lus en anglais et en
-français, critères d'acceptation, images jointes acceptées par le tableau (PNG, JPEG, GIF, WebP ;
+français, critères d'acceptation, place dans le travail (catégorie de statut, points, sprint,
+parent, epic, composants), étiquettes et sous-projet du tableau, images jointes acceptées par le tableau (PNG, JPEG, GIF, WebP ;
 pas de SVG côté serveur). Un ticket que le tableau a déjà ne crée pas de seconde carte (un import
 à la fois par projet). Rien d'autre de Jira n'est gardé, et rien n'en est journalisé (RGPD).
 

@@ -67,6 +67,7 @@ _STATUS_OF: Mapping[str, int] = {
     "JIRA_PROJECT_KEY_REQUIRED": 409,
     "JIRA_INVALID_PROJECT_KEY": 422,
     "JIRA_INVALID_ISSUE_KEY": 422,
+    "JIRA_INVALID_QUERY": 422,
     "JIRA_ISSUE_NOT_FOUND": 404,
     "JIRA_PROJECT_NOT_FOUND": 404,
     "JIRA_AUTH_FAILED": 424,
@@ -92,9 +93,17 @@ class JiraConfigBody(BaseModel):
 
 
 class IssueList(BaseModel):
+    """One page of the project's issues: words of the title or text, the
+    caller's own, the open sprint's, the open ones; the next page's cursor."""
+
     model_config = ConfigDict(extra="forbid")
 
     maxResults: int = Field(default=50, ge=1, le=MAX_LIST)
+    text: str = Field(default="", max_length=200)
+    mine: bool = False
+    currentSprint: bool = False
+    openOnly: bool = False
+    cursor: str | None = Field(default=None, max_length=4096)
 
 
 class IssueImport(BaseModel):
@@ -259,15 +268,23 @@ async def list_issues(
     scope: ProjectScope = Depends(resolve_project_scope),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    """The project's newest issues, as the caller, each with the card the
-    board already has for it."""
-    items = await _jira_call(
-        db, scope, request, "list_issues", {"max_results": body.maxResults}
-    )
+    """One page of the project's issues, newest first, as the caller, each
+    with the card the board already has for it (the desktop's search,
+    ``search_issues``)."""
+    params = {
+        "text": body.text,
+        "mine": body.mine,
+        "current_sprint": body.currentSprint,
+        "open_only": body.openOnly,
+        "max_results": body.maxResults,
+        "cursor": body.cursor,
+    }
+    page = await _jira_call(db, scope, request, "search_issues", params)
+    items = page.get("items") or []
     cards = await asyncio.to_thread(imported_issues, scope.path.resolve())
     for item in items:
         item["cardId"] = cards.get(str(item.get("id", "")).upper())
-    return {"items": items}
+    return {"items": items, "next": page.get("next")}
 
 
 def _checked_images(raw: Any) -> list[card_images.Image]:

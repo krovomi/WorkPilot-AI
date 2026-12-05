@@ -40,6 +40,15 @@ export interface Ledger {
 	openCi: Record<string, string>;
 	statuses: Record<string, AutomationRuleStatus>;
 	activity: AutomationActivity[];
+	/** Per schedule rule with a chain: the cards of its latest chain, in order. */
+	chains: Record<string, LedgerChain>;
+}
+
+export interface LedgerChain {
+	at: string;
+	key: string;
+	specIds: string[];
+	titles: string[];
 }
 
 export function automationsDir(project: Project): string {
@@ -78,7 +87,7 @@ export function writeRules(project: Project, rules: AutomationRule[]): void {
 }
 
 function emptyLedger(): Ledger {
-	return { seen: {}, created: {}, openCi: {}, statuses: {}, activity: [] };
+	return { seen: {}, created: {}, openCi: {}, statuses: {}, activity: [], chains: {} };
 }
 
 export function readLedger(project: Project): Ledger {
@@ -93,6 +102,7 @@ export function readLedger(project: Project): Ledger {
 		openCi: record(ledger.openCi) as Ledger["openCi"],
 		statuses: record(ledger.statuses) as Ledger["statuses"],
 		activity: Array.isArray(ledger.activity) ? ledger.activity : [],
+		chains: record(ledger.chains) as Ledger["chains"],
 	};
 }
 
@@ -116,4 +126,5 @@ export function forgetRule(ledger: Ledger, ruleId: string): void {
 	delete ledger.created[ruleId];
 	delete ledger.openCi[ruleId];
 	delete ledger.statuses[ruleId];
+	delete ledger.chains[ruleId];
 }

@@ -2625,7 +2625,8 @@
 			"base": "Branche de base",
 			"sentryOrg": "Organisation Sentry",
 			"sentryProject": "Projet Sentry",
-			"sentryHost": "Hôte Sentry"
+			"sentryHost": "Hôte Sentry",
+			"cron": "Expression cron"
 		},
 		"triggers": {
 			"issue_labeled": "Une issue reçoit une étiquette (GitHub ou GitLab)",
@@ -2643,7 +2644,9 @@
 			"dailyCap": "Les événements au-delà du plafond attendent le lendemain ; aucun n'est perdu.",
 			"pr_opened": "Seulement les PR ouvertes après la création de la règle, par quelqu'un d'autre que toi et pas par un bot. Une PR en brouillon attend d'être prête pour la revue. Laisse la branche vide pour toutes les branches de base.",
 			"review": "La règle lance la revue de GitHub PRs, avec le moteur de cette page. La revue n'est jamais publiée : elle t'attend dans GitHub PRs jusqu'à ce que tu la publies, la modifies ou l'écartes. Personne n'est assigné. Le plafond du jour compte les revues.",
-			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes."
+			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes.",
+			"chainKept_one": "Puis {{count}} autre carte, qui attend la précédente. La chaîne se modifie dans Réglages › Planificateur.",
+			"chainKept_other": "Puis {{count}} autres cartes, chacune attend la précédente. La chaîne se modifie dans Réglages › Planificateur."
 		},
 		"summary": {
 			"issue_labeled": "Issue étiquetée « {{label}} »",
@@ -2651,7 +2654,10 @@
 			"schedule": "{{days}} à {{time}}",
 			"pr_opened": "PR ouverte vers {{base}}",
 			"prod_incident": "Incident de production du dossier d'incidents",
-			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents"
+			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, une chaîne de {{count}} carte",
+			"withChain_other": "{{when}}, une chaîne de {{count}} cartes"
 		},
 		"status": {
 			"never": "Pas encore lancée",
@@ -2690,7 +2696,8 @@
 			"incident_predates_rule": "l'incident était là avant la règle",
 			"incident_too_large": "le fichier d'incident dépasse 256 Ko",
 			"incident_unreadable": "le fichier d'incident n'est pas un objet JSON",
-			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur"
+			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur",
+			"chain_open": "la chaîne précédente a encore des cartes à terminer"
 		},
 		"anyBranch": "n'importe quelle branche",
 		"reviewDrafts": "les revues t'attendent",
