@@ -42,7 +42,7 @@ const ADO_CATEGORIES: Record<string, TaskMetadata["category"]> = {
 function azureDevOpsMetadata(item: AzureDevOpsWorkItem): Record<string, unknown> {
 	const metadata: Record<string, unknown> = {
 		azureDevOpsIdentifier: item.id.toString(),
-		azureDevOpsUrl: item.url,
+		azureDevOpsUrl: item.webUrl ?? item.url,
 		azureDevOpsState: item.state,
 		azureDevOpsType: item.workItemType,
 		importSource: "azure-devops",

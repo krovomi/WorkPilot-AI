@@ -32,7 +32,7 @@ import { azureDevOpsIpcMain } from "./azure-devops-ipc-guard";
 import { inlineAzureDevOpsImages, stripAzureAttachmentImages } from "./shared/azure-attachments";
 
 /** The project's Azure DevOps settings, from its `.workpilot/.env`. */
-interface AzureConfig {
+export interface AzureConfig {
 	pat?: string;
 	orgUrl?: string;
 	/** Decoded: the settings may hold it as it appears in a URL (`My%20Project`). */
@@ -56,7 +56,7 @@ const decodeName = (name: string | undefined): string | undefined => {
 	}
 };
 
-function readConfig(project: Project): AzureConfig {
+export function readConfig(project: Project): AzureConfig {
 	if (!project.autoBuildPath) return {};
 	try {
 		const vars = readProjectForgeEnv(project);
@@ -77,7 +77,12 @@ const messageOf = (error: unknown): string => (error as Error).message;
  * Calls the connector in the project's folder. Its environment holds the
  * project's credentials, and its Azure DevOps project over any the system has.
  */
-function call<T>(project: Project, config: AzureConfig, operation: AzureDevOpsOperation, params = {}): Promise<T> {
+export function call<T>(
+	project: Project,
+	config: AzureConfig,
+	operation: AzureDevOpsOperation,
+	params = {},
+): Promise<T> {
 	const env: Record<string, string> = {};
 	if (config.pat) env.AZURE_DEVOPS_PAT = config.pat;
 	if (config.orgUrl) env.AZURE_DEVOPS_ORG_URL = config.orgUrl;
