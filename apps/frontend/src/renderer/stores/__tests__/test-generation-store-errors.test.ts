@@ -111,6 +111,21 @@ describe("the failed stage", () => {
 		expect(useTestGenerationStore.getState().phase).toBe("error");
 	});
 
+	it("marks no stage when none is running and the failure names none", () => {
+		useTestGenerationStore.getState().resetLive();
+		useTestGenerationStore.getState().applyStageEvent({ type: "stage", stage: "detect", status: "done" });
+		const before = useTestGenerationStore.getState().liveStages;
+
+		useTestGenerationStore
+			.getState()
+			.createErrorHandler(
+				() => undefined,
+				() => undefined,
+			)({ message: "boom", code: "unknown" });
+
+		expect(useTestGenerationStore.getState().liveStages).toBe(before);
+	});
+
 	it("freezes the elapsed clock at the moment of failure", () => {
 		useTestGenerationStore.getState().resetLive();
 		const handler = useTestGenerationStore
