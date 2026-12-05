@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { detectRails, singularize, toOpenApiPath } from "./rails";
+import { detectRails, findBlockEnd, singularize, toOpenApiPath } from "./rails";
 import type { DetectedRoute } from "./types";
 
 const projects: string[] = [];
@@ -53,6 +53,7 @@ describe("helpers", () => {
 		["categories", "category"],
 		["boxes", "box"],
 		["addresses", "address"],
+		["glass", "glass"],
 		["profile", "profile"],
 	])("singularizes %s", (input, expected) => {
 		expect(singularize(input)).toBe(expected);
@@ -257,5 +258,93 @@ describe("detectRails — single routes", () => {
 		);
 
 		expect(summarise(routes)).toEqual(["GET /health"]);
+	});
+});
+
+describe("findBlockEnd", () => {
+	it("opens a block on a keyword that starts the source, and skips escaped quotes and comments", () => {
+		const source = "if ready\n  get 'it\\'s end'\nend\nend";
+		expect(findBlockEnd(source, 0)).toBe(source.lastIndexOf("end"));
+	});
+
+	it("answers the end of the source for an unclosed block, string or trailing comment", () => {
+		expect(findBlockEnd("get 'x'\n", 0)).toBe(8);
+		expect(findBlockEnd("get 'never closed", 0)).toBe(17);
+		expect(findBlockEnd("get 'x' # last line", 0)).toBe(19);
+	});
+});
+
+describe("detectRails — what the walk passes over", () => {
+	it("reads a call over several lines, hash arguments, via: :all and a trailing comment", () => {
+		const routes = routesOf(
+			`  get 'search',
+    to: 'search#index', constraints: { q: /\\w+/ } # the main search
+  match 'any', to: 'any#show', via: :all
+  match 'plain', to: 'plain#show'
+  ActiveAdmin.routes(self)
+  member do
+    get 'orphan'
+  end
+  member
+  resources ''`,
+			API_ONLY,
+		);
+
+		expect(summarise(routes)).toEqual([
+			"DELETE /any",
+			"GET /any",
+			"GET /plain",
+			"GET /search",
+			"PATCH /any",
+			"POST /any",
+			"PUT /any",
+		]);
+	});
+
+	it("reads a brace block holding comments, strings and nested braces, even unclosed", () => {
+		const routes = routesOf(
+			`  resources :posts {
+    # a } in a comment
+    get 'it}s', on: :collection, defaults: { format: 'json' }
+  }
+  resources :tags {
+    get 'open'`,
+			API_ONLY,
+		);
+
+		expect(summarise(routes)).toContain("GET /posts/it}s");
+		expect(summarise(routes)).toContain("GET /tags/{tag_id}/open");
+	});
+
+	it("hangs a route declared on: the collection or a member off the resource", () => {
+		const routes = routesOf(
+			`  resources :photos do
+    get 'search', on: :collection
+    post 'publish', on: :member
+    get 'tags'
+  end
+  get 'top', on: :member, to: 'top#show'`,
+			API_ONLY,
+		);
+
+		expect(summarise(routes)).toEqual(
+			expect.arrayContaining([
+				"GET /photos/search",
+				"POST /photos/{id}/publish",
+				"GET /photos/{photo_id}/tags",
+				"GET /top",
+			]),
+		);
+	});
+
+	it("reads a partial with no draw block to its last line, and passes an empty file", () => {
+		const routes = detectRails(
+			createProject({
+				"config/routes.rb": "",
+				"config/routes/admin/routes.rb": "get 'stats', to: 'stats#show' # no newline",
+			}),
+		);
+
+		expect(summarise(routes)).toEqual(["GET /stats"]);
 	});
 });

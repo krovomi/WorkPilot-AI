@@ -97,9 +97,8 @@ def _extract_keywords(text: str, max_keywords: int = 30) -> set[str]:
         return set()
     seen: dict[str, int] = {}
     for m in _KEYWORD_RE.findall(text):
+        # The pattern only matches ASCII words of three characters or more.
         lowered = m.lower()
-        if len(lowered) < 3:
-            continue
         seen[lowered] = seen.get(lowered, 0) + 1
     # Most-frequent first, capped.
     return set(sorted(seen, key=seen.get, reverse=True)[:max_keywords])  # type: ignore[arg-type]

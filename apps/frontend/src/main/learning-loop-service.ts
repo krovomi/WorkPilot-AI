@@ -6,6 +6,7 @@ import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
 import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 
 /**
@@ -141,7 +142,7 @@ export class LearningLoopService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
