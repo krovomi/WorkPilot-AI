@@ -7,7 +7,7 @@
  *
  * | Tab | Answers | Cards |
  * |---|---|---|
- * | **Progress** (Avancement) | where is the task, and what does it need from me to move on? | spec interview and execution formula (prerequisites), the agent's question, the human review (plan approval included), the CI pipeline, the PR follow-through, the task itself, goal mode, Best-of-N, the MCP Apps views of the build |
+ * | **Progress** (Avancement) | where is the task, and what does it need from me to move on? | spec interview and execution formula (prerequisites), the agent's question, what a running task is doing now, the human review (plan approval included), the CI pipeline, the PR follow-through, the task itself, goal mode, Best-of-N, the MCP Apps views of the build |
  * | **Quality** (Qualité) | is what was built right? | JEV second opinion, spec traceability, UI/UX design system, visual review (OCR), verification loop, red team |
  * | **Costs & context** (Coûts et contexte) | what does it cost, and what do the agents read and remember? | workflow profile (what the effort level buys), attachments and ADRs, the lessons applied to the task (and the ones turned off for it), hermes learning, shared brain, rtk savings |
  *
@@ -31,6 +31,7 @@ export type PanelCardId =
 	| "specInterview"
 	| "executionFormula"
 	| "permission"
+	| "live"
 	| "review"
 	| "ciPipeline"
 	| "prFollowup"
@@ -60,6 +61,7 @@ export const PANEL_CARDS: Readonly<Record<PanelSectionId, readonly PanelCardId[]
 		"specInterview",
 		"executionFormula",
 		"permission",
+		"live",
 		"review",
 		"ciPipeline",
 		"prFollowup",
