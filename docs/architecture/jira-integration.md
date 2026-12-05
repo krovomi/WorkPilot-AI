@@ -200,8 +200,9 @@ garde que l'adresse de la PR, en https (`run_manager.created_pr_url`). Il la pas
 lanceur du run, à ses écouteurs de fin de run (`add_run_ended_listener`). La carte reçoit alors
 son `prUrl`, comme sur le bureau.
 
-`shared_features/jira_write_back.py` écoute ces fins de run. Sur une carte importée de Jira
-(`importSource: "jira"`, `jiraIdentifier`), un run `pr` réussi lie le ticket à la PR
+`shared_features/jira_write_back.py` écoute ces fins de run. Sur une carte qui nomme un ticket
+(`jiraIdentifier`), qu'elle ait été importée de Jira ou liée à la main
+([tracker-links.md](tracker-links.md#mode-serveur-et-téléphone)), un run `pr` réussi lie le ticket à la PR
 (`link_pull_request`, avec un commentaire si `pr_comment`) et le passe au statut `status_on_pr` ;
 un run `merge` réussi le passe à `status_on_merge`. La carte garde, dans ses deux copies, les
 marqueurs du bureau avec les mêmes valeurs : la PR liée (`jiraPrLinked`), le statut appliqué
