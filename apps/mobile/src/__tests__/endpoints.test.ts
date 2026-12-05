@@ -31,6 +31,24 @@ describe("server routes", () => {
 		]);
 	});
 
+	it("reads, looks up, links and unlinks a card's tickets", async () => {
+		const { calls, routes } = recorder();
+		await routes.trackerLinks("p 1", "004-x");
+		await routes.lookupTicket("p1", "jira", "WP-1");
+		await routes.linkTicket("p1", "004-x", "jira", "WP-1", true, "fr");
+		await routes.unlinkTicket("p1", "004-x", "jira");
+		expect(calls).toEqual([
+			{ method: "GET", path: "/api/board/cards/004-x/tracker-links?project_id=p%201", body: undefined },
+			{ method: "POST", path: "/api/board/tracker-links/jira/lookup?project_id=p1", body: { key: "WP-1" } },
+			{
+				method: "PUT",
+				path: "/api/board/cards/004-x/tracker-links/jira?project_id=p1",
+				body: { key: "WP-1", comment: true, language: "fr" },
+			},
+			{ method: "DELETE", path: "/api/board/cards/004-x/tracker-links/jira?project_id=p1", body: undefined },
+		]);
+	});
+
 	it("registers and forgets this phone for push", async () => {
 		const { calls, routes } = recorder();
 		await routes.registerDevice("tok", "android", "fr");

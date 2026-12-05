@@ -34,7 +34,13 @@
 			"JIRA_INVALID_ISSUE_KEY": "This is not a Jira issue key.",
 			"JIRA_INVALID_QUERY": "Jira did not accept this search.",
 			"JIRA_PROJECT_KEY_REQUIRED": "Set the project's Jira key first.",
-			"BOARD_BUSY": "The board is busy. Try again in a moment."
+			"BOARD_BUSY": "The board is busy. Try again in a moment.",
+			"TRACKER_NOT_CONFIGURED": "This tracker is not set up for the project.",
+			"TRACKER_NOT_SUPPORTED": "The server cannot link a task to this tracker.",
+			"TRACKER_INVALID_KEY": "This is not a ticket key of this tracker.",
+			"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker any more. Pull to refresh.",
+			"TRACKER_SAVE_FAILED": "The tracker did not confirm the comment.",
+			"TRACKER_FORBIDDEN": "Your role does not let you change this tracker."
 		}
 	},
 	"signIn": {
@@ -1412,5 +1418,33 @@
 		"email": "Atlassian e-mail (Jira Cloud, optional)",
 		"token": "Jira token",
 		"saveToken": "Save my token"
+	},
+	"trackerLinks": {
+		"title": "Linked tickets",
+		"none": "No ticket linked to this task.",
+		"imported": "Imported",
+		"trackers": {
+			"jira": "Jira",
+			"azure-devops": "Azure DevOps",
+			"github": "GitHub",
+			"gitlab": "GitLab",
+			"bitbucket": "Bitbucket"
+		},
+		"open": "Open {{key}}",
+		"unlink": "Unlink",
+		"unlinkTitle": "Unlink {{key}}?",
+		"unlinkBody": "The task no longer names this ticket.",
+		"unlinkBodyComment": "The task no longer names this ticket, and the comment written on it is removed.",
+		"link": "Link to a ticket",
+		"tracker": "Tracker",
+		"key": "Ticket key",
+		"keyPlaceholder": "WP-12 or the ticket's address",
+		"read": "Read the ticket",
+		"confirm": "Link {{key}}",
+		"replaces": "The task is linked to {{key}}: linking another ticket replaces it.",
+		"onOtherCard": "Task {{card}} is already linked to this ticket.",
+		"comment": "Write a comment on the ticket naming this task",
+		"commentHint": "Written once, with your own token, so the task can be found from the ticket. Unlinking removes it.",
+		"commentFailed": "Done, but the comment on the ticket could not be written or removed: {{reason}}"
 	}
 }
