@@ -11,7 +11,7 @@
  */
 
 import { EventEmitter } from "node:events";
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -365,7 +365,9 @@ describe("updating the Codex CLI", () => {
 		codexOnPath(link, () => "0.41.0");
 		npmLatest("0.41.0");
 		await call(IPC_CHANNELS.CREDENTIAL_UPDATE_CODEX_CLI);
-		expect(installs()).toEqual([`npm install -g --prefix ${prefix} @openai/codex@latest`]);
+		// The prefix is read from the resolved binary: long names on Windows (not RUNNER~1).
+		const resolved = realpathSync.native(prefix);
+		expect(installs()).toEqual([`npm install -g --prefix ${resolved} @openai/codex@latest`]);
 	});
 
 	it("leaves the prefix to npm for a layout it does not recognise", async () => {

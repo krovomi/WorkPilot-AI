@@ -26,5 +26,6 @@
 	},
 	"prompt": "Chaque import des cibles est suivi dans le projet, quel que soit son langage.",
 	"hint": "Les chemins sont relatifs à la racine du projet.",
-	"noValidTargets": "Aucun de ces chemins n'est un fichier du projet. Vérifiez-les par rapport à la racine du projet."
+	"noValidTargets": "Aucun de ces chemins n'est un fichier du projet. Vérifiez-les par rapport à la racine du projet.",
+	"failed": "L'analyse a échoué."
 }

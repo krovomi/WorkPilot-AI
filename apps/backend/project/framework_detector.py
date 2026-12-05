@@ -12,6 +12,11 @@ from pathlib import Path
 from .config_parser import ConfigParser
 
 
+def _table(value: object) -> dict:
+    """A manifest's dependency table, or nothing when it is not a table."""
+    return value if isinstance(value, dict) else {}
+
+
 class FrameworkDetector:
     """Detects frameworks from project dependencies."""
 
@@ -47,8 +52,8 @@ class FrameworkDetector:
             return
 
         deps = {
-            **pkg.get("dependencies", {}),
-            **pkg.get("devDependencies", {}),
+            **_table(pkg.get("dependencies")),
+            **_table(pkg.get("devDependencies")),
         }
 
         # Detect Node.js frameworks
@@ -230,8 +235,8 @@ class FrameworkDetector:
             return
 
         deps = {
-            **composer.get("require", {}),
-            **composer.get("require-dev", {}),
+            **_table(composer.get("require")),
+            **_table(composer.get("require-dev")),
         }
 
         if "laravel/framework" in deps:
