@@ -366,6 +366,8 @@ export function AzureDevOpsIntegration({
 							azureDevOpsAccountId: envConfig.azureDevOpsAccountId ?? "",
 						}}
 						onApply={updateEnvConfig}
+						clearFix={{ azureDevOpsProject: "", azureDevOpsRepository: "" }}
+						clearLabelKey="forgeBinding.clearSavedAzureDevOps"
 					/>
 
 					{/* Connection Status */}

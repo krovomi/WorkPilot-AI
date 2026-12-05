@@ -201,8 +201,9 @@ export interface GitHubSyncStatus {
 	error?: string;
 	/**
 	 * A local project's saved repository checked against its own git remotes
-	 * (`forge/project-forge-binding.ts`): the pull request page says when the
-	 * repository it shows is not the project's own. None for a server project.
+	 * (`forge/project-forge-binding.ts`): the pull request and issue pages say
+	 * when the repository they show is not the project's own. None for a server
+	 * project.
 	 */
 	repoBinding?: import("./forge-binding").ForgeBinding;
 }
@@ -313,6 +314,11 @@ export interface GitLabSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * Whether the GitLab project listed is the project's own (its git
+	 * remotes); absent for a server project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitLabImportResult {
