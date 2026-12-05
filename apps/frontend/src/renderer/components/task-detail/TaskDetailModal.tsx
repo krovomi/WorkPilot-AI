@@ -1312,6 +1312,9 @@ function TaskDetailModalContent({
 										onOpenVerify={
 											showVerifyTab ? () => state.setActiveTab("verify") : undefined
 										}
+										activity={currentPhaseActivity}
+										onOpenLogs={() => state.setActiveTab("logs")}
+										onOpenSubtasks={() => state.setActiveTab("subtasks")}
 										review={
 											state.needsReview ? (
 											<TaskReview
