@@ -917,37 +917,6 @@ class AICodeReviewer:
         return "\n".join(lines)
 
     # ------------------------------------------------------------------
-    # LLM-powered semantic review (optional)
-    # ------------------------------------------------------------------
-
-    def _build_comment_from_dict(self, data: dict[str, str]) -> ReviewComment:
-        """Build a ReviewComment from a parsed dict."""
-        try:
-            severity = ReviewSeverity(data.get("severity", "info"))
-        except ValueError:
-            severity = ReviewSeverity.INFO
-
-        try:
-            category = ReviewCategory(data.get("category", "best_practice"))
-        except ValueError:
-            category = ReviewCategory.BEST_PRACTICE
-
-        try:
-            line = int(data.get("line", "0"))
-        except ValueError:
-            line = 0
-
-        return ReviewComment(
-            file_path="",
-            line=line,
-            severity=severity,
-            category=category,
-            message=data.get("message", ""),
-            suggestion=data.get("suggestion", ""),
-            rule_id="LLM",
-        )
-
-    # ------------------------------------------------------------------
     # History and stats
     # ------------------------------------------------------------------
 
