@@ -123,6 +123,30 @@ describe("computeSetupCategories", () => {
 		expect(find(missingUrl, "integrations", "notifications").state).toBe("todo");
 	});
 
+	it.each([
+		["teams", { teamsNotificationsEnabled: true, teamsWebhookUrl: "https://hook" }],
+		["discord", { discordNotificationsEnabled: true, discordWebhookUrl: "https://hook" }],
+		["google chat", { googleChatNotificationsEnabled: true, googleChatWebhookUrl: "https://hook" }],
+		["a plain webhook", { notifyWebhookEnabled: true, notifyWebhookUrl: "https://hook" }],
+	] as const)("notifications through %s alone count as done", (_channel, channel) => {
+		const result = computeSetupCategories({}, env(channel));
+		expect(find(result, "integrations", "notifications").state).toBe("done");
+	});
+
+	it("notifications stay to do when every channel is off", () => {
+		const result = computeSetupCategories(
+			{},
+			env({
+				teamsWebhookUrl: "https://hook",
+				slackWebhookUrl: "https://hook",
+				discordWebhookUrl: "https://hook",
+				googleChatWebhookUrl: "https://hook",
+				notifyWebhookUrl: "https://hook",
+			}),
+		);
+		expect(find(result, "integrations", "notifications").state).toBe("todo");
+	});
+
 	it("percent reaches 100 only when every item is done", () => {
 		const fullyConfigured = computeSetupCategories(
 			{ anthropic: true },

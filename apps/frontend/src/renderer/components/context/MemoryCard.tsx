@@ -14,11 +14,7 @@ import type { MemoryEpisode } from "../../../shared/types";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent } from "../ui/card";
-import {
-	memoryTypeColors,
-	memoryTypeIcons,
-	memoryTypeLabels,
-} from "./constants";
+import { memoryTypeColors, memoryTypeIcons } from "./constants";
 import { MemoryActions } from "./lifecycle/MemoryActions";
 import { PRReviewCard } from "./PRReviewCard";
 import { formatDate } from "./utils";
@@ -60,11 +56,11 @@ interface ParsedSessionInsight {
 	};
 }
 
-/** A session insight is a JSON object; a note the brain recorded (gotcha, pattern…) is plain text. */
+/** The insight a session wrote as a JSON object; anything else is plain text. */
 function parseMemoryContent(content: string): ParsedSessionInsight | null {
 	try {
 		const parsed: unknown = JSON.parse(content);
-		return parsed !== null && typeof parsed === "object"
+		return parsed && typeof parsed === "object" && !Array.isArray(parsed)
 			? (parsed as ParsedSessionInsight)
 			: null;
 	} catch {
@@ -150,7 +146,8 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 
 	// Determine if there's meaningful content to show (must be called before early return)
 	const hasContent = useMemo(() => {
-		if (!parsed) return false;
+		// Plain text is shown as it is.
+		if (!parsed) return memory.content.trim().length > 0;
 		const d = parsed.discoveries || {};
 		return (
 			(parsed.what_worked?.length ?? 0) > 0 ||
@@ -162,7 +159,7 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 			(d.changed_files?.length ?? 0) > 0 ||
 			d.approach_outcome?.approach_used
 		);
-	}, [parsed]);
+	}, [parsed, memory.content]);
 
 	// Delegate PR reviews to specialized component
 	if (isPRReviewMemory(memory)) {
@@ -171,17 +168,14 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 
 	const Icon = memoryTypeIcons[memory.type] || memoryTypeIcons.session_insight;
 	const typeColor = memoryTypeColors[memory.type] || "";
-	const typeLabel =
-		memoryTypeLabels[memory.type] || memory.type.replaceAll("_", " ");
+	const typeLabel = t(`context:memoryTypes.${memory.type}`, {
+		defaultValue: memory.type.replaceAll("_", " "),
+	});
 
-	let sessionLabel: string | null;
-	if (memory.session_number) {
-		sessionLabel = `Session #${memory.session_number}`;
-	} else if (parsed?.session_number) {
-		sessionLabel = `Session #${parsed.session_number}`;
-	} else {
-		sessionLabel = null;
-	}
+	const sessionNumber = memory.session_number || parsed?.session_number;
+	const sessionLabel = sessionNumber
+		? t("context:memoryCard.session", { number: sessionNumber })
+		: null;
 
 	const specId = parsed?.spec_id;
 

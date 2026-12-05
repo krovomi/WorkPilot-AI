@@ -1,11 +1,9 @@
 {
 	"title": "Auto-Guérison",
 	"subtitle": "Surveillance, détection et correction autonome",
-
 	"tabCICD": "CI/CD",
 	"tabProduction": "Production",
 	"tabProactive": "Proactif",
-
 	"totalIncidents": "Incidents totaux",
 	"resolved": "Résolus",
 	"active": "Actifs",
@@ -19,20 +17,17 @@
 	"needsReview": "À examiner",
 	"stepSkipped": "Non exécutée",
 	"duration": "Durée",
-
 	"fix": "Corriger",
 	"retry": "Réessayer",
 	"dismiss": "Ignorer",
 	"viewPR": "Voir la PR",
 	"fixCard": "Carte de correction sur le tableau : {{card}}",
-
 	"cicdConfig": "Configuration CI/CD",
 	"cicdEnabled": "Activer le self-healing CI/CD",
 	"autoFix": "Créer une carte de correction pour chaque régression",
 	"autoBisect": "Bisecter quand le dernier commit n'est sans doute pas le coupable",
 	"noIncidents": "Aucun incident CI/CD détecté",
 	"cicdDescription": "Quand les tests cassent après un push, un incident est ouvert avec le diff du commit et les tests en échec. Sa correction est une carte du tableau : le build la code et passe la QA dans un worktree, puis attend votre revue avant sa pull request.",
-
 	"connectedSources": "Sources de monitoring",
 	"connected": "Connecté",
 	"disconnected": "Connecter",
@@ -43,7 +38,6 @@
 	"liveIncidents": "Incidents en direct",
 	"noProductionIncidents": "Aucun incident de production",
 	"productionDescription": "Connectez Sentry, Datadog, CloudWatch, New Relic ou PagerDuty via des serveurs MCP pour détecter les erreurs en temps réel.",
-
 	"proactiveConfig": "Analyse proactive",
 	"proactiveEnabled": "Activer le scan proactif",
 	"autoGenerateTests": "Générer les tests automatiquement",
@@ -57,13 +51,11 @@
 	"suggestedFixes": "Corrections suggérées",
 	"noFragilityData": "Aucune donnée de fragilité. Lancez un scan pour analyser les zones à risque.",
 	"fragilityRiskMap": "Carte de fragilité du code",
-
 	"file": "Fichier",
 	"risk": "Risque",
 	"complexity": "Complexité",
 	"churn": "Churn",
 	"coverage": "Couverture",
-
 	"trends": {
 		"title": "Trajectoires de risque",
 		"empty": "Une trajectoire demande au moins 4 scans d'un fichier. Scans enregistrés : {{count}}.",
@@ -134,5 +126,11 @@
 		"invalidSha": "Un identifiant de commit compte 7 à 40 caractères hexadécimaux.",
 		"cached": "Depuis le cache",
 		"error": "Le bisect n'a pas pu tourner : {{error}}"
+	},
+	"fragilityMetrics": {
+		"risk": "{{value}} %",
+		"complexity": "Complexité : {{value}}",
+		"churn": "Churn : {{value}}",
+		"coverage": "Couverture : {{value}} %"
 	}
 }

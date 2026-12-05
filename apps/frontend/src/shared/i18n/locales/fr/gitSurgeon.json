@@ -26,6 +26,21 @@
 		"issues": "Constats",
 		"actions": "Plan"
 	},
+	"sizeMb": "{{mb}} Mo",
+	"severities": {
+		"critical": "Critique",
+		"high": "Élevée",
+		"medium": "Moyenne",
+		"low": "Faible",
+		"info": "Info"
+	},
+	"actionTypes": {
+		"squash": "Fusionner",
+		"reword": "Reformuler",
+		"drop": "Supprimer",
+		"bfg_remove": "Retirer avec BFG",
+		"filter_branch": "Filtrer la branche"
+	},
 	"issueTypes": {
 		"large_blob": "Gros fichier",
 		"sensitive_data": "Donnée sensible",

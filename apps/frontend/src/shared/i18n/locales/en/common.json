@@ -3,6 +3,7 @@
 		"lastReport": "Report shared on the server, run on {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Select…",
 		"placeholder": "Type to filter…",
 		"empty": "No results"
 	},
@@ -1555,21 +1556,9 @@
 				"label": "Open Scheduler Settings",
 				"description": "Cron-like task scheduling, chains, priority queues"
 			},
-			"toggle_theme": {
-				"label": "Toggle Theme",
-				"description": "Switch between light and dark theme"
-			},
 			"new_terminal": {
 				"label": "New Terminal",
 				"description": "Open a new terminal tab"
-			},
-			"keyboard_shortcuts": {
-				"label": "Keyboard Shortcuts",
-				"description": "Show all keyboard shortcuts"
-			},
-			"export_report": {
-				"label": "Export Report",
-				"description": "Export project report as JSON or CSV"
 			}
 		},
 		"beta": "beta"

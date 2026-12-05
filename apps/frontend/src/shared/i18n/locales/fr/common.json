@@ -3,6 +3,7 @@
 		"lastReport": "Rapport partagé sur le serveur, lancé le {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Choisir…",
 		"placeholder": "Saisir pour filtrer…",
 		"empty": "Aucun résultat"
 	},
@@ -1555,21 +1556,9 @@
 				"label": "Ouvrir les réglages du planificateur",
 				"description": "Planification de tâches façon cron, chaînes, files de priorité"
 			},
-			"toggle_theme": {
-				"label": "Changer de thème",
-				"description": "Basculer entre thème clair et sombre"
-			},
 			"new_terminal": {
 				"label": "Nouveau terminal",
 				"description": "Ouvrir un nouvel onglet de terminal"
-			},
-			"keyboard_shortcuts": {
-				"label": "Raccourcis clavier",
-				"description": "Afficher tous les raccourcis clavier"
-			},
-			"export_report": {
-				"label": "Exporter un rapport",
-				"description": "Exporter le rapport du projet en JSON ou CSV"
 			}
 		},
 		"beta": "bêta"

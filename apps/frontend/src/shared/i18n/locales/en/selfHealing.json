@@ -1,11 +1,9 @@
 {
 	"title": "Self-Healing Codebase",
 	"subtitle": "Autonomous surveillance, detection, and correction",
-
 	"tabCICD": "CI/CD",
 	"tabProduction": "Production",
 	"tabProactive": "Proactive",
-
 	"totalIncidents": "Total Incidents",
 	"resolved": "Resolved",
 	"active": "Active",
@@ -19,20 +17,17 @@
 	"needsReview": "Needs review",
 	"stepSkipped": "Skipped",
 	"duration": "Duration",
-
 	"fix": "Fix",
 	"retry": "Retry",
 	"dismiss": "Dismiss",
 	"viewPR": "View PR",
 	"fixCard": "Fix card on the board: {{card}}",
-
 	"cicdConfig": "CI/CD Configuration",
 	"cicdEnabled": "Enable CI/CD healing",
 	"autoFix": "File a fix card for each regression",
 	"autoBisect": "Bisect when the last commit is probably not the culprit",
 	"noIncidents": "No CI/CD incidents detected",
 	"cicdDescription": "When tests break after a push, an incident is opened with the commit's diff and the failing tests. Its fix is a card on the board: the build codes it and runs QA in a worktree, then waits for your review before its pull request.",
-
 	"connectedSources": "Monitoring Sources",
 	"connected": "Connected",
 	"disconnected": "Connect",
@@ -43,7 +38,6 @@
 	"liveIncidents": "Live Incidents",
 	"noProductionIncidents": "No production incidents",
 	"productionDescription": "Connect to Sentry, Datadog, CloudWatch, New Relic, or PagerDuty via MCP servers to detect production errors in real-time.",
-
 	"proactiveConfig": "Proactive Analysis",
 	"proactiveEnabled": "Enable proactive scanning",
 	"autoGenerateTests": "Auto-generate tests",
@@ -57,13 +51,11 @@
 	"suggestedFixes": "Suggested Fixes",
 	"noFragilityData": "No fragility data. Run a scan to analyze code risk zones.",
 	"fragilityRiskMap": "Code Fragility Risk Map",
-
 	"file": "File",
 	"risk": "Risk",
 	"complexity": "Complexity",
 	"churn": "Churn",
 	"coverage": "Coverage",
-
 	"trends": {
 		"title": "Risk trajectories",
 		"empty": "A trajectory needs at least 4 scans of a file. Scans recorded: {{count}}.",
@@ -134,5 +126,11 @@
 		"invalidSha": "A commit id is 7 to 40 hexadecimal characters.",
 		"cached": "From the cache",
 		"error": "The bisect could not run: {{error}}"
+	},
+	"fragilityMetrics": {
+		"risk": "{{value}}%",
+		"complexity": "Complexity: {{value}}",
+		"churn": "Churn: {{value}}",
+		"coverage": "Coverage: {{value}}%"
 	}
 }

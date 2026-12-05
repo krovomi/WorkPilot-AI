@@ -26,6 +26,21 @@
 		"issues": "Findings",
 		"actions": "Plan"
 	},
+	"sizeMb": "{{mb}} MB",
+	"severities": {
+		"critical": "Critical",
+		"high": "High",
+		"medium": "Medium",
+		"low": "Low",
+		"info": "Info"
+	},
+	"actionTypes": {
+		"squash": "Squash",
+		"reword": "Reword",
+		"drop": "Drop",
+		"bfg_remove": "Remove with BFG",
+		"filter_branch": "Filter the branch"
+	},
 	"issueTypes": {
 		"large_blob": "Large file",
 		"sensitive_data": "Sensitive data",

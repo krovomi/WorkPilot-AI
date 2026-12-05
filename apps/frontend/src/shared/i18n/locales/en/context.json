@@ -84,11 +84,7 @@
 		"patterns": "Patterns",
 		"gotchas": "Gotchas",
 		"searchTitle": "Search Memories",
-		"result": "result",
-		"found": "found",
 		"browserTitle": "Memory Browser",
-		"of": "of",
-		"memories": "memories",
 		"noMemoriesYet": "No memories recorded yet. Builds, QA sessions and PR reviews write what they learn to the shared brain.",
 		"noMatchingMemories": "No memories match the selected filter.",
 		"showAll": "Show all memories",
@@ -98,7 +94,12 @@
 		"onServer": "On the server, this project's own",
 		"reasons.serverBrainNotCreated": "No build of this project has learned anything on the server yet",
 		"serverBrainHint": "Every build of this project on the server writes what it learns to the project's own brain there. Every member of the project reads it here.",
-		"score": "Score: {{score}}"
+		"score": "Score: {{score}}",
+		"filterAll": "All",
+		"resultsFound_one": "{{count}} result found",
+		"resultsFound_other": "{{count}} results found",
+		"shownOf_one": "{{shown}} of {{count}} memory",
+		"shownOf_other": "{{shown}} of {{count}} memories"
 	},
 	"memoryCard": {
 		"collapse": "Collapse",
@@ -111,7 +112,8 @@
 		"gotchas": "Gotchas",
 		"changedFiles": "Changed Files",
 		"fileInsights": "File Insights",
-		"subtasksCompleted": "Subtasks Completed"
+		"subtasksCompleted": "Subtasks Completed",
+		"session": "Session #{{number}}"
 	},
 	"prReviewCard": {
 		"findings_one": "{{count}} finding",
@@ -347,5 +349,19 @@
 			"badge": "Unverified",
 			"badgeHint": "Its last change is signed by no trusted key: kept out of the agents' prompts."
 		}
+	},
+	"memoryTypes": {
+		"session_insight": "Session insight",
+		"codebase_discovery": "Codebase discovery",
+		"codebase_map": "Codebase map",
+		"pattern": "Pattern",
+		"gotcha": "Gotcha",
+		"task_outcome": "Task outcome",
+		"qa_result": "QA result",
+		"historical_context": "Historical context",
+		"pr_review": "PR review",
+		"pr_finding": "PR finding",
+		"pr_pattern": "PR pattern",
+		"pr_gotcha": "PR gotcha"
 	}
 }
