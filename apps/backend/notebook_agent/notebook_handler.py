@@ -38,7 +38,6 @@ class NotebookHandler:
         handler = NotebookHandler()
         nb = handler.parse(Path("analysis.ipynb"))
         issues = handler.analyze(nb)
-        script = handler.to_script(nb)
     """
 
     def parse(self, path: Path) -> ParsedNotebook:
