@@ -70,10 +70,10 @@ export function TaskArchitectureDelta({
 			variant="outline"
 			disabled={!projectPath}
 			onClick={() =>
-				projectPath &&
 				void regenerate({
 					taskId: task.id,
-					projectDir: projectPath,
+					// The button is disabled without a project, so it is set here.
+					projectDir: projectPath as string,
 					specDir,
 					taskSummary: task.description ?? task.title,
 				})
