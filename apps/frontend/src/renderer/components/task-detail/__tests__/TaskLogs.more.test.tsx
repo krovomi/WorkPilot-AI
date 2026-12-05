@@ -545,9 +545,9 @@ describe("TaskLogs phase status", () => {
 				},
 			}),
 		});
-		expect(
-			await screen.findByRole("button", { name: "Show or hide logs from model large" }),
-		).toHaveTextContent("Mistral AI·large");
+		const header = await screen.findByRole("button", { name: "Show or hide logs from model large" });
+		// The label comes from the providers list, read after the first render.
+		await waitFor(() => expect(header).toHaveTextContent("Mistral AI·large"));
 	});
 });
 
