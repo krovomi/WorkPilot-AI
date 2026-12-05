@@ -437,3 +437,179 @@ def test_saved_answers_are_read_back_as_written():
     assert answer["content"] == "Line one\nLine two"
     assert "suggestedTask" not in answer and "toolsUsed" not in answer
     assert json.loads(json.dumps(answer)) == answer
+
+
+def test_a_conversation_saved_unreadable_reads_as_empty():
+    from server.db.models import InsightSession
+    from shared_features.insights import _messages, _settings, answer_from, history_for
+
+    row = InsightSession(messages="[{cut", model_settings="{cut")
+    assert (_messages(row), _settings(row)) == ([], None)
+    row = InsightSession(messages='{"role": "user"}', model_settings='["x"]')
+    assert (_messages(row), _settings(row)) == ([], None)
+    # A tool line the runner cut short names no tool.
+    assert "toolsUsed" not in answer_from(["__TOOL_START__:{cut", "Done"])
+    # Only text turns of the person and the assistant are history.
+    assert history_for(
+        [
+            {"role": "user", "content": ["not", "text"]},
+            {"role": "tool", "content": "ran"},
+            {"role": "user", "content": "hi"},
+        ]
+    ) == [{"role": "user", "content": "hi"}]
+
+
+@pytest.mark.asyncio
+async def test_a_conversation_is_cleared_and_its_model_kept(tmp_path):
+    from shared_features import insights
+    from shared_features.insights import ModelSettings, SessionCreate, SessionUpdate
+
+    project_id, org_id, clone = await _project(tmp_path)
+    scope = _scope(project_id, org_id, clone)
+    async with await _db() as db:
+        sid = (
+            await insights.create_session(
+                body=SessionCreate(title="Auth"), request=_request(), scope=scope, db=db
+            )
+        )["id"]
+    async with await _db() as db:
+        row = await db.get(insights.InsightSession, sid)
+        row.messages = json.dumps([{"role": "user", "content": "before"}])
+        await db.commit()
+    async with await _db() as db:
+        cleared = await insights.update_session(
+            session_id=sid,
+            body=SessionUpdate(
+                clear=True,
+                modelConfig=ModelSettings(model="sonnet", thinkingLevel="low"),
+            ),
+            request=_request(),
+            scope=scope,
+            db=db,
+        )
+    # The app shows an untitled conversation as new.
+    assert (cleared["title"], cleared["messages"]) == ("New Conversation", [])
+    assert cleared["modelConfig"]["model"] == "sonnet"
+
+
+@pytest.mark.asyncio
+async def test_a_question_the_server_will_not_run_leaves_the_conversation(
+    tmp_path, monkeypatch
+):
+    from fastapi import HTTPException
+    from server.services.project_jobs import get_project_jobs
+    from server.services.run_manager import RunManagerError
+    from shared_features import insights
+    from shared_features.insights import Question, SessionCreate
+
+    project_id, org_id, clone = await _project(tmp_path)
+    scope = _scope(project_id, org_id, clone)
+    asked: list[list[str]] = []
+
+    async def full(**kwargs):
+        asked.append(kwargs["args"])
+        raise RunManagerError("The organization runs all it may")
+
+    monkeypatch.setattr(get_project_jobs(), "start", full)
+    async with await _db() as db:
+        sid = (
+            await insights.create_session(
+                body=SessionCreate(), request=_request(), scope=scope, db=db
+            )
+        )["id"]
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await insights.ask(
+                session_id=sid,
+                body=Question(message="-why", thinking_level="low", learning_mode=True),
+                request=_request(),
+                scope=scope,
+                db=db,
+            )
+    assert refused.value.status_code == 409
+    (args,) = asked
+    assert args[0] == "--message=-why"
+    assert args[-3:] == [
+        "--thinking-level=low",
+        "--learning-mode",
+        "--explanation-level=intermediate",
+    ]
+    async with await _db() as db:
+        session = await insights.get_session(
+            session_id=sid, request=_request(), scope=scope, db=db
+        )
+    assert session["messages"] == []
+
+
+@pytest.mark.asyncio
+async def test_deleting_a_conversation_stops_its_answer(tmp_path):
+    from fastapi import HTTPException
+    from server.authz.principal import Principal
+    from shared_features import insights
+    from shared_features.insights import Question, SessionCreate, SessionUpdate
+
+    project_id, org_id, clone = await _project(tmp_path)
+    scope = _scope(project_id, org_id, clone)
+    async with await _db() as db:
+        sid = (
+            await insights.create_session(
+                body=SessionCreate(), request=_request(), scope=scope, db=db
+            )
+        )["id"]
+    async with await _db() as db:
+        await insights.ask(
+            session_id=sid,
+            body=Question(message="slow one"),
+            request=_request(),
+            scope=scope,
+            db=db,
+        )
+    # Not cleared while the answer is written.
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as busy:
+            await insights.update_session(
+                session_id=sid,
+                body=SessionUpdate(clear=True),
+                request=_request(),
+                scope=scope,
+                db=db,
+            )
+    assert busy.value.status_code == 409
+
+    # An organization administrator reaching the project without a
+    # membership row answers for it: they delete another's conversation.
+    admin = _request("u-2")
+    admin.state.principal = Principal(
+        id="u-2", email="u-2@x", permissions=frozenset({"project.member.write"})
+    )
+    async with await _db() as db:
+        assert await insights.delete_session(
+            session_id=sid,
+            request=admin,
+            scope=_scope(project_id, org_id, clone, None),
+            db=db,
+        ) == {"deleted": True}
+    await _wait_idle(project_id, sid)
+    # The answer of a deleted conversation goes nowhere.
+    await insights._save_answer(project_id, sid, "u-1", "succeeded", ["Late"])
+    async with await _db() as db:
+        assert await db.get(insights.InsightSession, sid) is None
+
+
+@pytest.mark.asyncio
+async def test_a_question_left_by_a_stopped_server_is_settled_when_read(tmp_path):
+    from server.db.models import ProjectJob
+    from server.services.project_jobs import INTERRUPTED
+    from shared_features import insights
+
+    project_id, org_id, clone = await _project(tmp_path)
+    async with await _db() as db:
+        job = ProjectJob(project_id=project_id, feature="insights", status="running")
+        db.add(job)
+        await db.commit()
+        job_id = job.id
+    async with await _db() as db:
+        seen = await insights.get_job(
+            job_id=job_id, after=0, scope=_scope(project_id, org_id, clone), db=db
+        )
+    assert (seen["status"], seen["error"]) == ("failed", INTERRUPTED)
