@@ -41,4 +41,5 @@ export interface ProjectForgeBindings {
 	github: ForgeBinding;
 	gitlab: ForgeBinding;
 	azureDevOps: ForgeBinding;
+	bitbucket: ForgeBinding;
 }

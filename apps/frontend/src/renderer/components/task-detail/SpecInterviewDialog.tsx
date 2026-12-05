@@ -117,8 +117,8 @@ export function SpecInterviewDialog({
 		return lines.join("\n");
 	};
 
+	// Both save buttons stay disabled until at least one answer is written.
 	const handleSave = async (startAfter: boolean) => {
-		if (answeredCount === 0) return;
 		setIsSaving(true);
 		try {
 			const success = await persistUpdateTask(task.id, {
@@ -210,7 +210,8 @@ export function SpecInterviewDialog({
 										onClick={() =>
 											setAnswers((prev) => ({
 												...prev,
-												[question.id]: question.suggestion ?? "",
+												// Rendered only when there is a suggestion.
+												[question.id]: question.suggestion as string,
 											}))
 										}
 										className="flex items-start gap-1.5 text-left text-xs text-muted-foreground hover:text-foreground transition-colors"

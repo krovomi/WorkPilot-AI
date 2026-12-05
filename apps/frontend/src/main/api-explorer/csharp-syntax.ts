@@ -280,9 +280,16 @@ export function parseXmlDoc(doc: string): XmlDoc {
 	};
 }
 
-/** The name of an attribute, without namespace, generics or `Attribute` suffix. */
+/**
+ * The name of an attribute, without target (`property:` on a record's
+ * positional member), namespace, generics or `Attribute` suffix.
+ */
 export function attributeName(attribute: string): string {
-	const head = attribute.split("(")[0].split("<")[0].trim();
+	const head = attribute
+		.split("(")[0]
+		.split("<")[0]
+		.trim()
+		.replace(/^(?:assembly|module|field|event|method|param|property|return|type|typevar)\s*:(?!:)\s*/, "");
 	const short = head.split(".").pop() ?? head;
 	return short.replace(/Attribute$/, "");
 }

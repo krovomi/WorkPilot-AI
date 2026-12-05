@@ -3,6 +3,7 @@
 		"lastReport": "Rapport partagé sur le serveur, lancé le {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Choisir…",
 		"placeholder": "Saisir pour filtrer…",
 		"empty": "Aucun résultat"
 	},
@@ -25,6 +26,7 @@
 		"scrollRight": "Défiler vers la droite"
 	},
 	"accessibility": {
+		"resizePanelsAriaLabel": "Redimensionner les panneaux",
 		"deleteFeatureAriaLabel": "Supprimer la fonctionnalité",
 		"closeFeatureDetailsAriaLabel": "Fermer les détails de la fonctionnalité",
 		"regenerateRoadmapAriaLabel": "Régénérer la feuille de route",
@@ -167,7 +169,8 @@
 	"selection": {
 		"select": "Sélectionner",
 		"done": "Terminé",
-		"selected": "{{count}} sélectionné(s)",
+		"selected_one": "{{count}} sélectionné",
+		"selected_other": "{{count}} sélectionnés",
 		"selectAll": "Tout sélectionner",
 		"clearSelection": "Effacer la sélection",
 		"selectedOfTotal": "{{selected}} sur {{total}} sélectionné(s)",
@@ -302,7 +305,8 @@
 		"clearFilters": "Effacer",
 		"clearSearch": "Effacer la recherche",
 		"searchContributors": "Rechercher des contributeurs...",
-		"selectedCount": "{{count}} sélectionné(s)",
+		"selectedCount_one": "{{count}} sélectionné",
+		"selectedCount_other": "{{count}} sélectionnés",
 		"noResultsFound": "Aucun résultat trouvé",
 		"reset": "Réinitialiser",
 		"sort": {
@@ -315,13 +319,6 @@
 		"openCount_one": "{{count}} ouverte",
 		"openCount_other": "{{count}} ouvertes",
 		"selectPRToView": "Sélectionner une pull request pour voir les détails",
-		"repoBinding": {
-			"noRemoteTitle": "{{repo}} n'est peut-être pas le dépôt de ce projet",
-			"noRemoteDescription": "Ce projet n'a aucun remote git : rien n'indique que ce dépôt est le sien. Il a peut-être été recopié depuis un autre projet.",
-			"mismatchTitle": "{{repo}} n'est aucun des remotes de ce projet",
-			"mismatchDescription": "Les pull requests affichées viennent d'un autre dépôt que celui du remote de ce projet.",
-			"fixInSettings": "Vérifier dans les réglages"
-		},
 		"loadingPRs": "Chargement des pull requests...",
 		"noOpenPRs": "Aucune pull request ouverte",
 		"notConnected": "GitHub non connecté",
@@ -330,9 +327,11 @@
 		"runAIReview": "Lancer la révision IA",
 		"reviewStarted": "Révision démarrée",
 		"analysisInProgress": "Analyse IA en cours...",
-		"analysisComplete": "Analyse terminée ({{count}} résultats)",
+		"analysisComplete_one": "Analyse terminée ({{count}} résultat)",
+		"analysisComplete_other": "Analyse terminée ({{count}} résultats)",
 		"findingsPostedToGitHub": "Résultats publiés sur GitHub",
-		"newCommits": "{{count}} nouveaux commits",
+		"newCommits_one": "{{count}} nouveau commit",
+		"newCommits_other": "{{count}} nouveaux commits",
 		"runFollowup": "Lancer le suivi",
 		"aiReviewInProgress": "Révision IA en cours",
 		"waitingForChanges": "En attente des modifications",
@@ -377,8 +376,10 @@
 		"followupReviewDetails": "Détails de la révision de suivi",
 		"aiAnalysisResults": "Résultats de l'analyse IA",
 		"cancel": "Annuler",
-		"previousReview": "Révision précédente ({{count}} résultats)",
-		"findingsPosted": "{{count}} publié",
+		"previousReview_one": "Révision précédente ({{count}} résultat)",
+		"previousReview_other": "Révision précédente ({{count}} résultats)",
+		"findingsPosted_one": "{{count}} publié",
+		"findingsPosted_other": "{{count}} publiés",
 		"followupInProgress": "Analyse de suivi en cours...",
 		"severity": {
 			"critical": "Bloquant",
@@ -452,8 +453,8 @@
 		"failedPostBlockedStatus": "Échec de la publication du statut",
 		"branchSynced_one": "Branche synchronisée ({{count}} commit depuis la base)",
 		"branchSynced_other": "Branche synchronisée ({{count}} commits depuis la base)",
-		"newCommitsOverlap_one": "{{count}} nouveau commit ({{files}} fichier(s) de résultat modifié(s))",
-		"newCommitsOverlap_other": "{{count}} nouveaux commits ({{files}} fichier(s) de résultat modifié(s))",
+		"newCommitsOverlap_one": "{{count}} nouveau commit (fichiers de résultat modifiés : {{files}})",
+		"newCommitsOverlap_other": "{{count}} nouveaux commits (fichiers de résultat modifiés : {{files}})",
 		"newCommitsNoOverlap_one": "{{count}} nouveau commit (aucun chevauchement avec les résultats)",
 		"newCommitsNoOverlap_other": "{{count}} nouveaux commits (aucun chevauchement avec les résultats)",
 		"verifyChanges": "Vérifier les modifications",
@@ -523,6 +524,13 @@
 				"write_failed": "L'avis n'a pas pu être enregistré."
 			}
 		}
+	},
+	"forgeRepoBinding": {
+		"noRemoteTitle": "{{repo}} n'est peut-être pas le dépôt de ce projet",
+		"noRemoteDescription": "Ce projet n'a aucun remote git : rien n'indique que ce dépôt est le sien. Il a peut-être été recopié depuis un autre projet.",
+		"mismatchTitle": "{{repo}} n'est aucun des remotes de ce projet",
+		"mismatchDescription": "Ce que cette page affiche vient d'un autre dépôt que celui du remote de ce projet.",
+		"fixInSettings": "Vérifier dans les réglages"
 	},
 	"downloads": {
 		"toggleExpand": "Basculer les détails de téléchargement",
@@ -1145,11 +1153,13 @@
 				"recent": "Dernière version il y a {{days}} jours.",
 				"stale": "Aucune version depuis {{days}} jours : peut-être abandonné.",
 				"deprecated": "Déprécié par son éditeur.",
-				"vulnerable": "{{count}} vulnérabilités connues pour cette version.",
+				"vulnerable_one": "{{count}} vulnérabilité connue pour cette version.",
+				"vulnerable_other": "{{count}} vulnérabilités connues pour cette version.",
 				"noKnownVulnerability": "Aucune vulnérabilité connue pour la version {{version}}.",
 				"changed": "Nouveaux mainteneurs depuis la première vérification : {{names}}.",
 				"noSource": "Le paquet ne nomme aucun dépôt source.",
-				"stable": "Les mêmes {{count}} mainteneurs qu'à la première vérification.",
+				"stable_one": "Le même mainteneur qu'à la première vérification.",
+				"stable_other": "Les mêmes {{count}} mainteneurs qu'à la première vérification.",
 				"codeUnknown": "Son code n'a pas encore été lu.",
 				"codeClean": "Rien de risqué dans les {{files}} fichiers source de la version {{version}}.",
 				"undeclaredCommands": "Son code lance d'autres programmes, alors qu'aucun de ses outils ne dit lancer de commandes.",
@@ -1300,13 +1310,16 @@
 	"pluginMarketplace": {
 		"title": "Marketplace de Plugins",
 		"subtitle": "Des skills prêts à l'emploi pour vos agents : installé, un plugin arrive dans le .agents/skills du projet (et .claude/skills), utilisable en commande / dans le Kanban et par Codex, Claude Code et pi.",
-		"installedBadge": "{{count}} installé(s)",
+		"installedBadge_one": "{{count}} installé",
+		"installedBadge_other": "{{count}} installés",
 		"searchPlaceholder": "Rechercher des plugins...",
 		"noResults": "Aucun plugin ne correspond à votre recherche",
-		"resultsCount": "{{count}} plugins",
+		"resultsCount_one": "{{count}} plugin",
+		"resultsCount_other": "{{count}} plugins",
 		"noInstalledPlugins": "Aucun plugin installé",
 		"browseToInstall": "Parcourez le catalogue pour installer votre premier plugin dans ce projet",
-		"installedCount": "{{count}} plugins installés",
+		"installedCount_one": "{{count}} plugin installé",
+		"installedCount_other": "{{count}} plugins installés",
 		"tabs": {
 			"catalog": "Catalogue",
 			"installed": "Installés",
@@ -1431,7 +1444,8 @@
 		"deleteFailed": "La conversation n'a pas pu être supprimée.",
 		"today": "Aujourd'hui",
 		"yesterday": "Hier",
-		"daysAgo": "Il y a {{count}} jours",
+		"daysAgo_one": "Il y a {{count}} jour",
+		"daysAgo_other": "Il y a {{count}} jours",
 		"messageCount_one": "{{count}} message",
 		"messageCount_other": "{{count}} messages",
 		"rename": "Renommer",
@@ -1542,21 +1556,9 @@
 				"label": "Ouvrir les réglages du planificateur",
 				"description": "Planification de tâches façon cron, chaînes, files de priorité"
 			},
-			"toggle_theme": {
-				"label": "Changer de thème",
-				"description": "Basculer entre thème clair et sombre"
-			},
 			"new_terminal": {
 				"label": "Nouveau terminal",
 				"description": "Ouvrir un nouvel onglet de terminal"
-			},
-			"keyboard_shortcuts": {
-				"label": "Raccourcis clavier",
-				"description": "Afficher tous les raccourcis clavier"
-			},
-			"export_report": {
-				"label": "Exporter un rapport",
-				"description": "Exporter le rapport du projet en JSON ou CSV"
 			}
 		},
 		"beta": "bêta"
@@ -1761,7 +1763,8 @@
 		"notConnectedDescription": "Configurez votre jeton GitHub et votre dépôt dans les paramètres du projet pour synchroniser les issues."
 	},
 	"prLogs": {
-		"entries": "({{count}} entrées)",
+		"entries_one": "({{count}} entrée)",
+		"entries_other": "({{count}} entrées)",
 		"live": "En direct",
 		"pending": "En attente",
 		"complete": "Terminé",
