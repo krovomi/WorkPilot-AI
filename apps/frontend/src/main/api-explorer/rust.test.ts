@@ -285,3 +285,55 @@ pub fn init(cfg: &mut web::ServiceConfig) { cfg.service(status); }`,
 		expect(summarise(routes)).toEqual(["GET /status"]);
 	});
 });
+
+describe("detectRust — what the scan passes over", () => {
+	it("reads any(), an escaped quote and a router nesting itself; skips a nest it cannot name", () => {
+		const routes = detectRust(
+			createProject({
+				"src/api.rs": `use axum::{routing::{any, get}, Router};
+
+fn api() -> Router {
+    Router::new()
+        .route("/any", any(catch_all))
+        .route("/q\\"x", get(quoted))
+        .nest("/v2", build(state))
+        .nest("/self", api())
+}
+
+let count = 3;
+let app = Router::new().merge(api());
+fn declared_only();
+fn generic_without_arguments<T>`,
+				"src/open.rs": `let r = Router::new().route("/never closed`,
+			}),
+		);
+
+		expect(summarise(routes)).toEqual(["GET /any", 'GET /q\\"x']);
+	});
+
+	it("reads web::method, and passes over a route with no verb, other links and a struct under an attribute", () => {
+		const routes = detectRust(
+			createProject({
+				"src/main.rs": `use actix_web::{get, web, App, Method};
+
+#[get("/hidden")]
+struct NotAHandler;
+
+fn main() {
+    App::new().service(
+        web::scope("/api")
+            .wrap(Logger::default())
+            .configure(no_body)
+            .route("/patch", web::method(Method::PATCH).to(h))
+            .route("/none", web::to(h))
+            .service(web::resource("/r").name("r").route(web::get().to(h))),
+    );
+}
+
+pub fn no_body(cfg: &mut web::ServiceConfig);`,
+			}),
+		);
+
+		expect(summarise(routes)).toEqual(["GET /api/r", "PATCH /api/patch"]);
+	});
+});

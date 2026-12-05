@@ -202,7 +202,7 @@ describe("isProfileAuthenticated", () => {
 
 describe("expandHomePath", () => {
 	it("expands only a leading ~", () => {
-		expect(expandHomePath("~/x")).toBe(`${h.home}/x`);
+		expect(expandHomePath("~/x")).toBe(path.join(h.home, "x"));
 		expect(expandHomePath("/abs/~x")).toBe("/abs/~x");
 		expect(expandHomePath(undefined as unknown as string)).toBeUndefined();
 	});

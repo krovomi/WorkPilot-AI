@@ -6,11 +6,23 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { StrictMode } from "react";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installRendererApi, type RendererApi } from "../../../../__tests__/helpers/renderer-api";
 import { resetStubs, stubModule, stubProps } from "../../../../__tests__/helpers/stub-component";
 import i18n from "../../../../shared/i18n";
 import { GitHubCopilotAuthTerminal } from "../GitHubCopilotAuthTerminal";
+
+// The debug log is switched on when the module loads (`npm run dev:debug`).
+const debugWas = vi.hoisted(() => {
+	const was = process.env.DEBUG;
+	process.env.DEBUG = "true";
+	return was;
+});
+afterAll(() => {
+	if (debugWas === undefined) delete process.env.DEBUG;
+	else process.env.DEBUG = debugWas;
+});
 
 const { terminals, auth } = vi.hoisted(() => ({
 	terminals: [] as Array<{ writeln: ReturnType<typeof vi.fn>; write: ReturnType<typeof vi.fn>; input: (data: string) => void; dispose: ReturnType<typeof vi.fn> }>,
@@ -248,5 +260,44 @@ describe("GitHubCopilotAuthTerminal", () => {
 		expect(stubProps("TerminalAuthLinkBar").url).toBe("https://github.com/login/device");
 		emit("output", "copilot-auth-1", "Authentication successful");
 		expect(screen.queryByTestId("stub-TerminalAuthLinkBar")).toBeNull();
+	});
+
+	it("types gh auth login once when React mounts it twice", async () => {
+		render(
+			<StrictMode>
+				<GitHubCopilotAuthTerminal terminalId="copilot-auth-1" profileName="Work" onClose={vi.fn()} />
+			</StrictMode>,
+		);
+		await ready();
+		act(() => vi.advanceTimersByTime(600));
+		expect(sent()).toHaveBeenCalledTimes(1);
+	});
+
+	it("types gh auth login once when a new error callback arrives while the terminal is being created", async () => {
+		const finish: Array<(value: unknown) => void> = [];
+		create.mockImplementation(() => new Promise((resolve) => finish.push(resolve)));
+		const props = { terminalId: "copilot-auth-1", profileName: "Work", onClose: vi.fn() };
+		const { rerender } = render(<GitHubCopilotAuthTerminal {...props} onAuthError={vi.fn()} />);
+		rerender(<GitHubCopilotAuthTerminal {...props} onAuthError={vi.fn()} />);
+		expect(create).toHaveBeenCalledTimes(2);
+		await act(async () => finish[0]({ success: true }));
+		act(() => vi.advanceTimersByTime(600));
+		await act(async () => finish[1]({ success: true }));
+		act(() => vi.advanceTimersByTime(600));
+		expect(sent()).toHaveBeenCalledTimes(1);
+		// Once the terminal exists, new props never make another one.
+		rerender(<GitHubCopilotAuthTerminal {...props} onAuthError={vi.fn()} />);
+		await ready();
+		expect(create).toHaveBeenCalledTimes(2);
+	});
+
+	it("writes its debug trail when the app runs in debug mode", async () => {
+		renderTerminal();
+		await ready();
+		expect(console.warn).toHaveBeenCalledWith(
+			"[GitHubCopilotAuthTerminal:DEBUG]",
+			"Setting up event listeners effect",
+			{ terminalId: "copilot-auth-1" },
+		);
 	});
 });

@@ -184,7 +184,8 @@
 			"unavailable": "The page could not be read for responsive bugs.",
 			"clean": "No responsive bug detected.",
 			"pageOverflow": "The page is {{px}} px wider than the screen: it scrolls sideways.",
-			"truncated": "Partial reading: the first {{count}} elements only."
+			"truncated_one": "Partial reading: the first element only.",
+			"truncated_other": "Partial reading: the first {{count}} elements only."
 		},
 		"issues": {
 			"horizontalOverflow_one": "{{count}} element goes past the edge of the screen",
@@ -312,7 +313,8 @@
 		"live": {
 			"sync": "Navigate and scroll together",
 			"hint": "Each checked device shows the live page. Moving in one moves the others; the dev server reloads them all when the code changes.",
-			"capped": "{{count}} live views at most: the first {{count}} checked devices are shown.",
+			"capped_one": "{{count}} live view at most: the first checked device is shown.",
+			"capped_other": "{{count}} live views at most: the first {{count}} checked devices are shown.",
 			"empty": "Check devices to see them live, side by side.",
 			"errors": {
 				"invalid-request": "The request was refused.",

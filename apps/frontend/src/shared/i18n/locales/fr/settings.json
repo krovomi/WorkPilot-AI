@@ -100,7 +100,8 @@
 			},
 			"localModels": {
 				"title": "Modèles installés localement",
-				"summary": "{{count}} modèle(s) · {{size}} sur le disque",
+				"summary_one": "{{count}} modèle · {{size}} sur le disque",
+				"summary_other": "{{count}} modèles · {{size}} sur le disque",
 				"empty": "Aucun modèle pour l'instant.",
 				"refresh": "Rafraîchir la liste",
 				"setDefaultHint": "Double-cliquez un modèle pour le définir par défaut.",
@@ -458,7 +459,8 @@
 				"requirements": "Demande la commande sbx (Windows : winget install -h Docker.sbx ; macOS : brew install docker/tap/sbx) et un compte Docker : lance sbx login une fois. Sous Windows, active la plateforme d'hyperviseur Windows. WorkPilot coupe la télémétrie de sbx ; aucun code ni prompt ne quitte la machine. Dans cette version, les commandes de la boucle WorkPilot (OpenAI, Google, Mistral, Copilot, modèles locaux…) tournent dans la VM ; les agents en CLI gardent le bac à sable de l'OS.",
 				"status": {
 					"unknown": "Pas encore vérifié.",
-					"ready": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_one": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_other": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
 					"notReady": "sbx est installé mais pas prêt : {{reason}}",
 					"missing": "sbx est introuvable sur cette machine.",
 					"check": "Vérifier"
@@ -658,7 +660,8 @@
 			"utility": "Utilitaires",
 			"ideation": "Idéation"
 		},
-		"agentsCount": "({{count}} agents)",
+		"agentsCount_one": "({{count}} agent)",
+		"agentsCount_other": "({{count}} agents)",
 		"forProject": "pour {{name}}",
 		"availableTools": "Outils disponibles",
 		"textOnly": "Texte uniquement (sans outils)",
@@ -948,21 +951,27 @@
 		"filterTypeLabel": "Type d'élément de travail",
 		"importButton_one": "Importer {{count}} élément",
 		"importButton_other": "Importer {{count}} éléments",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} élément(s) de travail",
-		"importSuccess": "{{count}} élément(s) de travail importé(s) avec succès",
+		"importConfirmTitle_one": "Importer {{count}} élément de travail",
+		"importConfirmTitle_other": "Importer {{count}} éléments de travail",
+		"importSuccess_one": "{{count}} élément de travail importé",
+		"importSuccess_other": "{{count}} éléments de travail importés",
 		"importSuccessSingle": "Élément de travail \"{{title}}\" importé avec succès",
 		"importing": "Import en cours...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des éléments de travail...",
 		"searchingById": "Recherche de l'élément de travail…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"selectionCount": "{{selected}} sur {{total}} sélectionné(s)",
 		"successCount_one": "{{count}} élément de travail importé.",
 		"successCount_other": "{{count}} éléments de travail importés.",
-		"successFailedSuffix": "{{count}} échoué(s).",
+		"successFailedSuffix_one": "{{count}} échoué.",
+		"successFailedSuffix_other": "{{count}} échoués.",
 		"successTitle": "Import réussi !",
 		"title": "Importer les éléments Azure DevOps",
 		"titleWithRepository": "Importer les éléments de {{repository}}",
@@ -1285,7 +1294,6 @@
 		"emailPlaceholder": "utilisateur@exemple.com",
 		"enable": "Activer l'intégration Jira",
 		"enableDescription": "Synchroniser les tickets avec Jira Cloud pour un suivi bidirectionnel des tâches",
-		"fillAllFields": "Veuillez remplir tous les champs requis (URL de l'instance, E-mail, Jeton API)",
 		"bridgeUnavailable": "Le test de connexion n'est pas disponible dans cet environnement",
 		"instance": "Instance",
 		"instanceUrl": "URL de l'instance Jira",
@@ -1336,7 +1344,8 @@
 			}
 		},
 		"triggerMemoryConflict": "Quand la synchronisation d'un coéquipier apporte une mémoire qui en contredit une autre",
-		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail)."
+		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail).",
+		"webhookUrl": "URL du webhook ({{channel}})"
 	},
 	"cicd": {
 		"title": "Pipeline CI/CD",
@@ -1544,16 +1553,20 @@
 		"errorNotConfigured": "Jira non configuré",
 		"errorUnknown": "Erreur inconnue",
 		"filterTypeAll": "Tous les types",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} ticket(s)",
+		"importConfirmTitle_one": "Importer {{count}} ticket",
+		"importConfirmTitle_other": "Importer {{count}} tickets",
 		"importing": "Import en cours...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"noIssues": "Aucun ticket trouvé",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des tickets...",
 		"searchingByKey": "Recherche du ticket…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"title": "Importer les tickets Jira",
 		"titleWithProject": "Importer les tickets de {{project}}",
 		"assignee": "Assigné : {{name}}",
@@ -1709,7 +1722,8 @@
 				"description": "Lance l'app, lit ses logs, la pilote dans un navigateur et trace ses performances pendant la vérification"
 			}
 		},
-		"serversEnabled": "{{count}} serveurs activés",
+		"serversEnabled_one": "{{count}} serveur activé",
+		"serversEnabled_other": "{{count}} serveurs activés",
 		"status": {
 			"checking": "Vérification...",
 			"healthy": "Le serveur répond",
@@ -2015,7 +2029,9 @@
 		"presets": "Presets d'échelle",
 		"presetsDescription": "Options d'échelle rapides pour les préférences courantes",
 		"resetToDefault": "Revenir à la valeur par défaut (100 %)",
-		"applyChanges": "Appliquer le changement d'échelle"
+		"applyChanges": "Appliquer le changement d'échelle",
+		"decrease": "Réduire l'échelle de {{step}} %",
+		"increase": "Augmenter l'échelle de {{step}} %"
 	},
 	"terminalFonts": {
 		"configActions": "Configuration :",
@@ -2359,7 +2375,8 @@
 		"refuse": "Refuser",
 		"activityTitle": "Ce que les règles ont fait",
 		"noActivity": "Aucune règle ne s'est déclenchée pour l'instant.",
-		"noisy": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_one": "{{count}} action bloquée ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_other": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
 		"outcomes": {
 			"warn": "Averti",
 			"deny": "Refusé",
@@ -2668,7 +2685,8 @@
 		"discoverModels": "Rechercher les modèles",
 		"discovering": "Recherche…",
 		"modelsDiscovered": "Modèles trouvés",
-		"modelsDiscoveredDesc": "{{count}} modèles trouvés.",
+		"modelsDiscoveredDesc_one": "{{count}} modèle trouvé.",
+		"modelsDiscoveredDesc_other": "{{count}} modèles trouvés.",
 		"noModelsFound": "Aucun modèle trouvé",
 		"noModelsFoundDesc": "Le point d'accès n'a renvoyé aucun modèle. Ajoutez-les à la main ci-dessous.",
 		"discoveryFailed": "Échec de la recherche",
@@ -2731,6 +2749,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},
@@ -2891,7 +2910,8 @@
 		},
 		"noneConnected": "Aucun provider n'est encore connecté. Connectez-en un pour lancer des tâches.",
 		"toast": {
-			"testOkModels": "{{name}} répond ({{count}} modèles disponibles)."
+			"testOkModels_one": "{{name}} répond ({{count}} modèle disponible).",
+			"testOkModels_other": "{{name}} répond ({{count}} modèles disponibles)."
 		},
 		"card": {
 			"status": {
@@ -2978,7 +2998,8 @@
 			"cancel": "Annuler",
 			"test": "Tester",
 			"testOk": "Le compte répond.",
-			"testOkModels": "Le compte répond ({{count}} modèles disponibles).",
+			"testOkModels_one": "Le compte répond ({{count}} modèle disponible).",
+			"testOkModels_other": "Le compte répond ({{count}} modèles disponibles).",
 			"testFailed": "Échec du test : {{error}}",
 			"edit": "Modifier {{name}}",
 			"rename": "Renommer {{name}}",
@@ -3069,7 +3090,8 @@
 		"budgetLine": "{{spent}} jetons sur {{limit}} dans la dernière heure",
 		"taskBudgetLine": "Au plus {{limit}} jetons par tâche",
 		"loopTitle": "Coupe-circuit",
-		"loopLine": "Met un agent en pause après {{count}} appels d'outil identiques",
+		"loopLine_one": "Met un agent en pause après {{count}} appel d'outil identique",
+		"loopLine_other": "Met un agent en pause après {{count}} appels d'outil identiques",
 		"noLoop": "La limite propre à l'app",
 		"metricsBlocked_one": "{{count}} action d'agent arrêtée dans les dernières 24 h",
 		"metricsBlocked_other": "{{count}} actions d'agent arrêtées dans les dernières 24 h",
@@ -3123,6 +3145,7 @@
 		"noRemoteTitle": "Ce projet pointe sur {{saved}}, mais il n'a aucun remote git",
 		"noRemoteDescription": "Rien n'indique que ce dépôt est celui du projet : il a peut-être été recopié depuis un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
 		"clearSaved": "Effacer le dépôt",
+		"clearSavedAzureDevOps": "Effacer le projet et le dépôt",
 		"useRemote": "Utiliser {{repo}}",
 		"detected": "Aucun dépôt enregistré : ce projet utilise celui de son remote git, {{repo}}.",
 		"saveDetected": "L'enregistrer dans les réglages"

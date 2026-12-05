@@ -32,15 +32,14 @@ export function registerDictationHandlers(
 	getWindow: () => BrowserWindow | null,
 	getPythonEnv: () => Record<string, string>,
 ) {
-	let active:
-		| {
-				id: string;
-				owner: number;
-				child: ChildProcessWithoutNullStreams;
-				pending?: (value: DictationResult) => void;
-				timer?: ReturnType<typeof setTimeout>;
-		  }
-		| undefined;
+	type Session = {
+		id: string;
+		owner: number;
+		child: ChildProcessWithoutNullStreams;
+		pending?: (value: DictationResult) => void;
+		timer?: ReturnType<typeof setTimeout>;
+	};
+	let active: Session | undefined;
 	const cancel = () => {
 		const previous = active;
 		active = undefined;
@@ -49,15 +48,12 @@ export function registerDictationHandlers(
 		previous.pending?.({ error: "cancelled" });
 		previous.child.kill();
 	};
-	const wait = (timeout: number): Promise<DictationResult> =>
+	// Callers check the session has no pending chunk before waiting.
+	const wait = (session: Session, timeout: number): Promise<DictationResult> =>
 		new Promise((resolve) => {
-			if (!active || active.pending) {
-				resolve({ error: "busy" });
-				return;
-			}
-			active.pending = resolve;
-			active.timer = setTimeout(() => {
-				active?.pending?.({ error: "timeout" });
+			session.pending = resolve;
+			session.timer = setTimeout(() => {
+				session.pending?.({ error: "timeout" });
 				cancel();
 			}, timeout);
 		});
@@ -100,7 +96,7 @@ export function registerDictationHandlers(
 				},
 			});
 			active = { id, owner: event.sender.id, child };
-			const ready = wait(download ? 900_000 : 120_000);
+			const ready = wait(active, download ? 900_000 : 120_000);
 			const lines = createInterface({ input: child.stdout });
 			lines.on("line", (line) => {
 				if (active?.child !== child) return;
@@ -166,7 +162,7 @@ export function registerDictationHandlers(
 			)
 				return { error: "request" };
 			if (active.pending) return { error: "busy" };
-			const result = wait(120_000);
+			const result = wait(active, 120_000);
 			active.child.stdin.write(
 				`${JSON.stringify({ audio: Buffer.from(audio).toString("base64"), language })}\n`,
 			);

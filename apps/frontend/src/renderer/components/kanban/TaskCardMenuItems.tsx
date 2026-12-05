@@ -279,7 +279,7 @@ export function SelectionMenuItems({
 	return (
 		<>
 			<DropdownMenuLabel>
-				{t("tasks:kanban.selectedCountOther", { count })}
+				{t("tasks:kanban.selectedTasks", { count })}
 			</DropdownMenuLabel>
 			<DropdownMenuSeparator />
 			<DropdownMenuSub>
