@@ -30,10 +30,6 @@ export const getAppPath = (): string => {
 	return app.getAppPath();
 };
 
-export const getUserDataPath = (): string => {
-	return app.getPath("userData");
-};
-
 export const showMessageBox = async (
 	options: Electron.MessageBoxOptions,
 ): Promise<Electron.MessageBoxReturnValue> => {
@@ -96,35 +92,6 @@ export const openExternal = async (url: string): Promise<void> => {
 	return shell.openExternal(parsed.toString());
 };
 
-export const quitApp = (): void => {
-	app.quit();
-};
-
-export const minimizeWindow = (): void => {
-	const window = getCurrentWindow();
-	if (window) {
-		window.minimize();
-	}
-};
-
-export const maximizeWindow = (): void => {
-	const window = getCurrentWindow();
-	if (window) {
-		if (window.isMaximized()) {
-			window.unmaximize();
-		} else {
-			window.maximize();
-		}
-	}
-};
-
-export const closeWindow = (): void => {
-	const window = getCurrentWindow();
-	if (window) {
-		window.close();
-	}
-};
-
 // IPC utilities
 // biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 export const createIpcHandler = <T extends any[], R>(
@@ -142,10 +109,3 @@ export const createIpcListener = (
 	ipcMain.on(channel, handler);
 };
 
-export const removeIpcListener = (
-	channel: string,
-	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-	handler: (event: IpcMainEvent, ...args: any[]) => void,
-): void => {
-	ipcMain.off(channel, handler);
-};

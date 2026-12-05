@@ -174,15 +174,18 @@ async function executeOllamaDetector(
 	const promise = executeOllamaDetectorImpl(command, baseUrl);
 	ollamaDetectorCache.set(cacheKey, { promise, timestamp: Date.now() });
 
-	// Clean up cache entry after TTL
-	promise.finally(() => {
+	// Clean up cache entry after TTL. On both outcomes, and without a
+	// `.finally()` chain: that one would reject too when `promise` does, and
+	// nothing would handle it (the caller handles `promise` itself).
+	const forget = () => {
 		setTimeout(() => {
 			const entry = ollamaDetectorCache.get(cacheKey);
 			if (entry && entry.promise === promise) {
 				ollamaDetectorCache.delete(cacheKey);
 			}
 		}, OLLAMA_CACHE_TTL_MS);
-	});
+	};
+	promise.then(forget, forget);
 
 	return promise;
 }

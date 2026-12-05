@@ -167,13 +167,6 @@ export function initSentryMain(): void {
 }
 
 /**
- * Get current Sentry enabled state
- */
-export function isSentryEnabled(): boolean {
-	return sentryEnabledState;
-}
-
-/**
  * Set Sentry enabled state programmatically
  */
 export function setSentryEnabled(enabled: boolean): void {

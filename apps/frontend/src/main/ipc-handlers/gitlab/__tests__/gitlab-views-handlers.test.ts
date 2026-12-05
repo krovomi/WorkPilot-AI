@@ -8,7 +8,7 @@
  * a task. Arguments of the wrong shape never reach a handler.
  */
 
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { ipcMain } from "electron";
@@ -25,6 +25,7 @@ const state = vi.hoisted(() => ({
 	cards: [] as { title: string; description: string }[],
 	cardAnswer: { success: true, data: { id: "card-1" } } as { success: boolean; data?: unknown; error?: string },
 	images: [] as unknown[][],
+	invalidated: [] as string[],
 	window: null as null | { webContents: { send: ReturnType<typeof vi.fn> } },
 }));
 
@@ -32,7 +33,10 @@ vi.mock("../../server-feature-files", () => ({
 	featureProject: (id: unknown) => state.projects[id as string],
 }));
 vi.mock("../../../project-store", () => ({
-	projectStore: { getProject: (id: string) => (state.projects[id]?.remote ? undefined : state.projects[id]) },
+	projectStore: {
+		getProject: (id: string) => (state.projects[id]?.remote ? undefined : state.projects[id]),
+		invalidateTasksCache: (id: string) => state.invalidated.push(id),
+	},
 }));
 vi.mock("../../../server-board-actions", () => ({
 	createServerCard: async (_project: unknown, title: string, description: string) => {
@@ -100,6 +104,7 @@ let dir: string;
 beforeAll(() => registerGitlabHandlers(() => state.window as never));
 
 beforeEach(() => {
+	state.invalidated = [];
 	dir = mkdtempSync(path.join(tmpdir(), "gitlab-views-"));
 	state.projects = {
 		local: { id: "local", path: dir, autoBuildPath: ".workpilot", settings: { mainBranch: "develop" } },
@@ -180,6 +185,20 @@ describe("the connection check", () => {
 			issueCount: 12,
 		});
 		expect(state.fetches.map((f) => f.endpoint)).toEqual([API, `${API}/issues?state=opened&per_page=1`]);
+	});
+
+	it("says when the GitLab project is not the project's own", async () => {
+		// A project with no git remote holding another project's GitLab project.
+		mkdirSync(path.join(dir, ".workpilot"), { recursive: true });
+		writeFileSync(path.join(dir, ".workpilot", ".env"), "GITLAB_PROJECT=acme/shop\n");
+		state.answer = () => ({ path_with_namespace: "acme/shop" });
+		const result = (await invoke(IPC_CHANNELS.GITLAB_CHECK_CONNECTION, "local")) as {
+			data: Record<string, unknown>;
+		};
+		expect(result.data).toMatchObject({
+			connected: true,
+			repoBinding: { status: "noRemote", saved: "acme/shop" },
+		});
 	});
 
 	it("says why it is not connected", async () => {
@@ -399,6 +418,8 @@ describe("importing issues", () => {
 		expect(task).toContain("# GitLab Issue #7: Issue 7");
 		expect(state.images).toHaveLength(1);
 		expect(state.images[0].slice(2, 5)).toEqual(["acme/shop", "Body of 7", 7]);
+		// The board's cache is dropped once, so the new card shows at once.
+		expect(state.invalidated).toEqual(["local"]);
 	});
 
 	it("makes a card of a server project's issue on its shared board", async () => {
@@ -423,6 +444,8 @@ describe("importing issues", () => {
 			data: { errors: string[] };
 		};
 		expect(readOnly.data.errors).toEqual(["Board is read-only"]);
+		// The server's board is not this computer's: no local cache to drop.
+		expect(state.invalidated).toEqual([]);
 	});
 
 	it("imports nothing without a project or a config", async () => {
@@ -481,6 +504,7 @@ describe("investigating an issue", () => {
 			analysis: { summary: "Investigation of GitLab issue #7: Issue 7", proposedSolution: "Body of 7" },
 		});
 		expect(state.images).toHaveLength(1);
+		expect(state.invalidated).toEqual(["local"]);
 	});
 
 	it("reads no notes when none is chosen", async () => {

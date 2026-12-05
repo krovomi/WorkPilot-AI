@@ -188,6 +188,54 @@ describe("ENV_UPDATE", () => {
 			expect(content).toContain("FIGMA_ACCESS_TOKEN=figd_test-0000");
 		});
 
+		it("clears the GitHub repository when asked, and keeps it when not named", async () => {
+			// Another project's repository, saved in a project with no remote:
+			// the settings page clears it.
+			writeFileSync(envPath, "GITHUB_REPO=krovomi/WorkPilot-AI\n");
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("GITHUB_REPO=krovomi/WorkPilot-AI");
+
+			const result = await update({ githubRepo: "" });
+
+			expect(result.success).toBe(true);
+			expect(envLines().filter((line) => line.startsWith("GITHUB_REPO="))).toEqual([]);
+			expect((await get()).data?.githubRepo).toBeUndefined();
+		});
+
+		it("clears the GitLab project when asked, and keeps it when not named", async () => {
+			writeFileSync(envPath, "GITLAB_PROJECT=acme/shop\n");
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("GITLAB_PROJECT=acme/shop");
+
+			const result = await update({ gitlabProject: "" });
+
+			expect(result.success).toBe(true);
+			expect(envLines().filter((line) => line.startsWith("GITLAB_PROJECT="))).toEqual([]);
+			expect((await get()).data?.gitlabProject).toBeUndefined();
+		});
+
+		it("clears the Azure DevOps project and repository when asked, keeping the organization", async () => {
+			writeFileSync(
+				envPath,
+				"AZURE_DEVOPS_ORG_URL=https://dev.azure.com/acme\nAZURE_DEVOPS_PROJECT=Shop\nAZURE_DEVOPS_REPOSITORY=web\n",
+			);
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("AZURE_DEVOPS_PROJECT=Shop");
+
+			const result = await update({ azureDevOpsProject: "", azureDevOpsRepository: "" });
+
+			expect(result.success).toBe(true);
+			const lines = envLines();
+			expect(lines.filter((line) => /^AZURE_DEVOPS_(PROJECT|REPOSITORY)=/.test(line))).toEqual([]);
+			expect(lines).toContain("AZURE_DEVOPS_ORG_URL=https://dev.azure.com/acme");
+			const config = (await get()).data;
+			expect(config?.azureDevOpsProject).toBeUndefined();
+			expect(config?.azureDevOpsRepository).toBeUndefined();
+		});
+
 		it("persists the rtk, ui-ux-pro-max and Chrome DevTools switches it writes", async () => {
 			writeFileSync(envPath, "RTK_ENABLED=true\n");
 

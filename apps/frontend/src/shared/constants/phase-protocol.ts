@@ -12,9 +12,6 @@
 // Protocol marker prefix - must match Python's PHASE_MARKER_PREFIX
 export const PHASE_MARKER_PREFIX = "__EXEC_PHASE__:" as const;
 
-// Protocol version for future compatibility checks
-export const PHASE_PROTOCOL_VERSION = "1.0.0" as const;
-
 /**
  * All execution phases in order of progression.
  * Order matters for regression detection.
@@ -140,16 +137,6 @@ export function isTerminalPhase(phase: ExecutionPhase): boolean {
 }
 
 /**
- * Validate that a string is a valid backend phase.
- *
- * @param value - The string to validate
- * @returns true if the value is a valid BackendPhase
- */
-export function isValidBackendPhase(value: string): value is BackendPhase {
-	return (BACKEND_PHASES as readonly string[]).includes(value);
-}
-
-/**
  * Validate that a string is a valid execution phase.
  *
  * @param value - The string to validate
@@ -254,26 +241,3 @@ export function isValidPhaseTransition(
 	return true;
 }
 
-/**
- * Get the expected previous phase for a given phase.
- * Used to validate that phase transitions follow the expected workflow.
- *
- * @param phase - The phase to get the prerequisite for
- * @returns The expected previous phase, or null if no prerequisite
- */
-export function getExpectedPreviousPhase(
-	phase: ExecutionPhase,
-): ExecutionPhase | null {
-	const previousPhases: Record<ExecutionPhase, ExecutionPhase | null> = {
-		idle: null,
-		planning: "idle",
-		coding: "planning",
-		rate_limit_paused: "coding", // Pause from coding
-		auth_failure_paused: "coding", // Pause from coding
-		qa_review: "coding",
-		qa_fixing: "qa_review",
-		complete: "qa_review",
-		failed: null, // Can fail from any phase
-	};
-	return previousPhases[phase];
-}

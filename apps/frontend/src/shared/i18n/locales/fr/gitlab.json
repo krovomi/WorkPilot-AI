@@ -125,7 +125,12 @@
 			"refresh": "Actualiser",
 			"learnMore": "En savoir plus",
 			"installed": "GitLab CLI installé :"
-		}
+		},
+		"loadBranchesFailed": "Impossible de charger les branches",
+		"loadProjectsFailed": "Impossible de charger les projets",
+		"oauthStartFailed": "La connexion glab n'a pas pu démarrer. Vérifiez que glab est installé, puis réessayez.",
+		"refreshProjects": "Actualiser les projets",
+		"refreshBranches": "Actualiser les branches"
 	},
 	"mergeRequests": {
 		"title": "Merge Requests GitLab",
@@ -198,10 +203,10 @@
 			"newCommitsSinceReview_other": "{{count}} nouveaux commits depuis la revue. Lancez un suivi pour vérifier si les problèmes sont résolus.",
 			"allResolved_one": "Le problème est résolu. Cette MR peut être fusionnée.",
 			"allResolved_other": "Les {{count}} problèmes sont résolus. Cette MR peut être fusionnée.",
-			"nonBlockingRemain_one": "{{resolved}} résolu(s). {{count}} suggestion non bloquante reste.",
-			"nonBlockingRemain_other": "{{resolved}} résolu(s). {{count}} suggestions non bloquantes restent.",
-			"blockingRemain_one": "{{resolved}} résolu(s), {{count}} problème bloquant encore ouvert.",
-			"blockingRemain_other": "{{resolved}} résolu(s), {{count}} problèmes bloquants encore ouverts.",
+			"nonBlockingRemain_one": "Résolus : {{resolved}}. {{count}} suggestion non bloquante reste.",
+			"nonBlockingRemain_other": "Résolus : {{resolved}}. {{count}} suggestions non bloquantes restent.",
+			"blockingRemain_one": "Résolus : {{resolved}} ; {{count}} problème bloquant encore ouvert.",
+			"blockingRemain_other": "Résolus : {{resolved}} ; {{count}} problèmes bloquants encore ouverts.",
 			"waiting_one": "{{count}} résultat publié. En attente de la correction de l'auteur.",
 			"waiting_other": "{{count}} résultats publiés. En attente des corrections de l'auteur.",
 			"postedNoBlockers_one": "{{count}} résultat publié. Plus aucun problème bloquant.",

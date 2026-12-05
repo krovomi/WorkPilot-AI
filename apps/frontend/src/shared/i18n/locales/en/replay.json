@@ -106,10 +106,13 @@
 		"impact": "Impact",
 		"fileImpact": "File impact"
 	},
-	"stepsCount": "{{count}} steps",
+	"stepsCount_one": "{{count}} step",
+	"stepsCount_other": "{{count}} steps",
 	"tokensCount": "{{value}} tokens",
-	"toolsCount": "{{count}} tools",
-	"filesCount": "{{count}} files",
+	"toolsCount_one": "{{count}} tool",
+	"toolsCount_other": "{{count}} tools",
+	"filesCount_one": "{{count}} file",
+	"filesCount_other": "{{count}} files",
 	"tokensInOut": "{{input}} in / {{output}} out",
 	"compareSelectSecond": "Select a second session to compare with",
 	"abCompareTitle": "A/B Compare",
@@ -148,6 +151,20 @@
 	"loadingSessions": "Loading the recordings…",
 	"loadingSession": "Loading the session…",
 	"viewerTabs": "Replay views",
+	"controls": {
+		"stepBackward": "Previous step",
+		"play": "Play",
+		"pause": "Pause",
+		"stepForward": "Next step",
+		"restart": "Back to the first step",
+		"position": "Step of the replay",
+		"speed": "Playback speed",
+		"enterFullscreen": "Full screen",
+		"exitFullscreen": "Leave full screen",
+		"closeComparison": "Close the comparison",
+		"removeBreakpoint": "Remove the breakpoint",
+		"stepTokens": "Step {{index}}: {{tokens}} tokens"
+	},
 	"errors": {
 		"backendUnreachable": "The local WorkPilot backend did not answer. Start it (or restart the app), then refresh."
 	},
@@ -239,7 +256,8 @@
 			"loading": "Loading the links…",
 			"byLine": "By {{by}}, {{steps}} steps",
 			"expires": "Ends {{date}}",
-			"opened": "Opened {{count}} times",
+			"opened_one": "Opened {{count}} time",
+			"opened_other": "Opened {{count}} times",
 			"revoke": "Revoke",
 			"state": {
 				"active": "Open",

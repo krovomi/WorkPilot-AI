@@ -3,7 +3,7 @@ import type {
 	ReviewFileData,
 	ReviewScope,
 } from "../../shared/types/code-review";
-import { ipcRenderer } from "electron";
+import { ipcRenderer, webUtils } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants";
 import type { IPCResult } from "../../shared/types";
 
@@ -29,6 +29,14 @@ export interface FileAPI {
 		query: string,
 		mode: "file" | "directory",
 	) => Promise<IPCResult<import("../../shared/types").FileSearchResult[]>>;
+	/**
+	 * The path on disk of a file the user picked in an `<input type="file">`
+	 * or dropped on the window. Electron removed `File.path` (32+);
+	 * `webUtils.getPathForFile` replaces it. `""` for a file with no path on
+	 * disk (built in memory) or anything that is not a `File`. The main
+	 * process still checks the path before it reads it (rule S6).
+	 */
+	getPathForFile: (file: File) => string;
 }
 
 export const createFileAPI = (): FileAPI => ({
@@ -65,4 +73,11 @@ export const createFileAPI = (): FileAPI => ({
 			query,
 			mode,
 		),
+	getPathForFile: (file: File): string => {
+		try {
+			return webUtils.getPathForFile(file);
+		} catch {
+			return "";
+		}
+	},
 });

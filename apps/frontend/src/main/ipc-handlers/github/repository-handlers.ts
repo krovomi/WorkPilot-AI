@@ -11,6 +11,7 @@ import type {
 import { featureProject } from "../server-feature-files";
 import {
 	getGitHubConfig,
+	getGitHubRepoBinding,
 	githubFetch,
 	isRepoFullName,
 	normalizeRepoReference,
@@ -69,6 +70,10 @@ export function registerCheckConnection(): void {
 				const openCount =
 					typeof issuesData.total_count === "number" ? issuesData.total_count : 0;
 
+				// Whether that repository is the project's own: one saved by
+				// hand, or copied from another project, connects as well.
+				const repoBinding = getGitHubRepoBinding(project);
+
 				return {
 					success: true,
 					data: {
@@ -77,6 +82,7 @@ export function registerCheckConnection(): void {
 						repoDescription: repoData.description,
 						issueCount: openCount,
 						lastSyncedAt: new Date().toISOString(),
+						...(repoBinding ? { repoBinding } : {}),
 					},
 				};
 			} catch (error) {

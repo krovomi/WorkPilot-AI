@@ -7,6 +7,7 @@ before its handshake, refuses to be ready, ignores the end of its input).
 
 from __future__ import annotations
 
+import subprocess
 import sys
 import textwrap
 import time
@@ -24,6 +25,20 @@ HELPERS = {
     "not-ready": "import json\nprint(json.dumps({'ready': False}), flush=True)\n",
     "list": "import json\nprint(json.dumps([1]), flush=True)\n",
     "garbled": "print('{not json', flush=True)\n",
+    # Ready; answers each request after a line that is not JSON and an
+    # answer to another request.
+    "chatty": textwrap.dedent(
+        """
+        import json, sys
+        print(json.dumps({"ready": True}), flush=True)
+        for line in sys.stdin:
+            asked = json.loads(line)
+            print("debug: not json", flush=True)
+            print("{debug: not json either}", flush=True)
+            print(json.dumps({"id": asked["id"] - 1, "ok": True}), flush=True)
+            print(json.dumps({"id": asked["id"], "ok": True, "result": "pong"}), flush=True)
+        """
+    ),
     # Ready, then deaf to the end of its input.
     "stubborn": textwrap.dedent(
         """
@@ -130,3 +145,46 @@ def test_the_snapshot_lists_each_elements_state():
     )
     named = format_snapshot({"title": "Login", "namedBy": "card"}, [], False)
     assert named.splitlines()[0] == 'Window "Login" (named by the card)'
+
+
+def test_lines_that_are_not_the_answer_are_skipped(helper):
+    driver = helper("chatty", start_timeout=10.0, timeout=5.0)
+    assert driver.request("ping") == "pong"
+    assert driver.request("ping") == "pong"
+
+
+class _Pipe:
+    def write(self, data):
+        raise BrokenPipeError(32, "Broken pipe")
+
+    def close(self):
+        raise BrokenPipeError(32, "Broken pipe")
+
+
+class _Stuck:
+    """A helper that stopped reading and does not die, even when killed."""
+
+    stdin = _Pipe()
+
+    def __init__(self):
+        self.killed = False
+
+    def poll(self):
+        return None
+
+    def wait(self, timeout=None):
+        raise subprocess.TimeoutExpired("helper", timeout)
+
+    def kill(self):
+        self.killed = True
+
+
+def test_a_helper_that_stopped_reading_is_closed_and_left(tmp_path):
+    driver = UiaDriver([sys.executable, "-c", "pass"], env=None)
+    stuck = _Stuck()
+    driver._process = stuck
+    with pytest.raises(HelperUnavailable, match="the UI Automation helper stopped"):
+        driver.request("ping")
+    # Closed: its input could not be closed, it was killed, and not waited for
+    # forever; the next request starts a new helper.
+    assert stuck.killed and driver._process is None

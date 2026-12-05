@@ -32,6 +32,7 @@ from mobile.launch import (
 from mobile.stacks import ANDROID, IOS, MobileStack, PlatformCommands
 from mobile.toolchain import android_sdk_root, clear_cache, find_tool
 
+BUILD_ENV = {"PATH": "/sdk"}
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 8
 
 
@@ -40,6 +41,7 @@ class Toolchain:
 
     def __init__(self):
         self.calls: list[list[str]] = []
+        self.envs: list[dict | None] = []
         self.answers: list[tuple[tuple[str, ...], object]] = []
 
     def answer(self, *words: str, code: int = 0, out: str = "", raises=None):
@@ -48,6 +50,7 @@ class Toolchain:
     def run(self, argv, **kwargs):
         argv = list(argv)
         self.calls.append(argv)
+        self.envs.append(kwargs.get("env"))
         for words, reply in self.answers:
             if all(word in argv for word in words):
                 if isinstance(reply, BaseException):
@@ -401,14 +404,17 @@ class TestTheSession:
         self, tools, tmp_path
     ):
         tools.answer("installDebug", out="x" * 7000)
+        env = {"PATH": "/sdk", "ANDROID_HOME": "/sdk"}
 
-        ok, tail = build_and_run(android_app(), ANDROID, tmp_path)
+        ok, tail = build_and_run(android_app(), ANDROID, tmp_path, env=env)
 
         assert ok and len(tail) == 6000
         assert tools.calls == [["./gradlew", "installDebug"]]
+        # The command runs in the environment its caller built, nothing else.
+        assert tools.envs == [env]
 
     def test_no_run_command_is_not_a_build(self, tools, tmp_path):
-        ok, detail = build_and_run(android_app(run=""), IOS, tmp_path)
+        ok, detail = build_and_run(android_app(run=""), IOS, tmp_path, env={})
 
         assert not ok and "no run command known for ios" in detail
         assert tools.calls == []
@@ -418,8 +424,7 @@ class TestTheSession:
             raise FileNotFoundError("gradlew")
 
         monkeypatch.setattr(launch_module.subprocess, "run", missing)
-
-        ok, detail = build_and_run(android_app(), ANDROID, tmp_path)
+        ok, detail = build_and_run(android_app(), ANDROID, tmp_path, env={})
 
         assert not ok and "gradlew" in detail
 

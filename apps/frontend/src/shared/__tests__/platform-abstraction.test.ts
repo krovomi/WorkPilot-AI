@@ -34,7 +34,7 @@ const ABSTRACTION = ["main/platform", "shared/platform.ts"];
  */
 const ALLOWED = new Map<string, string>([
 	[
-		"main/ipc-handlers/settings-handlers.ts:441",
+		"main/ipc-handlers/settings-handlers.ts:440",
 		"console.warn de diagnostic",
 	],
 	[
@@ -42,20 +42,20 @@ const ALLOWED = new Map<string, string>([
 		"valeur par défaut d'une fonction pure, testée avec d'autres plateformes",
 	],
 	[
-		"main/services/ollama-portable.ts:336",
+		"main/services/ollama-portable.ts:287",
 		"message d'erreur : nomme la plateforme réellement rencontrée",
 	],
-	["main/app-logger.ts:187", "métadonnée de log"],
+	["main/app-logger.ts:160", "métadonnée de log"],
 	[
-		"main/claude-profile/credential-utils.ts:1539",
+		"main/claude-profile/credential-utils.ts:1540",
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 	[
-		"main/claude-profile/credential-utils.ts:2165",
+		"main/claude-profile/credential-utils.ts:2166",
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 	[
-		"main/claude-profile/credential-utils.ts:2895",
+		"main/claude-profile/credential-utils.ts:2894",
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 ]);

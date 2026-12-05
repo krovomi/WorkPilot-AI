@@ -18,6 +18,10 @@ Vite 8 (electron-vite), Vitest 5, Playwright, Biome **2.5.11** exactement, Motio
 | `src/preload/` | preload | expose une API typée au renderer via `contextBridge` |
 | `src/renderer/` | renderer React | **aucun accès système** : tout passe par `window.electronAPI` |
 
+Le chemin d'un fichier choisi dans un `<input type="file">` ou déposé sur la fenêtre se lit par
+`localFilePath(file)` (`src/renderer/lib/local-file-path.ts`, `webUtils.getPathForFile` dans le
+preload), jamais par `File.path`, qu'Electron a retiré en version 32. Le main revérifie ce chemin.
+
 Un canal IPC = une constante (`src/shared/constants/ipc.ts`, jamais de chaîne littérale, ni dans
 le main ni dans le preload) + une méthode typée dans `src/preload/` + un handler dans
 `src/main/ipc-handlers/` + un type de retour dans `src/shared/types/ipc.ts`. Le handler revalide ses
@@ -44,6 +48,9 @@ Tout texte visible passe par une clé `react-i18next`. Un texte en dur est un bu
 
 - Fichiers : `src/shared/i18n/locales/{en,fr}/<namespace>.json` (97 par langue). Toute clé ajoutée
   l'est **dans les deux langues** ; un nouveau namespace s'enregistre dans `src/shared/i18n/index.ts`.
+- Un texte qui affiche `{{count}}` a ses formes `_one` et `_other` dans les deux langues (en
+  français, `one` vaut aussi pour 0), jamais « (s) » ; une clé dont le texte ne change pas avec le
+  nombre va dans `SAME_FOR_ANY_COUNT` de `src/shared/i18n/__tests__/count-plurals.test.ts`, qui le vérifie.
 - Format `namespace:section.clé`, interpolation par objet :
 
 ```tsx

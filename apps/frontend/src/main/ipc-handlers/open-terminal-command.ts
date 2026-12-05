@@ -15,9 +15,17 @@ import { readSettingsFile } from "../settings-utils";
  * (ENOENT) as an `error` event, not a throw: unheard, that event is an
  * uncaught exception of the main process.
  */
-export function spawnDetached(cmd: string, args: string[]): Promise<void> {
+export function spawnDetached(
+	cmd: string,
+	args: string[],
+	options: { cwd?: string } = {},
+): Promise<void> {
 	return new Promise((resolve, reject) => {
-		const child = spawn(cmd, args, { detached: true, stdio: "ignore" });
+		const child = spawn(cmd, args, {
+			detached: true,
+			stdio: "ignore",
+			...options,
+		});
 		child.once("error", reject);
 		child.once("spawn", () => {
 			child.removeListener("error", reject);

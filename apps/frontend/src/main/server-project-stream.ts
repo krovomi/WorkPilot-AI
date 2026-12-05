@@ -253,7 +253,3 @@ export function streamHolders(projectId: string): number {
 	return streams.get(projectId)?.holders.size ?? 0;
 }
 
-/** Close every stream (sign-out, another server). */
-export function closeAllProjectStreams(): void {
-	for (const [projectId, stream] of [...streams]) close(projectId, stream);
-}

@@ -92,7 +92,3 @@ export function getGlobalProviderEnv(): Record<string, string> {
 	}
 }
 
-/** Le fournisseur d'une page, normalisé, ou `""` si aucun n'est choisi. */
-export function getPageProvider(page: PageLlmPage): string {
-	return normalizeProviderId(getPageLlmConfig(page).provider);
-}

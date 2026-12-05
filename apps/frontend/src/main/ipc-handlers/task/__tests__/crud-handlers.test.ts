@@ -7,7 +7,8 @@
  * HTML for display. An edit writes the plan, spec.md, metadata and
  * requirements, keeps text with `$` as text, and saves only attachments
  * that are images inside their folder. Delete and reset clean the worktree
- * and every spec copy, and refuse a running task. A thumbnail is only read
+ * and every spec copy; delete stops a running task first, reset refuses
+ * it. A thumbnail is only read
  * from the task's own spec folder.
  */
 
@@ -32,8 +33,11 @@ const state = vi.hoisted(() => ({
 		resized: null as unknown,
 	},
 	invalidate: vi.fn(),
+	/** A path `rm` refuses, and what it throws. */
+	rmRefuses: null as null | { match: RegExp; error: unknown },
 	clearAll: vi.fn(),
 	clearTask: vi.fn(),
+	unwatch: vi.fn(async () => undefined),
 	server: {
 		create: vi.fn(async () => ({ success: true, data: "created on server" })),
 		update: vi.fn(async () => ({ success: true, data: "updated on server" })),
@@ -74,6 +78,7 @@ vi.mock("../../../server-board-actions", () => ({
 vi.mock("../../../task-state-manager", () => ({
 	taskStateManager: { clearAllTasks: state.clearAll, clearTask: state.clearTask },
 }));
+vi.mock("../../../file-watcher", () => ({ fileWatcher: { unwatch: state.unwatch } }));
 vi.mock("../../../title-generator", () => ({ titleGenerator: { generateTitle: state.title } }));
 vi.mock("../../../spec-interview-service", () => ({
 	specInterviewService: { generateQuestions: state.questions },
@@ -82,9 +87,20 @@ vi.mock("../../../app-language", () => ({ getAppLanguage: () => "fr" }));
 vi.mock("../../../project-env-file", () => ({ readProjectEnv: () => state.env }));
 vi.mock("../../shared/azure-attachments", () => ({ inlineAzureDevOpsImages: state.inline }));
 vi.mock("../../../utils/worktree-cleanup", () => ({ cleanupWorktree: state.cleanup }));
+vi.mock("node:fs/promises", async (importOriginal) => {
+	const actual = await importOriginal<typeof import("node:fs/promises")>();
+	return {
+		...actual,
+		rm: async (target: string, options?: Parameters<typeof actual.rm>[1]) => {
+			if (state.rmRefuses?.match.test(target)) throw state.rmRefuses.error;
+			return actual.rm(target, options);
+		},
+	};
+});
 
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../../../shared/constants";
+import { TASK_DELETE_ERRORS } from "../../../../shared/constants/task-delete";
 import type { Task } from "../../../../shared/types";
 import { registerTaskCRUDHandlers } from "../crud-handlers";
 
@@ -96,7 +112,15 @@ const invoke = (channel: string, ...args: unknown[]): Promise<Result> =>
 		}
 	).invokeHandler(channel, {}, ...args);
 
-const agent = { running: false, isRunning: vi.fn(() => agent.running) };
+const agent = {
+	running: false,
+	/** Whether haltTaskAndWait leaves the task running (its process did not stop). */
+	stubborn: false,
+	isRunning: vi.fn(() => agent.running),
+	haltTaskAndWait: vi.fn(async () => {
+		if (!agent.stubborn) agent.running = false;
+	}),
+};
 registerTaskCRUDHandlers(agent as never);
 
 let base = "";
@@ -136,6 +160,7 @@ beforeEach(() => {
 	state.image.empty = false;
 	state.image.size = { width: 400, height: 100 };
 	agent.running = false;
+	state.rmRefuses = null;
 	vi.clearAllMocks();
 	spies = [
 		vi.spyOn(console, "warn").mockImplementation(() => undefined),
@@ -229,15 +254,35 @@ describe("TASK_DELETE", () => {
 		return wt;
 	};
 
-	it("hands a server card to the server, and refuses an unknown or running task", async () => {
+	it("hands a server card to the server, and refuses an unknown task", async () => {
 		state.serverCard = { cardId: "c" };
 		expect(await del()).toEqual({ success: true, data: "deleted on server" });
 		state.serverCard = null;
-		expect(await del()).toEqual({ success: false, error: "Task or project not found" });
+		expect(await del()).toEqual({ success: false, error: TASK_DELETE_ERRORS.notFound });
+	});
+
+	it("stops a running task, then deletes it", async () => {
 		addTask();
 		agent.running = true;
-		expect(await del()).toEqual({ success: false, error: "Cannot delete a running task. Stop the task first." });
+		expect(await del()).toEqual({ success: true });
+		expect(agent.haltTaskAndWait).toHaveBeenCalledWith("t1");
+		expect(state.unwatch).toHaveBeenCalledWith("t1");
+		expect(state.clearTask).toHaveBeenCalledWith("t1");
+		expect(existsSync(specDir)).toBe(false);
+	});
+
+	it("keeps a task whose process does not stop", async () => {
+		addTask();
+		agent.running = true;
+		agent.stubborn = true;
+		expect(await del()).toEqual({ success: false, error: TASK_DELETE_ERRORS.stillRunning });
 		expect(existsSync(specDir)).toBe(true);
+	});
+
+	it("does not stop a task that is not running", async () => {
+		addTask();
+		expect(await del()).toEqual({ success: true });
+		expect(agent.haltTaskAndWait).not.toHaveBeenCalled();
 	});
 
 	it("cleans the worktree (closing its PR) and deletes every spec copy", async () => {
@@ -276,6 +321,22 @@ describe("TASK_DELETE", () => {
 		});
 		expect((state.cleanup.mock.calls[0] as unknown[])[0]).toMatchObject({ prUrl: "https://example.invalid/pr/4" });
 		expect(existsSync(specDir)).toBe(false);
+	});
+
+	it("deletes every spec copy it can and names the ones it could not", async () => {
+		addTask();
+		const wt = worktree();
+		state.rmRefuses = { match: /worktrees/, error: new Error("busy") };
+		const wtSpec = path.join(wt, ".workpilot", "specs", "001-x");
+		expect(await del()).toEqual({ success: false, error: `Failed to delete some task files: ${wtSpec}: busy` });
+		expect(existsSync(specDir)).toBe(false);
+		mkdirSync(specDir, { recursive: true });
+		state.rmRefuses = { match: /specs/, error: "not an Error" };
+		const answer = await del();
+		expect(answer.error).toBe(
+			`Failed to delete some task files: ${specDir}: Unknown error; ${wtSpec}: Unknown error`,
+		);
+		expect(state.invalidate).toHaveBeenCalledWith("p1");
 	});
 });
 
@@ -323,6 +384,27 @@ describe("TASK_RESET", () => {
 		}
 		expect(state.clearTask).toHaveBeenCalledWith("t1");
 		expect(state.invalidate).toHaveBeenCalledWith("p1");
+	});
+
+	it("resets the task even when a pipeline file cannot be removed, and logs it", async () => {
+		addTask();
+		for (const name of ["qa_report.md", "task_logs.json", "conversation.claude.jsonl", "conversation.gpt.jsonl"]) {
+			write(path.join(specDir, name), "x");
+		}
+		state.rmRefuses = { match: /(qa_report\.md|claude\.jsonl)$/, error: new Error("locked") };
+		const first = await reset();
+		expect(first.success).toBe(true);
+		expect(readdirSync(specDir).sort()).toEqual(["conversation.claude.jsonl", "qa_report.md"]);
+		state.rmRefuses = { match: /(qa_report\.md|claude\.jsonl)$/, error: 0 };
+		expect((await reset()).success).toBe(true);
+		const warned = vi.mocked(console.warn).mock.calls.filter((c) => String(c[0]).startsWith("[TASK_RESET] Warnings"));
+		expect(warned.map((c) => c[1])).toEqual([
+			[`${path.join(specDir, "qa_report.md")}: locked`, `${path.join(specDir, "conversation.claude.jsonl")}: locked`],
+			[
+				`${path.join(specDir, "qa_report.md")}: Unknown error`,
+				`${path.join(specDir, "conversation.claude.jsonl")}: Unknown error`,
+			],
+		]);
 	});
 
 	it("stops when the worktree cannot be removed, before touching the spec", async () => {

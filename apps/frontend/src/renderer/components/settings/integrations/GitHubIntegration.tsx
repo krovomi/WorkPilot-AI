@@ -153,20 +153,17 @@ export function GitHubIntegration({
 		debugLog("handleBranchChange: Updated envConfig.defaultBranch");
 	};
 
+	// Called by the effect and the refresh button, both only with a project path.
 	const fetchBranches = async () => {
-		if (!projectPath) {
-			debugLog("fetchBranches: No projectPath, skipping");
-			return;
-		}
-
-		debugLog("fetchBranches: Starting with projectPath:", projectPath);
+		const path = projectPath as string;
+		debugLog("fetchBranches: Starting with projectPath:", path);
 		setIsLoadingBranches(true);
 		setBranchesError(null);
 
 		try {
 			debugLog("fetchBranches: Calling getGitBranchesWithInfo...");
 			const result =
-				await globalThis.electronAPI.getGitBranchesWithInfo(projectPath);
+				await globalThis.electronAPI.getGitBranchesWithInfo(path);
 			debugLog("fetchBranches: getGitBranchesWithInfo result:", {
 				success: result.success,
 				dataType: typeof result.data,
@@ -184,7 +181,7 @@ export function GitHubIntegration({
 				if (!settings?.mainBranch && !envConfig?.defaultBranch) {
 					debugLog("fetchBranches: No branch set, auto-detecting...");
 					const detectResult =
-						await globalThis.electronAPI.detectMainBranch(projectPath);
+						await globalThis.electronAPI.detectMainBranch(path);
 					debugLog("fetchBranches: detectMainBranch result:", detectResult);
 					if (detectResult.success && detectResult.data) {
 						debugLog(
@@ -445,6 +442,7 @@ export function GitHubIntegration({
 							githubAccountId: envConfig.githubAccountId ?? "",
 						}}
 						onApply={updateEnvConfig}
+						clearFix={{ githubRepo: "" }}
 					/>
 
 					{(envConfig.githubToken || usesAccount) && envConfig.githubRepo && (

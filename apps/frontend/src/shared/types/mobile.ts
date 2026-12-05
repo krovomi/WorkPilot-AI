@@ -166,7 +166,3 @@ export interface MobileSessionState {
 /** The two platforms, in the order the UI shows them. */
 export const MOBILE_PLATFORMS: readonly MobilePlatform[] = ["android", "ios"];
 
-/** Label for a platform, for anything that is not translated (logs, commands). */
-export function mobilePlatformLabel(platform: MobilePlatform): string {
-	return platform === "android" ? "Android" : "iOS";
-}

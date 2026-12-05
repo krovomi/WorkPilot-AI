@@ -35,3 +35,22 @@ def test_an_optimizer_that_refuses_the_budget_packs_nothing(
     )
 
     assert packed is None
+
+
+def test_a_domain_bundle_that_cannot_be_built_adds_nothing(tmp_path: Path, monkeypatch):
+    import json
+
+    import domain_agents
+
+    spec = tmp_path / "001-ledger"
+    spec.mkdir()
+    (spec / "requirements.json").write_text(
+        json.dumps({"domain": "fintech"}), encoding="utf-8"
+    )
+
+    def broken(self, **_kwargs):
+        raise KeyError("fintech/coder")
+
+    monkeypatch.setattr(domain_agents.DomainAgentFactory, "build", broken)
+
+    assert feature_wiring.load_domain_addendum(spec, role="coder") == ""

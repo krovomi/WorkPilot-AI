@@ -1,5 +1,4 @@
 import { existsSync } from "node:fs";
-import { readProjectEnv } from "../../project-env-file";
 import { readSettingsFile } from "../../settings-utils";
 
 export interface EnvironmentVars {
@@ -48,16 +47,6 @@ export function parseEnvFile(envContent: string): EnvironmentVars {
 	}
 
 	return vars;
-}
-
-/**
- * Load environment variables from project .env file
- */
-export function loadProjectEnvVars(
-	projectPath: string,
-	autoBuildPath?: string,
-): EnvironmentVars {
-	return readProjectEnv({ path: projectPath, autoBuildPath });
 }
 
 /**

@@ -27,6 +27,15 @@ describe("assessHfModel", () => {
 		expect(assessHfModel(mk("Org/llama3.3-70B-instruct")).verdict).toBe("good");
 	});
 
+	it("names the reason of each verdict, for the page to translate", () => {
+		expect(assessHfModel(mk("Org/nomic-embed-text")).reason).toBe("embedding");
+		expect(assessHfModel(mk("Org/qwen2.5-1.5b")).reason).toBe("tooSmall");
+		expect(assessHfModel(mk("Org/qwen2.5-coder-32b")).reason).toBe("goodAll");
+		expect(assessHfModel(mk("Org/qwen2.5-coder-7b")).reason).toBe("okSmall");
+		expect(assessHfModel(mk("Org/coder-instruct")).reason).toBe("okUnknownSize");
+		expect(assessHfModel(mk("Org/mystery")).reason).toBe("uncertain");
+	});
+
 	it("ok = agentic but small (<24B), incl. small-active MoE", () => {
 		expect(
 			assessHfModel(mk("yuxinlu1/gemma-4-12B-agentic-composer")).verdict,

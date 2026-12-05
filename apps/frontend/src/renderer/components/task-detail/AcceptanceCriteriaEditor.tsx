@@ -102,9 +102,9 @@ export function AcceptanceCriteriaEditor({
 		// part pas à l'enregistrement — effacer tout reste donc possible.
 		const next = ensureAtLeastOne(removeAt(drafts, index));
 		// On remonte sur la ligne précédente, ou à défaut sur celle qui a pris
-		// la place de la supprimée.
+		// la place de la supprimée (il en reste toujours une).
 		const neighbour = next[index - 1] ?? next[index];
-		commit(next, neighbour ? { id: neighbour.id, caret: "end" } : undefined);
+		commit(next, { id: neighbour.id, caret: "end" });
 	};
 
 	const move = (from: number, to: number) => {
@@ -198,7 +198,6 @@ export function AcceptanceCriteriaEditor({
 
 		const first = `${before}${parts[0]}`;
 		const rest = parts.slice(1);
-		const lastText = `${rest[rest.length - 1] ?? first}${after}`;
 
 		if (rest.length === 0) {
 			commit(updateAt(drafts, index, `${first}${after}`), {
@@ -209,7 +208,7 @@ export function AcceptanceCriteriaEditor({
 		}
 
 		const inserted = rest.map((text, i) =>
-			createDraft(i === rest.length - 1 ? lastText : text),
+			createDraft(i === rest.length - 1 ? `${text}${after}` : text),
 		);
 		commit(insertAt(updateAt(drafts, index, first), index + 1, inserted), {
 			id: inserted[inserted.length - 1].id,
@@ -303,8 +302,8 @@ function CriterionInput({
 	// raison de recalculer, même si la mesure se lit sur le DOM.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: voir ci-dessus.
 	useLayoutEffect(() => {
-		const element = ref.current;
-		if (!element) return;
+		// Le textarea est attaché avant que les effets de mise en page ne passent.
+		const element = ref.current as HTMLTextAreaElement;
 		element.style.height = "auto";
 		element.style.height = `${element.scrollHeight}px`;
 	}, [draft.text]);

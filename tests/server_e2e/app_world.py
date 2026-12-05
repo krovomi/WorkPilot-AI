@@ -169,6 +169,10 @@ def main() -> int:
         # The vault of personal tokens (Settings → My tokens): a key drawn
         # for this run only, gone with it.
         env["WORKPILOT_SECRETS_MASTER_KEY"] = Fernet.generate_key().decode()
+        # The app's web bundle is served on localhost:3000 (`server.e2e.ts`):
+        # an origin the API allows only when it is named, as a team names the
+        # origin of its own web client.
+        env["WORKPILOT_EXTRA_CORS_ORIGINS"] = "http://localhost:3000"
         e2e.migrate(env)
         run = e2e.run_suffix()
         people = {key: e2e.new_person(key, run) for key in ("platform", *PEOPLE)}

@@ -59,6 +59,7 @@ import type { AppSettings, AuthFailureInfo } from "../shared/types";
 import { AgentManager } from "./agent";
 import { getAppLanguage, initAppLanguage } from "./app-language";
 import { appLog, setupErrorLogging } from "./app-logger";
+import { repairRegisteredProjects } from "./forge/copied-repo-repair";
 import { initializeAppUpdater, stopPeriodicUpdates } from "./app-updater";
 import { backendReloadArgs } from "./backend-reload-args";
 import { isProfileAuthenticated } from "./claude-profile/profile-utils";
@@ -97,7 +98,6 @@ import { canUseDictationMicrophone } from "./security/dictation-permission";
 import { initializeCredentialIntegration } from "./services/credential-integration";
 import { selectLinuxPasswordStore } from "./linux-password-store";
 import { ensureOllamaReady } from "./services/ollama-portable";
-import { ensureOAuthServerRunning } from "./oauth-server";
 import { openExternalUrl } from "./open-external";
 import { notificationService } from "./notification-service";
 import { isMacOS, isWindows } from "./platform";
@@ -968,6 +968,13 @@ async function migrateSecretsAtRest(): Promise<void> {
 				`[main] .workpilot/.env: tokens kept in clear rewritten in ${projectEnvFiles} project(s)`,
 			);
 		}
+		// A forge repository copied from another project into a project's
+		// settings is cleared (one git call per project, off the launch path;
+		// copied-repo-repair.ts, tested there: no unit test loads this file).
+		/* v8 ignore next 3 */
+		void repairRegisteredProjects(projects, app.getAppPath()).catch((error) =>
+			console.warn("[main] Could not check the projects' forge repositories:", error),
+		);
 		// One git call per project: off the launch path, which only needs
 		// the files encrypted before anything reads them.
 		void ensureProjectEnvFilesIgnored(projects).catch((error) =>
@@ -1365,11 +1372,6 @@ async function main() {
 
 	// Create window
 	createWindow();
-
-	// Start OAuth server for Copilot authentication
-	ensureOAuthServerRunning().catch((error) => {
-		console.warn("[main] Failed to start OAuth server:", error);
-	});
 
 	// Pre-warm CLI tool cache in background (non-blocking)
 	// This ensures CLI detection is done before user needs it

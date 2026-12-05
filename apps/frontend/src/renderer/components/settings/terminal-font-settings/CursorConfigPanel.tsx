@@ -94,8 +94,7 @@ export function CursorConfigPanel({
 						})}
 					</Label>
 					<span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium text-foreground">
-						{cursorStyles.find((s) => s.value === settings.cursorStyle)
-							?.label || settings.cursorStyle}
+						{cursorStyles.find((s) => s.value === settings.cursorStyle)?.label}
 					</span>
 				</div>
 				<p className="text-xs leading-relaxed text-muted-foreground">

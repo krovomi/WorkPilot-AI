@@ -32,6 +32,14 @@
 		"overview": "Overview",
 		"tips": "Tips"
 	},
+	"categories": {
+		"prompt_engineering": "Prompts",
+		"cost_optimisation": "Cost",
+		"workflow": "Workflow",
+		"error_prevention": "Error prevention",
+		"performance": "Performance",
+		"best_practice": "Best practice"
+	},
 	"priority": {
 		"high": "High",
 		"medium": "Medium",

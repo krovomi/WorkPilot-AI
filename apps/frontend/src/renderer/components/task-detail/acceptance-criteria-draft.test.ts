@@ -160,3 +160,15 @@ describe("sameCriteria", () => {
 		expect(sameCriteria(["a"], ["a", "b"])).toBe(false);
 	});
 });
+
+describe("list edits out of range", () => {
+	const base = toDrafts(["un", "deux"]);
+
+	it("leaves the list as it was", () => {
+		for (const index of [-1, 2]) {
+			expect(updateAt(base, index, "x").map((d) => d.text)).toEqual(["un", "deux"]);
+			expect(removeAt(base, index).map((d) => d.text)).toEqual(["un", "deux"]);
+			expect(moveItem(base, index, 0).map((d) => d.text)).toEqual(["un", "deux"]);
+		}
+	});
+});

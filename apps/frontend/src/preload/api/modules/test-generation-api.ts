@@ -302,7 +302,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 		// Remove any existing listener for this callback before adding a new one
 		const existing = statusListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:status", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_STATUS, existing);
 		}
 		const listener = (_event: IpcRendererEvent, status: string) =>
 			callback(status);
@@ -313,7 +313,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	onTestGenerationError: (callback: ErrorListenerFn) => {
 		const existing = errorListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:error", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_ERROR, existing);
 		}
 		const listener = (
 			_event: IpcRendererEvent,
@@ -327,7 +327,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	onTestGenerationResult: (callback: (result: any) => void) => {
 		const existing = resultListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:result", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_RESULT, existing);
 		}
 		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 		const listener = (_event: IpcRendererEvent, result: any) =>
@@ -340,7 +340,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	onTestGenerationComplete: (callback: (result: any) => void) => {
 		const existing = completeListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:complete", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_COMPLETE, existing);
 		}
 		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 		const listener = (_event: IpcRendererEvent, result: any) =>
@@ -352,7 +352,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	onTestGenerationProgress: (callback: (event: TestGenStageEvent) => void) => {
 		const existing = progressListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:progress", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_PROGRESS, existing);
 		}
 		const listener = (_event: IpcRendererEvent, payload: TestGenStageEvent) =>
 			callback(payload);
@@ -363,7 +363,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	onTestGenerationCode: (callback: (delta: string) => void) => {
 		const existing = codeListeners.get(callback);
 		if (existing) {
-			ipcRenderer.removeListener("test-generation:code", existing);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_CODE, existing);
 		}
 		const listener = (_event: IpcRendererEvent, delta: string) =>
 			callback(delta);
@@ -374,7 +374,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	removeTestGenerationStatusListener: (callback: (status: string) => void) => {
 		const listener = statusListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:status", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_STATUS, listener);
 			statusListeners.delete(callback);
 		}
 	},
@@ -384,7 +384,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	) => {
 		const listener = progressListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:progress", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_PROGRESS, listener);
 			progressListeners.delete(callback);
 		}
 	},
@@ -392,7 +392,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	removeTestGenerationCodeListener: (callback: (delta: string) => void) => {
 		const listener = codeListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:code", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_CODE, listener);
 			codeListeners.delete(callback);
 		}
 	},
@@ -400,7 +400,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	removeTestGenerationErrorListener: (callback: ErrorListenerFn) => {
 		const listener = errorListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:error", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_ERROR, listener);
 			errorListeners.delete(callback);
 		}
 	},
@@ -409,7 +409,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	removeTestGenerationResultListener: (callback: (result: any) => void) => {
 		const listener = resultListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:result", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_RESULT, listener);
 			resultListeners.delete(callback);
 		}
 	},
@@ -418,7 +418,7 @@ export const createTestGenerationAPI = (): TestGenerationAPI => ({
 	removeTestGenerationCompleteListener: (callback: (result: any) => void) => {
 		const listener = completeListeners.get(callback);
 		if (listener) {
-			ipcRenderer.removeListener("test-generation:complete", listener);
+			ipcRenderer.removeListener(IPC_CHANNELS.TEST_GENERATION_COMPLETE, listener);
 			completeListeners.delete(callback);
 		}
 	},

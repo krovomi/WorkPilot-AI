@@ -23,7 +23,7 @@ metadata:
     - node-inspect-debugger
   workpilot:
     pack: hermes
-    version: 0.3.0
+    version: 0.3.1
     content_sha256: 2f0761144ffaa5c83458d7596f98b6311cd569f09c6266b7c0c519a53a25a483
 ---
 

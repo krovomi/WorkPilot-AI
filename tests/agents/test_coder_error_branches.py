@@ -212,6 +212,26 @@ async def test_a_prompt_too_long_retries_on_a_fresh_thread(loop, monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_a_rate_limit_pause_ended_by_the_person_says_so(
+    loop, monkeypatch, capsys
+):
+    coder, project, spec, run = loop
+    reset = int(datetime.now().timestamp()) + 600
+    monkeypatch.setattr(coder, "parse_rate_limit_reset_time", lambda _info: reset)
+
+    async def resumed(_spec, _seconds, _source):
+        return True
+
+    monkeypatch.setattr(coder, "wait_for_rate_limit_reset", resumed)
+    recorder = run([{"type": "rate_limit", "message": "limit reached"}, "complete"])
+
+    await coder.run_autonomous_agent(project, spec, "test-model", max_iterations=6)
+
+    assert len(recorder.prompts) == 2
+    assert "Resumed early by user" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
 async def test_a_rate_limit_pauses_until_its_reset(loop, monkeypatch):
     coder, project, spec, run = loop
     reset = int(datetime.now().timestamp()) + 600

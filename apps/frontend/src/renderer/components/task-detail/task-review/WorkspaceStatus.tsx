@@ -265,24 +265,22 @@ export function WorkspaceStatus({
 		return cleanup;
 	}, [isMerging, taskId]);
 
-	// Ensure IPC listener cleanup on unmount during active merge
+	// Ensure IPC listener cleanup on unmount during active merge. (The display
+	// timer is cleared by its own effect, which React cleans up first.)
 	useEffect(() => {
 		return () => {
 			if (ipcCleanupRef.current) {
 				ipcCleanupRef.current();
 				ipcCleanupRef.current = null;
 			}
-			if (minDisplayTimerRef.current) {
-				clearTimeout(minDisplayTimerRef.current);
-			}
 		};
 	}, []);
 
+	// The launchers are only shown for a worktree that has a path.
 	const handleOpenInIDE = async () => {
-		if (!worktreeStatus.worktreePath) return;
 		try {
 			await globalThis.electronAPI.worktreeOpenInIDE(
-				worktreeStatus.worktreePath,
+				worktreeStatus.worktreePath as string,
 				preferredIDE,
 			);
 		} catch (err) {
@@ -291,10 +289,9 @@ export function WorkspaceStatus({
 	};
 
 	const handleOpenInTerminal = async () => {
-		if (!worktreeStatus.worktreePath) return;
 		try {
 			await globalThis.electronAPI.worktreeOpenInTerminal(
-				worktreeStatus.worktreePath,
+				worktreeStatus.worktreePath as string,
 				preferredTerminal,
 			);
 		} catch (err) {
@@ -448,13 +445,15 @@ export function WorkspaceStatus({
 			);
 		}
 
-		// Default case: has AI conflicts
+		// Default case: has AI conflicts, so the preview lists at least one.
+		const conflictCount = (mergePreview as NonNullable<typeof mergePreview>)
+			.conflicts.length;
 		return (
 			<>
 				<AlertTriangle className="h-4 w-4 text-warning" />
 				<span className="text-sm font-medium text-warning">
-					{mergePreview?.conflicts?.length || 0}{" "}
-					{(mergePreview?.conflicts?.length || 0) === 1
+					{conflictCount}{" "}
+					{conflictCount === 1
 						? t("taskReview:merge.status.conflict")
 						: t("taskReview:merge.status.conflicts")}
 				</span>

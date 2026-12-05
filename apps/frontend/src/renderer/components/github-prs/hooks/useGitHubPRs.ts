@@ -7,6 +7,7 @@ import type {
 	PRReviewProgress,
 	PRReviewResult,
 } from "../../../../preload/api/modules/github-api";
+import type { ForgeBinding } from "../../../../shared/types";
 import {
 	startFollowupReview as storeStartFollowupReview,
 	startPRReview as storeStartPRReview,
@@ -37,6 +38,8 @@ interface UseGitHubPRsResult {
 	previousReviewResult: PRReviewResult | null;
 	isConnected: boolean;
 	repoFullName: string | null;
+	/** The saved repository against the project's remotes; null when unknown. */
+	repoBinding: ForgeBinding | null;
 	activePRReviews: number[]; // PR numbers currently being reviewed
 	hasMore: boolean; // True when 100 PRs returned (GitHub limit) - more may exist
 	selectPR: (prNumber: number | null) => void;
@@ -84,6 +87,7 @@ export function useGitHubPRs(
 	);
 	const [isConnected, setIsConnected] = useState(false);
 	const [repoFullName, setRepoFullName] = useState<string | null>(null);
+	const [repoBinding, setRepoBinding] = useState<ForgeBinding | null>(null);
 	const [hasMore, setHasMore] = useState(false);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
 	const [endCursor, setEndCursor] = useState<string | null>(null);
@@ -183,6 +187,7 @@ export function useGitHubPRs(
 			if (connectionResult.success && connectionResult.data) {
 				setIsConnected(connectionResult.data.connected);
 				setRepoFullName(connectionResult.data.repoFullName || null);
+				setRepoBinding(connectionResult.data.repoBinding ?? null);
 
 				if (connectionResult.data.connected) {
 					// Fetch PRs (returns up to 100 open PRs at once - GitHub GraphQL limit)
@@ -229,6 +234,7 @@ export function useGitHubPRs(
 			} else {
 				setIsConnected(false);
 				setRepoFullName(null);
+				setRepoBinding(null);
 				setError(connectionResult.error || i18n.t("common:prReview.errors.checkConnection"));
 			}
 		} catch (err) {
@@ -263,6 +269,7 @@ export function useGitHubPRs(
 		fetchGenerationRef.current += 1;
 		// The header names the repository: never the previous project's one.
 		setRepoFullName(null);
+		setRepoBinding(null);
 		setError(null);
 		setHasMore(false);
 		setEndCursor(null);
@@ -759,6 +766,7 @@ export function useGitHubPRs(
 		previousReviewResult,
 		isConnected,
 		repoFullName,
+		repoBinding,
 		activePRReviews,
 		hasMore,
 		selectPR,

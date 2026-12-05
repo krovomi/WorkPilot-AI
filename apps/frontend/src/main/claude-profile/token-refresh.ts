@@ -21,6 +21,7 @@ import {
 	getFullCredentialsFromKeychain,
 	updateKeychainCredentials,
 } from "./credential-utils";
+import { expandHomePath } from "./profile-utils";
 
 // =============================================================================
 // Constants
@@ -380,9 +381,7 @@ export function isAgentRunning(configDir: string | undefined): boolean {
 
 function normalizeConfigDir(configDir: string | undefined): string {
 	if (!configDir) return "__default__";
-	return configDir.startsWith("~")
-		? configDir.replace(/^~/, homedir())
-		: configDir;
+	return expandHomePath(configDir);
 }
 
 // =============================================================================
@@ -522,15 +521,6 @@ function detectLoginInDefaultConfigDir(
 }
 
 /**
- * Forget the default-store warning for a profile (e.g. after it recovered),
- * so a later occurrence is logged again. Exposed for tests.
- */
-export function resetDefaultStoreLoginWarning(configDir?: string): void {
-	if (configDir) warnedDefaultStoreLogins.delete(configDir);
-	else warnedDefaultStoreLogins.clear();
-}
-
-/**
  * Ensure a valid token is available, refreshing if necessary.
  *
  * This function:
@@ -556,9 +546,7 @@ export async function ensureValidToken(
 	const isDebug = process.env.DEBUG === "true";
 
 	// Expand ~ in configDir if present
-	const expandedConfigDir = configDir?.startsWith("~")
-		? configDir.replace(/^~/, homedir())
-		: configDir;
+	const expandedConfigDir = configDir && expandHomePath(configDir);
 
 	// CONCURRENCY GUARD: If another refresh is in progress for this configDir,
 	// wait for it to complete and return its result
@@ -857,9 +845,7 @@ export async function reactiveTokenRefresh(
 ): Promise<EnsureValidTokenResult> {
 	const isDebug = process.env.DEBUG === "true";
 
-	const expandedConfigDir = configDir?.startsWith("~")
-		? configDir.replace(/^~/, homedir())
-		: configDir;
+	const expandedConfigDir = configDir && expandHomePath(configDir);
 
 	if (isDebug) {
 		console.warn(

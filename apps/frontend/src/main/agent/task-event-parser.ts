@@ -66,10 +66,6 @@ export function parseTaskEvent(line: string): TaskEventPayload | null {
 	}
 }
 
-export function hasTaskMarker(line: string): boolean {
-	return line.includes(TASK_EVENT_PREFIX);
-}
-
 /**
  * Extract a JSON object from a string that may have trailing garbage.
  * Finds the matching closing brace for the first opening brace.

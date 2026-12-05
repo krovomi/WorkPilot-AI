@@ -100,8 +100,9 @@ export function isProfileAuthenticated(profile: ClaudeProfile): boolean {
 		return true;
 	}
 
-	// Check for configDir-based credentials (legacy or CLI-authenticated profiles)
-	const configDir = profile.configDir;
+	// Check for configDir-based credentials (legacy or CLI-authenticated profiles).
+	// A folder written as ~/… is expanded first: existsSync does not know ~.
+	const configDir = profile.configDir && expandHomePath(profile.configDir);
 	if (!configDir || !existsSync(configDir)) {
 		return false;
 	}
@@ -124,11 +125,7 @@ export function isProfileAuthenticated(profile: ClaudeProfile): boolean {
 				// - Windows: Credential Manager
 				// - Linux: Secret Service or .credentials.json file
 				// We need to verify that the credential store actually has the tokens
-				// Expand ~ in configDir before checking credentials
-				const expandedConfigDir = configDir.startsWith("~")
-					? configDir.replace(/^~/, homedir())
-					: configDir;
-				const platformCreds = getCredentialsFromKeychain(expandedConfigDir);
+				const platformCreds = getCredentialsFromKeychain(configDir);
 				if (platformCreds.token) {
 					return true;
 				}
@@ -258,13 +255,12 @@ export function hasValidToken(profile: ClaudeProfile): boolean {
 }
 
 /**
- * Expand ~ in path to home directory
+ * Expand ~ in path to home directory, with the platform's separators: on
+ * Windows `~/work` becomes `C:\Users\me\work`, the same key a profile saved
+ * with its full path has.
  */
 export function expandHomePath(path: string): string {
-	if (path?.startsWith("~")) {
-		const home = homedir();
-		return path.replace(/^~/, home);
-	}
+	if (path?.startsWith("~")) return join(homedir(), path.slice(1));
 	return path;
 }
 

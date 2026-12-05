@@ -176,3 +176,91 @@ def test_agent_proposals_follow_the_language():
     )
     patterns = {p.pattern.value for p in proposals}
     assert {"introduce_parameter_object", "simplify_conditional"} <= patterns
+
+
+JAVA = """public class Billing {
+    public int a(int x) {
+        if (x > 1) { return 1; } // return 0 here is a comment
+        if (x > 2) { return 2; }
+        return 3;
+    }
+    public int b() {
+        int y = 0;
+        y += 1;
+        y += 2;
+        return y;
+    }
+    public int c() { return 0; }
+}
+"""
+
+
+def _smells(source: str, language: str, **thresholds) -> dict:
+    detector = SmellDetector(thresholds={**SmellDetector().thresholds, **thresholds})
+    found: dict = {}
+    for smell in detect_polyglot_smells(source, language, detector):
+        found.setdefault(smell.smell_type, []).append(smell.symbol_name)
+    return found
+
+
+def test_a_class_with_too_many_methods_long_ones_and_many_returns():
+    found = _smells(
+        JAVA, "java", max_class_methods=2, max_method_lines=5, max_returns=2
+    )
+
+    assert found[SmellType.GOD_CLASS] == ["Billing"]
+    assert found[SmellType.LONG_METHOD] == ["Billing.b"]
+    # The `return` in the trailing comment is not counted.
+    assert found[SmellType.TOO_MANY_RETURNS] == ["Billing.a"]
+
+
+def test_a_ruby_comment_hides_its_returns():
+    ruby = (
+        "class Gate\n"
+        "  def open(x)\n"
+        "    return 1 if x # return 2, return 3\n"
+        "    return 4\n"
+        "  end\n"
+        "end\n"
+    )
+
+    assert SmellType.TOO_MANY_RETURNS not in _smells(ruby, "ruby", max_returns=2)
+    assert _smells(ruby, "ruby", max_returns=1)[SmellType.TOO_MANY_RETURNS] == [
+        "Gate.open"
+    ]
+
+
+def test_a_member_without_a_body_of_its_own_borrows_none():
+    """Abstract, interface, expression-bodied and unfinished members get no
+    block, so no length or nesting is measured on a neighbour's body."""
+    sources = {
+        "java": "interface Shape {\n    double area();\n}\n",
+        "kotlin": "interface Shape {\n    fun area(): Double\n    val sides = 4\n}\n",
+        "csharp": "class P\n{\n    public int Twice(int x) => x * 2;\n}\n",
+        "go": "func Open() int {\n\treturn 1\n",
+        "ruby": "class Door\n  def open\n    1\n",
+    }
+    for language, source in sources.items():
+        found = _smells(source, language, max_method_lines=0, max_nesting_depth=0)
+        assert SmellType.LONG_METHOD not in found, language
+        assert SmellType.DEEP_NESTING not in found, language
+
+
+def test_a_signature_longer_than_six_lines_is_not_measured():
+    java = (
+        "class Wide {\n"
+        "    public int sum(\n"
+        + "".join(f"        int a{i},\n" for i in range(7))
+        + "        int last) {\n"
+        "        return 1;\n"
+        "    }\n"
+        "}\n"
+    )
+
+    found = _smells(java, "java", max_method_lines=0, max_parameters=99)
+
+    assert SmellType.LONG_METHOD not in found
+
+
+def test_a_language_the_reader_does_not_know_has_no_smell():
+    assert detect_polyglot_smells("whatever { }", "cobol", SmellDetector()) == []

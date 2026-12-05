@@ -477,7 +477,6 @@ function getRunnerPath(): string {
 async function runSelfHealingCommand(
 	projectPath: string,
 	args: string[],
-	input?: string,
 ): Promise<string> {
 	const env = await pythonRunnerEnv(getBackendDir());
 	return new Promise((resolve, reject) => {
@@ -488,12 +487,11 @@ async function runSelfHealingCommand(
 			[getRunnerPath(), "--project", projectPath, ...args],
 			{
 				cwd: backendDir,
-				stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+				stdio: ["ignore", "pipe", "pipe"],
 				timeout: 120000,
 				env,
 			},
 		);
-		if (input !== undefined) proc.stdin?.end(input);
 
 		let stdout = "";
 		let stderr = "";

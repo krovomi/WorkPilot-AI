@@ -54,6 +54,7 @@ import re
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -82,6 +83,14 @@ DEFAULT_METHOD = "squash"
 #: Check runs of the autopilot itself, never waited for.
 OWN_CHECKS = frozenset({"Stack autopilot", "stack-autopilot"})
 GREEN = frozenset({"success", "neutral", "skipped"})
+#: GitHub's AI review job (Copilot "Code scanning AI findings"). It can stop
+#: before reading a line when the account's Copilot quota is spent: such a run
+#: reviewed nothing, so it neither passes nor fails the head (Leub's choice,
+#: 2026-12-05). Any other failure of it stays red.
+AI_REVIEW_CHECKS = frozenset({"github-advanced-security"})
+QUOTA_REFUSAL = re.compile(
+    r"exceeded your monthly quota|errorCode\W{1,4}quota_exceeded", re.I
+)
 #: A head commit with no check at all is waited for this long, then trusted
 #: (a docs-only change can skip every workflow through paths-ignore).
 NO_CHECK_GRACE_SECONDS = 20 * 60
@@ -278,6 +287,23 @@ def checks_verdict(
     if any(s.get("state") == "pending" for s in latest.values()):
         return "pending"
     return "green"
+
+
+def unreviewed_ai_runs(
+    check_runs: list[dict], job_log: Callable[[int], str]
+) -> set[int]:
+    """Ids of the failed AI review runs that the Copilot quota stopped before
+    they reviewed anything. ``job_log(id)`` gives a job's log, ``""`` when it
+    cannot be read (then the failure stays red)."""
+    return {
+        run["id"]
+        for run in check_runs
+        if run.get("name") in AI_REVIEW_CHECKS
+        and run.get("status") == "completed"
+        and run.get("conclusion") == "failure"
+        and run.get("id")
+        and QUOTA_REFUSAL.search(job_log(run["id"]))
+    }
 
 
 # --------------------------------------------------------------------------
@@ -478,6 +504,13 @@ class GitHub:
 
     def get(self, path: str) -> object:
         return json.loads(self._gh(["api", path], write=False) or "null")
+
+    def text(self, path: str) -> str:
+        """A raw answer (a job's log), ``""`` when it cannot be read."""
+        try:
+            return self._gh(["api", path], write=False)
+        except RuntimeError:
+            return ""
 
     def pages(self, path: str, key: str | None = None) -> list[dict]:
         out = self._gh(["api", "--paginate", "--slurp", path], write=False)
@@ -787,6 +820,19 @@ class Autopilot:
         statuses = self.gh.pages(
             f"repos/{self.gh.repo}/commits/{pr.head_sha}/statuses?per_page=100"
         )
+        unreviewed = unreviewed_ai_runs(
+            runs,
+            lambda job: self.gh.text(f"repos/{self.gh.repo}/actions/jobs/{job}/logs"),
+        )
+        if unreviewed:
+            summary(
+                f"- #{pr.number} : revue IA de GitHub arrêtée par le quota Copilot"
+                " sans rien relire, elle ne compte pas."
+            )
+            runs = [
+                {**run, "conclusion": "neutral"} if run.get("id") in unreviewed else run
+                for run in runs
+            ]
         date = self.head_date(pr)
         age = 0.0
         if date:

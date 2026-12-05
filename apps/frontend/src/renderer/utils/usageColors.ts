@@ -41,46 +41,6 @@ export function getGradientClass(percent: number): string {
 }
 
 /**
- * Returns the appropriate background color class for usage indicators
- */
-export function getUsageBgColorClass(percent: number): string {
-	if (percent >= THRESHOLD_CRITICAL) {
-		return "bg-destructive/10";
-	}
-	if (percent >= THRESHOLD_WARNING) {
-		return "bg-orange-500/10";
-	}
-	if (percent >= THRESHOLD_ELEVATED) {
-		return "bg-warning/10";
-	}
-	return "bg-success/10";
-}
-
-/**
- * Returns the appropriate border color class for usage indicators
- */
-export function getUsageBorderColorClass(percent: number): string {
-	if (percent >= THRESHOLD_CRITICAL) {
-		return "border-destructive/20";
-	}
-	if (percent >= THRESHOLD_WARNING) {
-		return "border-orange-500/20";
-	}
-	if (percent >= THRESHOLD_ELEVATED) {
-		return "border-warning/20";
-	}
-	return "border-success/20";
-}
-
-/**
- * Returns the appropriate text color class for usage indicators
- * Alias for getColorClass for semantic clarity
- */
-export function getUsageTextColorClass(percent: number): string {
-	return getColorClass(percent);
-}
-
-/**
  * Get background/border color classes for badges based on usage percentage
  */
 export function getBadgeColorClasses(percent: number): string {
@@ -93,12 +53,3 @@ export function getBadgeColorClasses(percent: number): string {
 	return "text-success bg-success/10 border-success/20";
 }
 
-/**
- * Get background class for small usage bars based on usage percentage
- */
-export function getBarColorClass(percent: number): string {
-	if (percent >= THRESHOLD_CRITICAL) return "bg-destructive";
-	if (percent >= THRESHOLD_WARNING) return "bg-orange-500";
-	if (percent >= THRESHOLD_ELEVATED) return "bg-warning";
-	return "bg-success";
-}

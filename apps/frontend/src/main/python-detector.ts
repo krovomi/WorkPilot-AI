@@ -168,26 +168,6 @@ function validatePythonVersion(pythonCmd: string): {
 }
 
 /**
- * Get the default Python command for the current platform.
- * Prioritizes bundled Python in packaged apps, then falls back to system Python.
- *
- * @returns The default Python command for this platform
- */
-export function getDefaultPythonCommand(): string {
-	// Check for bundled Python first
-	const bundledPython = getBundledPythonPath();
-	if (bundledPython) {
-		return bundledPython;
-	}
-
-	// Fall back to system Python
-	if (isWindows()) {
-		return "python";
-	}
-	return findHomebrewPython() || "python3";
-}
-
-/**
  * Parse a Python command string into command and base arguments.
  * Handles space-separated commands like "py -3" and file paths with spaces.
  *
