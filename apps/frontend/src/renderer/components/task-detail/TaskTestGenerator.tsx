@@ -223,8 +223,8 @@ export function TaskTestGenerator({
 		});
 	};
 
+	// The button is disabled while a run is going or nothing is selected.
 	const handleGenerate = async () => {
-		if (selectedPlans.length === 0 || isGenerating) return;
 		setIsGenerating(true);
 		let written = 0;
 		// Asked at most once for the whole batch: the answer is a property of
@@ -262,7 +262,7 @@ export function TaskTestGenerator({
 						result.test_file_content,
 					);
 					if (!writeResult.success) {
-						throw new Error(writeResult.error || "Could not write test file");
+						throw new Error(writeResult.error || t("tasks:testGen.writeFailed"));
 					}
 					written += 1;
 					updatePlan(plan.path, { state: "done", testPath: relativeTestPath });
