@@ -215,7 +215,9 @@ def test_a_url_with_a_placeholder_without_value_is_an_error() -> None:
 def _runnable_script(root: Path) -> Step:
     """A deploy script this OS runs: ``./deploy`` finds ``deploy.cmd`` on Windows."""
     if gates.is_windows():
-        (root / "deploy.cmd").write_text("@exit /b 0\r\n", encoding="utf-8")
+        # Bytes, so the line ends as written: a text write on Windows would turn
+        # "\r\n" into "\r\r\n", a stray "\r" in the exit code cmd reads.
+        (root / "deploy.cmd").write_bytes(b"@exit /b 0\r\n")
     else:
         script = root / "deploy"
         script.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
@@ -239,7 +241,8 @@ def test_a_smoke_step_runs_its_command_then_calls_its_url(tmp_path: Path) -> Non
         fetch=lambda url: fetched.append(url) or 200,
         sleep=lambda s: None,
     )
-    assert result.status == "passed" and fetched == ["https://smoke.example.test/"]
+    assert result.status == "passed", (result.detail, result.output)
+    assert fetched == ["https://smoke.example.test/"]
 
 
 class _Handler(http.server.BaseHTTPRequestHandler):
