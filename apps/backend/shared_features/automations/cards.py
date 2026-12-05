@@ -98,7 +98,11 @@ def engine_metadata(engine: dict[str, str]) -> dict[str, Any]:
 
 
 def card_metadata(
-    rule: dict[str, Any], event: Event, author: User, base_branch: str
+    rule: dict[str, Any],
+    event: Event,
+    author: User,
+    base_branch: str,
+    link: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     metadata: dict[str, Any] = {
         "sourceType": "automation",
@@ -107,6 +111,9 @@ def card_metadata(
             "ruleName": rule["name"],
             "eventKey": event.key,
             **({"url": event.url} if event.url else {}),
+            **(
+                {"chainStep": link["step"], "chainTotal": link["total"]} if link else {}
+            ),
         },
         "createdBy": author.id,
         "createdByName": author.display_name,
@@ -114,6 +121,9 @@ def card_metadata(
         "requireReviewBeforeCoding": True,
         **({"baseBranch": base_branch} if base_branch else {}),
     }
+    if link and link.get("after"):
+        # The board's dependency: this card waits until the previous one is done.
+        metadata["blockedBy"] = [link["after"]]
     issue = event.issue
     if issue:
         # The fields the forge's import writes, so the import and the issue
@@ -146,6 +156,28 @@ def read_metadata(directory: Path) -> dict[str, Any]:
     except (OSError, ValueError):
         return {}
     return value if isinstance(value, dict) else {}
+
+
+#: Columns of a card not started yet.
+_WAITING = ("backlog", "queue")
+
+
+def card_state(root: Path, card_id: str) -> str:
+    """Where a card of a chain stands: ``waiting`` (not started), ``running``,
+    ``done``, or ``missing`` (deleted, archived or abandoned before done)."""
+    from board_mcp.server import card_dir, summary
+    from shared_board.listing import card_source
+
+    directory = card_dir(root, card_id)
+    if directory is None:
+        return "missing"
+    column = summary(card_source(root.resolve(), directory))["column"]
+    if column == "done":
+        return "done"
+    metadata = read_metadata(directory)
+    if metadata.get("archivedAt") or metadata.get("abandoned"):
+        return "missing"
+    return "waiting" if column in _WAITING else "running"
 
 
 def issues_on_board(root: Path, forge: str) -> set[int]:

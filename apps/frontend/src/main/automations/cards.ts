@@ -16,6 +16,13 @@ import { sanitizeStringArray, sanitizeText, sanitizeUrl } from "../ipc-handlers/
 import { withSpecNumberLock } from "../utils/spec-number-lock";
 import type { AutomationEvent } from "./sources";
 
+/** A card of a chain: its place (from 1), the chain's length, the card it waits for. */
+export interface ChainLink {
+	step: number;
+	total: number;
+	after?: string;
+}
+
 export interface AutomationCard {
 	specId: string;
 	specDir: string;
@@ -55,6 +62,7 @@ export function cardMetadata(
 	project: Project,
 	rule: AutomationRule,
 	event: AutomationEvent,
+	link?: ChainLink,
 ): TaskMetadata {
 	const safeUrl = event.url ? sanitizeUrl(event.url) : "";
 	const metadata: TaskMetadata = {
@@ -64,8 +72,11 @@ export function cardMetadata(
 			ruleName: rule.name,
 			eventKey: event.key,
 			...(safeUrl && { url: safeUrl }),
+			...(link && { chainStep: link.step, chainTotal: link.total }),
 		},
 		...(project.settings?.mainBranch && { baseBranch: project.settings.mainBranch }),
+		// The board's dependency: this card waits until the previous one is done.
+		...(link?.after && { blockedBy: [link.after] }),
 	};
 	if (event.issue) {
 		// The fields the GitHub (GitLab) import writes, so the import and the
@@ -99,13 +110,14 @@ export async function createAutomationCard(
 	project: Project,
 	rule: AutomationRule,
 	event: AutomationEvent,
+	link?: ChainLink,
 ): Promise<AutomationCard> {
 	const dir = specsDir(project);
 	mkdirSync(dir, { recursive: true });
 	// Network-sourced text is bounded and stripped before it reaches the disk.
 	const title = sanitizeText(event.title, 200) || rule.name;
 	const description = sanitizeText(event.description, 50000, true) || title;
-	const metadata = cardMetadata(project, rule, event);
+	const metadata = cardMetadata(project, rule, event, link);
 
 	return withSpecNumberLock(project.path, (lock) => {
 		const number = lock.getNextSpecNumber(project.autoBuildPath);

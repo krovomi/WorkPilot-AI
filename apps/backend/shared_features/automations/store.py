@@ -37,7 +37,14 @@ def _record(value: Any) -> dict[str, Any]:
 
 
 def empty_ledger() -> dict[str, Any]:
-    return {"seen": {}, "created": {}, "openCi": {}, "statuses": {}, "activity": []}
+    return {
+        "seen": {},
+        "created": {},
+        "openCi": {},
+        "statuses": {},
+        "activity": [],
+        "chains": {},
+    }
 
 
 def normalize_ledger(raw: Any) -> dict[str, Any]:
@@ -49,6 +56,7 @@ def normalize_ledger(raw: Any) -> dict[str, Any]:
         "openCi": dict(_record(ledger.get("openCi"))),
         "statuses": dict(_record(ledger.get("statuses"))),
         "activity": list(activity) if isinstance(activity, list) else [],
+        "chains": dict(_record(ledger.get("chains"))),
     }
 
 
@@ -69,7 +77,7 @@ def forget_rule(ledger: dict[str, Any], rule_id: str) -> None:
         for key, event in ledger["seen"].items()
         if _record(event).get("ruleId") != rule_id
     }
-    for part in ("created", "openCi", "statuses"):
+    for part in ("created", "openCi", "statuses", "chains"):
         ledger[part].pop(rule_id, None)
 
 
@@ -79,6 +87,7 @@ def keep_rules(ledger: dict[str, Any], rule_ids: set[str]) -> None:
         *ledger["created"],
         *ledger["openCi"],
         *ledger["statuses"],
+        *ledger["chains"],
         *(_record(e).get("ruleId") for e in ledger["seen"].values()),
     }:
         if isinstance(rule_id, str) and rule_id not in rule_ids:

@@ -2601,7 +2601,8 @@
 			"base": "Base branch",
 			"sentryOrg": "Sentry organisation",
 			"sentryProject": "Sentry project",
-			"sentryHost": "Sentry host"
+			"sentryHost": "Sentry host",
+			"cron": "Cron expression"
 		},
 		"triggers": {
 			"issue_labeled": "An issue gets a label (GitHub or GitLab)",
@@ -2619,7 +2620,9 @@
 			"dailyCap": "Events over the cap wait for the next day; none is dropped.",
 			"pr_opened": "Only PRs opened after the rule is created, by someone other than you and not by a bot. A draft PR waits until it is ready for review. Leave the branch empty for any base branch.",
 			"review": "The rule starts the review from GitHub PRs, with that page's engine. The review is never posted: it waits in GitHub PRs until you post, edit or drop it. Nobody is assigned. The daily cap counts reviews.",
-			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes."
+			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes.",
+			"chainKept_one": "Then {{count}} more card, each waiting for the previous one. The chain is edited in Settings › Planner.",
+			"chainKept_other": "Then {{count}} more cards, each waiting for the previous one. The chain is edited in Settings › Planner."
 		},
 		"summary": {
 			"issue_labeled": "Issue labelled “{{label}}”",
@@ -2627,7 +2630,10 @@
 			"schedule": "{{days}} at {{time}}",
 			"pr_opened": "PR opened into {{base}}",
 			"prod_incident": "Production incident from the inbox",
-			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox"
+			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, a chain of {{count}} card",
+			"withChain_other": "{{when}}, a chain of {{count}} cards"
 		},
 		"status": {
 			"never": "Not run yet",
@@ -2666,7 +2672,8 @@
 			"incident_predates_rule": "the incident was there before the rule",
 			"incident_too_large": "the incident file is over 256 KB",
 			"incident_unreadable": "the incident file is not a JSON object",
-			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server"
+			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server",
+			"chain_open": "the previous chain still has cards to finish"
 		},
 		"anyBranch": "any branch",
 		"reviewDrafts": "reviews wait for you",

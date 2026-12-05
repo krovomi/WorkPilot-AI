@@ -48,7 +48,7 @@ enregistrées et exécutées sur le serveur (voir
 |---|---|---|---|
 | `issue_labeled` | API GitHub, avec le jeton du projet (Réglages › GitHub) ; sans GitHub connecté, l'API GitLab du projet (Réglages › GitLab, `sources-gitlab.ts`) | `github-issue:<dépôt>#<n>`, `gitlab-issue:<hôte>/<projet>#<iid>` | une issue qui portait l'étiquette avant la règle (GitLab : ses `resource_label_events`) ; une PR ; une issue qui a déjà une carte |
 | `ci_failed` | le fournisseur de CI du « Build rouge » (Azure DevOps, GitHub Actions, GitLab CI, Jenkins) | `ci:<fournisseur>:<branche>:<run>` | un run en cours ; un run vert, qui clôt la série rouge |
-| `schedule` | l'horloge locale, `HH:MM` et des jours de la semaine | `schedule:<règle>:<jour>` | l'heure pas encore passée ; un jour où l'app était fermée ; une règle créée après l'heure du jour |
+| `schedule` | l'horloge locale : `HH:MM` et des jours de la semaine, ou une expression cron | `schedule:<règle>:<jour>` ; cron : `schedule:<règle>:<jour>T<HH:MM>` | l'heure pas encore passée ; un jour où l'app était fermée ; une règle créée après l'heure du jour ; pour un cron, les créneaux manqués du jour (seul le dernier compte) |
 | `pr_opened` | API GitHub, avec le jeton du projet ; base optionnelle | `github-pr:<dépôt>#<n>` | une PR ouverte avant la règle ; une PR en brouillon (elle revient une fois prête) ; une PR de la personne elle-même ou d'un bot ; une PR qui a déjà une revue |
 | `prod_incident` | le dossier `.workpilot/incidents/` du projet ; l'API Sentry quand la règle nomme un projet (`SENTRY_AUTH_TOKEN` du `.env` du projet) | `incident:<source>:<id>` | un fichier plus vieux que la règle ; un fichier de plus de 256 Ko, qui n'est pas un objet JSON ou qui est un lien ; une issue Sentry résolue ou vue avant la règle |
 
@@ -72,6 +72,50 @@ enregistrées et exécutées sur le serveur (voir
   le « Build rouge » lit celui de la branche d'une tâche. Un run en cours n'est
   pas encore un événement : on n'ouvre pas une carte sur une CI qui va peut-être
   repasser au vert.
+
+## Planifier : cron, chaînes et horloge du planificateur
+
+Réglages › Planificateur (la page `SchedulerSettings`) montre les règles
+`schedule` de tous les projets ; elles restent des règles d'automatisation,
+rangées par projet.
+
+- **Cron.** Une règle `schedule` porte soit `time` + `days`, soit `cron`, une
+  expression à cinq champs en heure locale (`shared/utils/cron.ts`, et
+  `shared_features/automations/cron.py` pour le serveur) : `*`, nombres,
+  intervalles, pas, listes ; jour de la semaine 0-7 (dimanche = 0 ou 7) ; ni
+  noms (`MON`), ni `@daily`. Quand le jour du mois et le jour de la semaine
+  sont tous deux restreints, l'un ou l'autre suffit (comme Vixie cron). Les
+  deux grammaires lisent les mêmes cas (`shared/utils/__tests__/cron-cases.json`).
+  Une passe ne crée que le **dernier** créneau passé du jour : une app fermée
+  de 9 h à 12 h sur `*/15 * * * *` donne une carte à 12 h, pas douze.
+- **Chaînes.** `trigger.chain` ajoute jusqu'à 9 cartes à la première, chacune
+  un titre et une description. Elles sont créées ensemble ; chacune attend la
+  précédente (`metadata.blockedBy`, la dépendance du tableau) et porte sa place
+  (`automation.chainStep` / `chainTotal`). Le registre garde la dernière chaîne
+  de la règle (`ledger.chains`). Une règle qui n'est pas en brouillon lance la
+  première carte, puis, à chaque passe, la carte qui attend juste après une
+  carte terminée (`done`), comme le bouton Démarrer du tableau
+  (`getTaskControl`, sur le serveur la phase `spec` au nom d'« Automations »).
+  Une carte supprimée, archivée ou abandonnée avant la fin arrête la chaîne.
+  Tant que la chaîne a une carte en attente ou en cours, un nouveau créneau
+  n'en crée pas une deuxième (`chain_open`). Le plafond du jour compte une
+  chaîne pour une carte.
+- **Deux horloges.** Toutes les 5 minutes, une passe lit toutes les règles
+  (forges, CI). Toutes les *n* secondes (`schedulerCheckSeconds`, 5 à 120,
+  30 par défaut, relu à chaque tour), une passe ne lit que les règles
+  `schedule` : elle ne coûte qu'un regard à l'horloge et au tableau. Deux
+  passes d'un même projet ne tournent jamais côte à côte (chacune réécrit le
+  registre) : une passe demandée pendant une autre la rejoint si celle-ci lit
+  au moins autant, sinon elle la suit. Le serveur fait de même, sa passe des
+  règles planifiées tournant chaque minute.
+- **Démarrage.** `schedulerAutoStart` (activé par défaut) démarre le
+  planificateur avec l'app ; désactivé, rien ne tourne tant que la page ne le
+  démarre pas (`AUTOMATIONS_SCHEDULER_START` / `_STOP` / `_STATUS`). « Lancer
+  maintenant » d'un projet marche dans les deux cas.
+- **Prochain passage.** `AutomationsState.nextRuns` donne le prochain créneau
+  de chaque règle planifiée active, sur l'horloge qui la fait tourner (le
+  bureau, ou le serveur et son `TZ`), et `chains` l'état de chaque carte de la
+  dernière chaîne (`waiting`, `running`, `done`, `missing`).
 
 ## Un incident de production : une carte bug-fix
 

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { AutomationRule } from "../../../shared/types";
-import { isRuleId, MAX_DAILY_CAP, parseRule, parseStoredRule } from "../rules";
+import { isRuleId, MAX_CHAIN_STEPS, MAX_DAILY_CAP, parseRule, parseStoredRule } from "../rules";
 
 const NOW = new Date("2026-10-26T10:00:00.000Z");
 const issueRule = {
@@ -112,6 +112,51 @@ describe("parseRule", () => {
 		expect(bad({ days: [7] })).toMatch(/day/);
 		expect(bad({ title: "" })).toMatch(/title/);
 		expect(bad({ prompt: "" })).toMatch(/description/);
+	});
+
+	it("takes a cron expression instead of a time and days, in its normal spelling", () => {
+		const cron = {
+			name: "Nightly",
+			trigger: { type: "schedule", cron: " 0  22 * * * ", title: "Scan", prompt: "Scan deps" },
+		};
+		expect((parseRule(cron) as AutomationRule).trigger).toEqual({
+			type: "schedule",
+			cron: "0 22 * * *",
+			title: "Scan",
+			prompt: "Scan deps",
+		});
+		const bad = (trigger: object) => parseRule({ ...cron, trigger: { ...cron.trigger, ...trigger } });
+		expect(bad({ cron: "61 * * * *" })).toMatch(/cron expression/);
+		expect(bad({ cron: "rm -rf /" })).toMatch(/cron expression/);
+		expect(bad({ time: "08:00" })).toMatch(/either a cron expression or a time/);
+		expect(bad({ days: [1] })).toMatch(/either a cron expression or a time/);
+		// An empty expression is no expression: the time and days are read.
+		expect(bad({ cron: "", time: "08:00", days: [1] })).toMatchObject({
+			trigger: { type: "schedule", time: "08:00", days: [1] },
+		});
+		expect(bad({ cron: null })).toMatch(/time/);
+	});
+
+	it("checks a chain's cards: a list of titles and descriptions, ten cards at most", () => {
+		const step = { title: "Test", prompt: "Run the tests" };
+		const chained = (chain: unknown) =>
+			parseRule({
+				name: "Pipeline",
+				trigger: { type: "schedule", cron: "0 3 * * 1", title: "Lint", prompt: "Lint it", chain },
+			});
+		expect((chained([step]) as AutomationRule).trigger).toMatchObject({ chain: [step] });
+		// No cards after the first: no chain at all.
+		expect((chained([]) as AutomationRule).trigger).not.toHaveProperty("chain");
+		expect((chained(null) as AutomationRule).trigger).not.toHaveProperty("chain");
+		expect(chained("Test")).toMatch(/list of cards/);
+		expect(chained(Array(MAX_CHAIN_STEPS + 1).fill(step))).toMatch(/at most 10 cards/);
+		expect((chained(Array(MAX_CHAIN_STEPS).fill(step)) as AutomationRule).trigger).toMatchObject({
+			chain: Array(MAX_CHAIN_STEPS).fill(step),
+		});
+		expect(chained([{ title: "", prompt: "x" }])).toMatch(/needs a title/);
+		expect(chained([{ title: "a\nb", prompt: "x" }])).toMatch(/needs a title/);
+		expect(chained([null])).toMatch(/needs a title/);
+		expect(chained([{ title: "Test" }])).toMatch(/needs a description/);
 	});
 
 	it("reads a production incident rule: the inbox alone, or a Sentry project", () => {

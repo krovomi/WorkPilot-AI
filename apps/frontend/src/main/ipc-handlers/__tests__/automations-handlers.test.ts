@@ -41,6 +41,8 @@ vi.mock("../../project-store", () => ({
 	},
 }));
 
+vi.mock("../../settings-utils", () => ({ readSettingsFile: () => ({}) }));
+
 const server = vi.hoisted(() => ({
 	projects: new Map<string, unknown>(),
 	calls: [] as string[],

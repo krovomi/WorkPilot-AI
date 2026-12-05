@@ -825,6 +825,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		onEvent: () => () => {
 			/* noop */
 		},
+		schedulerStatus: async () => ({ success: false, error: "browser preview" }),
+		startScheduler: async () => ({ success: false, error: "browser preview" }),
+		stopScheduler: async () => ({ success: false, error: "browser preview" }),
 	},
 };
 
