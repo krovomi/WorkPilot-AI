@@ -100,6 +100,28 @@ describe("GitLabMergeRequests", () => {
 		expect(screen.getByText(t("mergeRequests.selectMR"))).toBeInTheDocument();
 	});
 
+	it("says when the GitLab project listed is not the project's own", async () => {
+		state({
+			projectPath: "acme/other",
+			repoBinding: { status: "noRemote", saved: "acme/other", candidates: [] },
+		});
+		const onOpenSettings = vi.fn();
+		render(<GitLabMergeRequests projectId="p1" onOpenSettings={onOpenSettings} />);
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"acme/other may not be this project's repository",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Check in the settings" }));
+		expect(onOpenSettings).toHaveBeenCalledOnce();
+		expect(screen.getByRole("button", { name: /Add the export/ })).toBeInTheDocument();
+	});
+
+	it("warns of nothing for the project's own GitLab project", () => {
+		state({ repoBinding: { status: "matched", saved: "acme/app", candidates: [] } });
+		render(<GitLabMergeRequests projectId="p1" />);
+		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
 	it("reloads the list for the filter picked", async () => {
 		const user = userEvent.setup();
 		render(<GitLabMergeRequests projectId="p1" />);
