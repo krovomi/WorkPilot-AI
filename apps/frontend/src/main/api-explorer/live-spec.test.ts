@@ -217,3 +217,26 @@ describe("probeLiveSpec", () => {
 		expect(elapsed).toBeLessThan(400);
 	});
 });
+
+describe("what the probe passes over", () => {
+	it("skips empty sources, a malformed package.json and an address that is no URL", () => {
+		const project = createProject({
+			"Properties/launchSettings.json": "",
+			"empty.http": "",
+			"broken.http": "GET http://[not-a-host/api\nGET http://localhost:5080/api",
+			".env": "",
+			"package.json": "{ not json",
+		});
+
+		expect(discoverBaseUrls(project, [])).toContain("http://localhost:5080");
+		expect(discoverBaseUrls(project, []).some((url) => url.includes("not-a-host"))).toBe(false);
+	});
+
+	it("reads neither broken YAML nor a document that names no API version", async () => {
+		expect(parseSpecBody("paths: [unclosed")).toBeNull();
+		const found = await probeLiveSpec(["http://127.0.0.1:1/openapi.json"], async () =>
+			JSON.stringify({ info: { title: "not a spec" }, paths: {} }),
+		);
+		expect(found).toBeNull();
+	});
+});

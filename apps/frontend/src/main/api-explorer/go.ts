@@ -87,24 +87,26 @@ export function detectGo(projectPath: string): DetectedRoute[] {
 		// Chi's `r.Route("/api", func(r chi.Router) { … })` scopes its prefix to
 		// the closure rather than to a variable.
 		const blocks: RouteBlock[] = [];
-		const routeBlockRe =
-			/(\w+)\s*\.\s*Route\s*\(\s*"([^"]*)"\s*,\s*func\s*\([^)]*\)\s*\{/g;
-		// biome-ignore lint/suspicious/noAssignInExpressions: intentional assignment
-		while ((match = routeBlockRe.exec(content)) !== null) {
-			const braceIndex = content.indexOf("{", match.index + match[0].length - 1);
-			const end = findMatching(content, braceIndex, "{", "}");
-			blocks.push({
-				start: braceIndex,
-				end,
-				prefix: joinPaths(prefixOf(match[1]), match[2]),
-			});
-		}
 		const blockPrefixAt = (index: number): string | null => {
 			const enclosing = blocks
 				.filter((block) => index > block.start && index < block.end)
 				.sort((a, b) => b.start - a.start)[0];
 			return enclosing ? enclosing.prefix : null;
 		};
+		const routeBlockRe =
+			/(\w+)\s*\.\s*Route\s*\(\s*"([^"]*)"\s*,\s*func\s*\([^)]*\)\s*\{/g;
+		// biome-ignore lint/suspicious/noAssignInExpressions: intentional assignment
+		while ((match = routeBlockRe.exec(content)) !== null) {
+			const braceIndex = content.indexOf("{", match.index + match[0].length - 1);
+			const end = findMatching(content, braceIndex, "{", "}");
+			// Blocks come in source order, so an enclosing one is already known:
+			// a Route nested in another adds to the outer prefix.
+			blocks.push({
+				start: braceIndex,
+				end,
+				prefix: joinPaths(blockPrefixAt(match.index) ?? prefixOf(match[1]), match[2]),
+			});
+		}
 
 		const routeRe = new RegExp(
 			`(\\w+)\\s*\\.\\s*(${VERBS.join("|")})\\s*\\(\\s*"([^"]*)"`,

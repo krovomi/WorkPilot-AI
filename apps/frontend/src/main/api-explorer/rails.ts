@@ -176,8 +176,9 @@ function readStatement(
 	for (; i < limit; i++) {
 		const ch = source[i];
 		if (ch === "#") {
+			// Stop on the newline, not past it: it may end the statement.
 			const eol = source.indexOf("\n", i);
-			i = eol === -1 ? limit : eol;
+			i = eol === -1 ? limit : eol - 1;
 			continue;
 		}
 		if (ch === '"' || ch === "'") {
@@ -433,9 +434,16 @@ function walk(context: Context, start: number, end: number, frame: Frame) {
 			const declared = firstArgument(head) ?? "";
 			const target = option(head, "to") ?? head.match(/=>\s*["']([^"']+)["']/)?.[1];
 			const methods = call === "match" ? viaMethods(head) : [call.toUpperCase()];
+			// `get 'search', on: :collection` hangs off the resource itself, not
+			// off one of its records as a bare route in its block does.
+			const on = option(head, "on");
+			const base =
+				frame.resource && (on === "collection" || on === "member")
+					? frame.resource[on === "member" ? "memberPath" : "collectionPath"]
+					: frame.prefix;
 			push(
 				context,
-				joinPaths(frame.prefix, declared),
+				joinPaths(base, declared),
 				methods,
 				target?.split("#")[0] ?? frame.tag,
 				target,

@@ -282,7 +282,7 @@ export class SchemaFactory {
 		substitutions: Record<string, string>,
 		stack: Set<string>,
 	): JsonSchema {
-		const substituted = substitutions[raw.trim()] ?? raw;
+		const substituted = substitute(raw, substitutions);
 		const parsed = parseTypeName(substituted);
 		const lower = parsed.name.toLowerCase();
 
@@ -295,7 +295,11 @@ export class SchemaFactory {
 
 		if (parsed.isArray) {
 			if (lower === "byte") return { type: "string", format: "byte" };
-			const item = substituted.replace(/\?*\s*\[\s*(?:,\s*)*\]\s*$/, "");
+			// `string[]?` is a nullable array: its `?` goes before the suffix
+			// does, or the item would be the array itself again, forever.
+			const item = substituted
+				.replace(/(?:\s*\?)+\s*$/, "")
+				.replace(/\?*\s*\[\s*(?:,\s*)*\]\s*$/, "");
 			return { type: "array", items: this.build(item, substitutions, stack) };
 		}
 
@@ -380,6 +384,14 @@ export class SchemaFactory {
 		if (required.length > 0) schema.required = required;
 		return schema;
 	}
+}
+
+/** `raw` with a generic parameter replaced by its argument, `T?` included. */
+function substitute(raw: string, substitutions: Record<string, string>): string {
+	const trimmed = raw.trim();
+	if (substitutions[trimmed] !== undefined) return substitutions[trimmed];
+	const bare = trimmed.replace(/(?:\s*\?)+$/, "");
+	return bare !== trimmed && substitutions[bare] !== undefined ? `${substitutions[bare]}?` : raw;
 }
 
 export function refOf(schemaName: string): string {
