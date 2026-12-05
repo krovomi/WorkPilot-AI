@@ -9,6 +9,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TASK_STATUS_COLUMNS } from "../../../shared/constants/task";
 import {
+	type ColumnPreferences,
 	DEFAULT_COLUMN_WIDTH,
 	LEGACY_DEFAULT_COLUMN_WIDTH,
 	MAX_COLUMN_WIDTH,
@@ -26,6 +27,20 @@ const api = {
 const store = () => useKanbanSettingsStore.getState();
 const INITIAL = useKanbanSettingsStore.getState();
 const COLUMNS = [...TASK_STATUS_COLUMNS];
+const DEFAULT_PREFS = { width: DEFAULT_COLUMN_WIDTH, isCollapsed: false, isLocked: false };
+
+/** A column's preferences, or the defaults before any are loaded. */
+function columnPrefs(column: (typeof COLUMNS)[number]): ColumnPreferences {
+	return store().columnPreferences?.[column] ?? DEFAULT_PREFS;
+}
+
+/** Every column at its default, as loading a project without saved preferences gives. */
+function startWithDefaults() {
+	useKanbanSettingsStore.setState({
+		columnPreferences: Object.fromEntries(COLUMNS.map((c) => [c, { ...DEFAULT_PREFS }])) as never,
+	});
+}
+
 const reversed = [...COLUMNS].reverse();
 
 function prefs(width = DEFAULT_COLUMN_WIDTH, extra: Record<string, unknown> = {}) {
@@ -52,46 +67,39 @@ afterEach(() => {
 });
 
 describe("column preferences", () => {
-	beforeEach(() => store().initializePreferences());
+	beforeEach(startWithDefaults);
 
 	it("starts every column open, unlocked and at the default width", () => {
-		expect(store().getColumnPreferences("done")).toEqual({
-			width: DEFAULT_COLUMN_WIDTH,
-			isCollapsed: false,
-			isLocked: false,
-		});
-		store().setColumnWidth("done", 400);
-		store().initializePreferences();
-		expect(store().getColumnPreferences("done").width).toBe(400);
+		expect(columnPrefs("done")).toEqual(DEFAULT_PREFS);
 	});
 
 	it("clamps widths and leaves a locked column alone", () => {
 		store().setColumnWidth("backlog", 10);
-		expect(store().getColumnPreferences("backlog").width).toBe(MIN_COLUMN_WIDTH);
+		expect(columnPrefs("backlog").width).toBe(MIN_COLUMN_WIDTH);
 		store().setColumnWidth("backlog", 5000);
-		expect(store().getColumnPreferences("backlog").width).toBe(MAX_COLUMN_WIDTH);
+		expect(columnPrefs("backlog").width).toBe(MAX_COLUMN_WIDTH);
 		store().toggleColumnLocked("backlog");
 		store().setColumnWidth("backlog", 300);
-		expect(store().getColumnPreferences("backlog").width).toBe(MAX_COLUMN_WIDTH);
-		store().setColumnLocked("backlog", false);
+		expect(columnPrefs("backlog").width).toBe(MAX_COLUMN_WIDTH);
+		store().toggleColumnLocked("backlog");
 		store().setColumnWidth("backlog", 300);
-		expect(store().getColumnPreferences("backlog").width).toBe(300);
+		expect(columnPrefs("backlog").width).toBe(300);
 	});
 
 	it("collapses and expands a column", () => {
 		store().toggleColumnCollapsed("queue");
-		expect(store().getColumnPreferences("queue").isCollapsed).toBe(true);
+		expect(columnPrefs("queue").isCollapsed).toBe(true);
 		store().setColumnCollapsed("queue", false);
-		expect(store().getColumnPreferences("queue").isCollapsed).toBe(false);
+		expect(columnPrefs("queue").isCollapsed).toBe(false);
 	});
 
 	it("keeps a WIP limit as a whole number, and clears a meaningless one", () => {
 		store().setColumnWipLimit("in_progress", 3.7);
-		expect(store().getColumnPreferences("in_progress").wipLimit).toBe(3);
+		expect(columnPrefs("in_progress").wipLimit).toBe(3);
 		for (const cleared of [0, -2, Number.NaN, undefined]) {
 			store().setColumnWipLimit("in_progress", 3);
 			store().setColumnWipLimit("in_progress", cleared);
-			expect(store().getColumnPreferences("in_progress").wipLimit).toBeUndefined();
+			expect(columnPrefs("in_progress").wipLimit).toBeUndefined();
 		}
 	});
 
@@ -101,10 +109,9 @@ describe("column preferences", () => {
 		store().toggleColumnCollapsed("done");
 		store().setColumnCollapsed("done", true);
 		store().toggleColumnLocked("done");
-		store().setColumnLocked("done", true);
 		store().setColumnWipLimit("done", 2);
 		expect(store().columnPreferences).toBeNull();
-		expect(store().getColumnPreferences("done").width).toBe(DEFAULT_COLUMN_WIDTH);
+		expect(columnPrefs("done").width).toBe(DEFAULT_COLUMN_WIDTH);
 		expect(store().savePreferences("p1")).toBe(false);
 	});
 });
@@ -144,7 +151,7 @@ describe("loading and saving", () => {
 		localStorage.setItem("kanban-column-prefs-p1", JSON.stringify(prefs(LEGACY_DEFAULT_COLUMN_WIDTH)));
 		localStorage.setItem("kanban-column-order-p1", JSON.stringify(reversed));
 		store().loadPreferences("p1");
-		expect(store().getColumnPreferences("done").width).toBe(DEFAULT_COLUMN_WIDTH);
+		expect(columnPrefs("done").width).toBe(DEFAULT_COLUMN_WIDTH);
 		expect(store().columnOrder).toEqual(reversed);
 	});
 
@@ -162,7 +169,7 @@ describe("loading and saving", () => {
 			localStorage.setItem("kanban-column-prefs-p1", cached);
 			localStorage.setItem("kanban-column-order-p1", cached);
 			store().loadPreferences("p1");
-			expect(store().getColumnPreferences("backlog").width).toBe(DEFAULT_COLUMN_WIDTH);
+			expect(columnPrefs("backlog").width).toBe(DEFAULT_COLUMN_WIDTH);
 			expect(store().columnOrder).toEqual(COLUMNS);
 		}
 		localStorage.clear();
@@ -173,7 +180,7 @@ describe("loading and saving", () => {
 	it("keeps a valid WIP limit from the cache", () => {
 		localStorage.setItem("kanban-column-prefs-p1", JSON.stringify(prefs(300, { wipLimit: 2 })));
 		store().loadPreferences("p1");
-		expect(store().getColumnPreferences("queue")).toMatchObject({ width: 300, wipLimit: 2 });
+		expect(columnPrefs("queue")).toMatchObject({ width: 300, wipLimit: 2 });
 	});
 
 	it("then takes the main process's order and preferences and caches them", async () => {
@@ -182,7 +189,7 @@ describe("loading and saving", () => {
 		store().loadPreferences("p1");
 		await settle();
 		expect(store().columnOrder).toEqual(reversed);
-		expect(store().getColumnPreferences("done").width).toBe(DEFAULT_COLUMN_WIDTH);
+		expect(columnPrefs("done").width).toBe(DEFAULT_COLUMN_WIDTH);
 		expect(JSON.parse(localStorage.getItem("kanban-column-order-p1") ?? "null")).toEqual(reversed);
 		expect(JSON.parse(localStorage.getItem("kanban-column-prefs-p1") ?? "{}").done.width).toBe(
 			DEFAULT_COLUMN_WIDTH,
@@ -195,14 +202,14 @@ describe("loading and saving", () => {
 		api.getKanbanPreferences.mockResolvedValue({ success: true, data: prefs(1) });
 		store().loadPreferences("p1");
 		await settle();
-		expect(store().getColumnPreferences("done").width).toBe(350);
+		expect(columnPrefs("done").width).toBe(350);
 		expect(store().columnOrder).toEqual(COLUMNS);
 
 		api.getKanbanBoardState.mockRejectedValue(new Error("x"));
 		api.getKanbanPreferences.mockRejectedValue(new Error("x"));
 		store().loadPreferences("p1");
 		await settle();
-		expect(store().getColumnPreferences("done").width).toBe(350);
+		expect(columnPrefs("done").width).toBe(350);
 	});
 
 	it("still shows the board when the cache cannot be written", async () => {
@@ -215,7 +222,7 @@ describe("loading and saving", () => {
 		await settle();
 		vi.restoreAllMocks();
 		expect(store().columnOrder).toEqual(reversed);
-		expect(store().getColumnPreferences("done").width).toBe(400);
+		expect(columnPrefs("done").width).toBe(400);
 	});
 
 	it("throws away answers for a project the person already left", async () => {
@@ -229,12 +236,12 @@ describe("loading and saving", () => {
 		answerPrefs({ success: true, data: prefs(500) });
 		await settle();
 		expect(store().columnOrder).toEqual(COLUMNS);
-		expect(store().getColumnPreferences("done").width).toBe(DEFAULT_COLUMN_WIDTH);
+		expect(columnPrefs("done").width).toBe(DEFAULT_COLUMN_WIDTH);
 	});
 
 	it("saves locally at once and to the main process once the edits stop", async () => {
 		vi.useFakeTimers();
-		store().initializePreferences();
+		startWithDefaults();
 		store().setColumnWidth("done", 300);
 		expect(store().savePreferences("p1")).toBe(true);
 		store().setColumnWidth("done", 320);
@@ -252,7 +259,7 @@ describe("loading and saving", () => {
 
 	it("drops a pending save when another project loads", async () => {
 		vi.useFakeTimers();
-		store().initializePreferences();
+		startWithDefaults();
 		store().savePreferences("p1");
 		store().loadPreferences("p2");
 		await vi.advanceTimersByTimeAsync(200);
@@ -260,34 +267,11 @@ describe("loading and saving", () => {
 	});
 
 	it("reports a local save that fails", () => {
-		store().initializePreferences();
+		startWithDefaults();
 		vi.spyOn(localStorage, "setItem").mockImplementation(() => {
 			throw new Error("quota");
 		});
 		expect(store().savePreferences("p1")).toBe(false);
-		vi.restoreAllMocks();
-	});
-
-	it("resets to the defaults everywhere", async () => {
-		vi.useFakeTimers();
-		store().initializePreferences();
-		store().setColumnWidth("done", 500);
-		store().setColumnOrder(reversed, "p1");
-		store().savePreferences("p1");
-		store().resetPreferences("p1");
-		expect(store().getColumnPreferences("done").width).toBe(DEFAULT_COLUMN_WIDTH);
-		expect(store().columnOrder).toEqual(COLUMNS);
-		expect(localStorage.getItem("kanban-column-prefs-p1")).toBeNull();
-		expect(localStorage.getItem("kanban-column-order-p1")).toBeNull();
-		await vi.advanceTimersByTimeAsync(100);
-		expect(api.saveKanbanPreferences.mock.calls.at(-1)?.[1].done.width).toBe(DEFAULT_COLUMN_WIDTH);
-
-		vi.spyOn(localStorage, "removeItem").mockImplementation(() => {
-			throw new Error("x");
-		});
-		store().setColumnWidth("done", 500);
-		store().resetPreferences("p1");
-		expect(store().getColumnPreferences("done").width).toBe(500);
 		vi.restoreAllMocks();
 	});
 });

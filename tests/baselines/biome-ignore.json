@@ -175,7 +175,7 @@
   "apps/frontend/src/renderer/main.tsx": 1,
   "apps/frontend/src/renderer/stores/__tests__/download-store.test.ts": 2,
   "apps/frontend/src/renderer/stores/__tests__/natural-language-git-store.test.ts": 1,
-  "apps/frontend/src/renderer/stores/__tests__/settings-store.test.ts": 4,
+  "apps/frontend/src/renderer/stores/__tests__/settings-store.test.ts": 2,
   "apps/frontend/src/renderer/stores/__tests__/smart-estimation-store.test.ts": 2,
   "apps/frontend/src/renderer/stores/__tests__/task-store-persistence.test.ts": 1,
   "apps/frontend/src/renderer/stores/app-emulator-store.ts": 11,
@@ -186,5 +186,5 @@
   "apps/frontend/src/renderer/stores/test-generation-store.ts": 3,
   "apps/frontend/src/renderer/utils/repositoryDetector.ts": 1,
   "apps/frontend/src/shared/utils/ansi-sanitizer.ts": 3,
-  "apps/frontend/src/shared/utils/frontend-colored-logs.ts": 6
+  "apps/frontend/src/shared/utils/frontend-colored-logs.ts": 3
 }

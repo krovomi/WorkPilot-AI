@@ -31,7 +31,6 @@ import {
 	unmaskSecret,
 } from "../utils/masked-secret";
 import {
-	getClaudeCliInvocation,
 	getClaudeCliInvocationAsync,
 } from "../claude-cli-utils";
 import { type BrowserWindow, ipcMain } from "../electron-utils";
@@ -258,24 +257,6 @@ function envLine(
 type ResolvedClaudeCliInvocation =
 	| { command: string; env: Record<string, string> }
 	| { error: string };
-
-function _resolveClaudeCliInvocation(): ResolvedClaudeCliInvocation {
-	try {
-		const invocation = getClaudeCliInvocation();
-		if (!invocation?.command) {
-			throw new Error("Claude CLI path not resolved");
-		}
-		return { command: invocation.command, env: invocation.env };
-	} catch (error) {
-		debugError("[IPC] Failed to resolve Claude CLI path:", error);
-		return {
-			error:
-				error instanceof Error
-					? error.message
-					: "Failed to resolve Claude CLI path",
-		};
-	}
-}
 
 /**
  * Async version of resolveClaudeCliInvocation - non-blocking for main process

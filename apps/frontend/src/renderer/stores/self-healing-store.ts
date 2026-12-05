@@ -60,8 +60,6 @@ interface SelfHealingState {
 	setError: (error: string | null) => void;
 	setDashboardData: (data: SelfHealingDashboardData) => void;
 	setIncidents: (incidents: Incident[]) => void;
-	setFragilityReports: (reports: FragilityReport[]) => void;
-	setActiveOperations: (operations: HealingOperation[]) => void;
 	setCICDConfig: (projectPath: string, config: Partial<CICDConfig>) => void;
 	setProductionConfig: (
 		projectPath: string,
@@ -71,7 +69,6 @@ interface SelfHealingState {
 		projectPath: string,
 		config: Partial<ProactiveConfig>,
 	) => void;
-	setScanning: (scanning: boolean) => void;
 
 	// Async actions
 	fetchDashboard: (projectPath: string) => Promise<void>;
@@ -143,7 +140,6 @@ export const useSelfHealingStore = create<SelfHealingState>()(
 			setActiveTab: (tab) => set({ activeTab: tab }),
 			setLoading: (loading) => set({ isLoading: loading }),
 			setError: (error) => set({ error }),
-			setScanning: (scanning) => set({ isScanning: scanning }),
 
 			setDashboardData: (data) =>
 				set({
@@ -156,9 +152,6 @@ export const useSelfHealingStore = create<SelfHealingState>()(
 				}),
 
 			setIncidents: (incidents) => set({ incidents }),
-			setFragilityReports: (reports) => set({ fragilityReports: reports }),
-			setActiveOperations: (operations) =>
-				set({ activeOperations: operations }),
 
 			setCICDConfig: (projectPath, config) => {
 				const merged = { ...get().cicdConfig, ...config };
