@@ -68,6 +68,22 @@ describe("analyzeCoverage", () => {
 		});
 	});
 
+	it("shows the analysis status and reads an answer without gaps as none", async () => {
+		const run = useTestGenerationStore.getState().analyzeCoverage("/proj/src/cart.cs", "/proj/tests/cart.test.cs");
+		expect(analyze).toHaveBeenCalledWith("/proj/src/cart.cs", "/proj/tests/cart.test.cs", "/proj");
+		listeners.status("Reading the existing tests" as never);
+		expect(useTestGenerationStore.getState().status).toBe("Reading the existing tests");
+		listeners.result(null as never);
+		await expect(run).resolves.toEqual([]);
+		expect(useTestGenerationStore.getState().coverageGaps).toEqual([]);
+		expect(globalThis.electronAPI.removeTestGenerationStatusListener).toHaveBeenCalled();
+
+		// Retrying runs the same analysis again.
+		useTestGenerationStore.getState().retryLastRun();
+		expect(analyze).toHaveBeenCalledTimes(2);
+		expect(analyze).toHaveBeenLastCalledWith("/proj/src/cart.cs", "/proj/tests/cart.test.cs", "/proj");
+	});
+
 	it("forgets an earlier analysis's gaps when a generation starts", () => {
 		useTestGenerationStore.setState({ coverageGaps: [], result: null });
 		useTestGenerationStore.getState().resetLive();
