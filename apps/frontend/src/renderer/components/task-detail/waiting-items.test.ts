@@ -115,4 +115,8 @@ describe("panel sections", () => {
 		expect(sectionOfCard("verifyLoop")).toBe("quality");
 		expect(sectionOfCard("rtk")).toBe("costs");
 	});
+
+	it("puts a card no tab lists on the first tab", () => {
+		expect(sectionOfCard("retired" as Parameters<typeof sectionOfCard>[0])).toBe("progress");
+	});
 });

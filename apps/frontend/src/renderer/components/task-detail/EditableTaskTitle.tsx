@@ -91,8 +91,8 @@ export function EditableTaskTitle({
 		setSaving(false);
 	}, [task.id]);
 
+	// Only the button of an editable title opens the field.
 	const open = () => {
-		if (!editable) return;
 		settled.current = false;
 		setDraft(displayTitle);
 		setEditing(true);

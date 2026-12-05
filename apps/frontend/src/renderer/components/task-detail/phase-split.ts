@@ -72,12 +72,12 @@ function roundShares(values: number[]): number[] {
 	const order = raw
 		.map((v, i) => ({ i, rest: v - Math.floor(v) }))
 		.sort((a, b) => b.rest - a.rest);
+	// The points missing are fewer than the shares with a remainder, so they
+	// all go before the loop reaches a phase that took no time (remainder 0).
 	for (const { i } of order) {
 		if (missing <= 0) break;
-		if (values[i] > 0) {
-			floored[i] += 1;
-			missing -= 1;
-		}
+		floored[i] += 1;
+		missing -= 1;
 	}
 	return floored;
 }

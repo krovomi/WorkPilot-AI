@@ -88,6 +88,13 @@ describe("SchemaGuardCard", () => {
 		expect(screen.queryByTestId("schema-guard-card")).not.toBeInTheDocument();
 	});
 
+	it("shows nothing when the record cannot be read", async () => {
+		api.fetchSchemaGuard.mockResolvedValueOnce({ ok: false, error: "down" });
+		const { container } = render(<SchemaGuardCard task={task} projectPath="/p" />);
+		await waitFor(() => expect(api.fetchSchemaGuard).toHaveBeenCalled());
+		expect(container).toBeEmptyDOMElement();
+	});
+
 	it("lists errors first with their statement and advice, then the plan", async () => {
 		api.fetchSchemaGuard.mockResolvedValue(ok(record()));
 		render(<SchemaGuardCard task={task} projectPath="/p" />);

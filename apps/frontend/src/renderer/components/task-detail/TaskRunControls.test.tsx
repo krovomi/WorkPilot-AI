@@ -12,8 +12,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 import "../../../shared/i18n";
 
+const { toast } = vi.hoisted(() => ({ toast: vi.fn() }));
 vi.mock("../../hooks/use-toast", () => ({
-	useToast: () => ({ toast: vi.fn() }),
+	useToast: () => ({ toast }),
 }));
 
 vi.mock("../../stores/task-store", () => ({
@@ -77,6 +78,27 @@ describe("TaskRunControls", () => {
 		fireEvent.click(resumeBtn);
 		await waitFor(() => expect(mockResume).toHaveBeenCalledWith("task-1"));
 		expect(mockPause).not.toHaveBeenCalled();
+	});
+
+	it("dit quand la pause ou la reprise est refusée", async () => {
+		mockPause.mockResolvedValueOnce(false);
+		const { unmount } = renderControls({
+			task: makeTask(),
+			isPaused: false,
+			pauseProcessAlive: null,
+			onStop: vi.fn(),
+		});
+		fireEvent.click(screen.getByRole("button", { name: /^pause$/i }));
+		await waitFor(() =>
+			expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ variant: "destructive" })),
+		);
+		unmount();
+
+		mockResume.mockResolvedValueOnce(false);
+		renderControls({ task: makeTask(), isPaused: true, pauseProcessAlive: false, onStop: vi.fn() });
+		fireEvent.click(screen.getByRole("button", { name: /resume task/i }));
+		await waitFor(() => expect(toast).toHaveBeenCalledTimes(2));
+		expect(toast).toHaveBeenLastCalledWith(expect.objectContaining({ variant: "destructive" }));
 	});
 
 	it("état pausing : indicateur désactivé, pas de bouton Reprendre", () => {

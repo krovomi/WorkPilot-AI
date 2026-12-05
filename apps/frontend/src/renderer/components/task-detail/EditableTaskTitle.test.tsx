@@ -196,3 +196,17 @@ it("gives the focus back to the field when a save that outlasted a frame fails",
 	expect(screen.getByRole("textbox", { name: "Task title" })).toHaveFocus();
 	expect(persist).toHaveBeenCalledTimes(1);
 });
+
+it("keeps the field for a retry when the save throws, and ignores other keys", async () => {
+	persist.mockRejectedValueOnce(new Error("IPC down"));
+	setup();
+	fireEvent.click(screen.getByRole("button", { name: /Exporter en CSV/ }));
+	const field = screen.getByRole("textbox", { name: "Task title" });
+	fireEvent.change(field, { target: { value: "Nouveau" } });
+	fireEvent.keyDown(field, { key: "a" });
+	expect(persist).not.toHaveBeenCalled();
+	fireEvent.keyDown(field, { key: "Enter" });
+	await waitFor(() => expect(field).not.toBeDisabled());
+	expect(screen.getByRole("textbox", { name: "Task title" })).toHaveValue("Nouveau");
+	expect(persist).toHaveBeenCalledTimes(1);
+});

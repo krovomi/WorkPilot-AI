@@ -74,7 +74,7 @@ export function CiPipelineCard({ task }: { readonly task: Task }) {
 						<Button
 							size="sm"
 							variant="ghost"
-							onClick={() => void globalThis.electronAPI?.openExternal?.(pipeline.webUrl ?? "")}
+							onClick={() => void globalThis.electronAPI.openExternal(pipeline.webUrl as string)}
 						>
 							<ExternalLink className="mr-1 h-3.5 w-3.5" aria-hidden />
 							{t("tasks:ciPipeline.open")}

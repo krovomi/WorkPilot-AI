@@ -240,6 +240,32 @@ describe("the worktree under review", () => {
 		expect(result.current.mergePreview).toBeNull();
 	});
 
+	it("drops a conflict check that ends after the panel moved to another task", async () => {
+		const preview = { files: ["a.ts"], conflicts: [], summary: { totalFiles: 1 } };
+		let finish: (value: unknown) => void = () => undefined;
+		install({
+			mergeWorktreePreview: () =>
+				new Promise((resolve) => {
+					finish = resolve;
+				}),
+			getWorktreeStatus: async () => ({ success: true, data: { ...STATUS } }),
+			getWorktreeDiff: async () => ({ success: true, data: DIFF }),
+		});
+		const { result, rerender } = hook(makeTask());
+		let check: Promise<void> = Promise.resolve();
+		act(() => {
+			check = result.current.loadMergePreview();
+		});
+		rerender({ current: makeTask({ id: "t2" }) });
+		await act(async () => {
+			finish({ success: true, data: { success: true, preview } });
+			await check;
+		});
+		expect(result.current.mergePreview).toBeNull();
+		expect(result.current.worktreeDiff).not.toBe(DIFF);
+		expect(result.current.isLoadingPreview).toBe(false);
+	});
+
 	it("names each part that failed, in the app's language", async () => {
 		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 		install({
@@ -413,6 +439,26 @@ describe("the phase logs", () => {
 		await waitFor(() => expect(result.current.isLoadingLogs).toBe(false));
 		expect([...result.current.expandedPhases]).toEqual(["planning", "validation"]);
 		expect(result.current.perLlmLogs).toEqual([]);
+	});
+
+	it("a finished task's log missing a phase or its entries opens the others", async () => {
+		withProject();
+		install({
+			getTaskLogs: async () => ({
+				success: true,
+				data: {
+					spec_id: "spec-1",
+					phases: {
+						planning: { phase: "planning", status: "completed", entries: [{}] },
+						coding: { phase: "coding", status: "completed" },
+					},
+				},
+			}),
+			getTaskLogsPerLlm: async () => ({ success: false }),
+		});
+		const { result } = hook(makeTask());
+		await waitFor(() => expect(result.current.isLoadingLogs).toBe(false));
+		expect([...result.current.expandedPhases]).toEqual(["planning"]);
 	});
 
 	it("an empty or unreadable log opens nothing", async () => {
@@ -667,6 +713,18 @@ describe("reloading the plan of an incomplete task", () => {
 		const valid = incomplete({ subtasks: [subtask("a")] });
 		expect((await reload(valid)).value).toBe(true);
 		expect(api.fn("getTasks")).not.toHaveBeenCalled();
+	});
+
+	it("finds the reloaded task by its spec when its id changed", async () => {
+		withProject();
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const task = incomplete({ subtasks: [subtask("a", { description: " " })] });
+		useTaskStore.setState({ tasks: [task] });
+		const fresh = { ...task, id: "renamed", title: "Fresh", subtasks: [subtask("a")] };
+		install({ getTasks: async () => ({ success: true, data: [fresh] }) });
+		expect((await reload(task)).value).toBe(true);
+		expect(useTaskStore.getState().tasks[0].title).toBe("Fresh");
+		warn.mockRestore();
 	});
 
 	it("reloads the plan and puts the fresh subtasks in the store", async () => {

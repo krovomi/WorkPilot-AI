@@ -127,3 +127,21 @@ describe("computePhaseSplit", () => {
 		expect(split.segments[0].width).toBeCloseTo(40);
 	});
 });
+
+describe("computePhaseSplit, partial logs", () => {
+	it("leaves out a phase with no log or no usable end", () => {
+		const split = computePhaseSplit(50, {
+			spec_id: "001",
+			created_at: at(60),
+			updated_at: "not a date",
+			phases: {
+				planning: phase("planning", "completed", 60, 30),
+				coding: phase("coding", "completed", 30, null),
+			},
+		} as unknown as TaskLogs, NOW);
+		expect(split.basis).toBe("time");
+		expect(split.segments.map((s) => s.durationMs)).toEqual([30 * 60_000, null, null]);
+		// A phase that took no time never gets the rounding's extra point.
+		expect(split.segments.map((s) => s.share)).toEqual([100, 0, 0]);
+	});
+});

@@ -70,8 +70,8 @@ export function TaskKindBadge({
 		.filter(Boolean)
 		.join(" · ");
 
+	// The Select does not report the value it already holds, so `next` is a new kind.
 	const onChange = async (next: TaskKind) => {
-		if (next === kind) return;
 		setSaving(true);
 		const ok = await persistUpdateTask(task.id, {
 			metadata: { kind: next, kindSource: "user", kindConfidence: 1 },

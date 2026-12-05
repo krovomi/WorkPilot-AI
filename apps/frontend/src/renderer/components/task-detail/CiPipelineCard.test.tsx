@@ -57,6 +57,27 @@ describe("CiPipelineCard", () => {
 		expect(api.openExternal).toHaveBeenCalledWith("https://ci.example/run/42");
 	});
 
+	it("names the definition when the run has no number, and the generic pipeline", () => {
+		useTaskStore.setState({
+			pipelineStatuses: {
+				t1: { ...red, buildNumber: undefined, providerLabel: undefined, definitionName: "ci.yml" },
+			},
+		});
+		const { rerender } = render(<CiPipelineCard task={task} />);
+		expect(screen.getByText("Pipeline ci.yml on workpilot/001")).toBeInTheDocument();
+		useTaskStore.setState({
+			pipelineStatuses: { t1: { ...red, buildNumber: undefined, branch: undefined } },
+		});
+		rerender(<CiPipelineCard task={task} />);
+		expect(screen.getByText(/^GitHub Actions\s+on\s*$/)).toBeInTheDocument();
+	});
+
+	it("shows the repair in progress while the app repairs on its own", () => {
+		useTaskStore.setState({ pipelineStatuses: { t1: { ...red, autoFixInProgress: true } } });
+		render(<CiPipelineCard task={task} />);
+		expect(screen.getByRole("button", { name: "Repair build" })).toBeDisabled();
+	});
+
 	it("offers no repair on a green run", () => {
 		useTaskStore.setState({ pipelineStatuses: { t1: { ...red, state: "succeeded" } } });
 		render(<CiPipelineCard task={task} />);

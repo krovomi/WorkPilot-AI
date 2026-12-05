@@ -74,8 +74,8 @@ export function TaskBlockers({ task }: TaskBlockersProps) {
 		}
 	}
 
+	// The picker offers only tasks that are not prerequisites yet (eligibleBlockers).
 	const add = (id: string) => {
-		if (!id || declared.includes(id)) return;
 		void write([...declared, id]);
 	};
 

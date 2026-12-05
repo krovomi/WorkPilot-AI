@@ -22,8 +22,8 @@ export function StagedSuccessMessage({
 	);
 	const [copied, setCopied] = useState(false);
 
+	// The copy button is disabled while the message is empty.
 	const handleCopy = async () => {
-		if (!commitMessage) return;
 		try {
 			await navigator.clipboard.writeText(commitMessage);
 			setCopied(true);

@@ -194,6 +194,21 @@ describe("images", () => {
 		error.mockRestore();
 	});
 
+	it("names two dropped images apart from each other", async () => {
+		const { textarea, props } = renderSection();
+		drop(textarea, [png("shot.png"), png("shot.png")]);
+		await waitFor(() => expect(props.onImagesChange).toHaveBeenCalled());
+		const [first, second] = vi.mocked(props.onImagesChange as ImagesChange).mock.calls[0][0];
+		expect(first.filename).toBe("shot.png");
+		expect(second.filename).not.toBe("shot.png");
+	});
+
+	it("keeps the images it was given when nothing can change them", async () => {
+		renderSection({ images: [image("a")], onImagesChange: undefined });
+		await userEvent.click(screen.getByRole("button", { name: "Remove image" }));
+		expect(screen.getByTitle("a.png")).toBeInTheDocument();
+	});
+
 	it("removes an image and clears the error", async () => {
 		const { props, textarea } = renderSection({ images: [image("a"), image("b")] });
 		drop(textarea, [png("x.tiff", "image/tiff")]);

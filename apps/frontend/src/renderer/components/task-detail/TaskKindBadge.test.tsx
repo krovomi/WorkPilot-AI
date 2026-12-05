@@ -10,7 +10,8 @@ vi.mock("../../stores/task-store", () => ({
 	persistUpdateTask: (...args: unknown[]) => persistUpdateTask(...args),
 	useTaskStore: vi.fn(),
 }));
-vi.mock("../../hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.fn();
+vi.mock("../../hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
@@ -30,7 +31,10 @@ function task(metadata: Task["metadata"]): Task {
 }
 
 describe("TaskKindBadge", () => {
-	beforeEach(() => persistUpdateTask.mockReset());
+	beforeEach(() => {
+		persistUpdateTask.mockReset();
+		toast.mockReset();
+	});
 
 	it("renders nothing without a kind", () => {
 		const { container } = render(<TaskKindBadge task={task({})} />);
@@ -77,6 +81,17 @@ describe("TaskKindBadge", () => {
 		await pick("kind.values.run");
 		expect(persistUpdateTask).not.toHaveBeenCalled();
 		expect(screen.getByText("(kind.chosen)")).toBeInTheDocument();
+	});
+
+	it("says so when the new kind cannot be saved", async () => {
+		persistUpdateTask.mockResolvedValue(false);
+		render(<TaskKindBadge task={task({ kind: "bug_fix" })} editable />);
+		expect(screen.getByRole("combobox")).toHaveAttribute("title", "kind.label · kind.values.bug_fix · kind.help");
+		await pick("kind.values.hotfix");
+		await waitFor(() =>
+			expect(toast).toHaveBeenCalledWith({ title: "kind.change", variant: "destructive" }),
+		);
+		expect(screen.getByRole("combobox")).not.toBeDisabled();
 	});
 
 	it("says on the editable pill when the kind is only a proposal", () => {

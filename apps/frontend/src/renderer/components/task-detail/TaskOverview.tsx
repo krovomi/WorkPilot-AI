@@ -94,7 +94,8 @@ export function TaskOverview({
 	}, []);
 	const select = (id: PanelSectionId) => {
 		setSection(id);
-		if (viewport.current) viewport.current.scrollTop = 0;
+		// The scroll area is always rendered, so its viewport is set.
+		(viewport.current as HTMLDivElement).scrollTop = 0;
 	};
 
 	const cards: Record<PanelCardId, ReactNode> = {
