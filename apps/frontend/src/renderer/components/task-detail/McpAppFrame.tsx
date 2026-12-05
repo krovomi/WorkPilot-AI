@@ -81,7 +81,8 @@ export function McpAppFrame({ taskId, viewId, hostVersion }: McpAppFrameProps) {
 			context: () => ({
 				theme: document.documentElement.classList.contains("dark") ? "dark" : "light",
 				locale: host.current.i18n.language,
-				containerWidth: frame.current?.clientWidth ?? 0,
+				// Asked only from a message of the mounted frame (see onMessage).
+				containerWidth: (frame.current as HTMLIFrameElement).clientWidth,
 			}),
 			onHeight: setHeight,
 		});

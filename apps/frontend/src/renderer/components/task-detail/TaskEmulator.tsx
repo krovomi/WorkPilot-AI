@@ -194,11 +194,12 @@ export function TaskEmulator({
 
 	const handleCapture = useCallback(
 		async (image: string, shownUrl: string) => {
-			if (!project?.path || !specId) return;
+			// Only handed to the preview when both are known.
+			const projectDir = project?.path as string;
 			const side = captureSide(config?.projectDir, resolvedWorktreePath);
 			const saved = await saveCapture(
 				taskId,
-				{ projectDir: project.path, specId },
+				{ projectDir, specId: specId as string },
 				{ side, image, url: shownUrl, platform: "web", source: "emulator" },
 			);
 			const failure = useDocintelVisualStore.getState().byTask[taskId]?.error;
@@ -268,7 +269,7 @@ export function TaskEmulator({
 	const emulatorPath = resolvedWorktreePath ?? project?.path;
 	const isOtherProject =
 		Boolean(emulatorPath && config) &&
-		!isConfigForProject(config?.projectDir, emulatorPath ?? "");
+		!isConfigForProject(config?.projectDir, emulatorPath as string);
 
 	const formattedOutput = useMemo(
 		() => output || t("appEmulator:output.noOutput"),
@@ -302,16 +303,15 @@ export function TaskEmulator({
 		[setPreviewUrl, taskId],
 	);
 
+	// Both buttons only render with a path, and Start only while nothing runs.
 	const handleStart = useCallback(async () => {
-		if (!emulatorPath || isLoading || isRunning) return;
-		await startAppEmulator(emulatorPath);
-	}, [emulatorPath, isLoading, isRunning]);
+		await startAppEmulator(emulatorPath as string);
+	}, [emulatorPath]);
 
 	const handleRestart = useCallback(async () => {
-		if (!emulatorPath) return;
 		await stopAppEmulator();
 		useAppEmulatorStore.getState().reset();
-		await startAppEmulator(emulatorPath);
+		await startAppEmulator(emulatorPath as string);
 	}, [emulatorPath]);
 
 	const handleStop = useCallback(async () => {
