@@ -5,7 +5,8 @@
 		"enabledTypes": "Types d'idéation activés",
 		"generateIdeas": "Générer des idées",
 		"tokenMissing": "Token Claude non configuré. Vous serez invité à le saisir lors de la génération.",
-		"enabledCount": "{{count}} sur {{total}} activés"
+		"enabledCount_one": "{{count}} sur {{total}} activé",
+		"enabledCount_other": "{{count}} sur {{total}} activés"
 	},
 	"types": {
 		"code_improvements": "Améliorations du code",
@@ -19,15 +20,16 @@
 		"title": "Idéation",
 		"subtitle": "Idées de fonctionnalités générées par l'IA pour votre projet",
 		"ideasCount_one": "{{count}} idée",
-		"ideasCount": "{{count}} idées",
+		"ideasCount_other": "{{count}} idées",
 		"selectedCount_one": "{{count}} sélectionnée",
-		"selectedCount": "{{count}} sélectionnées",
+		"selectedCount_other": "{{count}} sélectionnées",
 		"selectAll": "Tout sélectionner",
 		"importAll": "Importer tout",
 		"addMore": "Ajouter",
 		"delete": "Supprimer",
 		"convertSelected": "Ajouter au Kanban",
-		"convertedSuccess": "{{count}} idée(s) ajoutée(s) au Kanban"
+		"convertedSuccess_one": "{{count}} idée ajoutée au Kanban",
+		"convertedSuccess_other": "{{count}} idées ajoutées au Kanban"
 	},
 	"filters": {
 		"all": "Tout",
@@ -50,7 +52,7 @@
 		"cancel": "Annuler",
 		"generate": "Générer",
 		"generateTypes_one": "Générer {{count}} type",
-		"generateTypes": "Générer {{count}} types"
+		"generateTypes_other": "Générer {{count}} types"
 	},
 	"progress": {
 		"logStarting": "Lancement de la génération d'idées en parallèle…",
@@ -95,7 +97,7 @@
 		"failedCategory": "Échec de génération pour cette catégorie",
 		"noIdeasCategory": "Aucune idée générée pour cette catégorie",
 		"ideasCount_one": "{{count}} idée",
-		"ideasCount": "{{count}} idées"
+		"ideasCount_other": "{{count}} idées"
 	},
 	"auth": {
 		"title": "Authentification Claude requise",

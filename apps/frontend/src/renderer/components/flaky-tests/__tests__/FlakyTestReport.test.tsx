@@ -96,7 +96,7 @@ describe("FlakyTestReport", () => {
 		expect(screen.getByText("Confiance moyenne")).toBeInTheDocument();
 		expect(screen.getByText(/en échec 1 fois sur 3 exécutions/)).toBeInTheDocument();
 		expect(screen.getByText(/Cause : délais/)).toBeInTheDocument();
-		expect(screen.getByText("1 test(s) en échec à chaque exécution")).toBeInTheDocument();
+		expect(screen.getByText("1 test en échec à chaque exécution")).toBeInTheDocument();
 	});
 
 	it("explains an empty scan in the user's language, with the command to run", async () => {

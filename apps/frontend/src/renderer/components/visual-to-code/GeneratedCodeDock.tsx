@@ -101,7 +101,7 @@ export function GeneratedCodeDock() {
 					)}
 					{!running && streamedFiles.length > 0 && (
 						<p className="truncate text-xs text-muted-foreground">
-							{t("dockFileCount", "{{count}} fichier(s)", {
+							{t("dockFileCount", {
 								count: streamedFiles.length,
 							})}
 						</p>

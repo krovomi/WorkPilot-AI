@@ -63,7 +63,7 @@ describe("PRLogs", () => {
 		expect(screen.getByText("Suivi")).toBeInTheDocument();
 		const context = screen.getByRole("button", { name: /Collecte du contexte/ });
 		expect(within(context).getByText("Terminé")).toBeInTheDocument();
-		expect(within(context).getByText("(1 entrées)")).toBeInTheDocument();
+		expect(within(context).getByText("(1 entrée)")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: /Analyse IA/ })).toBeInTheDocument();
 		const synthesis = screen.getByRole("button", { name: /Synthèse/ });
 		expect(within(synthesis).getByText("En attente")).toBeInTheDocument();

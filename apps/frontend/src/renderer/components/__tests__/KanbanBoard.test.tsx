@@ -1120,7 +1120,7 @@ describe("KanbanBoard — importing work items", () => {
 		});
 		expect(onRefresh).toHaveBeenCalled();
 		expect(
-			await screen.findByText("4 work item(s) imported successfully"),
+			await screen.findByText("4 work items imported"),
 		).toBeInTheDocument();
 	});
 
