@@ -3598,6 +3598,7 @@
 		},
 		"reasons": {
 			"sensitive_paths": "chemins sensibles",
+			"sensitive_tests": "tests de code sensible",
 			"protected_files": "fichiers de politique ou d'agent",
 			"requires_review": "fichiers à faire relire",
 			"ci_files": "fichiers de CI",
