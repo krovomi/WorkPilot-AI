@@ -34,6 +34,7 @@ import {
 	stubModule,
 	stubProps,
 } from "../../../../__tests__/helpers/stub-component";
+import { TASK_DELETE_ERRORS } from "../../../../shared/constants/task-delete";
 import i18n from "../../../../shared/i18n";
 import type { Project, Subtask, Task } from "../../../../shared/types";
 import { useArchitectureDeltaStore } from "../../../stores/architecture-delta-store";
@@ -545,7 +546,9 @@ describe("delete", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Supprimer la tâche" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: /Supprimer définitivement/ }));
-		expect(await within(dialog).findByText("Échec de la suppression de la tâche")).toBeInTheDocument();
+		expect(
+			await within(dialog).findByText("« Task one » : aucune raison n'a été donnée."),
+		).toBeInTheDocument();
 		expect(onOpenChange).not.toHaveBeenCalled();
 	});
 
@@ -565,7 +568,17 @@ describe("delete", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Delete Task" }));
 		const dialog = await screen.findByRole("alertdialog");
 		await userEvent.click(within(dialog).getByRole("button", { name: /Delete Permanently/ }));
-		expect(await within(dialog).findByText("locked")).toBeInTheDocument();
+		expect(await within(dialog).findByText("“Task one”: locked")).toBeInTheDocument();
+	});
+
+	it("says in the app's language that the task did not stop", async () => {
+		await i18n.changeLanguage("fr");
+		vi.mocked(deleteTask).mockResolvedValueOnce({ success: false, error: TASK_DELETE_ERRORS.stillRunning });
+		renderModal(makeTask());
+		await userEvent.click(screen.getByRole("button", { name: "Supprimer la tâche" }));
+		const dialog = await screen.findByRole("alertdialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: /Supprimer définitivement/ }));
+		expect(await within(dialog).findByText(/« Task one » : elle tournait et ne s'est pas arrêtée/)).toBeInTheDocument();
 	});
 });
 
@@ -988,5 +1001,88 @@ describe("navigation between tasks", () => {
 		renderModal(makeTask());
 		fireEvent.keyDown(window, { key: "ArrowRight" });
 		expect(chevron("next")).toBeNull();
+	});
+});
+
+describe("edges", () => {
+	it("shows an empty title as empty", () => {
+		renderModal(makeTask({ title: "" }));
+		expect(stubProps("EditableTaskTitle").displayTitle).toBe("");
+	});
+
+	it("says it cannot move a task when the main gives no reason", async () => {
+		vi.mocked(persistTaskStatus).mockResolvedValueOnce({ success: false });
+		renderModal(makeTask());
+		await act(async () => {
+			await callStub("TaskStatusMoveBadge", "onMove", "done");
+		});
+		expect(toast.mock.calls[0][0].description).toBe("An unknown error occurred");
+	});
+
+	it("explains a refused abandon in the app's words when the main gives no reason", async () => {
+		vi.mocked(abandonTask).mockResolvedValueOnce({ success: false });
+		renderModal(makeTask());
+		await act(async () => {
+			await callStub("AbandonDialog", "onAbandon");
+		});
+		expect(toast.mock.calls[0][0].description).toBe("Could not abandon the task. Please try again.");
+	});
+
+	it("sends a change request without comments when they could not be listed", async () => {
+		api.restore();
+		api = installRendererApi({ listReviewComments: vi.fn(async () => ({ success: false })) });
+		renderModal(makeTask({ status: "human_review", reviewReason: "completed", subtasks: [subtask("a", "completed")] }));
+		act(() => {
+			callStub("TaskReview", "onFeedbackChange", "Rename it");
+		});
+		await act(async () => {
+			await callStub("TaskReview", "onReject");
+		});
+		expect(submitReview).toHaveBeenCalledWith("t1", false, "Rename it", [], []);
+	});
+
+	it("holds the resume button while the plan of an incomplete task reloads", async () => {
+		api.restore();
+		api = installRendererApi({ getTasks: vi.fn(() => new Promise(() => undefined)) });
+		renderModal(makeTask({ status: "human_review" }));
+		await userEvent.click(screen.getByRole("button", { name: "Resume Task" }));
+		expect(await screen.findByRole("button", { name: "Loading Plan..." })).toBeDisabled();
+		expect(api.fn("getTasks")).toHaveBeenCalledWith("p1");
+	});
+
+	it("keeps a stuck task stuck when it could not be recovered", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		vi.mocked(recoverStuckTask).mockResolvedValueOnce({ success: false, message: "locked" });
+		api.restore();
+		api = installRendererApi({ checkTaskRunning: vi.fn(async () => ({ success: true, data: false })) });
+		renderModal(makeTask({ status: "in_progress" }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(60_000);
+		});
+		await userEvent.click(screen.getByRole("button", { name: "Recover Task" }));
+		await waitFor(() => expect(screen.getByRole("button", { name: "Recover Task" })).toBeEnabled());
+		expect(stubProps("TaskStatusMoveBadge").label).toBe("Stuck");
+	});
+
+	it("reads nothing about a project the app does not have", () => {
+		const load = vi.fn(async () => undefined);
+		useVerifyStore.setState({ load });
+		useProjectStore.setState({ projects: [], selectedProjectId: null, activeProjectId: null });
+		renderModal(makeTask());
+		expect(load).not.toHaveBeenCalled();
+		expect(screen.queryByTestId("stub-SyncFromBranchDialog")).toBeNull();
+	});
+
+	it("uses the open project for a task whose project is gone", () => {
+		renderModal(makeTask({ projectId: "gone" }));
+		expect(screen.getByTestId("stub-SyncFromBranchDialog")).toBeInTheDocument();
+		expect(stubProps("SyncFromBranchDialog").projectPath).toBe("/repo/one");
+	});
+
+	it("pins the chevrons to the screen's edges in fullscreen", async () => {
+		renderModal(makeTask(), { onNavigatePrevious: vi.fn(), onNavigateNext: vi.fn(), hasPrevious: true, hasNext: true });
+		await userEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+		expect(document.querySelector('[data-task-nav="previous"]')).toHaveClass("left-3");
+		expect(document.querySelector('[data-task-nav="next"]')).toHaveClass("right-3");
 	});
 });

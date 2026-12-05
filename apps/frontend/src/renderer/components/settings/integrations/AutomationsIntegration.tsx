@@ -212,11 +212,11 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 	// 2023-01-01 was a Sunday: day `d` of the week is January 1 + d.
 	const dayName = (day: number) => weekday.format(new Date(2023, 0, 1 + day));
 
-	const save = async () => {
-		if (!editing) return;
+	// Only offered while a rule is being edited
+	const save = async (draft: Draft) => {
 		setBusy(true);
 		try {
-			if (apply(await window.electronAPI.automations.save(projectId, ruleInput(editing)))) {
+			if (apply(await window.electronAPI.automations.save(projectId, ruleInput(draft)))) {
 				setEditing(null);
 			}
 		} finally {
@@ -536,7 +536,7 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 								{editing.engine ? (
 									<EngineTrioPicker
 										value={editing.engine}
-										onChange={(trio) => setEditing((prev) => (prev ? { ...prev, engine: trio } : prev))}
+										onChange={(trio) => setEditing({ ...editing, engine: trio })}
 										providers={providers}
 										idPrefix="automation-engine"
 									/>
@@ -578,7 +578,7 @@ export function AutomationsIntegration({ projectId }: AutomationsIntegrationProp
 					</div>
 
 					<div className="flex gap-2">
-						<Button type="button" size="sm" onClick={() => void save()} disabled={busy}>
+						<Button type="button" size="sm" onClick={() => void save(editing)} disabled={busy}>
 							{t("automations.save")}
 						</Button>
 						<Button

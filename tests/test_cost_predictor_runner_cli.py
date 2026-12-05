@@ -80,6 +80,6 @@ def test_only_a_spec_folder_of_the_project_is_read(project: Path, spec_id) -> No
 
 
 def test_a_plan_the_predictor_cannot_read_ends_with_an_error(project: Path) -> None:
-    _spec(project, ".workpilot", "004-odd", {"subtasks": ["not a subtask"]})
+    _spec(project, ".workpilot", "004-odd", {"subtasks": [{"estimated_loc": "lots"}]})
     code, out = _run(project, "--spec-id", "004-odd")
-    assert code == 1 and "get" in out["error"]
+    assert code == 1 and "lots" in out["error"]

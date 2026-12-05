@@ -9,6 +9,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
 	MAX_SEARCH_CANDIDATES,
+	MAX_SEARCH_ENTRIES,
 	MAX_SEARCH_RESULTS,
 	searchProjectPaths,
 } from "../ipc-handlers/path-search";
@@ -117,6 +118,13 @@ describe("searchProjectPaths", () => {
 		);
 		const byName = await searchProjectPaths(ROOT, "index", "file");
 		expect(byName[0]?.relativePath).toBe("src/index.ts");
+		// A name that contains the query further in still counts as a name match.
+		const inside = await searchProjectPaths(ROOT, "nector", "file");
+		expect(inside.map((r) => r.relativePath)).toEqual([
+			"src/connectors/jira/connector.py",
+			"src/connectors/github/connector.py",
+			"src/connectors/jira/client.py",
+		]);
 	});
 
 	it("ranks over every match, not over the first fifty found by the walk", async () => {
@@ -157,6 +165,22 @@ describe("searchProjectPaths", () => {
 			rmSync(wide, { recursive: true, force: true });
 		}
 	});
+
+	it("stops walking once it has looked at the entry budget", async () => {
+		const huge = mkdtempSync(path.join(tmpdir(), "path-search-huge-"));
+		try {
+			// One folder spends the whole budget before the one with the match.
+			mkdirSync(path.join(huge, "a"));
+			for (let i = 0; i <= MAX_SEARCH_ENTRIES; i++) {
+				writeFileSync(path.join(huge, "a", `x${i}`), "");
+			}
+			mkdirSync(path.join(huge, "b"));
+			writeFileSync(path.join(huge, "b", "needle.txt"), "");
+			expect(await searchProjectPaths(huge, "needle", "file")).toEqual([]);
+		} finally {
+			rmSync(huge, { recursive: true, force: true });
+		}
+	}, 120_000);
 
 	it("returns an empty array for an unreadable root", async () => {
 		const results = await searchProjectPaths(

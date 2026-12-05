@@ -136,7 +136,8 @@ export function startPlayground(
 ) {
 	useCodePlaygroundStore.setState({
 		phase: "generating",
-		status: "Starting playground generation...",
+		// Empty: the dialog shows its own translated "generating" until the backend reports.
+		status: "",
 		streamingOutput: "",
 		result: null,
 		error: null,

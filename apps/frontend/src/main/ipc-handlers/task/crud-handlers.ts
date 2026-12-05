@@ -1,12 +1,10 @@
 import { debugLog } from "../../../shared/utils/debug-logger";
 import {
 	cpSync,
-	type Dirent,
 	existsSync,
 	mkdirSync,
 	readdirSync,
 	readFileSync,
-	statSync,
 	writeFileSync,
 } from "node:fs";
 import path from "node:path";
@@ -16,6 +14,7 @@ import {
 	getSpecsDir,
 	IPC_CHANNELS,
 } from "../../../shared/constants";
+import { TASK_DELETE_ERRORS } from "../../../shared/constants/task-delete";
 import type {
 	IPCResult,
 	PlanConflictReport,
@@ -26,6 +25,7 @@ import type {
 import { slugifySpecTitle } from "../../../shared/utils/spec-slug";
 import type { AgentManager } from "../../agent";
 import { getAppLanguage } from "../../app-language";
+import { fileWatcher } from "../../file-watcher";
 import { readProjectForgeEnv } from "../../forge/forge-credentials";
 import { projectStore } from "../../project-store";
 import { getRemoteTasks } from "../../remote-board";
@@ -250,30 +250,12 @@ export function registerTaskCRUDHandlers(agentManager: AgentManager): void {
 				newTitle?.trim() ||
 				`${(task.title || "Untitled").trim()} (copy)`;
 
-			// Allocate the next free spec number, mirroring TASK_CREATE.
-			let specNumber = 1;
-			if (existsSync(specsDir)) {
-				const existingNumbers = readdirSync(specsDir, { withFileTypes: true })
-					.filter((d: Dirent | string) => {
-						if (typeof d === "string") {
-							try {
-								return statSync(path.join(specsDir, d)).isDirectory();
-							} catch {
-								return false;
-							}
-						}
-						return typeof d.isDirectory === "function" && d.isDirectory();
-					})
-					.map((d: Dirent | string) => (typeof d === "string" ? d : d.name))
-					.map((name: string) => {
-						const match = name.match(/^(\d+)/);
-						return match ? parseInt(match[1], 10) : 0;
-					})
-					.filter((n: number) => n > 0);
-				if (existingNumbers.length > 0) {
-					specNumber = Math.max(...existingNumbers) + 1;
-				}
-			}
+			// Allocate the next free spec number, mirroring TASK_CREATE. The
+			// specs folder exists: the source spec is in it.
+			const existingNumbers = readdirSync(specsDir, { withFileTypes: true })
+				.filter((d) => d.isDirectory())
+				.map((d) => Number.parseInt(/^(\d+)/.exec(d.name)?.[1] ?? "0", 10));
+			const specNumber = Math.max(0, ...existingNumbers) + 1;
 
 			const slugifiedTitle = slugifySpecTitle(finalTitle);
 			const newSpecId = `${String(specNumber).padStart(3, "0")}-${slugifiedTitle}`;
@@ -460,16 +442,18 @@ export function registerTaskCRUDHandlers(agentManager: AgentManager): void {
 			const { task, project } = findTaskAndProject(taskId);
 
 			if (!task || !project) {
-				return { success: false, error: "Task or project not found" };
+				return { success: false, error: TASK_DELETE_ERRORS.notFound };
 			}
 
-			// Check if task is currently running
-			const isRunning = agentManager.isRunning(taskId);
-			if (isRunning) {
-				return {
-					success: false,
-					error: "Cannot delete a running task. Stop the task first.",
-				};
+			// The person confirmed the deletion: a running task is stopped first,
+			// and its process given time to exit so its files are released.
+			if (agentManager.isRunning(taskId)) {
+				await agentManager.haltTaskAndWait(taskId);
+				await fileWatcher.unwatch(taskId);
+				taskStateManager.clearTask(taskId);
+				if (agentManager.isRunning(taskId)) {
+					return { success: false, error: TASK_DELETE_ERRORS.stillRunning };
+				}
 			}
 
 			let hasErrors = false;
@@ -562,7 +546,7 @@ export function registerTaskCRUDHandlers(agentManager: AgentManager): void {
 			if (hasErrors) {
 				return {
 					success: false,
-					error: `Failed to delete some task files: ${errors.join("; ")}`,
+					error: `${TASK_DELETE_ERRORS.filesPrefix}${errors.join("; ")}`,
 				};
 			}
 
