@@ -256,6 +256,9 @@ l'agent qui l'a lu ne modifie pas Jira de lui-même. Le serveur communautaire le
 peut être filtré : il reçoit le serveur communautaire, et celui d'Atlassian seulement quand
 l'écriture est autorisée. Un serveur personnalisé nommé `jira` garde la priorité ; rien en
 hors-ligne strict. Le serveur ne reçoit que ses variables, jamais l'environnement du backend.
-Sur le bureau, il lit les identifiants du `.workpilot/.env` du projet : un projet qui nomme un
-compte Jira enregistré (`JIRA_ACCOUNT_ID`) n'a pas encore de serveur MCP Jira pour ses agents,
-car le jeton du compte ne va qu'aux appels Jira du main (le retour vers Jira, lui, s'en sert).
+Sur le bureau, il lit les identifiants du `.workpilot/.env` du projet. Un projet qui nomme un
+compte Jira enregistré (`JIRA_ACCOUNT_ID`) prête l'adresse et le jeton du compte à ses agents
+(`main/forge/jira-mcp-env.ts`) seulement quand ce serveur démarrera : Jira non désactivé,
+`JIRA_MCP_SERVER` autre que `off`, un agent du projet qui a `jira`, aucun serveur personnalisé
+nommé `jira`. Le backend ne s'en sert que pour construire l'environnement de ce serveur ; un
+compte disparu ne prête aucun jeton, jamais celui du projet.
