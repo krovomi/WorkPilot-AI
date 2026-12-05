@@ -945,3 +945,69 @@ def test_a_schedule_waits_for_its_time_and_its_day():
     assert schedule_events(rule, monday + timedelta(days=1)).events == []
     late = {**rule, "createdAt": "2026-11-02T23:00:00+00:00"}
     assert schedule_events(late, monday).events == []
+
+
+async def test_a_pass_of_a_project_gone_or_without_an_enabled_rule_does_nothing(
+    world,
+):
+    from shared_features.automations.scheduler import Summary, run_project
+
+    assert await run_project("no-such-project") == Summary()
+    rule_id = (await _save(world, _rule(enabled=False), "lab"))["rules"][0]["id"]
+    assert await _pass(world, "lab") == Summary()
+    # Nothing was read and the ledger was left as it was.
+    assert world["forge"].sent == []
+    assert rule_id not in (await _state(world, "lab"))["statuses"]
+
+
+async def test_a_pass_asked_while_one_runs_joins_it(monkeypatch):
+    import asyncio
+
+    from shared_features.automations import scheduler
+
+    release = asyncio.Event()
+    started: list[str] = []
+
+    async def slow(project_id):
+        started.append(project_id)
+        await release.wait()
+        return scheduler.Summary(created=1)
+
+    monkeypatch.setattr(scheduler, "run_project", slow)
+    automations = scheduler.AutomationScheduler()
+    first = automations.run("p-1")
+    assert automations.run("p-1") is first
+    release.set()
+    assert (await first).created == 1
+    assert started == ["p-1"]
+    # Once over, the next pass is a new one.
+    second = automations.run("p-1")
+    assert second is not first
+    await second
+
+
+async def test_the_loop_logs_a_failed_pass_and_keeps_going(monkeypatch, caplog):
+    import asyncio
+
+    from shared_features.automations import scheduler
+
+    monkeypatch.setattr(scheduler, "FIRST_PASS_DELAY_S", 0)
+    monkeypatch.setattr(scheduler, "PASS_INTERVAL_S", 0)
+    passes: list[int] = []
+    second = asyncio.Event()
+
+    async def run_all(self):
+        passes.append(len(passes))
+        if len(passes) == 1:
+            raise RuntimeError("the database is down")
+        second.set()
+
+    monkeypatch.setattr(scheduler.AutomationScheduler, "run_all", run_all)
+    automations = scheduler.AutomationScheduler()
+    automations.start()
+    await asyncio.wait_for(second.wait(), timeout=5)
+    await automations.stop()
+    assert len(passes) >= 2
+    assert "Automations: a pass failed: RuntimeError('the database is down')" in (
+        caplog.text
+    )
