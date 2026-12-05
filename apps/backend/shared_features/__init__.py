@@ -54,6 +54,7 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     from shared_features.governance import router as governance
     from shared_features.ideation import router as ideation
     from shared_features.insights import router as insights
+    from shared_features.jira import router as jira
     from shared_features.mcp_reviews import router as mcp_reviews
     from shared_features.pixel_office import router as pixel_office
     from shared_features.registry import FEATURES
@@ -90,3 +91,4 @@ def mount_all(mount: Callable[[APIRouter, str], None]) -> None:
     mount(governance, "governance")
     mount(mcp_reviews, "mcp_reviews")
     mount(execution_waves, "execution_waves")
+    mount(jira, "jira")
