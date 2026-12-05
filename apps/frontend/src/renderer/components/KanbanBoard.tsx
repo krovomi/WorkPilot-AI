@@ -115,6 +115,7 @@ import { BoardKeyboard } from "./kanban/BoardKeyboard";
 import { BoardSelectionContext } from "./kanban/board-selection-context";
 import { BulkActionBar } from "./kanban/BulkActionBar";
 import { deleteCardsLater } from "./kanban/deleteCardsLater";
+import { deleteFailureToast } from "../lib/task-delete-error";
 import { PRFilesModal } from "./PRFilesModal";
 import { QueueSettingsModal } from "./QueueSettingsModal";
 import { TaskEditDialog } from "./TaskEditDialog";
@@ -705,16 +706,9 @@ export function KanbanBoard({
 			});
 			deselectAllTasks();
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
+			// The cards that stayed remain selected.
+			if (result.failedIds) setSelectedTaskIds(new Set(result.failedIds));
 		}
 	}, [selectedTaskIds, deselectAllTasks, handleUndoBulkDelete, toast, t, setSelectedTaskIds]);
 
@@ -853,16 +847,7 @@ export function KanbanBoard({
 				variant: "default",
 			});
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
 		}
 	}, [
 		singleDeleteConfirm.taskId,
@@ -870,7 +855,6 @@ export function KanbanBoard({
 		toast,
 		t,
 		handleUndoDelete,
-		setSelectedTaskIds,
 	]);
 
 	/**

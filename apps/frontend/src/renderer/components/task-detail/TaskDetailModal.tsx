@@ -113,6 +113,7 @@ import { TaskEmulator } from "./TaskEmulator";
 import { TaskMobilePreview } from "./TaskMobilePreview";
 import { TaskVerify } from "./TaskVerify";
 import { hasVerifyRecord, useVerifyStore } from "../../stores/verify-store";
+import { describeDeleteFailures } from "../../lib/task-delete-error";
 
 interface TaskDetailModalProps {
 	readonly open: boolean;
@@ -426,7 +427,9 @@ function useTaskDetailHandlers(
 			state.setShowDeleteDialog(false);
 			onOpenChange(false);
 		} else {
-			state.setDeleteError(result.error || t("tasks:modal.errors.failedToDelete"));
+			state.setDeleteError(
+				describeDeleteFailures([{ id: task.id, title: task.title, error: result.error }], t)[0],
+			);
 		}
 		state.setIsDeleting(false);
 	};
