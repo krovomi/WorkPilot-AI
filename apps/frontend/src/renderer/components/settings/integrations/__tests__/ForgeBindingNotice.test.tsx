@@ -18,7 +18,7 @@ let api: RendererApi | undefined;
 function answer(github: ForgeBinding): ReturnType<typeof vi.fn> {
 	const getForgeBindings = vi.fn(async () => ({
 		success: true,
-		data: { github, gitlab: none, azureDevOps: none } satisfies ProjectForgeBindings,
+		data: { github, gitlab: none, azureDevOps: none, bitbucket: none } satisfies ProjectForgeBindings,
 	}));
 	api = installRendererApi({ getForgeBindings });
 	return getForgeBindings;
@@ -91,6 +91,36 @@ describe("ForgeBindingNotice", () => {
 		expect(onApply).toHaveBeenCalledWith({ githubRepo: "" });
 	});
 
+	it("names what the clear button empties when the page says so (Azure DevOps)", async () => {
+		const getForgeBindings = vi.fn(async () => ({
+			success: true,
+			data: {
+				github: none,
+				gitlab: none,
+				azureDevOps: { status: "noRemote", saved: "acme/Shop/web", candidates: [] },
+				bitbucket: none,
+			} satisfies ProjectForgeBindings,
+		}));
+		api = installRendererApi({ getForgeBindings });
+		const onApply = vi.fn();
+
+		render(
+			<ForgeBindingNotice
+				projectId="p1"
+				forge="azureDevOps"
+				current={{ azureDevOpsProject: "Shop" }}
+				onApply={onApply}
+				clearFix={{ azureDevOpsProject: "", azureDevOpsRepository: "" }}
+				clearLabelKey="forgeBinding.clearSavedAzureDevOps"
+			/>,
+		);
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Clear the project and the repository" }),
+		);
+		expect(onApply).toHaveBeenCalledWith({ azureDevOpsProject: "", azureDevOpsRepository: "" });
+	});
+
 	it("only says so when the page offers no way to clear it", async () => {
 		answer({ status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] });
 
@@ -157,6 +187,7 @@ describe("ForgeBindingNotice", () => {
 				github: { status: "mismatch", saved: "x/y", candidates: [] },
 				gitlab: none,
 				azureDevOps: none,
+				bitbucket: none,
 			},
 		});
 		await new Promise((resolve) => setTimeout(resolve, 0));
