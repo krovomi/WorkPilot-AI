@@ -30,9 +30,9 @@ export interface IsolatedApp {
 }
 
 /** The renderer window: the app may also open DevTools in a development build. */
-async function mainWindow(app: ElectronApplication): Promise<Page> {
+async function mainWindow(app: ElectronApplication, waitMs = 30_000): Promise<Page> {
 	const isMain = (page: Page) => page.url().endsWith("/renderer/index.html");
-	const deadline = Date.now() + 30_000;
+	const deadline = Date.now() + waitMs;
 	while (Date.now() < deadline) {
 		const found = app.windows().find(isMain);
 		if (found) return found;
@@ -50,6 +50,8 @@ export interface LaunchOptions {
 	gitIdentity?: { name: string; email: string };
 	/** Variables added to the app's environment (after the credentials are left out). */
 	env?: Record<string, string>;
+	/** How long the window and its first render may take (`e2e/warm-up.ts` gives a cold start more). */
+	firstRenderMs?: number;
 }
 
 // The shape `src/main/utils/child-env.ts` gives a credential (FOO_API_KEY,
@@ -110,13 +112,15 @@ export async function launchIsolatedApp(
 			XDG_DATA_HOME: path.join(home, ".local", "share"),
 		},
 	});
-	const page = await mainWindow(app);
+	const firstRenderMs = options.firstRenderMs ?? FIRST_RENDER_MS;
+	const page = await mainWindow(app, options.firstRenderMs ?? 30_000);
 	// The first Electron start on a fresh CI runner is cold (binary, caches):
-	// it once needed more than 30 s to render, where later starts take 2 s.
+	// it once needed more than 60 s to render, where later starts take 2 s.
+	// `e2e/warm-up.ts` pays that start once, before the first spec.
 	await page.waitForFunction(
 		() => (document.getElementById("root")?.childElementCount ?? 0) > 0,
 		null,
-		{ timeout: FIRST_RENDER_MS },
+		{ timeout: firstRenderMs },
 	);
 	return {
 		app,
