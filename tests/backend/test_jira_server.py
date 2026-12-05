@@ -369,7 +369,12 @@ async def test_a_vault_that_cannot_read_answers_503(server, monkeypatch):
 
 @pytest.mark.parametrize(
     ("code", "status"),
-    [("JIRA_AUTH_FAILED", 424), ("JIRA_UNREACHABLE", 502), ("JIRA_API_ERROR", 502)],
+    [
+        ("JIRA_AUTH_FAILED", 424),
+        ("JIRA_UNREACHABLE", 502),
+        ("JIRA_API_ERROR", 502),
+        ("JIRA_INVALID_QUERY", 422),
+    ],
 )
 async def test_a_jira_refusal_keeps_its_code(server, code, status):
     from runners.jira.connector_call import CallError
