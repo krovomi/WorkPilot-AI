@@ -312,3 +312,24 @@ async def test_a_worker_error_reads_the_same_on_every_os(
 
     [failed] = result.results
     assert failed.error == "Traceback\nboom: the real error\n"
+
+
+@pytest.mark.asyncio
+async def test_a_process_already_reaped_is_skipped_by_the_sweep(
+    world: dict[str, Path],
+) -> None:
+    class _Reaped:
+        """What asyncio's process answers once its transport is closed."""
+
+        pid = 4242
+
+        def kill(self) -> None:
+            raise ProcessLookupError
+
+    executor = _executor(world)
+    executor._running_processes["gone"] = _Reaped()
+    executor._running_processes["also-gone"] = _Reaped()
+
+    await executor.cancel_all()
+
+    assert executor._running_processes == {}

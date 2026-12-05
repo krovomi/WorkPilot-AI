@@ -148,3 +148,15 @@ def test_without_a_carry_over_nothing_is_kept(monkeypatch, tmp_path) -> None:
     rm.keep_approval(spec_dir)
 
     assert not spec_dir.exists()
+
+
+async def test_a_status_for_a_run_gone_changes_nothing() -> None:
+    from sqlalchemy import select
+
+    factory = await _fresh_db()
+    manager = rm.RunManager()
+
+    await manager._set_run_status("no-such-run", "failed", error="boom")
+
+    async with factory() as db:
+        assert (await db.execute(select(AgentRun))).scalars().all() == []

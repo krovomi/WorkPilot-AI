@@ -173,3 +173,17 @@ def test_debug_off_skips_the_status(capsys: pytest.CaptureFixture[str]) -> None:
     memory_manager.debug_memory_system_status()
 
     assert "Memory System Status" not in capsys.readouterr().out
+
+
+def test_a_session_that_left_nothing_to_tell_says_nothing(
+    spec: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A session recorded with neither advice nor outcome adds no heading."""
+    from brain.project_memory import ProjectMemory
+
+    async def bare_history(self, *_args, **_kwargs):
+        return [{"session_number": 4, "what_worked": [], "what_failed": []}]
+
+    monkeypatch.setattr(ProjectMemory, "get_session_history", bare_history)
+
+    assert _context(spec) is None
