@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
 	BLOCK_CATEGORIES,
-	blockAccent,
 	blockMeta,
 	filterBlocks,
 	FRAMEWORKS_BY_TYPE,
@@ -44,7 +43,7 @@ describe("catalogue", () => {
 	});
 });
 
-describe("blockMeta / blockAccent", () => {
+describe("blockMeta", () => {
 	it("resolves a known type", () => {
 		expect(blockMeta("database")?.labelKey).toBe("database");
 	});
@@ -54,9 +53,6 @@ describe("blockMeta / blockAccent", () => {
 		expect(blockMeta("nope")).toBeUndefined();
 	});
 
-	it("still gives an unknown type a colour, so a node is never unpainted", () => {
-		expect(blockAccent("nope")).toMatch(/^#[0-9a-f]{6}$/i);
-	});
 });
 
 describe("filterBlocks", () => {

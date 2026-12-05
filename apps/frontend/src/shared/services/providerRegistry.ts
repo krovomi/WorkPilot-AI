@@ -586,16 +586,6 @@ class ProviderRegistry {
 // Export du singleton
 export const providerRegistry = ProviderRegistry.getInstance();
 
-// Fonctions utilitaires pour la compatibilité
-export function getProviders(
-	profiles: APIProfile[] = [],
-): Promise<ProvidersResponse> {
-	return providerRegistry.checkAllProvidersStatus(profiles).then((status) => ({
-		providers: providerRegistry.getAllProviders(),
-		status,
-	}));
-}
-
 export function getProvider(name: string): Provider | undefined {
 	return providerRegistry.getProvider(name);
 }

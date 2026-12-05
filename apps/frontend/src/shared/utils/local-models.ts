@@ -70,15 +70,6 @@ export function canonicalLocalModelName(
 	return id.endsWith(":latest") ? id.slice(0, -":latest".length) : id;
 }
 
-/** True when two local model names denote the same artefact. */
-export function isSameLocalModel(
-	a: string | undefined | null,
-	b: string | undefined | null,
-): boolean {
-	const left = canonicalLocalModelName(a);
-	return left.length > 0 && left === canonicalLocalModelName(b);
-}
-
 /**
  * The catalogue row that is not a model.
  *

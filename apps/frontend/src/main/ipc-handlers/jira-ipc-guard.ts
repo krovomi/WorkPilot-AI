@@ -7,7 +7,7 @@
  * only. A refused `invoke` rejects.
  */
 
-import { IPC_CHANNELS } from "../../shared/constants";
+import { IPC_CHANNELS, isJiraDeployment } from "../../shared/constants";
 import { type ArgChecks, argsAllowed, guardedIpcMain, isNumber, isText } from "./github/ipc-arg-guard";
 
 /** More issues than one list asks Jira for. */
@@ -26,8 +26,9 @@ const isConnectionTest = (value: unknown) =>
 	!Array.isArray(value) &&
 	Object.entries(value).every(
 		([key, field]) =>
-			((key === "projectId" || key === "projectKey") && optional(isField)(field)) ||
-			((key === "instanceUrl" || key === "email" || key === "apiToken") && isField(field)),
+			((key === "projectId" || key === "projectKey" || key === "accountId") && optional(isField)(field)) ||
+			((key === "instanceUrl" || key === "email" || key === "apiToken") && isField(field)) ||
+			(key === "deployment" && optional(isJiraDeployment)(field)),
 	);
 
 const CHECKS: ArgChecks = {

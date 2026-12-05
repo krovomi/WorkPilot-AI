@@ -356,6 +356,9 @@ FEATURE_DOMAINS: MappingProxyType[str, str] = MappingProxyType(
         # A server project team's security reviews of catalogue MCP servers
         # (shared_features/mcp_reviews.py).
         "mcp_reviews": "marketplace",
+        # A server project's Jira (shared_features/jira.py): its configuration,
+        # and its issues read with the caller's own token.
+        "jira": "integration",
     }
 )
 
@@ -390,6 +393,7 @@ SERVER_FEATURES: frozenset[str] = frozenset(
         "governance",
         "mcp_reviews",
         "execution_waves",
+        "jira",
     }
 )
 

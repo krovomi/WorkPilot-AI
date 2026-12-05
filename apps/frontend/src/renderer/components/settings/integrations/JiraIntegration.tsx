@@ -9,14 +9,17 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { isJiraDeployment, type JiraDeployment, resolvedJiraDeployment } from "../../../../shared/constants/jira";
 import type { ProjectEnvConfig } from "../../../../shared/types";
 import { jiraErrorText } from "../../../lib/jira-errors";
 import { GUIDE_ANCHORS } from "../../guided-tour/anchors";
 import { Button } from "../../ui/button";
 import { Input } from "../../ui/input";
 import { Label } from "../../ui/label";
+import { NativeSelect } from "../../ui/native-select";
 import { Separator } from "../../ui/separator";
 import { Switch } from "../../ui/switch";
+import { ForgeAccountPicker } from "./ForgeAccountPicker";
 
 interface JiraSyncStatus {
 	connected: boolean;
@@ -27,9 +30,16 @@ interface JiraSyncStatus {
 	error?: string;
 }
 
+const DEPLOYMENT_LABELS: Record<JiraDeployment, string> = {
+	auto: "jira.deploymentAuto",
+	cloud: "jira.deploymentCloud",
+	datacenter: "jira.deploymentDatacenter",
+};
+
 /**
  * Jira integration settings component.
- * Manages Jira instance URL, email, API token, and project configuration.
+ * Manages Jira instance URL, deployment (Cloud or Data Center / Server),
+ * email (Cloud only), token, and project configuration.
  *
  * Connects to the backend JIRA connector at src/connectors/jira/.
  */
@@ -62,6 +72,13 @@ export function JiraIntegration({
 	const jiraEmail = envConfig.jiraEmail ?? "";
 	const jiraApiToken = envConfig.jiraApiToken ?? "";
 	const jiraProjectKey = envConfig.jiraProjectKey ?? "";
+	const jiraDeployment: JiraDeployment = envConfig.jiraDeployment ?? "auto";
+	// Data Center reads a personal access token alone; Cloud also needs the e-mail.
+	const isCloud = resolvedJiraDeployment(jiraInstanceUrl, jiraDeployment) === "cloud";
+	// A saved Jira account brings its address, instance type, e-mail and token.
+	const jiraAccountId = envConfig.jiraAccountId ?? "";
+	const usesAccount = Boolean(jiraAccountId);
+	const canTest = usesAccount || Boolean(jiraInstanceUrl && (!isCloud || jiraEmail) && jiraApiToken);
 
 	const handleTestConnection = async () => {
 		setIsTestingConnection(true);
@@ -92,6 +109,8 @@ export function JiraIntegration({
 				email: jiraEmail,
 				apiToken: jiraApiToken,
 				projectKey: jiraProjectKey,
+				deployment: jiraDeployment,
+				...(usesAccount ? { accountId: jiraAccountId } : {}),
 			});
 			const status = result.data || { connected: false, error: result.error };
 			setConnectionStatus({ ...status, error: jiraErrorText(status.error, t) });
@@ -131,106 +150,162 @@ export function JiraIntegration({
 				<>
 					<Separator />
 
-					{/* Instance URL */}
-					<div className="space-y-2">
-						<Label htmlFor="jira-url" className="text-sm">
-							{t("jira.instanceUrl", { ns: "settings" })}{" "}
-							<span className="text-destructive">
-								{t("jira.required", { ns: "settings" })}
-							</span>
-						</Label>
-						<Input
-							id="jira-url"
-							data-guide={GUIDE_ANCHORS.jira.instanceUrl}
-							type="url"
-							value={jiraInstanceUrl}
-							onChange={(e) =>
-								updateEnvConfig({ jiraInstanceUrl: e.target.value })
-							}
-							placeholder={t("jira.instanceUrlPlaceholder", { ns: "settings" })}
-							className="font-mono text-sm"
-						/>
-						<p className="text-xs text-muted-foreground">
-							{t("jira.instanceUrlDescription", { ns: "settings" })}
-						</p>
-					</div>
+					{/* A saved Jira account of the app, or this project's own settings */}
+					<ForgeAccountPicker
+						forge="jira"
+						value={jiraAccountId}
+						onChange={(accountId) => updateEnvConfig({ jiraAccountId: accountId })}
+					/>
 
-					{/* Email */}
-					<div className="space-y-2">
-						<Label htmlFor="jira-email" className="text-sm">
-							{t("jira.email", { ns: "settings" })}{" "}
-							<span className="text-destructive">
-								{t("jira.required", { ns: "settings" })}
-							</span>
-						</Label>
-						<Input
-							id="jira-email"
-							data-guide={GUIDE_ANCHORS.jira.email}
-							type="email"
-							value={jiraEmail}
-							onChange={(e) => updateEnvConfig({ jiraEmail: e.target.value })}
-							placeholder={t("jira.emailPlaceholder", { ns: "settings" })}
-							className="text-sm"
-						/>
-						<p className="text-xs text-muted-foreground">
-							{t("jira.emailDescription", { ns: "settings" })}
-						</p>
-					</div>
-
-					{/* API Token */}
-					<div className="space-y-2">
-						<Label htmlFor="jira-token" className="text-sm">
-							{t("jira.apiToken", { ns: "settings" })}{" "}
-							<span className="text-destructive">
-								{t("jira.required", { ns: "settings" })}
-							</span>
-						</Label>
-						<div className="flex gap-2">
-							<div className="relative flex-1">
+					{!usesAccount && (
+						<>
+							{/* Instance URL */}
+							<div className="space-y-2">
+								<Label htmlFor="jira-url" className="text-sm">
+									{t("jira.instanceUrl", { ns: "settings" })}{" "}
+									<span className="text-destructive">
+										{t("jira.required", { ns: "settings" })}
+									</span>
+								</Label>
 								<Input
-									id="jira-token"
-									data-guide={GUIDE_ANCHORS.jira.token}
-									type={showJiraToken ? "text" : "password"}
-									value={jiraApiToken}
+									id="jira-url"
+									data-guide={GUIDE_ANCHORS.jira.instanceUrl}
+									type="url"
+									value={jiraInstanceUrl}
 									onChange={(e) =>
-										updateEnvConfig({ jiraApiToken: e.target.value })
+										updateEnvConfig({ jiraInstanceUrl: e.target.value })
 									}
-									placeholder={t("jira.apiTokenPlaceholder", {
-										ns: "settings",
-									})}
-									className="pr-10 font-mono text-sm"
+									placeholder={t("jira.instanceUrlPlaceholder", { ns: "settings" })}
+									className="font-mono text-sm"
 								/>
-								<button
-									type="button"
-									onClick={() => setShowJiraToken(!showJiraToken)}
-									aria-label={t(
-										showJiraToken
-											? "common:accessibility.hideSecretAriaLabel"
-											: "common:accessibility.showSecretAriaLabel",
-									)}
-									className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-								>
-									{showJiraToken ? (
-										<EyeOff className="h-4 w-4" />
-									) : (
-										<Eye className="h-4 w-4" />
-									)}
-								</button>
+								<p className="text-xs text-muted-foreground">
+									{t("jira.instanceUrlDescription", { ns: "settings" })}
+								</p>
 							</div>
-						</div>
-						<p className="text-xs text-muted-foreground">
-							{t("jira.apiTokenDescription", { ns: "settings" })}{" "}
-							<a
-								href="https://id.atlassian.com/manage-profile/security/api-tokens"
-								target="_blank"
-								rel="noopener noreferrer"
-								className="text-primary hover:underline inline-flex items-center gap-0.5"
-							>
-								{t("jira.apiTokenLink", { ns: "settings" })}
-								<ExternalLink className="h-3 w-3" />
-							</a>
-						</p>
+
+							{/* Deployment */}
+							<div className="space-y-2">
+								<Label htmlFor="jira-deployment" className="text-sm">
+									{t("jira.deployment", { ns: "settings" })}
+								</Label>
+								<NativeSelect
+									id="jira-deployment"
+									value={jiraDeployment}
+									onChange={(e) => {
+										if (isJiraDeployment(e.target.value)) {
+											updateEnvConfig({ jiraDeployment: e.target.value });
+										}
+									}}
+									className="w-full"
+								>
+									{(Object.keys(DEPLOYMENT_LABELS) as JiraDeployment[]).map((value) => (
+										<option key={value} value={value}>
+											{t(DEPLOYMENT_LABELS[value], { ns: "settings" })}
+										</option>
+									))}
+								</NativeSelect>
+								<p className="text-xs text-muted-foreground">
+									{jiraDeployment === "auto" && jiraInstanceUrl
+										? t("jira.deploymentDetected", {
+												ns: "settings",
+												deployment: t(DEPLOYMENT_LABELS[isCloud ? "cloud" : "datacenter"], { ns: "settings" }),
+											})
+										: t("jira.deploymentDescription", { ns: "settings" })}
+								</p>
+							</div>
+
+							{/* Email (Jira Cloud only) */}
+							{isCloud && (
+							<div className="space-y-2">
+								<Label htmlFor="jira-email" className="text-sm">
+									{t("jira.email", { ns: "settings" })}{" "}
+									<span className="text-destructive">
+										{t("jira.required", { ns: "settings" })}
+									</span>
+								</Label>
+								<Input
+									id="jira-email"
+									data-guide={GUIDE_ANCHORS.jira.email}
+									type="email"
+									value={jiraEmail}
+									onChange={(e) => updateEnvConfig({ jiraEmail: e.target.value })}
+									placeholder={t("jira.emailPlaceholder", { ns: "settings" })}
+									className="text-sm"
+								/>
+								<p className="text-xs text-muted-foreground">
+									{t("jira.emailDescription", { ns: "settings" })}
+								</p>
+							</div>
+							)}
+
+							{/* API Token */}
+							<div className="space-y-2">
+								<Label htmlFor="jira-token" className="text-sm">
+									{t(isCloud ? "jira.apiToken" : "jira.personalToken", { ns: "settings" })}{" "}
+									<span className="text-destructive">
+										{t("jira.required", { ns: "settings" })}
+									</span>
+								</Label>
+								<div className="flex gap-2">
+									<div className="relative flex-1">
+										<Input
+											id="jira-token"
+											data-guide={GUIDE_ANCHORS.jira.token}
+											type={showJiraToken ? "text" : "password"}
+											value={jiraApiToken}
+											onChange={(e) =>
+												updateEnvConfig({ jiraApiToken: e.target.value })
+											}
+											placeholder={t(isCloud ? "jira.apiTokenPlaceholder" : "jira.personalTokenPlaceholder", {
+												ns: "settings",
+											})}
+											className="pr-10 font-mono text-sm"
+										/>
+										<button
+											type="button"
+											onClick={() => setShowJiraToken(!showJiraToken)}
+											aria-label={t(
+												showJiraToken
+													? "common:accessibility.hideSecretAriaLabel"
+													: "common:accessibility.showSecretAriaLabel",
+											)}
+											className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+										>
+											{showJiraToken ? (
+												<EyeOff className="h-4 w-4" />
+											) : (
+												<Eye className="h-4 w-4" />
+											)}
+										</button>
+									</div>
+								</div>
+								{isCloud ? (
+									<>
+										<p className="text-xs text-muted-foreground">
+											{t("jira.apiTokenDescription", { ns: "settings" })}{" "}
+											<a
+												href="https://id.atlassian.com/manage-profile/security/api-tokens"
+												target="_blank"
+												rel="noopener noreferrer"
+												className="text-primary hover:underline inline-flex items-center gap-0.5"
+											>
+												{t("jira.apiTokenLink", { ns: "settings" })}
+												<ExternalLink className="h-3 w-3" />
+											</a>
+										</p>
+										<p className="text-xs text-muted-foreground">
+											{t("jira.apiTokenExpiry", { ns: "settings" })}
+										</p>
+							</>
+						) : (
+							<p className="text-xs text-muted-foreground">
+								{t("jira.personalTokenDescription", { ns: "settings" })}
+							</p>
+						)}
 					</div>
+
+						</>
+					)}
 
 					{/* Project Key */}
 					<div className="space-y-2">
@@ -260,12 +335,7 @@ export function JiraIntegration({
 							size="sm"
 							variant="outline"
 							onClick={handleTestConnection}
-							disabled={
-								isTestingConnection ||
-								!jiraInstanceUrl ||
-								!jiraEmail ||
-								!jiraApiToken
-							}
+							disabled={isTestingConnection || !canTest}
 							className="gap-2"
 						>
 							{isTestingConnection ? (

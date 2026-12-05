@@ -1,16 +1,37 @@
 ---
 feature: Intégration Jira
 summary: >-
-  Les tickets Jira d'un projet glissés dans le Kanban : le processus principal appelle le runner
-  backend `runners/jira/connector_call.py` avec le Python de WorkPilot, chaque valeur en argument
-  et les identifiants du projet dans l'environnement seulement ; les échecs connus voyagent comme
-  un code que l'écran traduit.
+  Les tickets Jira d'un projet dans le Kanban, sur Jira Cloud (jeton d'API, avec ou sans portées)
+  comme sur Data Center (jeton d'accès personnel) : le main appelle le runner
+  `runners/jira/connector_call.py` avec le Python de WorkPilot, valeurs en argument, identifiants
+  dans l'environnement ; un échec connu voyage comme un code que l'écran traduit.
 ---
 
 # Intégration Jira
 
 Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `JIRA_EMAIL`,
-`JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)) et `JIRA_PROJECT_KEY`.
+`JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)), `JIRA_PROJECT_KEY` et
+`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`). Ou un compte Jira enregistré une fois
+pour l'app (Réglages, Comptes des forges et Jira) que le projet nomme par `JIRA_ACCOUNT_ID` :
+`withJiraAccount` met alors son adresse, son type, son e-mail et son jeton à la place des champs
+du projet, pour les appels Jira seulement ([forge-accounts.md](forge-accounts.md#les-comptes-jira)).
+
+## Cloud ou Data Center
+
+| | Jira Cloud | Jira Data Center / Server |
+|---|---|---|
+| Choisi par | adresse `*.atlassian.net` (ou `JIRA_DEPLOYMENT=cloud`) | toute autre adresse (ou `datacenter`) |
+| Identifiants | e-mail + jeton d'API, HTTP Basic | jeton d'accès personnel, `Authorization: Bearer` |
+| API | REST v3, texte riche en ADF | REST v2, texte brut |
+| Recherche | `/search/jql`, pages par `nextPageToken` | `/search`, pages par `startAt` jusqu'à `total` |
+| Utilisateur | `accountId` | `name` |
+
+Un jeton Cloud créé **avec portées** ne répond que par la passerelle d'Atlassian,
+`https://api.atlassian.com/ex/jira/{cloudId}`. Quand le site refuse le jeton (401),
+`JiraClient.connect` demande au site son `cloudId` (`/_edge/tenant_info`, sans identifiants, sans
+suivre de redirection, id accepté s'il n'a que des lettres, chiffres et tirets) et réessaie une
+fois par la passerelle. Les liens de pièces jointes, qui nomment le site, sont alors relus par
+la passerelle. L'écran rappelle qu'un jeton d'API Atlassian expire au plus tard au bout d'un an.
 
 ## Chemin d'un appel
 
@@ -27,8 +48,9 @@ Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `
 
 ## Lecture des tickets
 
-`/rest/api/3/search/jql` pagine par `nextPageToken` (ni `startAt`, ni `total`) :
-`JiraConnector.search_issues` lit les pages de 100 jusqu'au nombre demandé ou `isLast`. La clé de
+Sur Cloud, `/rest/api/3/search/jql` pagine par `nextPageToken` (ni `startAt`, ni `total`) :
+`JiraConnector.search_issues` lit les pages de 100 jusqu'au nombre demandé ou `isLast`. Sur Data
+Center, `/rest/api/2/search` pagine par `startAt`. La clé de
 projet est citée dans le JQL (`project = "WP"`). Un ticket hors de la liste se lit par sa clé
 (`get_issue`).
 
@@ -37,9 +59,59 @@ projet est citée dans le JQL (`project = "WP"`). Un ticket hors de la liste se 
 `renderer/lib/jira-import.ts` donne les métadonnées de la carte : clé, lien, statut, type,
 critères d'acceptation, priorité et catégorie. Jira répond les types et les priorités dans la
 langue du compte : les deux sont lus en anglais et en français ; un type inconnu laisse la
-catégorie au classifieur (`apps/backend/tasks/classify.py`). Les images jointes sont téléchargées
-par le processus principal (`shared/jira-attachments.ts`), jamais vers un autre hôte que
-l'instance.
+catégorie au classifieur (`apps/backend/tasks/classify.py`). Les images jointes (PNG, JPEG, GIF,
+WebP, SVG ; 5 Mo et 10 images au plus) sont téléchargées par le runner (`get_image_attachments`,
+`JiraClient.download`) avec les identifiants du projet, jamais vers un autre hôte que le site ou
+la passerelle, sans suivre de redirection ; `shared/jira-attachments.ts` en fait des pièces
+jointes de tâche.
 
 Rien ne repart encore vers Jira : l'ancien interrupteur « Synchro auto » n'était lu par rien et a
 été retiré.
+
+## Mode serveur et mobile
+
+Un projet du serveur d'équipe décrit son Jira une fois, dans `project_jira_configs` (révision
+alembic `0051`) : le site, son type (`auto`, `cloud`, `datacenter`), la clé de projet et les choix
+de retour vers Jira (commentaire avec le lien de la PR, statut à l'ouverture et à la fusion de la
+PR). Aucun identifiant n'y est : chaque membre lit et importe avec **son** jeton, gardé chiffré par
+le serveur (`server/services/secrets.py`, `jira_token`, et `jira_email` quand l'adresse du compte
+Atlassian n'est pas celle de connexion). Il le saisit dans « Mes jetons sur le serveur » (bureau)
+ou « Jetons » (mobile).
+
+Le site est une adresse Jira Cloud ou un hôte Data Center que l'opérateur a nommé
+(`WORKPILOT_JIRA_HOSTS`) : c'est un responsable du projet qui choisit l'URL, et le jeton d'un
+membre ne part jamais vers un hôte que personne sur le serveur n'a validé
+(`server/forges.py`, `jira_site`). L'hôte est revérifié avant chaque appel : un hôte retiré par
+l'opérateur coupe Jira pour le projet.
+
+`shared_features/jira.py` sert `/api/features/jira/*` (feature `jira`, domaine `integration`) :
+
+| Route | Droit | Ce qu'elle fait |
+|---|---|---|
+| `GET /config` | `integration.read` | la configuration du projet, sans identifiant |
+| `PUT` / `DELETE /config` | `integration.write` + rôle membre du projet | la change ou la retire |
+| `POST /test` | `integration.read` | le jeton de l'appelant ouvre-t-il ce Jira ? |
+| `POST /issues` | `integration.read` | les tickets récents, chacun avec la carte qui l'a déjà importé |
+| `POST /import` | `task.write` + `integration.read` + rôle membre | jusqu'à 20 tickets en cartes |
+
+Les appels sont ceux du bureau : `runners/jira/connector_call.py`, appelé **dans** le processus
+du serveur (`call_with`, hors de la boucle d'événements) avec les réglages du projet et le jeton
+du membre à la place de l'environnement ; le runner lit tout `JIRA_*` par `_setting`, donc une
+opération ajoutée au runner sert aussi le serveur. Un code connu revient tel quel
+(`{"detail": {"code", "message"}}`), jamais en 401, que l'app lirait comme sa propre session
+terminée. La politique hors-ligne stricte du projet bloque tout appel.
+
+L'import écrit la carte comme celui du bureau (`shared_features/jira_cards.py`, portage de
+`jiraImportMetadata`) : clé, lien, statut, type, priorité et catégorie lus en anglais et en
+français, critères d'acceptation, images jointes acceptées par le tableau (PNG, JPEG, GIF, WebP ;
+pas de SVG côté serveur). Un ticket que le tableau a déjà ne crée pas de seconde carte (un import
+à la fois par projet). Rien d'autre de Jira n'est gardé, et rien n'en est journalisé (RGPD).
+
+Le téléphone a son écran Jira (« Plus » → Jira, [mobile-app.md](mobile-app.md#jira)) : liste,
+recherche, import, saisie du jeton et, pour un administrateur, la configuration.
+
+Un run démarré sur le projet reçoit, en plus du jeton de son lanceur (`JIRA_API_TOKEN`),
+`JIRA_URL`, `JIRA_DEPLOYMENT`, `JIRA_PROJECT_KEY` et `JIRA_EMAIL`
+(`server/services/jira_run_env.py`) : le serveur MCP Jira des agents et le connecteur y marchent
+comme sur le bureau. Ce que le processus du serveur aurait sous ces noms n'est jamais transmis
+(`run_env.RUN_ENV`).

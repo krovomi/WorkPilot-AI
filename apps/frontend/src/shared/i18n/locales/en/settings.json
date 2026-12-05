@@ -1872,10 +1872,10 @@
 		"enableDescription": "Import Jira issues into the Kanban board, with their images and acceptance criteria",
 		"instanceUrl": "Jira Instance URL",
 		"instanceUrlPlaceholder": "https://your-org.atlassian.net",
-		"instanceUrlDescription": "Your Jira Cloud instance URL (e.g., https://your-org.atlassian.net)",
+		"instanceUrlDescription": "Your Jira address: Jira Cloud (https://your-org.atlassian.net) or Jira Data Center / Server (https://jira.your-company.com)",
 		"email": "Email",
 		"emailPlaceholder": "user@example.com",
-		"emailDescription": "The email address associated with your Atlassian account",
+		"emailDescription": "The e-mail address of your Atlassian account (Jira Cloud only)",
 		"apiToken": "API Token",
 		"apiTokenPlaceholder": "Enter your Jira API token",
 		"apiTokenDescription": "Generate a token at",
@@ -1891,7 +1891,17 @@
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
-		"initGuardDescription": "Enable Jira integration to sync issues with your backlog"
+		"initGuardDescription": "Enable Jira integration to sync issues with your backlog",
+		"deployment": "Instance type",
+		"deploymentAuto": "Detect from the address",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Detected from the address: {{deployment}}",
+		"deploymentDescription": "Jira Cloud connects with your e-mail and an API token; Data Center and Server with a personal access token",
+		"apiTokenExpiry": "An Atlassian API token expires after one year at most: if the connection suddenly fails, create a new one. A token with scopes works too, as long as it can read Jira.",
+		"personalToken": "Personal access token",
+		"personalTokenDescription": "Create it in Jira: your profile, then Personal access tokens. It replaces the e-mail and password.",
+		"personalTokenPlaceholder": "Enter your personal access token"
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1987,6 +1997,7 @@
 			"github_token": "GitHub token",
 			"gitlab_token": "GitLab token",
 			"jira_token": "Jira API token",
+			"jira_email": "Jira e-mail (Atlassian account, when it is not your sign-in address)",
 			"linear_api_key": "Linear API key",
 			"azure_pat": "Azure DevOps personal access token",
 			"sentry_token": "Sentry token"
@@ -1994,6 +2005,7 @@
 		"stored": "Stored",
 		"placeholder": "Paste a token",
 		"replacePlaceholder": "Paste a new token to replace it",
+		"emailPlaceholder": "name@company.com",
 		"save": "Save",
 		"remove": "Remove from the server",
 		"unavailable": "The server could not be reached"
@@ -3149,12 +3161,12 @@
 		"saveDetected": "Save it in the settings"
 	},
 	"forgeAccounts": {
-		"navLabel": "Forge accounts",
-		"title": "Forge accounts",
-		"description": "Save your GitHub, GitLab, Azure DevOps and Bitbucket accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
-		"empty": "No forge account saved yet.",
+		"navLabel": "Forge and Jira accounts",
+		"title": "Forge and Jira accounts",
+		"description": "Save your GitHub, GitLab, Azure DevOps, Bitbucket and Jira accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
+		"empty": "No account saved yet.",
 		"add": "Add an account",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Name",
 		"labelPlaceholder": "Work, Personal, Client X…",
 		"gitlabHost": "GitLab instance",
@@ -3180,10 +3192,12 @@
 			"ownToken": "This project's own token",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Deleted account",
-			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge accounts.",
-			"noneHint": "To use the same account in several projects, save it once in Settings, Forge accounts.",
+			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge and Jira accounts.",
+			"noneHint": "To use the same account in several projects, save it once in Settings, Forge and Jira accounts.",
 			"missingHint": "The account this project used was deleted: pick another one or enter a token for this project."
-		}
+		},
+		"jiraHost": "Jira site address",
+		"jiraEmail": "Atlassian account e-mail"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Replay links",

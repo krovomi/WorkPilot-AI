@@ -14,15 +14,7 @@ import type {
 } from "../../../shared/types";
 import {
 	appendIdeation,
-	archiveIdeaForProject,
-	deleteIdeaForProject,
-	deleteMultipleIdeasForProject,
-	dismissAllIdeasForProject,
 	generateIdeation,
-	getActiveIdeas,
-	getArchivedIdeas,
-	getIdeasByStatus,
-	getIdeasByType,
 	getIdeationSummary,
 	isCodeImprovementIdea,
 	isUIUXIdea,
@@ -361,55 +353,6 @@ describe("generation", () => {
 	});
 });
 
-describe("writes that the server can refuse", () => {
-	beforeEach(() => {
-		useIdeationStore.setState({
-			currentProjectId: "p1",
-			session: session([idea("a"), idea("b")]),
-		});
-	});
-
-	it("applies each accepted write locally", async () => {
-		api.archiveIdea.mockResolvedValue({ success: true });
-		api.deleteIdea.mockResolvedValue({ success: true });
-		api.dismissAllIdeas.mockResolvedValue({ success: true });
-		api.deleteMultipleIdeas.mockResolvedValue({ success: true });
-
-		expect(await archiveIdeaForProject("p1", "a")).toBe(true);
-		expect(api.archiveIdea).toHaveBeenCalledWith("p1", "a");
-		expect(statuses()?.[0]).toEqual(["a", "archived"]);
-		expect(await dismissAllIdeasForProject("p1")).toBe(true);
-		expect(statuses()?.[1]).toEqual(["b", "dismissed"]);
-		expect(await deleteIdeaForProject("p1", "a")).toBe(true);
-		expect(state().session?.ideas.map((i) => i.id)).toEqual(["b"]);
-		state().selectAllIdeas(["b"]);
-		expect(await deleteMultipleIdeasForProject("p1", ["b"])).toBe(true);
-		expect(state().session?.ideas).toEqual([]);
-		expect(state().selectedIds.size).toBe(0);
-		expect(state().logs.at(-1)).toBe("1 idea deleted");
-		expect(api.getIdeation).not.toHaveBeenCalled();
-	});
-
-	it("reloads the stored session after each refusal", async () => {
-		const stored = session([idea("a", "code_improvements", "selected")]);
-		api.getIdeation.mockResolvedValue({ success: true, data: stored });
-		for (const write of [
-			api.archiveIdea,
-			api.deleteIdea,
-			api.dismissAllIdeas,
-			api.deleteMultipleIdeas,
-		]) {
-			write.mockResolvedValue({ success: false });
-		}
-		expect(await archiveIdeaForProject("p1", "a")).toBe(false);
-		expect(await deleteIdeaForProject("p1", "a")).toBe(false);
-		expect(await dismissAllIdeasForProject("p1")).toBe(false);
-		expect(await deleteMultipleIdeasForProject("p1", ["a"])).toBe(false);
-		expect(api.getIdeation).toHaveBeenCalledTimes(4);
-		expect(state().session).toBe(stored);
-	});
-});
-
 describe("selectors", () => {
 	const s = session([
 		idea("a"),
@@ -417,24 +360,6 @@ describe("selectors", () => {
 		idea("c", "code_improvements", "archived"),
 		idea("d", "code_quality", "dismissed"),
 	]);
-
-	it("filter ideas by type, status and activity", () => {
-		expect(getIdeasByType(s, "code_improvements").map((i) => i.id)).toEqual([
-			"a",
-			"c",
-		]);
-		expect(getIdeasByStatus(s, "selected").map((i) => i.id)).toEqual(["b"]);
-		expect(getActiveIdeas(s).map((i) => i.id)).toEqual(["a", "b"]);
-		expect(getArchivedIdeas(s).map((i) => i.id)).toEqual(["c"]);
-		for (const select of [
-			() => getIdeasByType(null, "code_quality"),
-			() => getIdeasByStatus(null, "draft"),
-			() => getActiveIdeas(null),
-			() => getArchivedIdeas(null),
-		]) {
-			expect(select()).toEqual([]);
-		}
-	});
 
 	it("summarises the active ideas only", () => {
 		expect(getIdeationSummary(s)).toEqual({

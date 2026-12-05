@@ -357,3 +357,19 @@ def test_the_migrations_can_be_written_as_sql(alembic_config, capsys):
     command.upgrade(config, "0001_initial", sql=True)
 
     assert "CREATE TABLE users" in capsys.readouterr().out
+
+
+def test_the_project_jira_table_comes_and_goes(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)
+    # A newer build's create_all made it already: the upgrade keeps it.
+    command.stamp(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    assert "project_jira_configs" not in _tables(db)
+    # Nothing to undo: the downgrade changes nothing.
+    command.stamp(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)
