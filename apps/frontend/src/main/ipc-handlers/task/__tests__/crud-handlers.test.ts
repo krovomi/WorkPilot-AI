@@ -359,11 +359,11 @@ describe("TASK_RESET", () => {
 		for (const name of ["qa_report.md", "task_logs.json", "conversation.claude.jsonl", "conversation.gpt.jsonl"]) {
 			write(path.join(specDir, name), "x");
 		}
-		state.rmRefuses = { match: /qa_report|claude\.jsonl$/, error: new Error("locked") };
+		state.rmRefuses = { match: /(qa_report\.md|claude\.jsonl)$/, error: new Error("locked") };
 		const first = await reset();
 		expect(first.success).toBe(true);
 		expect(readdirSync(specDir).sort()).toEqual(["conversation.claude.jsonl", "qa_report.md"]);
-		state.rmRefuses = { match: /qa_report|claude\.jsonl$/, error: 0 };
+		state.rmRefuses = { match: /(qa_report\.md|claude\.jsonl)$/, error: 0 };
 		expect((await reset()).success).toBe(true);
 		const warned = vi.mocked(console.warn).mock.calls.filter((c) => String(c[0]).startsWith("[TASK_RESET] Warnings"));
 		expect(warned.map((c) => c[1])).toEqual([
