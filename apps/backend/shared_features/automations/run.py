@@ -225,6 +225,8 @@ async def run_rules(
     ]
     if not rules:
         return summary
+    # A ledger written before chains existed has no such key.
+    chains = ledger.setdefault("chains", {})
     now = deps.now()
     at = now.isoformat()
     today = local_date(now)
@@ -249,7 +251,7 @@ async def run_rules(
         book = _Book(ledger, rule, status, previous, at, summary)
         log, remember, fail = book.log, book.remember, book.fail
 
-        chain = ledger["chains"].get(rule_id)
+        chain = chains.get(rule_id)
         if isinstance(chain, dict) and not rule.get("draft", True):
             await _advance_chain(rule, chain, book, deps)
         steps = (
