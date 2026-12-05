@@ -60,19 +60,14 @@ interface ParsedSessionInsight {
 	};
 }
 
+/** A session insight is a JSON object; a note the brain recorded (gotcha, pattern…) is plain text. */
 function parseMemoryContent(content: string): ParsedSessionInsight | null {
 	try {
-		return JSON.parse(content);
+		const parsed: unknown = JSON.parse(content);
+		return parsed !== null && typeof parsed === "object"
+			? (parsed as ParsedSessionInsight)
+			: null;
 	} catch {
-		// Try to parse nested JSON content
-		try {
-			const outer = JSON.parse(content);
-			if (typeof outer === "object") {
-				return outer;
-			}
-		} catch {
-			return null;
-		}
 		return null;
 	}
 }
@@ -513,11 +508,11 @@ export function MemoryCard({ memory, actions }: MemoryCardProps) {
 					</div>
 				)}
 
-				{/* Fallback for unparseable content */}
-				{expanded && !parsed && (
-					<pre className="mt-4 text-xs text-muted-foreground whitespace-pre-wrap font-mono p-3 bg-background rounded-lg max-h-64 overflow-auto border border-border/50">
-						{memory.content}
-					</pre>
+				{/* A plain-text note is the memory itself: shown as it is, no expanding */}
+				{!parsed && memory.content.trim() && (
+					<p className="mt-3 text-sm text-foreground whitespace-pre-wrap break-words max-h-64 overflow-auto">
+						{memory.content.trim()}
+					</p>
 				)}
 			</CardContent>
 		</Card>

@@ -190,6 +190,8 @@ describe("ForgeAccountStore", () => {
 		expect(store.list().map((account) => account.id)).toEqual(["a"]);
 		writeFileSync(file, JSON.stringify({ accounts: "nope" }));
 		expect(store.list()).toEqual([]);
+		writeFileSync(file, JSON.stringify({ accounts: [null, "github"] }));
+		expect(store.list()).toEqual([]);
 	});
 });
 

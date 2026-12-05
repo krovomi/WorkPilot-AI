@@ -39,10 +39,10 @@ export function McpPinsSection({ projectPath }: { projectPath?: string }) {
 	}, [load]);
 
 	const approve = async (serverId: string, confirmSuspicious: boolean) => {
-		if (!projectPath) return;
 		setBusy(serverId);
 		const result = await globalThis.electronAPI.approveMcpServer(
-			projectPath,
+			// Servers are only listed once a project's pins were read.
+			projectPath as string,
 			serverId,
 			confirmSuspicious,
 		);

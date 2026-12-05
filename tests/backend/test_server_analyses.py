@@ -388,3 +388,16 @@ def test_running_an_analysis_is_running_an_agent():
     )
     assert permission_for("GET", f"{base}/jobs/{{job_id}}", "insight") == "insight.read"
     assert permission_for("GET", f"{base}/report", "insight") == "insight.read"
+
+
+@pytest.mark.asyncio
+async def test_an_analysis_whose_runner_this_server_lacks_says_so(server):
+    from shared_features.analyses import start_analysis
+
+    # This server's runners are the fixture's: no flaky-test runner among them.
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await start_analysis("flaky-tests", _request(), {}, _scope(server), db)
+    assert refused.value.status_code == 409
+    assert "flaky" in refused.value.detail
+    assert (await _report("flaky-tests", _scope(server)))["job"] is None

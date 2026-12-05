@@ -54,6 +54,6 @@ describe("deleteLater", () => {
 		deleteLater(["a"], onFailed);
 		await vi.advanceTimersByTimeAsync(DEFERRED_DELETE_MS);
 		expect(hidden()).toEqual([]);
-		expect(onFailed).toHaveBeenCalledWith(expect.any(String));
+		expect(onFailed).toHaveBeenCalledWith([{ id: "a", title: "a", error: "locked" }]);
 	});
 });
