@@ -18,8 +18,9 @@ vi.mock("react-i18next", () => ({
 vi.mock("../../../hooks/useConfiguredProviders", () => ({
 	useConfiguredProviders: () => ({ providers: [{ name: "anthropic", label: "Anthropic" }] }),
 }));
+const { settings } = vi.hoisted(() => ({ settings: {} as Record<string, unknown> }));
 vi.mock("../../../stores/settings-store", () => ({
-	useSettingsStore: (select: (s: unknown) => unknown) => select({ settings: {} }),
+	useSettingsStore: (select: (s: unknown) => unknown) => select({ settings }),
 }));
 vi.mock("../../../../shared/utils/task-engine", () => ({
 	defaultEngineProvider: () => "anthropic",
@@ -104,6 +105,7 @@ const api = {
 
 beforeEach(() => {
 	for (const fn of Object.values(api)) fn.mockReset();
+	delete settings.codeMode;
 	api.onBenchEvent.mockImplementation(() => () => undefined);
 	api.getBenchStatus.mockResolvedValue({ success: true, data: STATUS });
 	api.getBenchCandidates.mockResolvedValue({ success: true, data: CANDIDATES });
@@ -163,6 +165,18 @@ describe("RepoBenchView", () => {
 			[{ provider: "anthropic", model: "claude-sonnet-4-6", effort: "medium" }],
 			{ "003-c": "ABCDEF1" },
 		);
+	});
+
+	it("measures code mode: each engine without it, then with it", async () => {
+		settings.codeMode = "auto";
+		render(<RepoBenchView projectId="p1" />);
+		await screen.findByText("Add mul");
+		await userEvent.click(screen.getAllByRole("checkbox")[0]);
+		await userEvent.click(screen.getByRole("checkbox", { name: "bench:new.codeMode.label" }));
+		await userEvent.click(screen.getByRole("button", { name: "bench:new.start" }));
+		await waitFor(() => expect(api.startBench).toHaveBeenCalled());
+		const engine = { provider: "anthropic", model: "claude-sonnet-4-6", effort: "medium" };
+		expect(api.startBench.mock.calls[0][2]).toEqual([engine, { ...engine, codeMode: "on" }]);
 	});
 
 	it("measures a candidate rule: each engine without it, then with it", async () => {

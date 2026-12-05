@@ -424,3 +424,89 @@ def test_a_linked_sample_is_not_sent(runner, tmp_path):
 
     assert "PRIVATE" not in context.text
     assert "<code_sample" not in context.text
+
+
+def _git_repo(root: Path) -> None:
+    import subprocess
+
+    subprocess.run(["git", "init", "-q", str(root)], check=True)
+    subprocess.run(["git", "-C", str(root), "add", "-A"], check=True)
+
+
+def test_git_lists_the_tracked_files_without_the_excluded_ones(runner, tmp_path):
+    write(tmp_path / "src" / "app.ts", BODY)
+    write(tmp_path / "node_modules" / "dep" / "index.js", BODY)
+    write(tmp_path / "dist" / "app.min.js", BODY)
+    _git_repo(tmp_path)
+
+    assert runner.list_project_files(tmp_path) == ["src/app.ts"]
+
+
+def test_the_walk_is_the_fallback_when_git_fails(runner, tmp_path, monkeypatch):
+    import foundation.git_executable as git_executable
+
+    def broken(*args, **kwargs):
+        raise OSError("git missing")
+
+    write(tmp_path / "a.py", "x = 1\n")
+    write(tmp_path / "b.py", "x = 1\n")
+    write(tmp_path / "c.py", "x = 1\n")
+    monkeypatch.setattr(git_executable, "run_git", broken)
+    monkeypatch.setattr(runner, "MAX_LISTED_FILES", 2)
+
+    assert runner.list_project_files(tmp_path) == ["a.py", "b.py"]
+
+
+def test_a_component_sample_may_be_a_component_file(runner):
+    extensions = runner._sample_extensions("typescript", "component")
+    assert set(runner.COMPONENT_EXTENSIONS) <= set(extensions)
+    assert (
+        runner._sample_extensions("python", "component")
+        == (runner.LANGUAGE_EXTENSIONS["python"])
+    )
+
+
+def test_a_sample_too_small_or_gone_is_not_picked(runner, tmp_path, monkeypatch):
+    write(tmp_path / "src" / "tiny.ts", "export const a = 1;\n")
+    assert (
+        runner.pick_sample(tmp_path, ["src/tiny.ts"], "typescript", "function") is None
+    )
+
+    monkeypatch.setattr(
+        runner, "project_file", lambda root, relative: tmp_path / "vanished.ts"
+    )
+    assert (
+        runner.pick_sample(tmp_path, ["src/vanished.ts"], "typescript", "function")
+        is None
+    )
+
+
+def test_the_prompt_says_where_the_language_came_from(runner):
+    detected = runner.SnippetContext(
+        text="ctx", language="go", language_source="detected"
+    )
+    assert "go (detected from the project's files)" in runner.build_user_prompt(
+        "function", "parse a date", detected
+    )
+    unknown = runner.SnippetContext(text="ctx", language="", language_source="default")
+    assert "the project's main language" in runner.build_user_prompt(
+        "function", "parse a date", unknown
+    )
+
+
+def test_an_unreadable_description_file_is_refused(
+    runner, monkeypatch, capsys, tmp_path
+):
+    argv = [
+        "--project-dir",
+        str(tmp_path),
+        "--snippet-type",
+        "function",
+        "--description-file",
+        str(tmp_path / "missing.txt"),
+    ]
+    code, out, seen = drive(runner, monkeypatch, capsys, argv, chunks=[ANSWER])
+    assert code == 1
+    [error] = [json.loads(e) for e in lines_with(out, runner.ERROR_MARKER)]
+    assert error["code"] == "invalid_input"
+    assert seen == {}

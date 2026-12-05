@@ -12,6 +12,7 @@ import { type AgentCliTool, isAgentCliTool } from "../types/agent-cli";
 import type { APIProfile } from "../types/profile";
 import { detectProvider } from "./provider-detection";
 import { gatewayMap } from "../constants/gateway-providers";
+import { AZURE_OPENAI_ID, AZURE_OPENAI_SETTINGS } from "../constants/azure-openai";
 
 export interface CanonicalProvider {
 	name: string;
@@ -125,6 +126,7 @@ export async function getStaticProviders(
 				deepseek: "globalDeepSeekApiKey",
 				grok: "globalGrokApiKey",
 				...gatewayMap((gateway) => gateway.settingsKey),
+				[AZURE_OPENAI_ID]: AZURE_OPENAI_SETTINGS.apiKey,
 				cursor: "globalCursorApiKey",
 				aws: "globalAwsAccessKey",
 				ollama: "globalOllamaApiUrl",

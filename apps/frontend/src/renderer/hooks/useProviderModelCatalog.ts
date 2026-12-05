@@ -4,7 +4,12 @@
  * release reaches the dropdowns without a code change. Static entries are
  * generated from the backend registry and are only an offline fallback.
  */
-import { useCallback, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
+import {
+	AZURE_OPENAI_ID,
+	parseAzureDeployments,
+} from "../../shared/constants/azure-openai";
+import { useAiAccountsStore } from "../stores/ai-accounts-store";
 import { useSettingsStore } from "../stores/settings-store";
 import {
 	dedupeModelCatalog,
@@ -12,6 +17,7 @@ import {
 	sortClaudeCatalog,
 } from "../../shared/constants/models";
 import { dedupeLocalCatalog } from "../../shared/utils/local-models";
+import { providerRegistry } from "../../shared/services/providerRegistry";
 import { localBackendFetch } from "../lib/local-backend";
 
 /**
@@ -88,6 +94,21 @@ const normalize = (provider: string) =>
 		llamacpp: "llama-cpp",
 	})[provider] ?? provider;
 const ttl = (provider: string) => (isLocal(provider) ? 30_000 : 15 * 60_000);
+/** Coding-agent CLIs: the CLI lists the models of the providers signed in to it. */
+const AGENT_CLIS = new Set(["opencode", "pi", "antigravity", "gemini-cli"]);
+/**
+ * Providers whose live answer is this account's own list. Adding the shipped
+ * list to it would offer models the account cannot call (Copilot answers
+ * `model_not_available_for_integrator`, a CLI `unknown model`).
+ */
+const ACCOUNT_SCOPED = new Set(["copilot", ...AGENT_CLIS]);
+/** The list each CLI ships with, offered when the CLI cannot be asked. */
+const CLI_SHIPPED = new Map(
+	providerRegistry
+		.getAllProviders()
+		.filter((p) => AGENT_CLIS.has(p.name))
+		.map((p) => [p.name, p.models]),
+);
 
 function prepareModels(
 	provider: string,
@@ -106,7 +127,18 @@ function prepareModels(
 					},
 				];
 	}
-	const fallback = getModelsForProvider(provider);
+	const fallback = CLI_SHIPPED.get(provider) ?? getModelsForProvider(provider);
+	if (
+		ACCOUNT_SCOPED.has(provider) &&
+		live.length &&
+		(source === "live" || source === "cache")
+	) {
+		// A CLI's ids are `provider/model` as the CLI wrote them: two spellings
+		// are two ids it accepts, never collapsed onto one.
+		return AGENT_CLIS.has(provider)
+			? [...live]
+			: dedupeModelCatalog<CatalogModel>([...live]);
+	}
 	const merged = dedupeModelCatalog<CatalogModel>([...live, ...fallback]);
 	if (provider === "anthropic") return sortClaudeCatalog(merged);
 	if (isLocal(provider)) {
@@ -145,9 +177,40 @@ function publish(
 	state.snapshot = { ...state.snapshot, ...patch };
 	for (const listener of state.listeners) listener();
 }
+/**
+ * Azure OpenAI's models: the deployments named on its provider page, read
+ * from the settings (an API key cannot list them, so nothing is fetched).
+ */
+/**
+ * Azure OpenAI's deployments, the default first: the default account's (Settings
+ * → AI accounts) when it has one, else the provider page's, then those of the
+ * other accounts, so a task pinned to one of them finds its own.
+ */
+function azureDeploymentNames(): string[] {
+	const page = parseAzureDeployments(useSettingsStore.getState().settings.globalAzureOpenAIDeployments);
+	const { accounts, defaults } = useAiAccountsStore.getState();
+	const azure = accounts.filter((account) => account.provider === AZURE_OPENAI_ID);
+	const chosen = azure.find((account) => account.id === defaults[AZURE_OPENAI_ID])?.deployments ?? [];
+	const others = azure.flatMap((account) => account.deployments ?? []);
+	return parseAzureDeployments([...chosen, ...page, ...others]);
+}
+function azureDeploymentModels(): CatalogModel[] {
+	return azureDeploymentNames().map((name) => ({ value: name, label: name, tier: "standard" }));
+}
+/** What the Azure list depends on in the accounts store, as one comparable value. */
+function azureAccountsKey(state: ReturnType<typeof useAiAccountsStore.getState>): string {
+	const azure = state.accounts.filter((account) => account.provider === AZURE_OPENAI_ID);
+	return `${state.defaults[AZURE_OPENAI_ID] ?? ""}|${azure.map((a) => a.deployments?.join(",") ?? "").join(";")}`;
+}
 async function load(provider: string, force = false): Promise<void> {
 	const state = stateFor(provider);
 	if (!provider) return;
+	if (provider === AZURE_OPENAI_ID) {
+		state.checkedAt = Date.now();
+		const models = azureDeploymentModels();
+		publish(state, { models, source: models.length ? "live" : "static", fetchedAt: Date.now(), error: null });
+		return;
+	}
 	if (state.pending) {
 		if (force) state.refreshAfterPending = true;
 		return state.pending;
@@ -235,7 +298,13 @@ export function useProviderModelCatalog(
 	provider: string,
 ): ProviderModelCatalog {
 	const authMode = useSettingsStore((s) => s.settings.globalOpenAIAuthMode);
+	const azureDeployments = useSettingsStore((s) => s.settings.globalAzureOpenAIDeployments);
+	const azureAccounts = useAiAccountsStore(azureAccountsKey);
 	const key = catalogKey(provider, authMode);
+	useEffect(() => {
+		// A change of the deployments on the provider page or of an Azure account.
+		if (key === AZURE_OPENAI_ID) void load(key, azureDeployments !== undefined || azureAccounts !== "|");
+	}, [key, azureDeployments, azureAccounts]);
 	const snapshot = useSyncExternalStore(
 		useCallback((listener) => subscribe(key, listener), [key]),
 		useCallback(() => stateFor(key).snapshot, [key]),

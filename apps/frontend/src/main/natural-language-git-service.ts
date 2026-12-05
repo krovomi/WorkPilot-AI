@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 
 /**
@@ -98,7 +100,7 @@ export class NaturalLanguageGitService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -167,37 +169,36 @@ export class NaturalLanguageGitService extends EventEmitter {
 		let stderrOutput = "";
 		let gitResult: NaturalLanguageGitResult | null = null;
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			const lines = text.split("\n");
-
-			for (const line of lines) {
-				// Check for the structured result marker
-				if (line.startsWith("__GIT_RESULT__:")) {
-					try {
-						const jsonStr = line.substring("__GIT_RESULT__:".length);
-						gitResult = JSON.parse(jsonStr);
-						this.emit("status", "Command executed");
-					} catch (parseErr) {
-						console.error(
-							"[NaturalLanguageGit] Failed to parse result:",
-							parseErr,
-						);
-					}
-				} else if (line.startsWith("__STATUS__:")) {
-					// Handle status updates
-					const status = line.substring("__STATUS__:".length);
-					this.emit("status", status);
-				} else if (line.startsWith("__ERROR__:")) {
-					// Handle error messages
-					const error = line.substring("__ERROR__:".length);
-					this.emit("error", error);
-				} else if (line.trim()) {
-					fullOutput += `${line}\n`;
-					this.emit("stream-chunk", `${line}\n`);
+		const stdoutLines = lineReader((line) => {
+			// Check for the structured result marker
+			if (line.startsWith("__GIT_RESULT__:")) {
+				try {
+					const jsonStr = line.substring("__GIT_RESULT__:".length);
+					gitResult = JSON.parse(jsonStr);
+					this.emit("status", "Command executed");
+				} catch (parseErr) {
+					console.error(
+						"[NaturalLanguageGit] Failed to parse result:",
+						parseErr,
+					);
 				}
+			} else if (line.startsWith("__STATUS__:")) {
+				// Handle status updates
+				const status = line.substring("__STATUS__:".length);
+				this.emit("status", status);
+			} else if (line.startsWith("__ERROR__:")) {
+				// Handle error messages
+				const error = line.substring("__ERROR__:".length);
+				this.emit("error", error);
+			} else if (line.trim()) {
+				fullOutput += `${line}\n`;
+				this.emit("stream-chunk", `${line}\n`);
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			const text = data.toString("utf-8");
@@ -206,8 +207,12 @@ export class NaturalLanguageGitService extends EventEmitter {
 			console.error("[NaturalLanguageGit]", text);
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 
 			if (code === 0 && gitResult) {
 				this.emit("complete", gitResult);
@@ -253,6 +258,7 @@ export class NaturalLanguageGitService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit("error", `Failed to start Git processor: ${err.message}`);
 		});

@@ -62,7 +62,20 @@ class Model:
         if self.fail:
             raise self.fail
         for block in self.blocks:
-            yield AgentMessage(role=MessageRole.ASSISTANT, content=[block])
+            # A (role, block) pair is a message of that role: a session's
+            # status lines come as SYSTEM messages.
+            role, block = (
+                block if isinstance(block, tuple) else (MessageRole.ASSISTANT, block)
+            )
+            yield AgentMessage(role=role, content=[block])
+
+
+class ChattyModel(Model):
+    """A client that prints for its log, as the local client does."""
+
+    async def query(self, prompt: str) -> None:
+        print("[LocalAgentClient] Starting Ollama session (model=llama3.3, 4 tools)")
+        await super().query(prompt)
 
 
 @pytest.fixture
@@ -81,6 +94,8 @@ def chat(project, tmp_path, monkeypatch, capsys):
         def create_agent_client(**kwargs):
             if start.fail_to_create:
                 raise start.fail_to_create
+            if start.on_create:
+                start.on_create()
             model.created_with = kwargs
             return model
 
@@ -110,6 +125,7 @@ def chat(project, tmp_path, monkeypatch, capsys):
     start.recorded = recorded
     start.record = None
     start.fail_to_create = None
+    start.on_create = None
     return start
 
 
@@ -142,6 +158,37 @@ class TestAnAnswer:
         assert markers(lines, "__TOOL_END__:") == [{"name": "Grep"}, {"name": "Read"}]
         assert "It is computed in src/cart.py." in lines
         assert lines[-1] == ""  # the answer ends on its own line
+
+    def test_only_the_answer_reaches_stdout(self, chat):
+        """What the client prints and the session's status lines are a log.
+
+        The app shows every stdout line as the answer: an Ollama chat showed
+        the client's session line, the sandbox event and the context size
+        above the model's text.
+        """
+        model = ChattyModel(
+            [
+                (MessageRole.SYSTEM, text("Context sent: ~1000 tokens")),
+                tool("read_file", {"path": "README.md"}),
+                result(),
+                text("It is a demo shop."),
+            ]
+        )
+        # Making the client prints the sandbox event, as core.client does.
+        chat.on_create = lambda: print('TASK_EVENT:{"type": "SANDBOX_STATUS"}')
+
+        code, lines, err = chat(model)
+
+        assert code == 0
+        assert lines == [
+            '__TOOL_START__:{"name": "read_file", "input": "README.md"}',
+            '__TOOL_END__:{"name": "read_file"}',
+            "It is a demo shop.",
+            "",
+        ]
+        assert "TASK_EVENT:" in err
+        assert "[LocalAgentClient] Starting Ollama session" in err
+        assert "Context sent: ~1000 tokens" in err
 
     def test_the_chat_runs_on_the_project_s_provider_with_its_read_tools(
         self, chat, project

@@ -57,5 +57,18 @@ describe("streamBase", () => {
 		expect(streamBase("https://x.io:8443", null)).toBe("wss://x.io:8765");
 		expect(streamBase("http://localhost:9000", "javascript:alert(1)")).toBe("ws://localhost:8765");
 		expect(streamBase("not a url", null)).toBeNull();
+		expect(streamBase("ftp://x.io", null)).toBeNull();
+	});
+
+	it("takes a plain ws address only toward this machine or the local network", () => {
+		expect(streamBase("http://192.168.1.4:9000", "ws://192.168.1.4:8765")).toBe("ws://192.168.1.4:8765");
+		expect(streamBase("http://localhost:9000", "ws://localhost:8765/")).toBe("ws://localhost:8765");
+		expect(streamBase("https://x.io", "ws://stream.x.io")).toBe("wss://x.io:8765");
+	});
+
+	it("ignores an advertised address it cannot read or that carries credentials", () => {
+		expect(streamBase("https://x.io", "wss://[bad")).toBe("wss://x.io:8765");
+		expect(streamBase("https://x.io", "wss://u:p@stream.x.io")).toBe("wss://x.io:8765");
+		expect(streamBase("https://x.io", 42)).toBe("wss://x.io:8765");
 	});
 });

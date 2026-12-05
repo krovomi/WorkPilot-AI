@@ -110,25 +110,6 @@ export function registerEnvSnapshotHandlers(): void {
 	);
 
 	ipcMain.handle(
-		IPC_CHANNELS.ENV_SNAPSHOT_GET,
-		async (
-			_evt,
-			{ projectPath, snapId }: { projectPath: string; snapId: string },
-		) => {
-			if (!projectPath || !snapId)
-				throw new Error("projectPath and snapId are required");
-			return runRunner([
-				"--command",
-				"get",
-				"--project-path",
-				projectPath,
-				"--snap-id",
-				snapId,
-			]);
-		},
-	);
-
-	ipcMain.handle(
 		IPC_CHANNELS.ENV_SNAPSHOT_REPLAY,
 		async (
 			_evt,

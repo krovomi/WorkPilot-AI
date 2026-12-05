@@ -20,6 +20,21 @@ export type ColorTheme =
 	| "neo"
 	| "forest";
 
+/** A colour theme the person made or imported (Settings, Theme): four `#rrggbb` colours over the default theme. */
+export interface CustomTheme {
+	id: string;
+	name: string;
+	description: string;
+	author: string;
+	colors: {
+		bg: string;
+		accent: string;
+		darkBg: string;
+		darkAccent: string;
+	};
+	createdAt: string;
+}
+
 // Developer tools preferences - IDE and terminal selection
 // Comprehensive list based on Stack Overflow Developer Survey 2024, JetBrains Survey, and market research
 export type SupportedIDE =
@@ -293,6 +308,8 @@ export interface AppSettings {
 	swarm?: import("./swarm").SwarmSettings;
 	/** Settings, Sandbox and Anomaly detection: sent to every agent process. */
 	agentSafety?: import("./agent-safety").AgentSafetySettings;
+	/** Settings, Agents: what a launch does with builds the last exit interrupted (ask when absent). */
+	interruptedTasksOnLaunch?: import("./interrupted-tasks").InterruptedLaunchPolicy;
 	/** Settings, Code mode: agents chain their tools in a script (off when absent). */
 	codeMode?: import("../utils/code-mode").CodeModeSetting;
 	/** Settings, Approval tiers: sent to the PR follow-through as WORKPILOT_APPROVALS. */
@@ -303,6 +320,10 @@ export interface AppSettings {
 	expressLane?: boolean;
 	theme: "light" | "dark" | "system";
 	colorTheme?: ColorTheme;
+	/** The person's own colour themes; stay on this computer (not sent to the server). */
+	customThemes?: CustomTheme[];
+	/** The custom theme in use, over `colorTheme`; null or absent: the built-in one. */
+	customThemeId?: string | null;
 	defaultModel: string;
 	agentFramework: string;
 	pythonPath?: string;
@@ -335,6 +356,10 @@ export interface AppSettings {
 	/** Default model of each gateway (an id of its catalogue, e.g. `org/model`). */
 	globalOpenRouterModel?: string;
 	globalHuggingFaceModel?: string;
+	/** Azure OpenAI (shared/constants/azure-openai.ts): key, resource URL, deployment names. */
+	globalAzureOpenAIApiKey?: string;
+	globalAzureOpenAIEndpoint?: string;
+	globalAzureOpenAIDeployments?: string;
 	/** Gateway routing (shared/constants/gateway-routing.ts). */
 	/** `""` is the gateway's own choice (a saved value that clears the option). */
 	openRouterSort?: "price" | "throughput" | "latency" | "";
@@ -356,6 +381,9 @@ export interface AppSettings {
 	onboardingCompleted?: boolean;
 	// Setup Hub home-screen banner dismissed by the user
 	setupBannerDismissed?: boolean;
+	// "Don't show again" on the unencrypted-secrets banner: the situation it
+	// was hidden for (SecureStorageBanner `bannerFingerprint`), so a new one shows
+	secureStorageBannerHidden?: string;
 	// Selected agent profile for preset model/thinking configurations
 	selectedAgentProfile?: string;
 	// Active LLM provider (e.g. 'anthropic', 'openai', 'google', 'ollama', ...)
@@ -427,6 +455,10 @@ export interface AppSettings {
 	kanbanAbandonClosedPrs?: boolean;
 	// Done cards archived after this many days: 0 (off, default), 7, 14 or 30
 	kanbanAutoArchiveDays?: number;
+	// Planner: start the automations' scheduler with the app (default on)
+	schedulerAutoStart?: boolean;
+	// Planner: seconds between two looks at the clock for due scheduled rules (5-120, default 30)
+	schedulerCheckSeconds?: number;
 	// « Interroger le tableau »: rank the tickets by meaning too (default auto)
 	boardAskSemantic?: "auto" | "local" | "off";
 	// « Interroger le tableau »: the sources read besides the cards (default all)

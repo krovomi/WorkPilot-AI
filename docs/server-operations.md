@@ -70,7 +70,7 @@ Le script :
 - crée `.env.server` (droits `600`) à partir de `server-env.example` et génère les trois secrets
   au premier passage, **jamais ensuite** : relancé pour changer d'hébergement, il garde les
   secrets et toutes vos lignes, et ne remplace que `WORKPILOT_HOSTING`,
-  `WORKPILOT_PUBLIC_BASE_URL` et `WORKPILOT_PUBLIC_STREAM_URL` ;
+  `WORKPILOT_PUBLIC_BASE_URL`, `WORKPILOT_PUBLIC_STREAM_URL` et `WORKPILOT_BIND_ADDRESS` ;
 - copie `Caddyfile.example` et `docker-compose.override.example.yml` s'il n'en existe pas de
   copie : le proxy est là dans les trois cas, car c'est lui qui rend le flux en direct joignable
   ([pourquoi](#pourquoi-le-proxy-partage-le-réseau-du-conteneur-api)). Une adresse en `http://`
@@ -317,11 +317,13 @@ Le bloc `environment:` du compose l'emporte sur `.env.server` pour `WORKPILOT_SE
 | `WORKPILOT_MAX_CONCURRENT_RUNS` | `3` | Plafond du serveur, runs et jobs ensemble : au-delà, ils attendent leur tour (`queued`). Plafond par organisation : onglet Quotas. |
 | `WORKPILOT_WS_URL` | `ws://127.0.0.1:8765` | Où l'API et les runs publient les événements du flux. Toujours la boucle locale. |
 | `WORKPILOT_HOSTING` | — | `public`, `lan` ou `local`, écrit par `configure.py` avec les deux adresses ci-dessous. Le serveur ne la lit pas : elle dit à qui relit `.env.server` quel choix ces adresses suivent. |
+| `WORKPILOT_BIND_ADDRESS` | `0.0.0.0` | L'interface de la machine où le compose publie ses ports. `configure.py` écrit `127.0.0.1` pour `local` (rien n'est joignable depuis le réseau), `0.0.0.0` sinon. |
 | `WORKPILOT_PUBLIC_BASE_URL` | — | L'adresse publique, sans `/` final : base des liens d'invitation (sans elle, le lien est relatif) et site du Caddyfile d'exemple. |
 | `WORKPILOT_PUBLIC_STREAM_URL` | — | L'adresse du flux donnée à l'app (`ws://` ou `wss://` seulement, toute autre valeur est ignorée). Sans elle, l'hôte de l'API sur le port 8765. Derrière le proxy d'exemple : `wss://<même hôte>`. |
 | `WORKPILOT_PUSH_ENABLED` | `false` | Notifications de l'app mobile (un run que vous avez lancé a réussi ou échoué) par le service push d'Expo (`exp.host`), qui les passe à Apple et Google : le nom du projet, le numéro de la carte, la phase et son résultat, jamais le texte d'une carte. Sans elle, rien ne sort du serveur. |
 | `WORKPILOT_NEEDS_YOU_ENABLED` | `false` | « Besoin de toi » sur le ntfy, le Telegram ou le Teams que chacun configure dans l'app (Réglages, Mes notifications du serveur) : un plan à approuver, un travail à revoir, un arrêt sur erreur, pour un run qu'il a lancé. Seuls le nom du projet et le numéro de la carte partent. Le serveur poste alors vers des hôtes choisis par ses utilisateurs, en https et jamais vers une adresse privée. Enregistrer un canal demande aussi `WORKPILOT_SECRETS_MASTER_KEY`. Sans elle, rien ne part. |
 | `WORKPILOT_GITLAB_HOSTS` | — (gitlab.com toujours) | Instances GitLab auto-hébergées, noms d'hôte séparés par des virgules, dont les projets montrent leurs vues GitLab avec le jeton de chacun ; un nom mal formé est ignoré et journalisé. Un projet cloné depuis un autre hôte n'en montre aucune. |
+| `WORKPILOT_JIRA_HOSTS` | — (sites Jira Cloud `*.atlassian.net` toujours) | Hôtes Jira Data Center / Server, noms d'hôte séparés par des virgules, où un projet peut lire et importer ses tickets avec le jeton Jira de chacun ; un nom mal formé est ignoré et journalisé. Un projet qui nomme un autre hôte n'a pas de Jira, et rien n'y est envoyé. |
 | `WORKPILOT_SENTRY_HOSTS` | — (sentry.io toujours) | Instances Sentry auto-hébergées, noms d'hôte séparés par des virgules, qu'une automatisation « incident de production » peut lire avec le jeton Sentry de chacun ; un nom mal formé est ignoré et journalisé. Une règle qui nomme un autre hôte échoue avant tout envoi. |
 | `WORKPILOT_JWT_ISSUER` | `workpilot` | Le `iss` des jetons ; le changer invalide les jetons d'accès en cours. |
 | `WORKPILOT_ACCESS_TOKEN_TTL_MINUTES` | `15` | Durée d'un jeton d'accès. Les permissions sont relues en base à chaque requête, pas portées par le jeton. |

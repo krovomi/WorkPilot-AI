@@ -166,17 +166,6 @@ class PairRoom:
             payload={},
         )
 
-    def set_role(self, user_id: str, role: Role) -> Operation:
-        with self._lock:
-            if user_id not in self._participants:
-                raise ValueError(f"unknown user {user_id!r}")
-            self._participants[user_id].role = role
-        return self._record_op(
-            kind=OperationKind.ROLE_CHANGE,
-            actor=user_id,
-            payload={"role": role.value},
-        )
-
     def participants(self) -> list[Participant]:
         with self._lock:
             return list(self._participants.values())

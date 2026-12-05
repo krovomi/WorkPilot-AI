@@ -1,3 +1,4 @@
+import i18n from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useShallow } from "zustand/react/shallow";
 import type {
@@ -6,6 +7,7 @@ import type {
 	PRReviewProgress,
 	PRReviewResult,
 } from "../../../../preload/api/modules/github-api";
+import type { ForgeBinding } from "../../../../shared/types";
 import {
 	startFollowupReview as storeStartFollowupReview,
 	startPRReview as storeStartPRReview,
@@ -36,6 +38,8 @@ interface UseGitHubPRsResult {
 	previousReviewResult: PRReviewResult | null;
 	isConnected: boolean;
 	repoFullName: string | null;
+	/** The saved repository against the project's remotes; null when unknown. */
+	repoBinding: ForgeBinding | null;
 	activePRReviews: number[]; // PR numbers currently being reviewed
 	hasMore: boolean; // True when 100 PRs returned (GitHub limit) - more may exist
 	selectPR: (prNumber: number | null) => void;
@@ -83,6 +87,7 @@ export function useGitHubPRs(
 	);
 	const [isConnected, setIsConnected] = useState(false);
 	const [repoFullName, setRepoFullName] = useState<string | null>(null);
+	const [repoBinding, setRepoBinding] = useState<ForgeBinding | null>(null);
 	const [hasMore, setHasMore] = useState(false);
 	const [isLoadingMore, setIsLoadingMore] = useState(false);
 	const [endCursor, setEndCursor] = useState<string | null>(null);
@@ -182,6 +187,7 @@ export function useGitHubPRs(
 			if (connectionResult.success && connectionResult.data) {
 				setIsConnected(connectionResult.data.connected);
 				setRepoFullName(connectionResult.data.repoFullName || null);
+				setRepoBinding(connectionResult.data.repoBinding ?? null);
 
 				if (connectionResult.data.connected) {
 					// Fetch PRs (returns up to 100 open PRs at once - GitHub GraphQL limit)
@@ -228,11 +234,12 @@ export function useGitHubPRs(
 			} else {
 				setIsConnected(false);
 				setRepoFullName(null);
-				setError(connectionResult.error || "Failed to check connection");
+				setRepoBinding(null);
+				setError(connectionResult.error || i18n.t("common:prReview.errors.checkConnection"));
 			}
 		} catch (err) {
 			if (currentProjectIdRef.current !== projectId) return;
-			setError(err instanceof Error ? err.message : "Failed to fetch PRs");
+			setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.fetchPRs"));
 			setIsConnected(false);
 		} finally {
 			if (currentProjectIdRef.current === projectId) setIsLoading(false);
@@ -262,6 +269,7 @@ export function useGitHubPRs(
 		fetchGenerationRef.current += 1;
 		// The header names the repository: never the previous project's one.
 		setRepoFullName(null);
+		setRepoBinding(null);
 		setError(null);
 		setHasMore(false);
 		setEndCursor(null);
@@ -515,7 +523,7 @@ export function useGitHubPRs(
 				requestGeneration === fetchGenerationRef.current
 			) {
 				setError(
-					err instanceof Error ? err.message : "Failed to load more PRs",
+					err instanceof Error ? err.message : i18n.t("common:prReview.errors.loadMore"),
 				);
 			}
 		} finally {
@@ -562,7 +570,7 @@ export function useGitHubPRs(
 				setError(
 					err instanceof Error
 						? err.message
-						: "Failed to check for new commits",
+						: i18n.t("common:prReview.errors.checkNewCommits"),
 				);
 				return { hasNewCommits: false, newCommitCount: 0 };
 			}
@@ -582,15 +590,15 @@ export function useGitHubPRs(
 				// Always update store state to exit the "reviewing" state
 				// Use different messages based on whether the process was found and killed
 				const message = success
-					? "Review cancelled by user"
-					: "Review stopped - process not found";
+					? i18n.t("common:prReview.errors.reviewCancelled")
+					: i18n.t("common:prReview.errors.reviewStopped");
 				usePRReviewStore
 					.getState()
 					.setPRReviewError(projectId, prNumber, message);
 				return success;
 			} catch (err) {
 				setError(
-					err instanceof Error ? err.message : "Failed to cancel review",
+					err instanceof Error ? err.message : i18n.t("common:prReview.errors.cancelReview"),
 				);
 				return false;
 			}
@@ -628,7 +636,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to post review");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.postReview"));
 				return false;
 			}
 		},
@@ -646,7 +654,7 @@ export function useGitHubPRs(
 					body,
 				);
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to post comment");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.postComment"));
 				return false;
 			}
 		},
@@ -672,7 +680,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to merge PR");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.merge"));
 				return false;
 			}
 		},
@@ -695,7 +703,7 @@ export function useGitHubPRs(
 				}
 				return success;
 			} catch (err) {
-				setError(err instanceof Error ? err.message : "Failed to assign user");
+				setError(err instanceof Error ? err.message : i18n.t("common:prReview.errors.assign"));
 				return false;
 			}
 		},
@@ -758,6 +766,7 @@ export function useGitHubPRs(
 		previousReviewResult,
 		isConnected,
 		repoFullName,
+		repoBinding,
 		activePRReviews,
 		hasMore,
 		selectPR,

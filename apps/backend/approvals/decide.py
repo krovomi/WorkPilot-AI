@@ -24,13 +24,13 @@ Pure: facts and a policy in, a decision out, no I/O. The order is the design:
 
 from __future__ import annotations
 
-from collections.abc import Callable, Iterable
+from collections.abc import Iterable
 
 from foundation.change_scope import is_text_only_path
 from security.guardrails import glob_to_regex
 
 from .conditions import evaluate
-from .facts import is_ci_file, is_dependency_file
+from .facts import is_ci_file, is_dependency_file, is_test_path
 from .model import (
     ACTION_BLOCKED,
     ACTION_HUMAN,
@@ -145,8 +145,15 @@ def _built_in(facts: PRFacts, policy: ApprovalPolicy, out: _Collector) -> None:
     deps = facts.type == "deps"
 
     sensitive = _hits(paths, _SENSITIVE + _compiled(policy.sensitive))
-    if sensitive:
-        out.add("sensitive_paths", Tier.LOCKED, "sensitive paths changed", sensitive)
+    sensitive_code = tuple(p for p in sensitive if not is_test_path(p))
+    if sensitive_code:
+        out.add(
+            "sensitive_paths", Tier.LOCKED, "sensitive paths changed", sensitive_code
+        )
+    elif sensitive:
+        out.add(
+            "sensitive_tests", Tier.HUMAN, "tests of sensitive code changed", sensitive
+        )
     protected = _hits(paths, _PROTECTED)
     if protected:
         out.add(
@@ -187,7 +194,13 @@ def _built_in(facts: PRFacts, policy: ApprovalPolicy, out: _Collector) -> None:
             f"{len(facts.layers)} {facts.layer_source} touched "
             f"(limit {policy.max_layers}): {', '.join(facts.layers[:6])}",
         )
-    code = [f for f in facts.files if not is_text_only_path(f.path)]
+    # Tests are kept out of the size: a change that adds many of them is no
+    # riskier for it, and CI still has to pass on them.
+    code = [
+        f
+        for f in facts.files
+        if not is_text_only_path(f.path) and not is_test_path(f.path)
+    ]
     if not deps and len(code) > policy.max_files:
         out.add(
             "size_files",
@@ -283,12 +296,7 @@ def _action(tier: Tier, facts: PRFacts, policy: ApprovalPolicy, out: _Collector)
     return ACTION_MERGE
 
 
-def decide(
-    facts: PRFacts,
-    policy: ApprovalPolicy,
-    *,
-    extra: Callable[[PRFacts, _Collector], None] | None = None,
-) -> Decision:
+def decide(facts: PRFacts, policy: ApprovalPolicy) -> Decision:
     """The tier of ``facts`` under ``policy``, and the action it allows now."""
     out = _Collector()
     if policy.errors:
@@ -307,8 +315,6 @@ def decide(
         )
     _built_in(facts, policy, out)
     _rules(facts, policy, out)
-    if extra is not None:
-        extra(facts, out)
     action = _action(out.tier, facts, policy, out)
     if policy.mode == MODE_OFF and action == ACTION_MERGE:
         action = ACTION_HUMAN

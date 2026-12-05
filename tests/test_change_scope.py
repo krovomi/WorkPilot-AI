@@ -270,3 +270,100 @@ def test_fix_requests_forbid_placeholder_tests():
     assert "this task changed" in _load_prompt_file("qa_reviewer.md")
     request = render_coverage_fix_request(evaluate_coverage({}, 100))
     assert "test factice" in request
+
+
+@pytest.mark.parametrize(
+    ("numstat", "names"),
+    [
+        ("docs/{old.md => new.md}", ("docs/old.md", "docs/new.md")),
+        ("{ => sub}/app.py", ("app.py", "sub/app.py")),
+        ("src/{a => }/x.py", ("src/a/x.py", "src/x.py")),
+        ("old.py => new.py", ("old.py", "new.py")),
+    ],
+)
+def test_a_rename_gives_both_real_names(numstat, names):
+    from foundation.change_scope import _renamed_paths
+
+    assert _renamed_paths(numstat) == names
+
+
+def test_a_renamed_doc_in_a_folder_stays_a_doc_change(repo):
+    (repo / "docs").mkdir()
+    (repo / "docs" / "old.md").write_text("a\nb\nc\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "doc")
+    _git(repo, "branch", "-f", "main")
+    _git(repo, "mv", "docs/old.md", "docs/new.md")
+    (repo / "docs" / "new.md").write_text("a\nb\nc\nd\n", encoding="utf-8")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "rename")
+
+    scope = change_scope(repo, "main")
+
+    assert set(scope.files) == {"docs/old.md", "docs/new.md"}
+    assert not scope.touches_code
+
+
+def test_a_renamed_binary_file_is_never_text_only(repo):
+    (repo / "logo.png").write_bytes(b"\x89PNG\x00\x01")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "logo")
+    _git(repo, "branch", "-f", "main")
+    (repo / "img").mkdir()
+    _git(repo, "mv", "logo.png", "img/logo.png")
+    (repo / "img" / "logo.png").write_bytes(b"\x89PNG\x00\x02")
+    _git(repo, "add", ".")
+    _git(repo, "commit", "-q", "-m", "move")
+
+    assert not change_scope(repo, "main").is_light
+
+
+def test_files_that_cannot_be_read_are_treated_with_doubt(repo, monkeypatch):
+    from foundation import change_scope as cs
+
+    (repo / "lib.rs").write_text("fn main() {}\n", encoding="utf-8")
+
+    def refuse(*_args, **_kwargs):
+        raise PermissionError("locked")
+
+    monkeypatch.setattr("builtins.open", refuse)
+    assert cs._untracked_lines(repo, "lib.rs") == LIGHT_MAX_CHANGED_LINES + 1
+    assert cs._generated_header(repo, "lib.rs") is True
+    assert cs._inline_test_files(repo, ["lib.rs"]) == frozenset()
+
+
+def test_a_failing_git_listing_is_full(repo, monkeypatch):
+    from foundation import change_scope as cs
+    from foundation import git_executable
+
+    real = git_executable.run_git
+
+    def run_git(args, **kwargs):
+        if args[0] == "ls-files":
+            return subprocess.CompletedProcess(args, 128, stdout="", stderr="")
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(git_executable, "run_git", run_git)
+    scope = cs.change_scope(repo, "main")
+    assert not scope.is_light
+    assert scope.base
+
+
+def test_an_odd_numstat_row_and_an_unreadable_new_file(repo, monkeypatch):
+    from foundation import change_scope as cs
+    from foundation import git_executable
+
+    real = git_executable.run_git
+
+    def run_git(args, **kwargs):
+        if args[:2] == ["diff", "--numstat"]:
+            return subprocess.CompletedProcess(args, 0, stdout="garbage\n", stderr="")
+        return real(args, **kwargs)
+
+    monkeypatch.setattr(git_executable, "run_git", run_git)
+    (repo / "notes.txt").write_text("hello\n", encoding="utf-8")
+    scope = cs.change_scope(repo, "main")
+    assert scope.files == ("notes.txt",)
+
+    (repo / "notes.txt").unlink()
+    assert "notes.txt" not in change_diff(repo, scope, 10_000)

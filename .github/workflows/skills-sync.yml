@@ -50,7 +50,7 @@ jobs:
           python-version: '3.12'
 
       - name: Install PyYAML
-        run: pip install "PyYAML>=6.0"
+        run: pip install PyYAML==6.0.4
 
       # Classification compares the pack before and after the fetch, so the
       # "before" has to be on disk. A vendored pack commits only its pack.json,

@@ -33,7 +33,7 @@ Manages task lifecycle and execution:
 - `TASK_UPDATE_STATUS` - Update task status
 - `TASK_RECOVER_STUCK` - Recover stuck tasks
 - `TASK_CHECK_RUNNING` - Check if task is running
-- `TASK_ARCHIVE` / `TASK_UNARCHIVE` - Archive management
+- `TASK_ARCHIVE` - Archive management
 - Worktree operations (status, diff, merge, discard)
 - Task logs (get, watch, unwatch)
 
@@ -77,7 +77,6 @@ AI-powered ideation system:
 - `IDEATION_GENERATE` - Generate ideas with AI
 - `IDEATION_REFRESH` - Refresh ideas
 - `IDEATION_STOP` - Stop generation
-- `IDEATION_UPDATE_IDEA` - Update idea
 - `IDEATION_CONVERT_TO_TASK` - Convert idea to task
 - `IDEATION_DISMISS` / `IDEATION_DISMISS_ALL` - Dismiss ideas
 
@@ -92,7 +91,6 @@ AI insights chat system:
 #### `changelog-handlers.ts` (8.2KB)
 Changelog generation:
 - `CHANGELOG_GET_DONE_TASKS` - Get completed tasks
-- `CHANGELOG_LOAD_TASK_SPECS` - Load task specifications
 - `CHANGELOG_GENERATE` - Generate changelog with AI
 - `CHANGELOG_SAVE` - Save changelog
 - `CHANGELOG_READ_EXISTING` - Read existing changelog
@@ -103,7 +101,6 @@ Changelog generation:
 Project context and memory:
 - `CONTEXT_GET` - Get project context
 - `CONTEXT_REFRESH_INDEX` - Refresh project index
-- `CONTEXT_MEMORY_STATUS` - Get the shared brain memory status
 - `CONTEXT_SEARCH_MEMORIES` - Search memory episodes
 - `CONTEXT_GET_MEMORIES` - Get memory episodes
 
@@ -111,9 +108,7 @@ Project context and memory:
 
 #### `github-handlers.ts` (23KB)
 GitHub integration:
-- `GITHUB_GET_REPOSITORIES` - List repositories
 - `GITHUB_GET_ISSUES` - List issues
-- `GITHUB_GET_ISSUE` - Get single issue
 - `GITHUB_CHECK_CONNECTION` - Test connection
 - `GITHUB_INVESTIGATE_ISSUE` - AI investigation
 - `GITHUB_IMPORT_ISSUES` - Import issues as tasks

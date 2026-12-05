@@ -2,8 +2,7 @@
  * @vitest-environment node
  *
  * The Self-Healing handlers check what the renderer sends before the runner
- * starts or the config file is written: ids, modes, sources, settings. A
- * production source's settings reach the runner on stdin.
+ * starts or the config file is written: ids, modes and settings.
  */
 import { EventEmitter } from "node:events";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -46,7 +45,7 @@ vi.mock("node:child_process", async (original) => ({
 	},
 }));
 
-import { INVALID_INPUT, modeConfig, sourceConfig } from "../self-healing-inputs";
+import { INVALID_INPUT, modeConfig } from "../self-healing-inputs";
 import { registerSelfHealingHandlers } from "../self-healing-handlers";
 
 function call(channel: string, ...args: unknown[]): Promise<unknown> {
@@ -65,7 +64,7 @@ describe("Self-Healing handler inputs", () => {
 		state.handlers.clear();
 		state.spawns = [];
 		state.stdout = "{}";
-		registerSelfHealingHandlers(() => null);
+		registerSelfHealingHandlers();
 	});
 
 	afterEach(() => {
@@ -76,28 +75,11 @@ describe("Self-Healing handler inputs", () => {
 		IPC_CHANNELS.SELF_HEALING_TRIGGER_FIX,
 		IPC_CHANNELS.SELF_HEALING_DISMISS_INCIDENT,
 		IPC_CHANNELS.SELF_HEALING_RETRY_INCIDENT,
-		IPC_CHANNELS.SELF_HEALING_CANCEL_OPERATION,
 	])("%s refuses an id that is not one, and starts nothing", async (channel) => {
 		for (const id of HOSTILE_IDS) {
 			expect(await call(channel, project, id)).toEqual(INVALID_INPUT);
 		}
 		expect(state.spawns).toEqual([]);
-	});
-
-	it("keeps an incident id to 64 characters, an operation id to 128", async () => {
-		expect(await call(IPC_CHANNELS.SELF_HEALING_DISMISS_INCIDENT, project, "a".repeat(65))).toEqual(INVALID_INPUT);
-		expect(state.spawns).toEqual([]);
-		await call(IPC_CHANNELS.SELF_HEALING_CANCEL_OPERATION, project, "a".repeat(128));
-		expect(state.spawns).toHaveLength(1);
-	});
-
-	it("passes a well-formed incident id to the runner", async () => {
-		await call(IPC_CHANNELS.SELF_HEALING_DISMISS_INCIDENT, project, "0123456789ab");
-		await call(IPC_CHANNELS.SELF_HEALING_CANCEL_OPERATION, project, "op-0123456789ab");
-		expect(state.spawns.map((s) => s.args.slice(-3))).toEqual([
-			["dismiss", "--incident-id", "0123456789ab"],
-			["cancel", "--operation-id", "op-0123456789ab"],
-		]);
 	});
 
 	it.each([IPC_CHANNELS.SELF_HEALING_TRIGGER_FIX, IPC_CHANNELS.SELF_HEALING_RETRY_INCIDENT])(
@@ -153,63 +135,15 @@ describe("Self-Healing handler inputs", () => {
 		]);
 	});
 
-	it("sends a production source's settings on stdin, and only the four it reads", async () => {
-		state.stdout = '{"success": true, "source": "sentry"}';
-		const answer = await call(IPC_CHANNELS.SELF_HEALING_PRODUCTION_CONNECT, project, {
-			source: "sentry",
-			server_url: "https://sentry.example",
-			api_key: "placeholder-key",
-			project_id: "p1",
-			environment: "",
-			extra: "dropped",
-		});
-		expect(answer).toEqual({ success: true, source: "sentry" });
-		const [spawned] = state.spawns;
-		expect(spawned.args.slice(-5)).toEqual(["connect", "--source", "sentry", "--config", "-"]);
-		expect(spawned.args.join(" ")).not.toContain("placeholder-key");
-		expect(spawned.options.stdio).toEqual(["pipe", "pipe", "pipe"]);
-		expect(JSON.parse(spawned.stdin[0])).toEqual({
-			source: "sentry",
-			server_url: "https://sentry.example",
-			api_key: "placeholder-key",
-			project_id: "p1",
-		});
-	});
-
-	it.each([
-		null,
-		"sentry",
-		{ source: "splunk" },
-		{ source: "sentry", server_url: "file:///etc/hosts" },
-		{ source: "sentry", server_url: "not a url" },
-		{ source: "sentry", api_key: "a\nb" },
-		{ source: "sentry", project_id: 42 },
-	])("refuses the production source %j", async (config) => {
-		expect(await call(IPC_CHANNELS.SELF_HEALING_PRODUCTION_CONNECT, project, config)).toEqual(INVALID_INPUT);
+	it("keeps an incident id to 64 characters, and passes a well-formed one to the runner", async () => {
+		expect(await call(IPC_CHANNELS.SELF_HEALING_DISMISS_INCIDENT, project, "a".repeat(65))).toEqual(INVALID_INPUT);
 		expect(state.spawns).toEqual([]);
+		await call(IPC_CHANNELS.SELF_HEALING_DISMISS_INCIDENT, project, "0123456789ab");
+		expect(state.spawns.map((s) => s.args.slice(-3))).toEqual([["dismiss", "--incident-id", "0123456789ab"]]);
 	});
 
-	it("disconnects a known source only", async () => {
-		expect(await call(IPC_CHANNELS.SELF_HEALING_PRODUCTION_DISCONNECT, project, "--source")).toEqual(
-			INVALID_INPUT,
-		);
-		expect(state.spawns).toEqual([]);
-		state.stdout = '{"success": true}';
-		await call(IPC_CHANNELS.SELF_HEALING_PRODUCTION_DISCONNECT, project, "datadog");
-		expect(state.spawns[0].args.slice(-3)).toEqual(["disconnect", "--source", "datadog"]);
-		expect(state.spawns[0].options.stdio).toEqual(["ignore", "pipe", "pipe"]);
-	});
-
-	it("takes settings without a prototype, and a source without a server URL", () => {
+	it("takes settings without a prototype", () => {
 		const bare = Object.assign(Object.create(null), { enabled: true });
 		expect(modeConfig(bare)).toEqual({ enabled: true });
-		expect(sourceConfig({ source: "pagerduty", api_key: "placeholder-key" })).toEqual({
-			source: "pagerduty",
-			api_key: "placeholder-key",
-		});
-		expect(sourceConfig({ source: "sentry", server_url: "http://sentry.local" })).toEqual({
-			source: "sentry",
-			server_url: "http://sentry.local",
-		});
 	});
 });

@@ -63,8 +63,6 @@
 		"versionLabel": "Since version",
 		"sinceVersionDescription": "All commits since this version will be included",
 		"includeMergeCommits": "Include merge commits",
-		"loadingBranches": "Loading branches...",
-		"loadingTags": "Loading tags...",
 		"loadingCommits": "Loading commits...",
 		"noCommits": "No commits found",
 		"commitsFound_one": "{{count}} commit found",
@@ -101,38 +99,7 @@
 		"customInstructionsPlaceholder": "Add any special instructions for the AI...",
 		"customInstructionsHelp": "Optional. Guide the AI on tone, specific details to include, etc.",
 		"generating": "Generating...",
-		"generateChangelog": "Generate Changelog",
-		"formats": {
-			"keepAChangelog": "Keep a Changelog",
-			"keepAChangelogDesc": "Structured format with Added/Changed/Fixed/Removed sections",
-			"simpleList": "Simple List",
-			"simpleListDesc": "Clean bulleted list with categories",
-			"githubRelease": "GitHub Release",
-			"githubReleaseDesc": "GitHub-style release notes"
-		},
-		"audiences": {
-			"technical": "Technical",
-			"technicalDesc": "Detailed technical changes for developers",
-			"userFacing": "User-Facing",
-			"userFacingDesc": "Clear, non-technical descriptions for end users",
-			"marketing": "Marketing",
-			"marketingDesc": "Value-focused copy emphasizing benefits"
-		},
-		"emojiLevels": {
-			"none": "None",
-			"noneDesc": "No emojis",
-			"little": "Headings Only",
-			"littleDesc": "Emojis on section headings only",
-			"medium": "Headings + Highlights",
-			"mediumDesc": "Emojis on headings and key items",
-			"high": "Everything",
-			"highDesc": "Emojis on headings and every line"
-		},
-		"emojiLevelLabel": "Emoji Level",
-		"customInstructionsLabelOld": "Custom Instructions (optional)",
-		"customInstructionsPlaceholderOld": "Add any specific instructions for changelog generation...",
-		"showAdvanced": "Show Advanced Options",
-		"hideAdvanced": "Hide Advanced Options"
+		"generateChangelog": "Generate Changelog"
 	},
 	"preview": {
 		"title": "Preview",
@@ -145,10 +112,6 @@
 	},
 	"generation": {
 		"stages": {
-			"loadingSpecs": "Loading spec files...",
-			"loadingCommits": "Loading commits...",
-			"generating": "Generating changelog...",
-			"formatting": "Formatting output...",
 			"complete": "Complete",
 			"error": "Error"
 		},
@@ -156,12 +119,7 @@
 	},
 	"release": {
 		"title": "Release Complete",
-		"success": "Your changelog has been generated and saved!",
-		"archiveTitle": "Archive Completed Tasks",
-		"archiveNote": "Archived tasks will be moved to version {{version}} and won't appear in future changelog selections.",
-		"archiveYes": "Yes, Archive Tasks",
-		"archiveNo": "No, Keep Tasks",
-		"viewChangelog": "View CHANGELOG.md"
+		"success": "Your changelog has been generated and saved!"
 	},
 	"errors": {
 		"imageInvalidType": "Invalid image type. Allowed: {{types}}",
@@ -213,6 +171,7 @@
 		"pasteImages": "Paste images into the description to save them to the changelog",
 		"placeholder": "Generated changelog will appear here...",
 		"empty": "Click \"Generate Changelog\" to create release notes.",
+		"imageNeedsProject": "Images of a local project only",
 		"imageNotFound": "Image not found",
 		"copied": "Copied!",
 		"copyShort": "Copy",

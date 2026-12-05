@@ -29,6 +29,7 @@ import {
 	readChangeContent,
 } from "./live-companion-watch";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 const CONFIG_DIR = path.join(os.homedir(), ".workpilot", "live_companion");
 const CONFIG_FILE = path.join(CONFIG_DIR, "config.json");
@@ -200,8 +201,10 @@ export class LiveCompanionService extends EventEmitter {
 			});
 			this.watcher = watcher;
 
+			// One spelling on every OS ("src/a.ts"): the same file is one entry,
+			// and the path the page and the backend see is the repository's.
 			const relative = (file: string) =>
-				path.relative(projectDir, path.resolve(projectDir, file));
+				path.relative(projectDir, path.resolve(projectDir, file)).split(path.sep).join("/");
 			watcher.on("change", (file: string) =>
 				this.handleFileChange(projectDir, relative(file), "modified"),
 			);
@@ -266,7 +269,7 @@ export class LiveCompanionService extends EventEmitter {
 		}
 
 		if (this.activeProcess) {
-			this.activeProcess.kill();
+			killProcessGracefully(this.activeProcess);
 			this.activeProcess = null;
 		}
 

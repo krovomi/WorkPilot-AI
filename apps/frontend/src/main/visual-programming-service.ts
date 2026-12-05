@@ -1,6 +1,8 @@
 import { EventEmitter } from "node:events";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
+import path from "node:path";
 import { runOneShotLLM } from "./oneshot-llm";
+import { resolveInProject } from "./security/renderer-path";
 import { GeneratedFileStream } from "./visual-programming-stream";
 
 export interface GeneratedFile {
@@ -207,13 +209,16 @@ export class VisualProgrammingService extends EventEmitter {
 			this.emit("error", "filePath is required for code-to-visual");
 			return;
 		}
-		if (!existsSync(request.filePath)) {
-			this.emit("error", `File not found: ${request.filePath}`);
+		// The renderer names the file (rule S6): it is read only inside a
+		// registered project or a folder the user picked, links resolved.
+		const filePath = resolveInProject(request.filePath, "file");
+		if (!filePath) {
+			this.emit("error", "File not found in an open project.");
 			return;
 		}
 		let source: string;
 		try {
-			source = readFileSync(request.filePath, "utf-8");
+			source = readFileSync(filePath, "utf-8");
 		} catch (err) {
 			this.emit(
 				"error",
@@ -221,7 +226,7 @@ export class VisualProgrammingService extends EventEmitter {
 			);
 			return;
 		}
-		const fileName = request.filePath.split(/[\\/]/).pop() ?? request.filePath;
+		const fileName = path.basename(filePath);
 
 		this.emit("status", `Analyzing ${fileName}...`);
 		const prompt = buildCodeToVisualPrompt(source, fileName);

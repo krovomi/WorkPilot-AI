@@ -34,3 +34,36 @@ export function sameEndpoint(a: string | undefined, b: string | undefined): bool
 		(url ?? "").trim().replace(/\/+$/, "").toLowerCase();
 	return normalize(a) === normalize(b);
 }
+
+/** A stored secret and the `.env` key of the address it is sent to. */
+export interface SecretEndpoint {
+	secret: string;
+	endpoint: string;
+	/** Where the secret goes when no address is set (GitLab: gitlab.com). */
+	defaultEndpoint?: string;
+}
+
+/** What a settings save is told when it would send a kept secret elsewhere. */
+export const SECRET_FOR_NEW_ADDRESS = "Enter the token again for the new address";
+
+/**
+ * The first secret of `pairs` that `after` keeps exactly as `before` stored
+ * it while its address changes, or null. A secret kept behind the mask only
+ * goes back to the address it was saved for; one saved with no address (and
+ * no default) is not bound to any yet.
+ */
+export function secretKeptForNewAddress(
+	pairs: readonly SecretEndpoint[],
+	before: Readonly<Record<string, string | undefined>>,
+	after: Readonly<Record<string, string | undefined>>,
+): string | null {
+	for (const { secret, endpoint, defaultEndpoint } of pairs) {
+		const stored = before[secret];
+		if (!stored || after[secret] !== stored) continue;
+		const from = before[endpoint]?.trim() || defaultEndpoint;
+		if (!from) continue;
+		const to = after[endpoint]?.trim() || defaultEndpoint;
+		if (!sameEndpoint(from, to)) return secret;
+	}
+	return null;
+}

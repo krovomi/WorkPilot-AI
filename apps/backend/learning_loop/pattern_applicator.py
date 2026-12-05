@@ -137,14 +137,6 @@ class PatternApplicator:
             lines.append("")
         return "\n".join(lines)
 
-    def get_applied_pattern_ids(self, phase: str) -> list[str]:
-        """Get pattern IDs that would be applied for the given phase."""
-        patterns = self.storage.get_patterns_for_phase(
-            phase, min_confidence=self.MIN_CONFIDENCE
-        )
-        patterns.sort(key=lambda p: p.confidence, reverse=True)
-        return [p.pattern_id for p in patterns[: self.MAX_TOTAL_PATTERNS]]
-
     def record_outcome(self, pattern_ids: list[str], success: bool) -> None:
         """Record the outcome of a build where patterns were applied."""
         self.storage.record_outcome(pattern_ids, success)

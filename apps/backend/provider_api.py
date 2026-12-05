@@ -13,12 +13,18 @@ from contextlib import asynccontextmanager
 # SDK-backed endpoint would fail with "Failed to start Claude Code" without
 # this fix.
 # Safe no-op on Linux/macOS where the policy attribute doesn't exist.
-if sys.platform == "win32":
+from foundation.platform import is_windows as _is_windows
+
+
+def _use_the_proactor_loop_on_windows() -> None:
     import asyncio as _asyncio
 
     _policy_cls = getattr(_asyncio, "WindowsProactorEventLoopPolicy", None)
-    if _policy_cls is not None:
+    if _is_windows() and _policy_cls is not None:
         _asyncio.set_event_loop_policy(_policy_cls())
+
+
+_use_the_proactor_loop_on_windows()
 
 logging.basicConfig(level=logging.INFO, stream=sys.stdout, force=True)
 
@@ -48,6 +54,9 @@ from typing import Annotated, Any
 from urllib.parse import urlparse
 
 import httpx
+from azure_openai_provider import check_key as check_azure_openai_key
+from azure_openai_provider import env_config as azure_openai_env_config
+from azure_openai_provider import is_azure_openai
 from fastapi import APIRouter, Body, Depends, FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from foundation.loopback_host import LoopbackHostOnly
@@ -303,15 +312,11 @@ from server.ratelimit import limiter  # noqa: E402
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# The app's pages never call the API from the browser: the renderer goes
+# through the main process (`local-backend-handlers.ts`), which sends no
+# `Origin`. A page served on a local port (a project's dev server) is not
+# one of the API's; a person who wants one adds it below.
 _ALLOWED_ORIGINS = [
-    "http://localhost",
-    "http://localhost:3000",
-    "http://localhost:5173",
-    "http://localhost:5174",
-    "http://127.0.0.1",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:5173",
-    "http://127.0.0.1:5174",
     "app://.",  # Electron custom protocol
     "file://",  # Electron file:// protocol
 ]
@@ -347,7 +352,11 @@ app.add_middleware(
     ],
 )
 if not _SERVER_MODE_ACTIVE:  # the local API answers only what is addressed to it
-    app.add_middleware(LoopbackHostOnly, extra_origins=_EXTRA_ORIGINS)
+    app.add_middleware(
+        LoopbackHostOnly,
+        extra_origins=_EXTRA_ORIGINS,
+        allowed_origins=_ALLOWED_ORIGINS,
+    )
 
 
 def _get_anthropic_token() -> str | None:
@@ -436,6 +445,8 @@ def get_env_provider_config(name: str) -> dict | None:
 
     if name in GATEWAYS:  # OpenRouter, Hugging Face (gateway_providers.py)
         return gateway_env_config(name, get_default(name))
+    if is_azure_openai(name):  # the person's resource (azure_openai_provider.py)
+        return azure_openai_env_config()
     # Meta (LLaMA) — via Together AI or Replicate
     if name == "meta" and os.getenv("META_API_KEY"):
         default_model = get_default("meta")
@@ -979,6 +990,14 @@ async def test_provider_api_key(request: Request, provider: str, payload: dict):
 
     if provider in GATEWAYS:  # their /models answers any key: ask the account
         return await _test_bearer(KEY_CHECK_URLS[provider], api_key, provider)
+    if is_azure_openai(provider):
+        # The endpoint is the person's resource: only an Azure OpenAI host
+        # is asked (`normalize_endpoint`), then the deployment named.
+        result = await check_azure_openai_key(
+            api_key, base_url, payload.get("deployment")
+        )
+        set_validated(provider, api_key, bool(result["success"]))
+        return result
     # --- Windsurf (Codeium) ---
     if provider == "windsurf":
         oauth_token = payload.get("oauth_token") or payload.get("api_key")
@@ -1951,12 +1970,11 @@ _mount(worktree_recipe_router, "worktree_recipe")
 if __name__ == "__main__":
     import uvicorn
 
-    try:
-        from dotenv import load_dotenv
+    # python-dotenv is a requirement: the API's imports already refuse to run
+    # without it (cli.utils.import_dotenv), so no fallback here.
+    from dotenv import load_dotenv
 
-        load_dotenv()
-    except ImportError:
-        pass
+    load_dotenv()
     port = int(os.getenv("BACKEND_PORT", 9000))
     uvicorn.run(
         "provider_api:app",

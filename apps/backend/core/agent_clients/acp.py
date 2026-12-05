@@ -942,7 +942,9 @@ class AcpAgentClient(CliSubprocessAgentClient):
         if task is None or not task.done():
             return ""
         try:
-            return safe_error_text(task.result().decode("utf-8", "replace"))
+            text = task.result().decode("utf-8", "replace").strip()
+            # Nothing printed is nothing to add, not an "unknown error".
+            return safe_error_text(text) if text else ""
         except (asyncio.CancelledError, Exception):  # noqa: BLE001 - diagnostics only
             return ""
 

@@ -381,6 +381,9 @@ function parseTypeDecl(text: string, language: Language): TypeDecl | null {
 	if (language === "csharp" || language === "jvm") {
 		const m = JVM_CS_TYPE.exec(text);
 		if (!m) return null;
+		// `object` ne déclare un type qu'en Kotlin ; en C#, `public object Map()`
+		// est une méthode qui rend un `object`.
+		if (m[1] === "object" && language === "csharp") return null;
 		const rest = m[3] ?? "";
 		const kind = kindFromKeyword(m[1] ?? "class");
 		let positional: TypeDecl["positional"];
@@ -466,6 +469,8 @@ const CS_FIELD = new RegExp(
 );
 const KOTLIN_PROPERTY =
 	/^\s*(?:(?:private|public|internal|protected|override|open|lateinit|const)\s+)*(?:val|var)\s+([A-Za-z_]\w*)/;
+const KOTLIN_METHOD =
+	/^\s*(?:(?:private|public|internal|protected|override|open|abstract|final|suspend|inline|operator|infix|tailrec)\s+)*fun\s+(?:<[^>]*>\s*)?(?:[\w.]+\.)?([A-Za-z_]\w*)\s*\(/;
 const JAVA_FIELD =
 	/^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?:(?:private|public|protected|static|final|transient)\s+)+[\w<>[\],.?]+\s+([A-Za-z_]\w*)\s*(?:=|;)/;
 
@@ -565,6 +570,9 @@ function parseMember(
 		// variable locale, pas une propriété.
 		const kotlin = /;\s*$/.test(text) ? undefined : KOTLIN_PROPERTY.exec(text)?.[1];
 		if (kotlin) return accept(kotlin, "property");
+		// `fun` : une méthode Kotlin, que ses modificateurs soient écrits ou non.
+		const kotlinMethod = KOTLIN_METHOD.exec(text)?.[1];
+		if (kotlinMethod) return accept(kotlinMethod, "method");
 		const method = CS_METHOD.exec(text)?.[1];
 		if (method)
 			return accept(method, owner && method === owner.name ? "constructor" : "method");
@@ -931,6 +939,7 @@ function draftsForFile(file: ChangeGraphFile, subtaskIds: string[]): Draft[] {
 		if (language === "python" && owner && /^\S/.test(line.text) && !member) {
 			owner = null;
 			current = null;
+			currentMember = null;
 		}
 
 		if (!owner) {
@@ -1012,10 +1021,14 @@ function finaliseDraft(draft: Draft) {
 	}
 
 	const members: MemberChange[] = [];
+	// Un symbole supprimé part avec tout ce qu'il portait : aucun membre à lister.
+	if (node.status === "deleted") {
+		node.members = members;
+		return;
+	}
 	for (const [name, { kind, sides, positional }] of draft.memberSides) {
 		const added = sides.has("+");
 		const removed = sides.has("-");
-		if (node.status === "deleted") continue;
 		if (added && !removed) {
 			members.push({ name, kind, change: "added" });
 		} else if (removed && !added) {
@@ -1280,24 +1293,6 @@ export function describeEdge(
 		})}`;
 	}
 	return sentence;
-}
-
-/**
- * Le récit de la tâche : les nœuds dans l'ordre où la fonctionnalité se
- * construit, chacun suivi des liens qui en partent.
- */
-export function describeGraph(
-	graph: ChangeGraph,
-	t: ChangeGraphTranslate,
-): Array<{ nodeId: string; text: string; edges: Array<{ edgeId: string; text: string }> }> {
-	const byId = new Map(graph.nodes.map((n) => [n.id, n]));
-	return graph.nodes.map((node) => ({
-		nodeId: node.id,
-		text: describeNode(node, t),
-		edges: graph.edges
-			.filter((e) => e.source === node.id)
-			.map((e) => ({ edgeId: e.id, text: describeEdge(e, byId, t) })),
-	}));
 }
 
 // ---------------------------------------------------------------------------

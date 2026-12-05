@@ -511,28 +511,6 @@ class BotDetector:
             f"({len(self.state.reviewed_commits[pr_key])} total commits reviewed)"
         )
 
-    def clear_pr_state(self, pr_number: int) -> None:
-        """
-        Clear tracking state for a PR (e.g., when PR is closed/merged).
-
-        Args:
-            pr_number: The PR number
-        """
-        pr_key = str(pr_number)
-
-        if pr_key in self.state.reviewed_commits:
-            del self.state.reviewed_commits[pr_key]
-
-        if pr_key in self.state.last_review_times:
-            del self.state.last_review_times[pr_key]
-
-        if pr_key in self.state.in_progress_reviews:
-            del self.state.in_progress_reviews[pr_key]
-
-        self.state.save(self.state_dir)
-
-        print(f"[BotDetector] Cleared state for PR #{pr_number}")
-
     def get_stats(self) -> dict:
         """
         Get statistics about bot detection activity.
@@ -555,77 +533,3 @@ class BotDetector:
             "cooling_off_minutes": self.COOLING_OFF_MINUTES,
             "in_progress_timeout_minutes": self.IN_PROGRESS_TIMEOUT_MINUTES,
         }
-
-    def cleanup_stale_prs(self, max_age_days: int = 30) -> int:
-        """
-        Remove tracking state for PRs that haven't been reviewed recently.
-
-        This prevents unbounded growth of the state file by cleaning up
-        entries for PRs that are likely closed/merged.
-
-        Also cleans up stale in-progress reviews (reviews that have been
-        in progress for longer than IN_PROGRESS_TIMEOUT_MINUTES).
-
-        Args:
-            max_age_days: Remove PRs not reviewed in this many days (default: 30)
-
-        Returns:
-            Number of PRs cleaned up
-        """
-        cutoff = datetime.now() - timedelta(days=max_age_days)
-        in_progress_cutoff = datetime.now() - timedelta(
-            minutes=self.IN_PROGRESS_TIMEOUT_MINUTES
-        )
-        prs_to_remove: list[str] = []
-        stale_in_progress: list[str] = []
-
-        # Find stale reviewed PRs
-        for pr_key, last_review_str in self.state.last_review_times.items():
-            try:
-                last_review = datetime.fromisoformat(last_review_str)
-                if last_review < cutoff:
-                    prs_to_remove.append(pr_key)
-            except (ValueError, TypeError):
-                # Invalid timestamp - mark for removal
-                prs_to_remove.append(pr_key)
-
-        # Find stale in-progress reviews
-        for pr_key, start_time_str in self.state.in_progress_reviews.items():
-            try:
-                start_time = datetime.fromisoformat(start_time_str)
-                if start_time < in_progress_cutoff:
-                    stale_in_progress.append(pr_key)
-            except (ValueError, TypeError):
-                # Invalid timestamp - mark for removal
-                stale_in_progress.append(pr_key)
-
-        # Remove stale PRs
-        for pr_key in prs_to_remove:
-            if pr_key in self.state.reviewed_commits:
-                del self.state.reviewed_commits[pr_key]
-            del self.state.last_review_times[pr_key]  # where it was found
-            if pr_key in self.state.in_progress_reviews:
-                del self.state.in_progress_reviews[pr_key]
-
-        # Remove stale in-progress reviews
-        for pr_key in stale_in_progress:
-            if pr_key in self.state.in_progress_reviews:
-                del self.state.in_progress_reviews[pr_key]
-
-        # A PR can be both: count it once.
-        total_cleaned = len(set(prs_to_remove) | set(stale_in_progress))
-
-        if total_cleaned > 0:
-            self.state.save(self.state_dir)
-            if prs_to_remove:
-                print(
-                    f"[BotDetector] Cleaned up {len(prs_to_remove)} stale PRs "
-                    f"(older than {max_age_days} days)"
-                )
-            if stale_in_progress:
-                print(
-                    f"[BotDetector] Cleaned up {len(stale_in_progress)} stale in-progress reviews "
-                    f"(older than {self.IN_PROGRESS_TIMEOUT_MINUTES} minutes)"
-                )
-
-        return total_cleaned

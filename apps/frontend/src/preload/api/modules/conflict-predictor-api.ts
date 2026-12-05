@@ -13,13 +13,6 @@ import { IPC_CHANNELS } from "../../../shared/constants/ipc";
 
 export interface ConflictPredictorAPI {
 	runConflictPrediction: (projectId: string) => Promise<void>;
-	cancelConflictPrediction: () => Promise<boolean>;
-	onConflictPredictionStreamChunk: (
-		callback: (chunk: string) => void,
-	) => () => void;
-	onConflictPredictionStatus: (
-		callback: (status: string) => void,
-	) => () => void;
 	onConflictPredictionError: (callback: (error: string) => void) => () => void;
 	onConflictPredictionComplete: (
 		callback: (result: ConflictPredictionResult) => void,
@@ -32,24 +25,6 @@ export interface ConflictPredictorAPI {
 export const createConflictPredictorAPI = (): ConflictPredictorAPI => ({
 	runConflictPrediction: (projectId: string) =>
 		invokeIpc(IPC_CHANNELS.RUN_CONFLICT_PREDICTION, { projectId }),
-
-	cancelConflictPrediction: () => invokeIpc(IPC_CHANNELS.CANCEL_CONFLICT_PREDICTION),
-
-	onConflictPredictionStreamChunk: (callback: (chunk: string) => void) => {
-		return createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_EVENT, (event: ConflictPredictionEvent) => {
-			if (event.type === "progress" && event.data.status) {
-				callback(event.data.status);
-			}
-		});
-	},
-
-	onConflictPredictionStatus: (callback: (status: string) => void) => {
-		return createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_EVENT, (event: ConflictPredictionEvent) => {
-			if (event.type === "progress" && event.data.status) {
-				callback(event.data.status);
-			}
-		});
-	},
 
 	onConflictPredictionError: (callback: (error: string) => void) => {
 		return createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_ERROR, (error: string) => {
@@ -69,39 +44,3 @@ export const createConflictPredictorAPI = (): ConflictPredictorAPI => ({
 		});
 	},
 });
-
-export const conflictPredictorAPI: ConflictPredictorAPI = {
-	runConflictPrediction: (projectId: string) =>
-		invokeIpc(IPC_CHANNELS.RUN_CONFLICT_PREDICTION, { projectId }),
-
-	cancelConflictPrediction: () => invokeIpc(IPC_CHANNELS.CANCEL_CONFLICT_PREDICTION),
-
-	onConflictPredictionStreamChunk: (callback: (chunk: string) => void) =>
-		createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_EVENT, (event: ConflictPredictionEvent) => {
-			if (event.type === "progress" && event.data.status) {
-				callback(event.data.status);
-			}
-		}),
-
-	onConflictPredictionStatus: (callback: (status: string) => void) =>
-		createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_EVENT, (event: ConflictPredictionEvent) => {
-			if (event.type === "progress" && event.data.status) {
-				callback(event.data.status);
-			}
-		}),
-
-	onConflictPredictionError: (callback: (error: string) => void) =>
-		createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_ERROR, (error: string) => {
-			callback(error);
-		}),
-
-	onConflictPredictionComplete: (callback: (result: ConflictPredictionResult) => void) =>
-		createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_COMPLETE, (result: ConflictPredictionResult) => {
-			callback(result);
-		}),
-
-	onConflictPredictionEvent: (callback: (event: ConflictPredictionEvent) => void) =>
-		createIpcListener(IPC_CHANNELS.CONFLICT_PREDICTOR_EVENT, (event: ConflictPredictionEvent) => {
-			callback(event);
-		}),
-};

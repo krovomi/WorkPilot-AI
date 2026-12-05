@@ -104,10 +104,9 @@ def _parse(stdout: str) -> tuple[dict | None, str | None]:
     if start < 0:
         return None, None
     try:
+        # From a "{", whatever parses is an object.
         parsed = json.loads(text[start:])
     except ValueError:
-        return None, None
-    if not isinstance(parsed, dict):
         return None, None
     result = parsed.get("normalized_result", parsed)
     evidence = parsed.get("evidence_id")

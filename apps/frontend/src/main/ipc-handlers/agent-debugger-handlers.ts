@@ -104,11 +104,6 @@ export function registerAgentDebuggerHandlers(): void {
 			runRunner({ action: "detach", sessionId }),
 	);
 	ipcMain.handle(
-		IPC_CHANNELS.AGENT_DEBUGGER_LIST_BREAKPOINTS,
-		async (_e, { sessionId }: { sessionId: string }) =>
-			runRunner({ action: "list_bp", sessionId }),
-	);
-	ipcMain.handle(
 		IPC_CHANNELS.AGENT_DEBUGGER_SET_BREAKPOINT,
 		async (
 			_e,
@@ -122,11 +117,6 @@ export function registerAgentDebuggerHandlers(): void {
 		IPC_CHANNELS.AGENT_DEBUGGER_REMOVE_BREAKPOINT,
 		async (_e, { sessionId, id }: { sessionId: string; id: string }) =>
 			runRunner({ action: "remove_bp", sessionId, payload: { id } }),
-	);
-	ipcMain.handle(
-		IPC_CHANNELS.AGENT_DEBUGGER_LIST_FRAMES,
-		async (_e, { sessionId }: { sessionId: string }) =>
-			runRunner({ action: "list_frames", sessionId }),
 	);
 	ipcMain.handle(
 		IPC_CHANNELS.AGENT_DEBUGGER_GET_STATE,

@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 const SENTINEL = "__ARCH_VIZ_RESULT__:";
 
@@ -168,7 +170,7 @@ export class ArchitectureVisualizerService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -343,33 +345,38 @@ export class ArchitectureVisualizerService extends EventEmitter {
 
 		let stderrOutput = "";
 		let result: ArchitectureVisualizerResult | null = null;
-
-		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			for (const line of text.split("\n")) {
-				if (line.startsWith(SENTINEL)) {
-					try {
-						result = JSON.parse(
-							line.substring(SENTINEL.length),
-						) as ArchitectureVisualizerResult;
-					} catch {
-						/* handled on close: no result means a failed run */
-					}
-				} else if (line.trim()) {
-					// The runner's own lines are already written for a human.
-					this.emit("status", line.trim());
-					this.emit("stream-chunk", `${line}\n`);
+		// The sentinel line carries a whole delta record: read whole lines.
+		const stdoutLines = lineReader((line) => {
+			if (line.startsWith(SENTINEL)) {
+				try {
+					result = JSON.parse(
+						line.substring(SENTINEL.length),
+					) as ArchitectureVisualizerResult;
+				} catch {
+					/* handled on close: no result means a failed run */
 				}
+			} else if (line.trim()) {
+				// The runner's own lines are already written for a human.
+				this.emit("status", line.trim());
+				this.emit("stream-chunk", `${line}\n`);
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			stderrOutput = (stderrOutput + data.toString("utf-8")).slice(-5000);
 			console.error("[ArchViz]", data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			if (!result) {
 				this.emit(
 					"error",
@@ -390,6 +397,7 @@ export class ArchitectureVisualizerService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",

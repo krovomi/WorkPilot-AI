@@ -163,3 +163,12 @@ def test_a_lookup_that_fails_hands_nothing(tmp_path, monkeypatch):
     monkeypatch.setattr(mcp_tools, "load_mcp_server_configs_for", broken)
     assert cli_mcp_servers("coder", tmp_path) == []
     assert cli_mcp.logger.name == "core.cli_mcp"
+
+
+def test_opencode_skips_an_odd_id_and_starts_over_from_a_broken_config(caplog):
+    odd = {**REA, "id": "rea; rm"}
+
+    content = json.loads(opencode_config_content([odd, REMOTE], "{broken"))
+
+    assert content == {"mcp": {"github": content["mcp"]["github"]}}
+    assert "its id is not a plain name" in caplog.text

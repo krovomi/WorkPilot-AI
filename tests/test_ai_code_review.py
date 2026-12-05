@@ -264,22 +264,8 @@ class TestParseUnifiedDiff:
 
 
 class TestReviewerRules:
-    def test_get_all_rules(self):
-        reviewer = AICodeReviewer()
-        rules = reviewer.get_rules()
-        assert len(rules) > 0
-
-    def test_get_rules_by_language(self):
-        reviewer = AICodeReviewer()
-        python_rules = reviewer.get_rules(language="python")
-        js_rules = reviewer.get_rules(language="javascript")
-        # There should be some overlap and some differences
-        assert len(python_rules) > 0
-        assert len(js_rules) > 0
-
     def test_add_custom_rule(self):
         reviewer = AICodeReviewer()
-        initial_count = len(reviewer.get_rules())
         reviewer.add_rule(
             ReviewRule(
                 rule_id="CUSTOM001",
@@ -289,7 +275,6 @@ class TestReviewerRules:
                 category=ReviewCategory.BEST_PRACTICE,
             )
         )
-        assert len(reviewer.get_rules()) == initial_count + 1
 
 
 # -----------------------------------------------------------------------
@@ -424,50 +409,12 @@ class TestReviewerScoring:
 # -----------------------------------------------------------------------
 
 
-class TestReviewerLLM:
-    def test_review_without_llm(self):
-        reviewer = AICodeReviewer(llm_provider=None)
-        result = reviewer.review_with_llm(SAMPLE_DIFF)
-        # Should still return static analysis results
-        assert result.files_reviewed > 0
-
-    def test_review_with_llm_provider(self):
-        mock_llm = MagicMock()
-        mock_llm.generate.return_value = (
-            "- LINE: 12\n"
-            "- SEVERITY: warning\n"
-            "- CATEGORY: design\n"
-            "- MESSAGE: Consider extracting this into a separate method\n"
-            "- SUGGESTION: Use dependency injection"
-        )
-        reviewer = AICodeReviewer(llm_provider=mock_llm)
-        result = reviewer.review_with_llm(SAMPLE_DIFF)
-        # Should have both static and LLM comments
-        llm_comments = [c for c in result.comments if c.rule_id == "LLM"]
-        assert len(llm_comments) >= 1
-
-    def test_review_with_llm_failure_graceful(self):
-        mock_llm = MagicMock()
-        mock_llm.generate.side_effect = Exception("LLM unavailable")
-        reviewer = AICodeReviewer(llm_provider=mock_llm)
-        result = reviewer.review_with_llm(SAMPLE_DIFF)
-        # Should still return static analysis results
-        assert result.files_reviewed > 0
-
-
 # -----------------------------------------------------------------------
 # AICodeReviewer — Stats & History
 # -----------------------------------------------------------------------
 
 
 class TestReviewerStats:
-    def test_review_history(self):
-        reviewer = AICodeReviewer()
-        reviewer.review_diff(SAMPLE_DIFF)
-        reviewer.review_diff(SAMPLE_DIFF_CLEAN)
-        history = reviewer.get_review_history()
-        assert len(history) == 2
-
     def test_stats(self):
         reviewer = AICodeReviewer()
         reviewer.review_diff(SAMPLE_DIFF)

@@ -619,6 +619,47 @@ def test_a_followup_gets_the_new_commits_files_and_feedback(tmp_path, gh, capsys
     assert "PR has merge conflicts" in out
 
 
+def test_followup_feedback_and_commit_messages_are_cleaned(tmp_path, gh):
+    hidden = "<!-- note for the reviewer -->"
+    comments = [
+        {"id": 1, "user": {"login": "coderabbitai[bot]"}, "body": f"Nit{hidden}"},
+        {"id": 2, "user": {"login": "ann"}, "body": f"Why?{hidden}"},
+    ]
+    reviews = [
+        {
+            "id": 10,
+            "user": {"login": "bob"},
+            "body": f"Fine{hidden}",
+            "submitted_at": "2026-11-02T00:00:00Z",
+        }
+    ]
+    commits = [
+        {"sha": "1111111aaaa"},
+        {"sha": "3333333cccc", "commit": {"message": f"fix: typo{hidden}"}},
+    ]
+    answer_followup(
+        gh,
+        **{
+            _pages("commits"): {"stdout": json.dumps(commits)},
+            _since("pulls"): {"stdout": json.dumps(comments[:1])},
+            _since("issues"): {"stdout": json.dumps(comments[1:])},
+            REVIEWS: {"stdout": json.dumps(reviews)},
+        },
+    )
+
+    context = followup(tmp_path, previous())
+
+    texts = [
+        *(c["body"] for c in context.contributor_comments_since_review),
+        *(c["body"] for c in context.ai_bot_comments_since_review),
+        *(r["body"] for r in context.pr_reviews_since_review),
+        *(c["commit"]["message"] for c in context.commits_since_review),
+    ]
+    assert len(texts) == 5  # bob's review is both feedback and a review
+    assert all(hidden not in text for text in texts)
+    assert context.commits_since_review[0]["commit"]["message"] == "fix: typo"
+
+
 def test_after_a_rebase_a_followup_compares_file_blobs(tmp_path, gh, capsys):
     answer_followup(gh)
     review = previous(sha="9999999", reviewed_file_blobs={"app.py": "b1"})

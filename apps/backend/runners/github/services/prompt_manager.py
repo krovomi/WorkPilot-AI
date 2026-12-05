@@ -301,46 +301,6 @@ Output JSON array:
         }
         return prompts.get(review_pass, "")
 
-    def get_pr_review_prompt(self) -> str:
-        """Get the main PR review prompt."""
-        prompt_file = self.prompts_dir / "pr_reviewer.md"
-        if prompt_file.exists():
-            return prompt_file.read_text(encoding="utf-8")
-        return self._get_default_pr_review_prompt()
-
-    def _get_default_pr_review_prompt(self) -> str:
-        """Default PR review prompt if file doesn't exist."""
-        return """# PR Review Agent
-
-You are an AI code reviewer. Analyze the provided pull request and identify:
-
-1. **Security Issues** - vulnerabilities, injection risks, auth problems
-2. **Code Quality** - complexity, duplication, error handling
-3. **Style Issues** - naming, formatting, patterns
-4. **Test Coverage** - missing tests, edge cases
-5. **Documentation** - missing/outdated docs
-
-For each finding, output a JSON array:
-
-```json
-[
-  {
-    "id": "finding-1",
-    "severity": "critical|high|medium|low",
-    "category": "security|quality|style|test|docs|pattern|performance",
-    "title": "Brief issue title",
-    "description": "Detailed explanation",
-    "file": "path/to/file.ts",
-    "line": 42,
-    "suggested_fix": "Optional code or suggestion",
-    "fixable": true
-  }
-]
-```
-
-Be specific and actionable. Focus on significant issues, not nitpicks.
-"""
-
     def get_followup_review_prompt(self) -> str:
         """Get the follow-up PR review prompt."""
         prompt_file = self.prompts_dir / "pr_followup.md"

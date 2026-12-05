@@ -59,11 +59,6 @@ function dayRange(from: number, to: number): Day[] {
 	return days;
 }
 
-/** The keys of the local days from `from` to `to`, both included, at most MAX_REPORT_DAYS. */
-export function daysBetween(from: number, to: number): string[] {
-	return dayRange(from, to).map((day) => day.key);
-}
-
 /** When a card was last finished; for a card done before the history existed, its last change. */
 export function doneTime(task: Task): number | null {
 	const history = task.statusHistory ?? [];

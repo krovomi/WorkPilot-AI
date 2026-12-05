@@ -58,18 +58,8 @@ def safe_print(message: str, flush: bool = True) -> None:
         else:
             # Re-raise unexpected ValueErrors
             raise
-    except OSError as e:
-        # Handle other pipe-related errors (EPIPE, etc.)
-        if e.errno == 32:  # EPIPE - Broken pipe
-            _pipe_broken = True
-            try:
-                sys.stdout.close()
-            except Exception:
-                pass
-            logger.debug("Output pipe closed (EPIPE)")
-        else:
-            # Re-raise unexpected OS errors
-            raise
+    # An OSError with errno EPIPE is raised as BrokenPipeError (above); any
+    # other OSError is not about the pipe and goes up to the caller.
 
 
 def is_pipe_broken() -> bool:

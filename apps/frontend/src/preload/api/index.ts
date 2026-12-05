@@ -163,18 +163,17 @@ import {
 	createAutomationsAPI,
 } from "./modules/automations-api";
 import { type BitbucketAPI, createBitbucketAPI } from "./modules/bitbucket-api";
-import { createSwarmAPI, type SwarmAPI } from "./modules/swarm-api";
 import {
 	createGenericIpcAPI,
 	type GenericIpcAPI,
 } from "./modules/generic-ipc-api";
-import {
-	type AutoRefactorAPI,
-	createAutoRefactorAPI,
-} from "./modules/auto-refactor-api";
 import { type AgentCliAPI, createAgentCliAPI } from "./modules/agent-cli-api";
 import { createReaAPI, type ReaAPI } from "./modules/rea-api";
 import { createTaskSandboxAPI, type TaskSandboxAPI } from "./modules/task-sandbox-api";
+import {
+	createInterruptedTasksAPI,
+	type InterruptedTasksAPI,
+} from "./modules/interrupted-tasks-api";
 import { type StackAPI, createStackAPI } from "./modules/stack-api";
 import {
 	createTaskPermissionAPI,
@@ -184,15 +183,7 @@ import {
 	type CopilotCliAPI,
 	createCopilotCliAPI,
 } from "./modules/copilot-cli-api";
-import {
-	type CopilotOAuthAPI,
-	createCopilotOAuthAPI,
-} from "./modules/copilot-oauth-api";
 import { type CostAPI, createCostAPI } from "./modules/cost-api";
-import {
-	type CostPredictorAPI,
-	createCostPredictorAPI,
-} from "./modules/cost-predictor-api";
 import {
 	createFormulaMatrixAPI,
 	type FormulaMatrixAPI,
@@ -280,7 +271,6 @@ import {
 } from "./natural-language-git-api";
 import { createProfileAPI, type ProfileAPI } from "./profile-api";
 import { createProjectAPI, type ProjectAPI } from "./project-api";
-import { createQueueAPI, type QueueAPI } from "./queue-api";
 import { createScreenshotAPI, type ScreenshotAPI } from "./screenshot-api";
 import {
 	createServerAdminAPI,
@@ -325,9 +315,9 @@ export interface ElectronAPI
 		AgentCliAPI,
 		ReaAPI,
 		TaskSandboxAPI,
+		InterruptedTasksAPI,
 		StackAPI,
 		TaskPermissionAPI,
-		CopilotOAuthAPI,
 		McpAPI,
 		ProfileAPI,
 		ScreenshotAPI,
@@ -356,7 +346,6 @@ export interface ElectronAPI
 		ArenaAPI,
 		TestGenerationAPI,
 		CostAPI,
-		CostPredictorAPI,
 		FormulaMatrixAPI,
 		BenchAPI,
 		BoardMcpAPI,
@@ -407,12 +396,10 @@ export interface ElectronAPI
 		SteeringAPI,
 		VisualToCodeHistoryAPI,
 		WorktreeRecipeAPI,
-		AutoRefactorAPI,
 		GenericIpcAPI,
 		DesignToCodeAPI {
 	github: GitHubAPI;
 	/** Parallel subtask execution (dependency waves) */
-	swarm: SwarmAPI;
 	/** Automations: an event (issue labelled, CI red, schedule) creates a card */
 	automations: AutomationsAPI;
 	/** Bitbucket Cloud: issues, pull requests and pipelines of a project's repository */
@@ -422,17 +409,12 @@ export interface ElectronAPI
 	serverAdmin: ServerAdminAPI;
 	/** Server mode: page activity and the organization's usage settings */
 	serverUsage: ServerUsageAPI;
-	/** Queue routing API for rate limit recovery */
-	queue: QueueAPI;
 	/** Code quality analysis API */
 	quality: QualityAPI;
 	/** Self-Healing Codebase + Incident Responder API */
 	selfHealing: SelfHealingAPIObject;
 	/** Pixel Office mini-scenes written by the page's model */
 	pixelOffice: PixelOfficeAPI;
-	createClaudeProfileDirectory: (
-		profileName: string,
-	) => Promise<{ success: boolean; data?: string; error?: string }>;
 	requestUsageUpdate: (
 		providerName?: string,
 	) => Promise<IPCResult<UsageSnapshot | null>>;
@@ -442,7 +424,6 @@ export interface ElectronAPI
 	>;
 	/** LLM Provider operations */
 	selectProvider: (provider: string) => Promise<IPCResult<string>>;
-	getSelectedProvider: () => Promise<IPCResult<string | null>>;
 	/** Test GitHub connection for remote configuration */
 	testGitHubConnection: (config: {
 		repo: string;
@@ -493,7 +474,6 @@ export const createElectronAPI = (): ElectronAPI => {
 		...createAgentCliAPI(),
 		...createReaAPI(),
 		...createTaskPermissionAPI(),
-		...createCopilotOAuthAPI(),
 		...createMcpAPI(),
 		...createProfileAPI(),
 		...createScreenshotAPI(),
@@ -522,7 +502,6 @@ export const createElectronAPI = (): ElectronAPI => {
 		...createArenaAPI(),
 		...createTestGenerationAPI(),
 		...createCostAPI(),
-		...createCostPredictorAPI(),
 		...createFormulaMatrixAPI(),
 		...createBenchAPI(),
 		...createBoardMcpAPI(),
@@ -574,26 +553,19 @@ export const createElectronAPI = (): ElectronAPI => {
 		...createVisualToCodeHistoryAPI(),
 		...createWorktreeRecipeAPI(),
 		...createDesignToCodeAPI(),
-		...createAutoRefactorAPI(),
 		...createGenericIpcAPI(),
 		...createTaskSandboxAPI(),
+		...createInterruptedTasksAPI(),
 		...createStackAPI(),
 		github: createGitHubAPI(),
-		swarm: createSwarmAPI(),
 		automations: createAutomationsAPI(),
 		bitbucket: createBitbucketAPI(),
 		serverAuth: createServerAuthAPI(), // Multi-user server mode
 		serverAdmin: createServerAdminAPI(), // Multi-tenant administration
 		serverUsage: createServerUsageAPI(), // Page activity, usage settings
-		queue: createQueueAPI(), // Queue routing for rate limit recovery
 		quality: createQualityAPI(), // Code quality analysis
 		selfHealing: createSelfHealingAPI(),
 		pixelOffice: createPixelOfficeAPI(),
-		createClaudeProfileDirectory: (profileName: string) =>
-			invokeIpc<{ success: boolean; data?: string; error?: string }>(
-				IPC_CHANNELS.CLAUDE_PROFILE_CREATE_DIR,
-				profileName,
-			),
 		requestUsageUpdate: (providerName?: string) =>
 			invokeIpc<IPCResult<UsageSnapshot | null>>(
 				IPC_CHANNELS.USAGE_REQUEST,
@@ -605,8 +577,6 @@ export const createElectronAPI = (): ElectronAPI => {
 			>(IPC_CHANNELS.COPILOT_CLI_GET_STATUS),
 		selectProvider: (provider: string) =>
 			invokeIpc<IPCResult<string>>(IPC_CHANNELS.PROVIDER_SELECT, provider),
-		getSelectedProvider: () =>
-			invokeIpc<IPCResult<string | null>>(IPC_CHANNELS.PROVIDER_GET_SELECTED),
 		testGitHubConnection: (config: { repo: string; token: string }) =>
 			invokeIpc<{ success: boolean; status?: number; error?: string }>(
 				IPC_CHANNELS.GITHUB_TEST_CONNECTION,
@@ -667,13 +637,10 @@ export type { ArchitectureVisualizerAPI } from "./modules/architecture-visualize
 export { createArchitectureVisualizerAPI } from "./modules/architecture-visualizer-api";
 export type { ArenaAPI } from "./modules/arena-api";
 export { createArenaAPI } from "./modules/arena-api";
-export { createAutoRefactorAPI } from "./modules/auto-refactor-api";
 export type { AutomationsAPI } from "./modules/automations-api";
 export { createAutomationsAPI } from "./modules/automations-api";
 export type { BitbucketAPI } from "./modules/bitbucket-api";
 export { createBitbucketAPI } from "./modules/bitbucket-api";
-export type { SwarmAPI } from "./modules/swarm-api";
-export { createSwarmAPI } from "./modules/swarm-api";
 export type { ClaudeCodeAPI } from "./modules/claude-code-api";
 export { createClaudeCodeAPI } from "./modules/claude-code-api";
 export type { CodeMigrationAPI } from "./modules/code-migration-api";
@@ -739,8 +706,6 @@ export type { ProjectAPI } from "./project-api";
 // Export individual API creators for potential use in tests or specialized contexts
 // Note: IdeationAPI, InsightsAPI, GitLabAPI, and AzureDevOpsAPI are included in AgentAPI
 export { createProjectAPI } from "./project-api";
-export type { QueueAPI } from "./queue-api";
-export { createQueueAPI } from "./queue-api";
 export type { ScreenshotAPI } from "./screenshot-api";
 export { createScreenshotAPI } from "./screenshot-api";
 export type { SettingsAPI } from "./settings-api";

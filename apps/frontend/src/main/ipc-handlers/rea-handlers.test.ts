@@ -369,3 +369,41 @@ describe("registerReaHandlers", () => {
 		expect(channels).toEqual([IPC_CHANNELS.REA_CHECK, IPC_CHANNELS.REA_INSTALL]);
 	});
 });
+
+describe("edges of the check", () => {
+	it("asks each managed Node.js its version itself, and skips one REA would refuse", async () => {
+		const host: InstallHost = { ...linux, nodeVersion: null };
+		const real = { path: process.execPath, version: [99, 0, 0] as [number, number, number], manager: "nvm" };
+		const gone = { path: path.join(root, "missing", "node"), version: [99, 0, 0] as [number, number, number], manager: "fnm" };
+		const old = { path: "/old/node", version: [10, 0, 0] as [number, number, number], manager: "nvm" };
+		const picked = await pickManagedNode(host, {}, [old, gone, real]);
+		const ownVersion = process.versions.node;
+		expect(picked).toEqual(
+			nodeSatisfies(ownVersion, REA_PIN.node) ? { path: process.execPath, version: ownVersion, manager: "nvm" } : undefined,
+		);
+	});
+
+	it("a broken package.json or a rea.mjs that is a folder gives no version", () => {
+		const entry = writePackage(path.join(root, "lib"), REA_PIN.version);
+		fs.writeFileSync(path.join(path.dirname(path.dirname(entry)), "package.json"), "{broken", "utf-8");
+		expect(installedReaVersion(entry)).toBeUndefined();
+		const folder = path.join(root, "dir", "rea-agents", "scripts", "rea.mjs");
+		fs.mkdirSync(folder, { recursive: true });
+		expect(installedReaVersion(folder)).toBeUndefined();
+	});
+
+	it("checkRea reads the host and answers its status", async () => {
+		vi.mocked(readHost).mockResolvedValueOnce(linux);
+		await expect(checkRea()).resolves.toMatchObject({ state: "absent", nodeVersion: linux.nodeVersion });
+	});
+
+	it("the channels run the check and the install", async () => {
+		vi.mocked(ipcMain.handle).mockClear();
+		registerReaHandlers();
+		const [check, install] = vi.mocked(ipcMain.handle).mock.calls.map((call) => call[1] as () => Promise<unknown>);
+		vi.mocked(readHost).mockResolvedValue(linux);
+		await expect(check()).resolves.toMatchObject({ pinned: REA_PIN.version });
+		vi.mocked(runStep).mockResolvedValue({ ok: false, output: "npm ERR! nope" } as never);
+		await expect(install()).resolves.toHaveProperty("success");
+	});
+});

@@ -18,6 +18,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+	chmodSync,
 	existsSync,
 	mkdirSync,
 	readFileSync,
@@ -1541,11 +1542,6 @@ export function getCredentialsFromKeychain(
 }
 
 /**
- * Alias for getCredentialsFromKeychain for semantic clarity on non-macOS platforms
- */
-export const getCredentials = getCredentialsFromKeychain;
-
-/**
  * Clear the credentials cache for a specific profile or all profiles.
  * Useful when you know the credentials have changed (e.g., after running claude /login)
  *
@@ -2466,11 +2462,9 @@ function updateLinuxFileCredentials(
 			mkdirSync(dirPath, { recursive: true, mode: 0o700 });
 		}
 
-		// Write to file with secure permissions (0600)
-		writeFileSync(credentialsPath, credentialsJson, {
-			mode: 0o600,
-			encoding: "utf-8",
-		});
+		// Owner-only (0600): `mode` only applies to a new file, so an existing one is tightened first
+		if (existsSync(credentialsPath)) chmodSync(credentialsPath, 0o600);
+		writeFileSync(credentialsPath, credentialsJson, { mode: 0o600, encoding: "utf-8" });
 
 		if (isDebug) {
 			console.warn(

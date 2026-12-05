@@ -128,6 +128,8 @@ RULES: dict[tuple[str, str], Rule] = {
     ("DELETE", "/users/me/needs-you/channels/{channel}"): needs("task.read"),
     ("POST", "/users/me/needs-you/channels/{channel}/test"): needs("agent.execute"),
     ("PUT", "/users/me/needs-you/preferences"): needs("task.read"),
+    ("GET", "/users/me/interrupted-runs"): needs("task.read"),
+    ("POST", "/users/me/interrupted-runs/later"): needs("task.read"),
     # --- Projects, their members, specs and runs ------------------------------
     ("GET", "/projects"): signed_in(),
     ("POST", "/projects"): signed_in(),
@@ -149,6 +151,9 @@ RULES: dict[tuple[str, str], Rule] = {
     ),
     ("POST", "/projects/{project_id}/specs/{spec_id}/runs/{run_id}/cancel"): project(
         "member", "agent.cancel"
+    ),
+    ("POST", "/projects/{project_id}/specs/{spec_id}/runs/{run_id}/resume"): project(
+        "member", "agent.execute"
     ),
     # --- Administration --------------------------------------------------------
     ("GET", "/admin/orgs"): platform(),
@@ -249,6 +254,10 @@ RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/board/cards/{card_id}/subtasks/{subtask_id}/unblock"): scoped(
         "task.write"
     ),
+    ("GET", "/api/board/cards/{card_id}/captures"): scoped("task.read"),
+    ("GET", "/api/board/cards/{card_id}/captures/{index}/{side}"): scoped("task.read"),
+    ("POST", "/api/board/cards/{card_id}/captures/publish"): scoped("review.approve"),
+    ("POST", "/api/board/cards/{card_id}/captures/withdraw"): scoped("review.approve"),
     ("GET", "/api/board/cards/{card_id}/steering"): scoped("task.read"),
     ("POST", "/api/board/cards/{card_id}/steering"): scoped("agent.execute"),
     ("POST", "/api/board/cards/{card_id}/task-token"): scoped("task.write"),
@@ -391,6 +400,23 @@ RULES: dict[tuple[str, str], Rule] = {
     ("POST", "/api/features/execution-waves/run/step"): scoped("agent.execute"),
     ("DELETE", "/api/features/execution-waves/run"): scoped("task.write"),
     ("GET", "/api/features/execution-waves/history"): scoped("task.read"),
+    # A server project's Jira: its configuration is the integration's; the
+    # issues are read with the caller's token; an import writes cards.
+    ("GET", "/api/features/jira/config"): scoped("integration.read"),
+    ("PUT", "/api/features/jira/config"): scoped("integration.write"),
+    ("DELETE", "/api/features/jira/config"): scoped("integration.write"),
+    ("POST", "/api/features/jira/test"): scoped("integration.read"),
+    ("POST", "/api/features/jira/issues"): scoped("integration.read"),
+    ("POST", "/api/features/jira/import"): scoped("task.write"),
+    # A card's links to tickets: reading them and a ticket reads the board;
+    # linking and unlinking write the card.
+    ("GET", "/api/board/tracker-links"): scoped("task.read"),
+    ("GET", "/api/board/cards/{card_id}/tracker-links"): scoped("task.read"),
+    ("POST", "/api/board/tracker-links/{tracker}/lookup"): scoped("task.read"),
+    ("PUT", "/api/board/cards/{card_id}/tracker-links/{tracker}"): scoped("task.write"),
+    ("DELETE", "/api/board/cards/{card_id}/tracker-links/{tracker}"): scoped(
+        "task.write"
+    ),
 }
 
 #: Values for the path parameters: ids that exist nowhere, except the

@@ -118,10 +118,7 @@ const browserMockAPI: Partial<ElectronAPI> = {
 
 	stopRoadmap: async () => ({ success: true }),
 
-	// Roadmap Progress Persistence
-	saveRoadmapProgress: async () => ({ success: true }),
 	loadRoadmapProgress: async () => ({ success: true, data: null }),
-	clearRoadmapProgress: async () => ({ success: true }),
 
 	// Roadmap Event Listeners
 	onRoadmapProgress: () => () => {
@@ -138,6 +135,7 @@ const browserMockAPI: Partial<ElectronAPI> = {
 	},
 	// File Explorer Operations (browser fallback: no filesystem access)
 	searchProjectFiles: async () => ({ success: true, data: [] }),
+	getPathForFile: () => "",
 
 	// Context Operations
 	...contextMock,
@@ -215,13 +213,10 @@ const browserMockAPI: Partial<ElectronAPI> = {
 
 	// GitHub API
 	github: {
-		getGitHubRepositories: async () => ({ success: true, data: [] }),
 		getGitHubIssues: async () => ({
 			success: true,
 			data: { issues: [], hasMore: false },
 		}),
-		// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
-		getGitHubIssue: async () => ({ success: true, data: null as any }),
 		getIssueComments: async () => ({ success: true, data: [] }),
 		checkGitHubConnection: async () => ({
 			success: true,
@@ -235,16 +230,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 			data: { success: true, imported: 0, failed: 0, issues: [] },
 		}),
 		createGitHubRelease: async () => ({ success: true, data: { url: "" } }),
-		suggestReleaseVersion: async () => ({
-			success: true,
-			data: {
-				suggestedVersion: "1.0.0",
-				currentVersion: "0.0.0",
-				bumpType: "minor" as const,
-				commitCount: 0,
-				reason: "Initial",
-			},
-		}),
 		checkGitHubCli: async () => ({ success: true, data: { installed: false } }),
 		checkGitHubAuth: async () => ({
 			success: true,
@@ -280,7 +265,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		getAutoFixConfig: async () => null,
 		saveAutoFixConfig: async () => true,
 		getAutoFixQueue: async () => [],
-		checkAutoFixLabels: async () => [],
 		checkNewIssues: async () => [],
 		startAutoFix: () => {
 			/* noop */
@@ -332,7 +316,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		}),
 		getPRReview: async () => null,
 		getPRReviewsBatch: async () => ({}),
-		deletePRReview: async () => true,
 		checkNewCommits: async () => ({ hasNewCommits: false, newCommitCount: 0 }),
 		checkMergeReadiness: async () => ({
 			isDraft: false,
@@ -361,19 +344,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		onPRReviewError: () => () => {
 			/* noop */
 		},
-		batchAutoFix: () => {
-			/* noop */
-		},
-		getBatches: async () => [],
-		onBatchProgress: () => () => {
-			/* noop */
-		},
-		onBatchComplete: () => () => {
-			/* noop */
-		},
-		onBatchError: () => () => {
-			/* noop */
-		},
 		// Analyze & Group Issues (proactive workflow)
 		analyzeIssuesPreview: () => {
 			/* noop */
@@ -392,27 +362,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 			success: false,
 			error: "Not available in browser mode",
 		}),
-	},
-
-	// Queue Routing API (rate limit recovery)
-	queue: {
-		getRunningTasksByProfile: async () => ({
-			success: true,
-			data: { byProfile: {}, totalRunning: 0 },
-		}),
-		getBestProfileForTask: async () => ({ success: true, data: null }),
-		assignProfileToTask: async () => ({ success: true }),
-		updateTaskSession: async () => ({ success: true }),
-		getTaskSession: async () => ({ success: true, data: null }),
-		onQueueProfileSwapped: () => () => {
-			/* noop */
-		},
-		onQueueSessionCaptured: () => () => {
-			/* noop */
-		},
-		onQueueBlockedNoProfiles: () => () => {
-			/* noop */
-		},
 	},
 
 	// Claude Code Operations
@@ -444,13 +393,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: true,
 		data: {
 			versions: ["1.0.5", "1.0.4", "1.0.3", "1.0.2", "1.0.1", "1.0.0"],
-		},
-	}),
-	installClaudeCodeVersion: async (version: string) => ({
-		success: true,
-		data: {
-			command: `npm install -g @anthropic-ai/claude-code@${version}`,
-			version,
 		},
 	}),
 	getClaudeCodeInstallations: async () => ({
@@ -539,8 +481,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: false,
 		error: "Not available in browser mode",
 	}),
-	getRecentErrors: async () => [],
-	listLogFiles: async () => [],
 
 	// Azure DevOps Operations
 	listAzureDevOpsRepositories: async () => ({
@@ -582,6 +522,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: true,
 		data: [],
 	}),
+	searchJiraIssues: async () => ({ success: true, data: { items: [], next: null } }),
+	getJiraIssuesByKey: async () => ({ success: true, data: { items: [], missing: [] } }),
+	getJiraProjectMeta: async () => ({ success: true, data: { issueTypes: [], statuses: [] } }),
 	getFigmaTokenStatus: async () => ({
 		success: true,
 		data: { configured: false, fromEnvironment: false },
@@ -681,17 +624,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		success: false,
 		error: "Not available in browser mode",
 	}),
-	getSelectedProvider: async () => ({ success: false, data: null }),
 
 	// Conflict Predictor
 	runConflictPrediction: async () => {
-		/* noop */
-	},
-	cancelConflictPrediction: async () => false,
-	onConflictPredictionStreamChunk: () => () => {
-		/* noop */
-	},
-	onConflictPredictionStatus: () => () => {
 		/* noop */
 	},
 	onConflictPredictionError: () => () => {
@@ -813,7 +748,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 	runSmartEstimation: async () => {
 		throw new Error("Smart estimation is unavailable in the browser preview");
 	},
-	cancelSmartEstimation: async () => false,
 	// La calibration vit dans le depot : sans backend, rien a ecrire.
 	adjustSmartEstimate: async () => {
 		throw new Error("Smart estimation is unavailable in the browser preview");
@@ -845,6 +779,12 @@ const browserMockAPI: Partial<ElectronAPI> = {
 	stackTaskOn: async () => ({ success: false, error: "Not available in browser mode" }),
 	getTaskStackStatus: async () => ({ success: true, data: { stacked: false } }),
 	updateTaskStack: async () => ({ success: false, error: "Not available in browser mode" }),
+	getInterruptedTasks: async () => null,
+	listInterruptedTasks: async () => [],
+	resolveInterruptedTasks: async () => ({ resumed: [], waiting: [], failed: [] }),
+	onInterruptedTasksOffer: () => () => {
+		/* nothing to remove in the browser mock */
+	},
 	listTaskSandboxes: async () => [],
 	getMicrovmStatus: async () => ({ installed: false, ready: false, version: null, vms: 0, reason: null }),
 	onTaskSandboxStatus: () => () => {
@@ -862,42 +802,6 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		error: "browser preview",
 	}),
 
-	// Auto-Refactor API
-	startAutoRefactor: async () => ({ success: false, error: "browser preview" }),
-	cancelAutoRefactor: async () => ({ success: false, cancelled: false }),
-	onAutoRefactorStatus: () => () => {
-		/* noop */
-	},
-	onAutoRefactorStreamChunk: () => () => {
-		/* noop */
-	},
-	onAutoRefactorError: () => () => {
-		/* noop */
-	},
-	onAutoRefactorComplete: () => () => {
-		/* noop */
-	},
-	onAutoRefactorExecutionComplete: () => () => {
-		/* noop */
-	},
-
-	// Swarm API — the store degrades on a missing bridge, but a preview without
-	// these entries would silently have no listeners at all.
-	swarm: {
-		analyze: async () => {
-			throw new Error("Swarm is unavailable in the browser preview");
-		},
-		start: async () => ({ success: false, error: "browser preview" }),
-		cancel: async () => ({ success: false, cancelled: false }),
-		status: async () => null,
-		onEvent: () => () => {
-			/* noop */
-		},
-		onLog: () => () => {
-			/* noop */
-		},
-	},
-
 	// Automations API
 	automations: {
 		get: async () => ({ success: false, error: "browser preview" }),
@@ -907,6 +811,9 @@ const browserMockAPI: Partial<ElectronAPI> = {
 		onEvent: () => () => {
 			/* noop */
 		},
+		schedulerStatus: async () => ({ success: false, error: "browser preview" }),
+		startScheduler: async () => ({ success: false, error: "browser preview" }),
+		stopScheduler: async () => ({ success: false, error: "browser preview" }),
 	},
 };
 

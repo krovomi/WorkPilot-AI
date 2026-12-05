@@ -36,7 +36,8 @@ def jira(fake_api):
 
 @pytest.fixture
 def client(jira) -> JiraClient:
-    built = JiraClient(base_url=jira.url, email=EMAIL, token=TOKEN)
+    # The fake Jira is a local address: name the deployment it answers as.
+    built = JiraClient(base_url=jira.url, email=EMAIL, token=TOKEN, deployment="cloud")
     built.connect()
     return built
 
@@ -68,12 +69,15 @@ class TestClient:
             "base_url": jira.url,
             "email": EMAIL,
             "connected": "True",
+            "deployment": "cloud",
+            "gateway": "False",
         }
 
     def test_from_env_connects(self, jira, monkeypatch):
         monkeypatch.setenv("JIRA_URL", jira.url)
         monkeypatch.setenv("JIRA_EMAIL", EMAIL)
         monkeypatch.setenv("JIRA_API_TOKEN", TOKEN)
+        monkeypatch.setenv("JIRA_DEPLOYMENT", "cloud")
 
         assert JiraClient.from_env().is_connected
         assert JiraConnector.from_env().is_connected
@@ -107,7 +111,7 @@ class TestClient:
         assert jira.last("POST", "/rest/api/3/thing")["json"] == {"a": 1}
         assert jira.last("PUT", "/rest/api/3/thing")["json"] == {"b": 2}
 
-    @pytest.mark.parametrize("method", ["get", "post", "put"])
+    @pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
     def test_a_transport_failure_names_the_endpoint(self, client, monkeypatch, method):
         def broken(*_a, **_k):
             raise requests.exceptions.ConnectionError("reset")
@@ -117,7 +121,7 @@ class TestClient:
         with pytest.raises(JiraAPIError, match="Request to /rest/api/3/x failed"):
             getattr(client, method)("/rest/api/3/x")
 
-    @pytest.mark.parametrize("method", ["get", "post", "put"])
+    @pytest.mark.parametrize("method", ["get", "post", "put", "delete"])
     def test_calls_before_connect_are_refused(self, method):
         built = JiraClient(base_url="https://x.atlassian.net", email=EMAIL, token=TOKEN)
 

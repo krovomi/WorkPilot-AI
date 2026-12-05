@@ -116,6 +116,10 @@ function useLaneLabel(grouping: LaneGrouping) {
 				const parent = tasks.find((task) => task.specId === value || task.id === value);
 				return parent?.title || value;
 			}
+			case "epic": {
+				const summary = tasks.find((task) => task.metadata?.jiraEpic?.key === value)?.metadata?.jiraEpic?.summary;
+				return summary ? `${value} · ${summary}` : value;
+			}
 			default:
 				return value;
 		}

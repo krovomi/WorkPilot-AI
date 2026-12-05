@@ -26,7 +26,7 @@ import {
 	ForgeAccountStore,
 	MAX_FORGE_ACCOUNTS,
 	forgeAccountStore,
-	isForgeKind,
+	isAccountKind,
 	normalizeForgeHost,
 	setForgeAccountStoreForTests,
 } from "../forge-accounts";
@@ -72,9 +72,10 @@ describe("normalizeForgeHost", () => {
 	});
 
 	it("knows its forges", () => {
-		expect(isForgeKind("bitbucket")).toBe(true);
-		expect(isForgeKind("gitea")).toBe(false);
-		expect(isForgeKind(3)).toBe(false);
+		expect(isAccountKind("bitbucket")).toBe(true);
+		expect(isAccountKind("jira")).toBe(true);
+		expect(isAccountKind("gitea")).toBe(false);
+		expect(isAccountKind(3)).toBe(false);
 	});
 });
 
@@ -190,6 +191,63 @@ describe("ForgeAccountStore", () => {
 		expect(store.list().map((account) => account.id)).toEqual(["a"]);
 		writeFileSync(file, JSON.stringify({ accounts: "nope" }));
 		expect(store.list()).toEqual([]);
+		writeFileSync(file, JSON.stringify({ accounts: [null, "github"] }));
+		expect(store.list()).toEqual([]);
+	});
+
+	it("saves a Jira account with its instance type, the e-mail required on Cloud", () => {
+		const cloud = store.save({
+			forge: "jira",
+			label: "Client",
+			host: "client.atlassian.net/",
+			username: "me@client.test",
+			token: TOKEN,
+		});
+		expect(cloud).toMatchObject({ host: "https://client.atlassian.net", deployment: "cloud" });
+		expect(() => store.save({ forge: "jira", label: "No mail", host: "https://x.atlassian.net" })).toThrow(
+			"An e-mail is required",
+		);
+		const dc = store.save({ forge: "jira", label: "Corp", host: "https://intranet.test/jira/", token: TOKEN });
+		expect(dc).toMatchObject({ host: "https://intranet.test/jira", deployment: "datacenter" });
+		expect(dc.username).toBeUndefined();
+		const chosen = store.save({
+			id: dc.id,
+			forge: "jira",
+			label: "Corp",
+			host: "https://intranet.test/jira",
+			username: "me@corp.test",
+			deployment: "cloud",
+		});
+		expect(chosen.deployment).toBe("cloud");
+		expect(store.tokenOf(dc.id)).toBe(TOKEN);
+		expect(() =>
+			store.save({
+				forge: "jira",
+				label: "Odd",
+				host: "https://jira.test",
+				deployment: "mainframe" as unknown as "cloud",
+			}),
+		).toThrow("Invalid instance type");
+		expect(() => store.save({ forge: "jira", label: "Odd", host: "ftp://jira.test" })).toThrow("Invalid address");
+		expect(() => store.save({ forge: "jira", label: "Odd", host: "https://u:p@jira.test" })).toThrow(
+			"Invalid address",
+		);
+		// A forge account carries no instance type.
+		expect(store.save({ forge: "github", label: "Work" })).not.toHaveProperty("deployment");
+	});
+
+	it("drops a stored account with an unknown instance type", () => {
+		store.save({ forge: "github", label: "Work" });
+		writeFileSync(
+			file,
+			JSON.stringify({
+				accounts: [
+					{ id: "a", forge: "jira", label: "ok", host: "https://j.test", deployment: "datacenter", createdAt: "" },
+					{ id: "b", forge: "jira", label: "bad", host: "https://j.test", deployment: "mainframe", createdAt: "" },
+				],
+			}),
+		);
+		expect(store.list().map((account) => account.id)).toEqual(["a"]);
 	});
 });
 

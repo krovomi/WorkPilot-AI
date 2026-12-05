@@ -477,6 +477,20 @@ describe("TASK_HOT_SWAP", () => {
 		}
 	});
 
+	it("keeps the model of a pending request when only the effort follows", async () => {
+		setTask();
+		expect(await swap("planning", { model: "claude-haiku-5-5" })).toEqual({ success: true });
+		expect(await swap("planning", { effort: "none" })).toEqual({ success: true });
+		expect(read(path.join(specDir, "HOT_SWAP.json"))).toMatchObject({
+			phase: "planning",
+			model: "claude-haiku-5-5",
+			effort: "none",
+		});
+		// A request for another phase does not inherit it.
+		expect(await swap("qa", { effort: "low" })).toEqual({ success: true });
+		expect(read(path.join(specDir, "HOT_SWAP.json"))).toMatchObject({ phase: "qa", model: null, effort: "low" });
+	});
+
 	it("fails when no marker could be written", async () => {
 		setTask();
 		mkdirSync(path.join(specDir, `HOT_SWAP.json.${process.pid}.tmp`));
@@ -487,42 +501,3 @@ describe("TASK_HOT_SWAP", () => {
 	});
 });
 
-describe("TASK_RESET_CONVERSATION", () => {
-	const reset = () => invoke(IPC_CHANNELS.TASK_RESET_CONVERSATION, "t1");
-
-	it("removes the transcripts and halt markers, and nothing else", async () => {
-		expect(await reset()).toEqual({ success: false, error: "Task not found" });
-		setTask();
-		for (const name of [
-			"conversation.jsonl",
-			"PROMPT_TOO_LONG_HALT",
-			"LOCAL_MODEL_NO_TOOLS_HALT",
-			"conversation.qwen3.jsonl",
-			"conversation.jsonl.migrated",
-			"implementation_plan.json",
-			"conversation.txt",
-		]) {
-			write(path.join(specDir, name), "x");
-		}
-		expect(await reset()).toEqual({ success: true });
-		expect(readdirSync(specDir).sort()).toEqual(["conversation.txt", "implementation_plan.json"]);
-	});
-
-	it("is fine with a spec folder that is gone, and keeps going past a log it cannot delete", async () => {
-		setTask();
-		rmSync(specDir, { recursive: true });
-		expect(await reset()).toEqual({ success: true });
-
-		mkdirSync(path.join(specDir, "conversation.a.jsonl"), { recursive: true });
-		expect(await reset()).toEqual({ success: true });
-		expect(existsSync(path.join(specDir, "conversation.a.jsonl"))).toBe(true);
-	});
-
-	it("fails when the main transcript cannot be removed", async () => {
-		setTask();
-		mkdirSync(path.join(specDir, "conversation.jsonl"));
-		const result = await reset();
-		expect(result.success).toBe(false);
-		expect(state.logError).toHaveBeenCalledWith("[TASK_RESET_CONVERSATION] failed for task t1:", expect.anything());
-	});
-});

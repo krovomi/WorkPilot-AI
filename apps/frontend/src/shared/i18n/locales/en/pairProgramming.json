@@ -56,13 +56,11 @@
 		"you": "You",
 		"ai": "AI Partner",
 		"question": "AI is asking",
-		"empty": "No messages yet. Send a message to coordinate with your AI partner.",
-		"sessionComplete": "Session complete."
+		"empty": "No messages yet. Send a message to coordinate with your AI partner."
 	},
 	"devWork": {
 		"scope": "Your scope",
-		"reminder": "Focus on your scope while the AI handles its portion.",
-		"conflictWarning": "Potential conflict"
+		"reminder": "Focus on your scope while the AI handles its portion."
 	},
 	"conflicts": {
 		"title": "Scope Conflicts",

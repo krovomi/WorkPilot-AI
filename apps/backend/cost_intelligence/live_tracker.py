@@ -137,11 +137,6 @@ class LiveCostTracker:
         """Get total USD cost for a scope."""
         return self.get_snapshot(scope, scope_id).total_cost_usd
 
-    def get_all_snapshots(self) -> list[TrackerSnapshot]:
-        """Get all tracked snapshots."""
-        with self._lock:
-            return list(self._snapshots.values())
-
     def get_events(
         self, scope: str | None = None, scope_id: str | None = None
     ) -> list[CostEvent]:

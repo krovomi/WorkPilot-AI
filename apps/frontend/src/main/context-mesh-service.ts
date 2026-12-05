@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 
 /**
@@ -83,7 +85,7 @@ export class ContextMeshService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -173,16 +175,21 @@ export class ContextMeshService extends EventEmitter {
 
 		const processor = new ContextMeshOutputProcessor();
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			processor.processStdout(data.toString("utf-8"), this);
-		});
+		const stdoutLines = lineReader((line) => processor.processLine(line, this));
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			processor.stderrOutput += data.toString("utf-8");
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			if (code === 0 && processor.completeResult) {
 				this.emit("complete", processor.completeResult);
 			} else if (code && code > 0) {
@@ -218,6 +225,7 @@ export class ContextMeshService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",
@@ -233,16 +241,12 @@ class ContextMeshOutputProcessor {
 	// biome-ignore lint/suspicious/noExplicitAny: Runner output varies by command
 	completeResult: any = null;
 
-	processStdout(text: string, emitter: ContextMeshService): void {
-		const lines = text.split("\n");
-
-		for (const line of lines) {
-			if (line.startsWith("CONTEXT_MESH_EVENT:")) {
-				this.handleEvent(line, emitter);
-			} else if (line.trim()) {
-				this.fullOutput += `${line}\n`;
-				emitter.emit("stream-chunk", `${line}\n`);
-			}
+	processLine(line: string, emitter: ContextMeshService): void {
+		if (line.startsWith("CONTEXT_MESH_EVENT:")) {
+			this.handleEvent(line, emitter);
+		} else if (line.trim()) {
+			this.fullOutput += `${line}\n`;
+			emitter.emit("stream-chunk", `${line}\n`);
 		}
 	}
 

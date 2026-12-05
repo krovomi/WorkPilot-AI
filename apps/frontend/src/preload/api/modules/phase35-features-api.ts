@@ -422,16 +422,6 @@ export interface Phase35FeaturesAPI {
 	// #3.8 Longevity
 	scoreLongevity: (projectPath: string) => Promise<LongevityScoreResult>;
 
-	// #3.11 Agent Health
-	recordAgentRun: (run: AgentRunInput) => Promise<Phase35Result<{}>>;
-	recordAgentRunBatch: (runs: AgentRunInput[]) => Promise<Phase35Result<{ recorded: number }>>;
-	scoreAgentHealth: (
-		agentName: string,
-	) => Promise<Phase35Result<{ score: AgentHealthScoreData | null; reason?: string }>>;
-	scoreAllAgentHealth: () => Promise<
-		Phase35Result<{ scores: AgentHealthScoreData[]; agents_known: string[] }>
-	>;
-	resetAgentHealth: (agentName?: string) => Promise<Phase35Result<{}>>;
 	scoreProjectAgentHealth: (projectPath: string) => Promise<Phase35Result<ProjectAgentHealth>>;
 
 	// #3.1 Model Router
@@ -470,11 +460,6 @@ export interface Phase35FeaturesAPI {
 		licenseOverrides?: { name: string; license: string | null }[],
 		online?: boolean,
 	) => Promise<Phase35Result<{ report: LicenseScanReport; online?: boolean }>>;
-	classifyLicense: (
-		license: string,
-	) => Promise<
-		Phase35Result<{ license: string; category: string; is_permissive: boolean }>
-	>;
 
 	// #3.9 Architecture Drift
 	scanArchitecture: (
@@ -531,19 +516,6 @@ export interface Phase35FeaturesAPI {
 		label: string,
 	) => Promise<Phase35Result<{ deleted: boolean }>>;
 
-	// #3.12 i18n Scaler
-	diffI18n: (
-		source: I18nDict,
-		target: I18nDict,
-		sourceLocale?: string,
-		targetLocale?: string,
-	) => Promise<Phase35Result<{ diff: LocaleDiffData }>>;
-	skeletonI18n: (
-		source: I18nDict,
-		targetLocale: string,
-		existingTarget?: I18nDict,
-		strategy?: string,
-	) => Promise<Phase35Result<{ skeleton: I18nDict }>>;
 	reportI18nFromDir: (
 		localesDir: string,
 		sourceLocale?: string,
@@ -607,28 +579,6 @@ export interface Phase35FeaturesAPI {
 		opts?: { projectDir?: string; explicitMentions?: string[]; recentFiles?: string[] },
 	) => Promise<Phase35Result<{ context: OptimizedContext }>>;
 
-	// #3.3 Audit Trail
-	auditAppend: (input: {
-		storageDir: string;
-		trailName?: string;
-		kind: string;
-		actor: string;
-		correlationId: string;
-		summary?: string;
-		payload?: Record<string, unknown>;
-	}) => Promise<Phase35Result<{ event: AuditEvent }>>;
-	auditAppendDecision: (input: {
-		storageDir: string;
-		trailName?: string;
-		actor: string;
-		correlationId: string;
-		decisionId: string;
-		title: string;
-		chosenOption: string;
-		rejectedOptions?: string[];
-		rationale?: string;
-		riskScore?: number;
-	}) => Promise<Phase35Result<{ event: AuditEvent }>>;
 	auditEvents: (input: {
 		storageDir: string;
 		trailName?: string;
@@ -659,21 +609,14 @@ export interface Phase35FeaturesAPI {
 			};
 		}>
 	>;
-	auditListTrails: (
-		storageDir: string,
-	) => Promise<Phase35Result<{ trails: string[] }>>;
 
 	// #3.5 Pair Realtime
 	createPairRoom: (
 		roomId: string,
 	) => Promise<Phase35Result<{ room: PairRoomSnapshot }>>;
-	listPairRooms: () => Promise<Phase35Result<{ rooms: string[] }>>;
 	getPairRoom: (
 		roomId: string,
 	) => Promise<Phase35Result<{ room: PairRoomSnapshot }>>;
-	closePairRoom: (
-		roomId: string,
-	) => Promise<Phase35Result<{ closed: boolean }>>;
 	pairJoin: (
 		roomId: string,
 		userId: string,
@@ -696,25 +639,6 @@ export interface Phase35FeaturesAPI {
 		line: number,
 		column: number,
 	) => Promise<Phase35Result<{ op: PairOperation }>>;
-	pairEdit: (
-		roomId: string,
-		actor: string,
-		filePath: string,
-		startLine: number,
-		endLine: number,
-		newText: string,
-	) => Promise<Phase35Result<{ op: PairOperation }>>;
-	pairSuggestion: (
-		roomId: string,
-		actor: string,
-		filePath: string,
-		suggestion: string,
-		rationale?: string,
-	) => Promise<Phase35Result<{ op: PairOperation }>>;
-	pairOps: (
-		roomId: string,
-		sinceSequence?: number,
-	) => Promise<Phase35Result<{ ops: PairOperation[]; count: number }>>;
 	subscribePairRoom: (
 		roomId: string,
 		sinceSequence?: number,
@@ -743,16 +667,6 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 	scoreLongevity: (projectPath) =>
 		ipcRenderer.invoke(IPC_CHANNELS.LONGEVITY_SCORE, { projectPath }),
 
-	// #3.11
-	recordAgentRun: (run) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_RECORD, run),
-	recordAgentRunBatch: (runs) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_RECORD_BATCH, { runs }),
-	scoreAgentHealth: (agentName) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_SCORE, { agentName }),
-	scoreAllAgentHealth: () => ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_SCORES),
-	resetAgentHealth: (agentName) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_RESET, { agentName }),
 	scoreProjectAgentHealth: (projectPath) =>
 		ipcRenderer.invoke(IPC_CHANNELS.AGENT_HEALTH_PROJECT, { projectPath }),
 
@@ -785,8 +699,6 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 			licenseOverrides,
 			online,
 		}),
-	classifyLicense: (license) =>
-		ipcRenderer.invoke(IPC_CHANNELS.LICENSE_GOV_CLASSIFY, { license }),
 
 	// #3.9
 	scanArchitecture: (projectPath) =>
@@ -812,21 +724,6 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 	deleteGeneration: (projectPath, label) =>
 		ipcRenderer.invoke(IPC_CHANNELS.GEN_TESTS_DELETE, { projectPath, label }),
 
-	// #3.12
-	diffI18n: (source, target, sourceLocale, targetLocale) =>
-		ipcRenderer.invoke(IPC_CHANNELS.I18N_SCALER_DIFF, {
-			source,
-			target,
-			sourceLocale,
-			targetLocale,
-		}),
-	skeletonI18n: (source, targetLocale, existingTarget, strategy) =>
-		ipcRenderer.invoke(IPC_CHANNELS.I18N_SCALER_SKELETON, {
-			source,
-			targetLocale,
-			existingTarget,
-			strategy,
-		}),
 	reportI18nFromDir: (localesDir, sourceLocale, strategy) =>
 		ipcRenderer.invoke(IPC_CHANNELS.I18N_SCALER_REPORT_FROM_DIR, {
 			localesDir,
@@ -861,10 +758,6 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 			...opts,
 		}),
 
-	// #3.3
-	auditAppend: (input) => ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_APPEND, input),
-	auditAppendDecision: (input) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_APPEND_DECISION, input),
 	auditEvents: (input) => ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_EVENTS, input),
 	auditReplay: (correlationId, storageDir, trailName) =>
 		ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_REPLAY, {
@@ -874,17 +767,12 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 		}),
 	auditVerify: (storageDir, trailName) =>
 		ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_VERIFY, { storageDir, trailName }),
-	auditListTrails: (storageDir) =>
-		ipcRenderer.invoke(IPC_CHANNELS.AUDIT_TRAIL_LIST, { storageDir }),
 
 	// #3.5
 	createPairRoom: (roomId) =>
 		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_CREATE_ROOM, { roomId }),
-	listPairRooms: () => ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_LIST_ROOMS),
 	getPairRoom: (roomId) =>
 		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_GET_ROOM, { roomId }),
-	closePairRoom: (roomId) =>
-		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_CLOSE_ROOM, { roomId }),
 	pairJoin: (roomId, userId, displayName, role) =>
 		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_JOIN, {
 			roomId,
@@ -904,25 +792,6 @@ export const createPhase35FeaturesAPI = (): Phase35FeaturesAPI => ({
 			line,
 			column,
 		}),
-	pairEdit: (roomId, actor, filePath, startLine, endLine, newText) =>
-		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_EDIT, {
-			roomId,
-			actor,
-			filePath,
-			startLine,
-			endLine,
-			newText,
-		}),
-	pairSuggestion: (roomId, actor, filePath, suggestion, rationale) =>
-		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_SUGGESTION, {
-			roomId,
-			actor,
-			filePath,
-			suggestion,
-			rationale,
-		}),
-	pairOps: (roomId, sinceSequence) =>
-		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_OPS, { roomId, sinceSequence }),
 	subscribePairRoom: (roomId, sinceSequence) =>
 		ipcRenderer.invoke(IPC_CHANNELS.PAIR_RT_SUBSCRIBE, { roomId, sinceSequence }),
 	unsubscribePairRoom: (subscriptionId) =>

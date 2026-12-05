@@ -75,11 +75,6 @@ def is_debug_enabled() -> bool:
     return _get_debug_enabled()
 
 
-def get_debug_level() -> int:
-    """Get current debug level."""
-    return _get_debug_level()
-
-
 def _format_value(value: Any, max_length: int = 200) -> str:
     """Format a value for debug output, truncating if necessary."""
     if value is None:

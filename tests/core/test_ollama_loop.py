@@ -119,11 +119,22 @@ def _client(answers, *, max_turns=50, executor=None, model="llama3.3"):
     session = _Session(answers)
     client._http_client = session
     client._model_max_ctx = None
+    # An agent that can act ("fix it"); `read_only` below is one that answers.
     client._tool_definitions = [
-        {"name": "read_file", "description": "read", "parameters": {}}
+        {"name": "read_file", "description": "read", "parameters": {}},
+        {"name": "write_file", "description": "write", "parameters": {}},
     ]
     client._tool_executor = executor if executor is not None else _Executor()
     return client, session
+
+
+def _read_only(client: LocalAgentClient) -> LocalAgentClient:
+    """The same client offered only the read tools, as an Insights chat is."""
+    client._tool_definitions = [
+        {"name": name, "description": name, "parameters": {}}
+        for name in ("read_file", "list_files", "search_files", "find_files")
+    ]
+    return client
 
 
 async def _collect(client, prompt: str = "fix it"):
@@ -290,6 +301,24 @@ async def test_a_model_that_narrates_is_nudged_once_then_acts():
         {"role": "user", "content": _TOOL_USE_NUDGE},
     ]
     assert len(session.payloads) == 3
+    assert client.tool_calling_unsupported is False
+
+
+@pytest.mark.asyncio
+async def test_a_session_that_can_only_read_ends_on_its_answer():
+    """An Insights chat asked a question answers it in words: that is the end,
+    not a stall to nudge (the chat showed the answer twice)."""
+    client, session = _client([_reply("It is computed in src/cart.py.")])
+    _read_only(client)
+
+    messages = await _collect(client, "Where is the cart total computed?")
+
+    assert _shape(messages)[0] == (
+        "assistant",
+        "text",
+        "It is computed in src/cart.py.",
+    )
+    assert len(session.payloads) == 1
     assert client.tool_calling_unsupported is False
 
 

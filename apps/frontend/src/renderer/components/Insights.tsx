@@ -39,7 +39,7 @@ import {
 	updateModelConfig,
 	useInsightsStore,
 } from "../stores/insights-store";
-import { loadTasks } from "../stores/task-store";
+import { loadTasks, useTaskStore } from "../stores/task-store";
 import {
 	CharterButton,
 	Chip,
@@ -137,6 +137,19 @@ export function Insights({ projectId }: InsightsProps) {
 	const [inputValue, setInputValue] = useState("");
 	const [creatingTask, setCreatingTask] = useState<string | null>(null);
 	const [taskCreated, setTaskCreated] = useState<Set<string>>(new Set());
+	// A suggestion already on the board stays "created" when the page is
+	// opened again (the set above lives only as long as the page): offering it
+	// again made a second card of the same task.
+	const tasks = useTaskStore((state) => state.tasks);
+	const titlesOnBoard = useMemo(
+		() =>
+			new Set(
+				tasks
+					.filter((task) => task.metadata?.sourceType === "insights")
+					.map((task) => task.title),
+			),
+		[tasks],
+	);
 	const [taskFailed, setTaskFailed] = useState<string | null>(null);
 	const [showSidebar, setShowSidebar] = useState(true);
 	const [isUserAtBottom, setIsUserAtBottom] = useState(true);
@@ -368,7 +381,11 @@ export function Insights({ projectId }: InsightsProps) {
 											handleCreateTask(message, suggested)
 										}
 										isCreatingTask={creatingTask === message.id}
-										taskCreated={taskCreated.has(message.id)}
+										taskCreated={
+											taskCreated.has(message.id) ||
+											(!!message.suggestedTask &&
+												titlesOnBoard.has(message.suggestedTask.title))
+										}
 										taskFailed={taskFailed === message.id}
 									/>
 								))}

@@ -1,21 +1,107 @@
 {
+	"interrupted": {
+		"title_one": "{{count}} task was interrupted",
+		"title_other": "{{count}} tasks were interrupted",
+		"description": "WorkPilot stopped while they were running. Pick the ones to resume: each one picks up from its last finished step.",
+		"descriptionServer": "WorkPilot or the team server stopped while they were running. Pick the ones to resume: each one picks up from its last finished step.",
+		"selectedCount_one": "{{count}} of {{total}} selected",
+		"selectedCount_other": "{{count}} of {{total}} selected",
+		"selectAll": "Select all",
+		"selectNone": "Select none",
+		"steps": {
+			"spec": "Spec",
+			"planning": "Plan",
+			"coding": "Code",
+			"codingCount": "Code {{done}}/{{total}}",
+			"qa": "QA"
+		},
+		"where": {
+			"spec": "Resumes the spec, keeping the files already written.",
+			"planning": "Resumes the planning.",
+			"coding": "Resumes the coding at the next unfinished subtask.",
+			"subtask": "Resumes at “{{subtask}}”, with the work already on disk.",
+			"qa_review": "Resumes the QA review.",
+			"qa_fixing": "Resumes the QA fixes."
+		},
+		"stoppedByYou": "Unticked because you stopped it. {{where}}",
+		"startedBy": "Started by {{name}}: unticked, it is their run.",
+		"origin": {
+			"app_exit": "App closed",
+			"app_exitWithTime": "App closed · {{ago}}",
+			"crash": "Unexpected stop",
+			"crashWithTime": "Unexpected stop · {{ago}}",
+			"stopped_by_you": "Stopped by you",
+			"stopped_by_youWithTime": "Stopped by you · {{ago}}",
+			"server_restart": "Server restarted",
+			"server_restartWithTime": "Server restarted · {{ago}}"
+		},
+		"ago": {
+			"now": "just now",
+			"minutes_one": "{{count}} min ago",
+			"minutes_other": "{{count}} min ago",
+			"hours_one": "{{count}} h ago",
+			"hours_other": "{{count}} h ago"
+		},
+		"blocker": {
+			"claude_auth": "Claude sign-in expired: the resume would fail.",
+			"spec_missing": "Its spec folder is gone: it cannot be resumed.",
+			"reconnect": "Sign in again"
+		},
+		"slots_one": "“In progress” of {{project}} takes {{limit}} tasks: {{count}} will wait for a free slot.",
+		"slots_other": "“In progress” of {{project}} takes {{limit}} tasks: {{count}} will wait for a free slot.",
+		"nextTime": "Next time:",
+		"policy": {
+			"ask": "Ask me",
+			"always": "Resume all",
+			"never": "Resume none"
+		},
+		"later": "Later",
+		"resume_one": "Resume ({{count}})",
+		"resume_other": "Resume ({{count}})",
+		"toast": {
+			"resumed_one": "{{count}} task resumed",
+			"resumed_other": "{{count}} tasks resumed",
+			"waiting_one": "{{count}} waits for a free slot in “In progress”.",
+			"waiting_other": "{{count}} wait for a free slot in “In progress”.",
+			"failed_one": "{{count}} could not restart: open its card.",
+			"failed_other": "{{count}} could not restart: open their cards.",
+			"autoResumed_one": "{{count}} interrupted task resumed",
+			"autoResumed_other": "{{count}} interrupted tasks resumed"
+		},
+		"card": {
+			"app_exit": "WorkPilot was closed while this build ran. “Resume” picks it back up where it stopped.",
+			"app_exitWithTime": "WorkPilot was closed while this build ran ({{when}}). “Resume” picks it back up where it stopped.",
+			"crash": "WorkPilot stopped without closing (crash, forced quit or shutdown) while this build ran. “Resume” picks it back up where it stopped.",
+			"crashWithTime": "WorkPilot stopped without closing (crash, forced quit or shutdown) while this build ran ({{when}}). “Resume” picks it back up where it stopped."
+		},
+		"banner": {
+			"chip_one": "{{count}} interrupted task · Resume…",
+			"chip_other": "{{count}} interrupted tasks · Resume…",
+			"none": "No interrupted task left to resume"
+		}
+	},
 	"readiness": {
 		"checking": "Checking “{{title}}” before it starts…",
-		"title": "Before “{{title}}” starts",
-		"questionsIntro": "The card is short: the agent would have to guess. Answer in one line; the answer is added to the description.",
+		"questionsIntro": "The card is short: without more detail the agent will have to guess. Answer what you know, leave the rest blank.",
 		"problemIntro": "The start would fail:",
 		"problems": {
 			"no_git": "The project is not a git repository. WorkPilot builds each task in a worktree: run “git init” in the project folder.",
 			"no_commit": "The git repository has no commit yet. Make a first commit, then start the card again.",
 			"no_auth": "The Claude account is not signed in. Sign in under Settings, Claude Profiles, then start the card again."
 		},
-		"answerLabel": "Answer",
 		"sectionTitle": "Clarifications before the start",
 		"later": "Later",
 		"close": "Close",
-		"startAnyway": "Start anyway",
-		"saveAndStart": "Save and start",
-		"saveFailed": "The answers could not be saved. The card did not start."
+		"startAnyway": "Start without details",
+		"saveAndStart": "Add details and start",
+		"saveFailed": "The answers could not be saved. The card did not start.",
+		"kicker": "Pre-start check",
+		"kickerMany": "Pre-start check · {{count}} cards waiting",
+		"cardReads": "What the agent will read",
+		"titleOnly": "Nothing beyond the title.",
+		"answerPlaceholder": "Your answer, in one line",
+		"useSuggestion": "Suggestion: {{suggestion}}",
+		"footerHint": "Your answers are added at the end of the description · Ctrl+Enter"
 	},
 	"dictation": {
 		"pending": "Add or discard the voice draft before continuing.",
@@ -92,7 +178,8 @@
 		"syncFromBranch": "Sync from branch",
 		"duplicate": "Duplicate",
 		"duplicateSuffix": "(copy)",
-		"estimate": "Estimate complexity"
+		"estimate": "Estimate complexity",
+		"refreshFromJira": "Refresh from Jira"
 	},
 	"confirmDelete": {
 		"title": "Delete Task",
@@ -109,6 +196,7 @@
 		"pending": "Pending",
 		"stuck": "Stuck",
 		"incomplete": "Incomplete",
+		"interrupted": "Interrupted",
 		"recovering": "Recovering...",
 		"recoverFailed": "Could not recover the task",
 		"needsRecovery": "Needs Recovery",
@@ -120,8 +208,10 @@
 		"prOpen": "Open PR",
 		"openInTracker": "Open in {{tracker}}",
 		"currentPhase": "Current phase",
-		"compactedPhases": "{{count}} phases",
-		"sessionCompactionHint": "{{count}} execution phases — click to see the compacted summary",
+		"compactedPhases_one": "{{count}} phase",
+		"compactedPhases_other": "{{count}} phases",
+		"sessionCompactionHint_one": "{{count}} execution phase — click to see the compacted summary",
+		"sessionCompactionHint_other": "{{count}} execution phases — click to see the compacted summary",
 		"sessionCompaction": "Session Compaction",
 		"criticalPhases": "Key steps",
 		"lastError": "Last error",
@@ -140,7 +230,7 @@
 		},
 		"incomplete": {
 			"title": "Task Incomplete",
-			"description": "This task has a spec and implementation plan but never completed any subtasks ({{completed}}/{{total}}). The process likely crashed during spec creation. Click Resume to continue implementation.",
+			"description": "This task has an implementation plan, but its build stopped before finishing any subtask. Click Resume to continue the implementation.",
 			"button": "Resume Task"
 		}
 	},
@@ -246,19 +336,30 @@
 		"orderSaveFailedDescription": "Your task order change was applied but couldn't be saved to storage. It will be lost on refresh.",
 		"selectAll": "Select all",
 		"deselectAll": "Deselect all",
-		"selectedCount": "{{count}} selected",
-		"selectedCountOne": "{{count}} task selected",
-		"selectedCountOther": "{{count}} tasks selected",
+		"selectedCount_one": "{{count}} selected",
+		"selectedCount_other": "{{count}} selected",
+		"selectedTasks_one": "{{count}} task selected",
+		"selectedTasks_other": "{{count}} tasks selected",
 		"createPRs": "Create PRs",
 		"deleteSelected": "Delete",
 		"deleteConfirmTitle": "Delete Selected Tasks",
 		"deleteConfirmDescription": "Are you sure you want to permanently delete these tasks?",
 		"deleteWarning": "This action cannot be undone. All task files, including the spec, implementation plan, and any generated code will be permanently deleted from the project.",
 		"tasksToDelete": "Tasks to delete",
-		"deleteConfirmButton": "Delete {{count}} Tasks",
-		"deleteSuccess": "Successfully deleted {{count}} task(s)",
+		"deleteConfirmButton_one": "Delete {{count}} Task",
+		"deleteConfirmButton_other": "Delete {{count}} Tasks",
+		"deleteSuccess_one": "Deleted {{count}} task",
+		"deleteSuccess_other": "Deleted {{count}} tasks",
 		"deleteSuccessSingle": "Task \"{{title}}\" deleted successfully",
-		"deleteError": "Failed to delete some tasks",
+		"deleteFailed_one": "The task could not be deleted",
+		"deleteFailed_other": "{{count}} tasks could not be deleted",
+		"deleteFailedItem": "“{{title}}”: {{reason}}",
+		"deleteReasons": {
+			"notFound": "it is no longer in the project. Refresh the board.",
+			"stillRunning": "it was running and did not stop. Stop it, then delete it again.",
+			"files": "some of its files could not be removed ({{detail}}). Close what uses them, then delete it again.",
+			"unknown": "no reason was given."
+		},
 		"restoreSuccess": "Task restored successfully",
 		"restoreError": "Failed to restore task",
 		"duplicateSuccess": "Task duplicated successfully",
@@ -268,11 +369,13 @@
 		"mixedColumnWarning": "Different columns — move unavailable",
 		"markAsDone": "Complete & Create PRs",
 		"markAsDoneConfirmTitle": "Complete Selected Tasks",
-		"markAsDoneConfirmDescription": "You are about to mark {{count}} task(s) as done. This will open the PR creation flow for all selected tasks.",
+		"markAsDoneConfirmDescription_one": "You are about to mark {{count}} task as done. This will open the PR creation flow for the selected task.",
+		"markAsDoneConfirmDescription_other": "You are about to mark {{count}} tasks as done. This will open the PR creation flow for all selected tasks.",
 		"markAsDoneConfirmInfo": "Pull Requests will be created for all selected tasks and they will be moved to the Done column.",
 		"markAsDoneConfirmButton": "Confirm & Create PRs",
 		"tasksToComplete": "Tasks to complete",
-		"bulkMoveSuccess": "{{count}} task(s) moved successfully",
+		"bulkMoveSuccess_one": "{{count}} task moved",
+		"bulkMoveSuccess_other": "{{count}} tasks moved",
 		"bulkMoveError": "Failed to move {{failed}} of {{total}} tasks",
 		"groupMove": {
 			"queued_one": "{{count}} card waits in Queue: In Progress is full ({{slots}} at a time).",
@@ -292,11 +395,13 @@
 		"unlockColumn": "Unlock column width",
 		"columnLocked": "Column width is locked",
 		"expandAll": "Expand all columns",
-		"showMore": "Show {{count}} more",
+		"showMore_one": "Show {{count}} more",
+		"showMore_other": "Show {{count}} more",
 		"showLess": "Show less",
 		"azureDevOpsNotConnected": "Azure DevOps not connected — click to configure",
 		"jiraNotConnected": "Jira not connected — click to configure",
-		"bulkRestoreSuccess": "{{count}} task(s) restored",
+		"bulkRestoreSuccess_one": "{{count}} task restored",
+		"bulkRestoreSuccess_other": "{{count}} tasks restored",
 		"sortActiveDragHint": "Manual reordering is disabled while a sort is active. Switch back to \"Manual order\" to drag and drop.",
 		"aging": {
 			"idleFor": "Idle for {{duration}}",
@@ -305,7 +410,8 @@
 			"minutes": "{{count}}min"
 		},
 		"stale": {
-			"chip": "{{count}} idle",
+			"chip_one": "{{count}} idle",
+			"chip_other": "{{count}} idle",
 			"title": "Idle tasks",
 			"subtitle": "No update in a while — click to open the task.",
 			"rowMeta": "{{column}} · for {{duration}}"
@@ -314,14 +420,17 @@
 			"forecastTooltipTitle": "Board cost forecast",
 			"tooltipActive": "Active: {{cost}}",
 			"tooltipPending": "Upcoming: {{cost}}",
-			"tooltipNoEstimate": "{{count}} ticket(s) without estimate"
+			"tooltipNoEstimate_one": "{{count}} ticket without estimate",
+			"tooltipNoEstimate_other": "{{count}} tickets without estimate"
 		},
 		"conflict": {
-			"badge": "Potential conflict: {{count}} shared file(s) with {{tasks}}",
+			"badge_one": "Potential conflict: {{count}} shared file with {{tasks}}",
+			"badge_other": "Potential conflict: {{count}} shared files with {{tasks}}",
 			"label": "Conflict",
 			"title": "Potential plan conflict",
 			"description": "This task's plan expects to edit files that other tasks also intend to touch. Running them in parallel may lead to merge conflicts.",
-			"files": "{{count}} file(s) in common",
+			"files_one": "{{count}} file in common",
+			"files_other": "{{count}} files in common",
 			"withTasks": "Conflicts with: {{tasks}}"
 		},
 		"views": {
@@ -477,7 +586,7 @@
 			"addStarted": "Add and start",
 			"addTooltip": "Add a task (N)",
 			"ariaLabel": "Describe the new task",
-			"placeholder": "Describe the task… Paste a list to create one task per line.",
+			"placeholder": "Task title, then Shift+Enter for its description. Paste a list to create one task per line.",
 			"type": "Type",
 			"noType": "No type (detected automatically)",
 			"priority": "Priority",
@@ -535,8 +644,10 @@
 		"capacity": {
 			"slots": "slots",
 			"wip": "limit {{limit}}",
-			"slotsAria": "{{count}} of {{limit}} parallel slots in use",
-			"wipAria": "{{count}} tasks, limit {{limit}}"
+			"slotsAria_one": "{{count}} of {{limit}} parallel slots in use",
+			"slotsAria_other": "{{count}} of {{limit}} parallel slots in use",
+			"wipAria_one": "{{count}} task, limit {{limit}}",
+			"wipAria_other": "{{count}} tasks, limit {{limit}}"
 		},
 		"pulse": {
 			"urgent_one": "{{count}} urgent",
@@ -561,6 +672,8 @@
 			"qa_other": "{{count}} in QA",
 			"paused_one": "{{count}} paused",
 			"paused_other": "{{count}} paused",
+			"interrupted_one": "{{count}} interrupted",
+			"interrupted_other": "{{count}} interrupted",
 			"failedErrors_one": "{{count}} run failed",
 			"failedErrors_other": "{{count}} runs failed",
 			"failedQa_one": "{{count}} rejected by QA",
@@ -723,6 +836,7 @@
 				"type": "Type",
 				"area": "Sub-project",
 				"sprint": "Sprint",
+				"epic": "Epic (Jira)",
 				"source": "Origin",
 				"parent": "Split task"
 			},
@@ -735,6 +849,7 @@
 				"type": "No type yet",
 				"area": "No sub-project",
 				"sprint": "Backlog (no sprint)",
+				"epic": "No epic",
 				"source": "No origin",
 				"parent": "Not split"
 			},
@@ -1038,9 +1153,11 @@
 		"limitReached": "Parallel task limit reached ({{current}}/{{max}}). Task moved to queue.",
 		"movedToQueue": "Task moved to queue.",
 		"autoPromoted": "Task auto-promoted from queue to In Progress.",
-		"capacityAvailable": "{{count}} slot(s) available in In Progress.",
+		"capacityAvailable_one": "{{count}} slot available in In Progress.",
+		"capacityAvailable_other": "{{count}} slots available in In Progress.",
 		"queueAll": "Add All to Queue",
-		"queueAllSuccess": "Moved {{count}} tasks to queue.",
+		"queueAllSuccess_one": "Moved {{count}} task to queue.",
+		"queueAllSuccess_other": "Moved {{count}} tasks to queue.",
 		"settings": {
 			"title": "Queue Settings",
 			"description": "Configure the maximum number of tasks that can run in parallel in the \"In Progress\" board",
@@ -1106,11 +1223,15 @@
 		},
 		"logMessages": {
 			"qaCoverageRejected": "QA pass #{{n}} rejected by the coverage gate; applying a fix, then re-reviewing (pass #{{next}}).",
-			"qaArchRejected": "QA pass #{{n}} rejected: {{count}} architecture violation(s); applying a fix, then re-reviewing (pass #{{next}}).",
-			"qaRejected": "QA pass #{{n}} rejected: {{count}} issue(s) found; applying a fix, then re-reviewing (pass #{{next}}).",
+			"qaArchRejected_one": "QA pass #{{n}} rejected: {{count}} architecture violation; applying a fix, then re-reviewing (pass #{{next}}).",
+			"qaArchRejected_other": "QA pass #{{n}} rejected: {{count}} architecture violations; applying a fix, then re-reviewing (pass #{{next}}).",
+			"qaRejected_one": "QA pass #{{n}} rejected: {{count}} issue found; applying a fix, then re-reviewing (pass #{{next}}).",
+			"qaRejected_other": "QA pass #{{n}} rejected: {{count}} issues found; applying a fix, then re-reviewing (pass #{{next}}).",
 			"qaCoverageRejectedHandover": "QA pass #{{n}} rejected by the coverage gate; handing over to human review.",
-			"qaArchRejectedHandover": "QA pass #{{n}} rejected: {{count}} architecture violation(s); handing over to human review.",
-			"qaRejectedHandover": "QA pass #{{n}} rejected: {{count}} issue(s) found; handing over to human review.",
+			"qaArchRejectedHandover_one": "QA pass #{{n}} rejected: {{count}} architecture violation; handing over to human review.",
+			"qaArchRejectedHandover_other": "QA pass #{{n}} rejected: {{count}} architecture violations; handing over to human review.",
+			"qaRejectedHandover_one": "QA pass #{{n}} rejected: {{count}} issue found; handing over to human review.",
+			"qaRejectedHandover_other": "QA pass #{{n}} rejected: {{count}} issues found; handing over to human review.",
 			"qaApproved": "QA pass #{{n}} approved: all criteria met, architecture clean. Validation complete.",
 			"qaManualVerification": "QA pass #{{n}}: code validated by review; manual verification required. Validation complete.",
 			"qaManualVerificationSandbox": "QA pass #{{n}}: code validated by review; manual verification required (environment limitation: tests can't run here). Validation complete.",
@@ -1150,7 +1271,8 @@
 			"deleted": "Deleted",
 			"renamed": "Renamed",
 			"unknown": "Touched by a subtask"
-		}
+		},
+		"readFailed": "The file could not be read."
 	},
 	"visualProof": {
 		"apiSmoke": {
@@ -1422,7 +1544,8 @@
 		"placeholder": "Describe the issues or changes needed...",
 		"dragDropHint": "Drag & drop images or paste screenshots",
 		"imageAdded": "Image added successfully!",
-		"maxImagesError": "Maximum of {{count}} images allowed",
+		"maxImagesError_one": "Maximum of {{count}} image allowed",
+		"maxImagesError_other": "Maximum of {{count}} images allowed",
 		"invalidTypeError": "Invalid image type. Allowed: {{types}}",
 		"removeImage": "Remove image",
 		"processingError": "Failed to process image",
@@ -1599,7 +1722,8 @@
 		"doneDescription_one": "{{count}} test file written into the worktree.",
 		"doneDescription_other": "{{count}} test files written into the worktree.",
 		"destinationAppliesToBatch": "This directory is used for every file in this run.",
-		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff."
+		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff.",
+		"writeFailed": "Could not write the test file into the worktree."
 	},
 	"interview": {
 		"banner": "Clarify the spec before starting: the agent asks you 3-5 targeted questions.",
@@ -1746,7 +1870,8 @@
 		"selectionMode": "Selection mode active",
 		"exitSelectionMode": "Exit selection mode",
 		"noTasksToSelect": "No tasks available to select",
-		"confirmBulkAction": "Confirm bulk action for {{count}} tasks",
+		"confirmBulkAction_one": "Confirm bulk action for {{count}} task",
+		"confirmBulkAction_other": "Confirm bulk action for {{count}} tasks",
 		"processingTasks": "Processing selected tasks..."
 	},
 	"screenshot": {
@@ -1906,6 +2031,14 @@
 			"desc": "Change requested. The current request may continue; use Rerun to restart immediately.",
 			"pending": "Swapping…",
 			"pendingTip": "Change requested. The current request may continue; use Rerun to restart immediately."
+		},
+		"tools": {
+			"read": "Reading",
+			"glob": "Searching files",
+			"grep": "Searching code",
+			"edit": "Editing",
+			"write": "Writing",
+			"bash": "Running"
 		}
 	},
 	"modal": {
@@ -1996,7 +2129,6 @@
 			"cannotResumeDescription": "Failed to load implementation plan. Please try again or check the task files."
 		},
 		"errors": {
-			"failedToDelete": "Failed to delete task",
 			"failedToMerge": "Failed to merge changes",
 			"failedToDiscard": "Failed to discard changes"
 		},
@@ -2041,8 +2173,10 @@
 			"conflictsChecking": "Checking for file overlaps with parallel tasks...",
 			"conflictsNone": "No file overlap with other active tasks",
 			"conflictsTitle": "Potential conflicts with parallel tasks",
-			"conflictsDescription": "{{count}} file(s) in this plan are also touched by other active tasks. Merging both worktrees will likely conflict — consider finishing one task first or re-scoping the plan.",
-			"conflictsMoreFiles": "+{{count}} more file(s)",
+			"conflictsDescription_one": "{{count}} file in this plan is also touched by other active tasks. Merging both worktrees will likely conflict — consider finishing one task first or re-scoping the plan.",
+			"conflictsDescription_other": "{{count}} files in this plan are also touched by other active tasks. Merging both worktrees will likely conflict — consider finishing one task first or re-scoping the plan.",
+			"conflictsMoreFiles_one": "+{{count}} more file",
+			"conflictsMoreFiles_other": "+{{count}} more files",
 			"conflictsMakeDependency": "Depend on this one",
 			"conflictsDependencyAdded": "Prerequisite added: “{{title}}”",
 			"conflictsDependencyExists": "Already a prerequisite",
@@ -2478,6 +2612,15 @@
 			}
 		},
 		"empty": "Nothing to show here for this task yet.",
+		"live": {
+			"title": "Right now",
+			"starting": "Starting",
+			"since": "since {{when}}",
+			"noActivity": "The agent is starting, nothing to read yet.",
+			"subtasks": "Subtasks done: {{done}}/{{total}}",
+			"openLogs": "View logs",
+			"steer": "Guide the agent"
+		},
 		"pendingDecisions_one": "1 decision waiting",
 		"pendingDecisions_other": "{{count}} decisions waiting"
 	},
@@ -2715,7 +2858,8 @@
 		"schemaOk": "valid",
 		"schemaKo": "invalid",
 		"ms": "{{value}} ms",
-		"latency": "API latency: p50 {{p50}} ms, p95 {{p95}} ms over {{count}} call(s)",
+		"latency_one": "API latency: p50 {{p50}} ms, p95 {{p95}} ms over {{count}} call",
+		"latency_other": "API latency: p50 {{p50}} ms, p95 {{p95}} ms over {{count}} calls",
 		"scoredOn": "Score based on: {{metrics}}",
 		"startup": "cold start {{value}} ms",
 		"window": "Window",
@@ -2935,7 +3079,8 @@
 		"pushed": "Fix pushed: {{sha}}",
 		"failing": "Failing: {{names}}",
 		"baseFailing": "Red on the base branch too: {{names}}",
-		"threads": "{{count}} review thread(s) given to the fixer",
+		"threads_one": "{{count}} review thread given to the fixer",
+		"threads_other": "{{count}} review threads given to the fixer",
 		"violations": "Undone before push: {{list}}",
 		"decision": {
 			"unknown": "Unknown",
@@ -3127,7 +3272,12 @@
 			"you": "You:",
 			"arbiter": "Arbiter:",
 			"metrics": "Track record",
-			"metricsLine": "{{month}}: {{count}} arbitrated, followed {{percent}}%, {{merges}} merges proposed",
+			"metricsLine_one": "{{month}}: {{arbitrated}}, followed {{percent}}%, {{merges}}",
+			"metricsLine_other": "{{month}}: {{arbitrated}}, followed {{percent}}%, {{merges}}",
+			"metricsArbitrated_one": "{{count}} arbitrated",
+			"metricsArbitrated_other": "{{count}} arbitrated",
+			"metricsMerges_one": "{{count}} merge proposed",
+			"metricsMerges_other": "{{count}} merges proposed",
 			"noMetrics": "No arbitrated run has been closed yet in this project."
 		}
 	},
@@ -3295,7 +3445,8 @@
 		"title_one": "{{count}} lesson applied to this task",
 		"title_other": "{{count}} lessons applied to this task",
 		"description": "What the Learning Loop gave this task's agents: the rules adopted from reviews, the patterns learned from earlier builds, and the checkpoints of the task's kind when this repository's QA history asks for them.",
-		"disabledCount": "{{count}} turned off",
+		"disabledCount_one": "{{count}} turned off",
+		"disabledCount_other": "{{count}} turned off",
 		"show": "Show",
 		"hide": "Hide",
 		"kind": {
@@ -3507,6 +3658,7 @@
 		},
 		"reasons": {
 			"sensitive_paths": "sensitive paths",
+			"sensitive_tests": "tests of sensitive code",
 			"protected_files": "policy or agent files",
 			"requires_review": "files that need a review",
 			"ci_files": "CI files",
@@ -3552,5 +3704,123 @@
 		"filterBy": "Show the tasks labelled {{label}}",
 		"failedTitle": "Labels not saved",
 		"failedDescription": "The task could not be saved. Try again."
+	},
+	"captures": {
+		"tab": "Captures",
+		"title": "Captures for the PR",
+		"count_one": "{{count}} screen",
+		"count_other": "{{count}} screens",
+		"state": {
+			"published": "In the PR",
+			"waiting": "Waiting for Publish",
+			"ready": "Ready for the PR",
+			"kept": "Kept on the task",
+			"withheld": "Held back"
+		},
+		"stateHint": {
+			"published": "The pull request shows these screens in its « Captures » section, before and after.",
+			"waiting": "The project reviews captures first: they go into the PR once someone presses Publish.",
+			"ready": "They go into the pull request as soon as it exists, or when you update it.",
+			"kept": "The project keeps captures on the task: nothing is sent to the forge.",
+			"withheld": "No copy could be checked for personal data, so none leaves this computer."
+		},
+		"fakesReplaced": "Personal data replaced by fakes of the same format: {{kinds}}.",
+		"fakesNone": "Checked: no personal data found on these screens.",
+		"itemFakes_one": "{{count}} value replaced by a fake ({{kinds}}).",
+		"itemFakes_other": "{{count}} values replaced by fakes ({{kinds}}).",
+		"withheld_one": "{{count}} screen stays on the task: its copy could not be checked.",
+		"withheld_other": "{{count}} screens stay on the task: their copies could not be checked.",
+		"syncedAt": "PR updated {{date}}",
+		"side": {
+			"before": "Before",
+			"after": "After"
+		},
+		"sideCaption": "{{label}} · {{side}}",
+		"zoom": "Enlarge {{label}}",
+		"previewAlt": "First capture: {{label}}",
+		"noBefore": "No « before »: the base branch was not captured for this screen.",
+		"imageFailed": "This copy could not be read.",
+		"untitled": "Screen",
+		"keptOnTask": "Stays on the task",
+		"status": {
+			"pseudonymized": "Personal data replaced by fakes",
+			"clean": "Checked, nothing personal",
+			"unchecked": "Not checked (no page and no local OCR): kept on the task",
+			"withheld": "Held back: too much personal data, or a check failed",
+			"failed": "No copy: the image could not be read"
+		},
+		"platform": {
+			"web": "Web",
+			"desktop": "Desktop",
+			"android": "Android",
+			"ios": "iOS"
+		},
+		"variant": {
+			"mobile": "Phone view"
+		},
+		"actions": {
+			"approve": "Publish in the PR",
+			"withdraw": "Withdraw from the PR",
+			"sync": "Update the PR",
+			"openPr": "Open the PR",
+			"visualProof": "Visual proof"
+		},
+		"done": {
+			"approve": "Published: the PR shows the captures.",
+			"withdraw": "Withdrawn: the PR no longer shows them.",
+			"sync": "The PR is up to date."
+		},
+		"noPrYet": "No pull request is open for this task yet: the captures will go in when it is created.",
+		"errors": {
+			"invalid-action": "This action is not available.",
+			"server-project": "Captures of a server card are published by the server.",
+			"no-captures": "This task has no captures.",
+			"python-not-ready": "The Python environment is not ready yet.",
+			"backend-not-found": "WorkPilot's backend was not found.",
+			"timeout": "The forge took too long to answer.",
+			"runner-refused": "The update was refused: check the forge's sign-in.",
+			"no-answer": "The update gave no answer.",
+			"spawn-failed": "The update could not start.",
+			"unknown": "The update failed."
+		},
+		"syncReason": {
+			"no-credentials": "The PR was not updated: no forge sign-in for this project.",
+			"pr-unreadable": "The PR could not be read.",
+			"pr-write-failed": "The PR's description could not be written.",
+			"attachments-refused": "Azure DevOps refused the attachments.",
+			"push-refused": "The captures branch could not be pushed (protected branch?).",
+			"error": "The last update of the PR failed."
+		},
+		"choice": {
+			"label": "For this task",
+			"project": "Follow the project",
+			"always": "Always take captures",
+			"never": "Never take captures"
+		},
+		"backToCaptures": "Back to the captures",
+		"empty": {
+			"none": "This task has no captures yet: they are taken during the verification of a task that touches a screen. Its visual proof is below.",
+			"notYet": "Captures are planned for this task: none taken yet. Its visual proof is below.",
+			"no-ui-files": "This task changes no screen, so it takes no captures. Its visual proof is below.",
+			"no-changed-files": "This task has no changes yet. Its visual proof is below.",
+			"turned-off": "Captures are turned off for this task. Its visual proof is below."
+		},
+		"serverCard": "A server card: its captures are published by the server.",
+		"badge": {
+			"count_one": "{{count}}",
+			"count_other": "{{count}}",
+			"title_one": "{{count}} capture · {{state}}",
+			"title_other": "{{count}} captures · {{state}}"
+		},
+		"kinds": {
+			"email": "email",
+			"phone": "phone",
+			"iban": "IBAN",
+			"card": "card number",
+			"name": "name",
+			"address": "address",
+			"birthdate": "date of birth",
+			"secret": "secret"
+		}
 	}
 }

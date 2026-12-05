@@ -141,6 +141,32 @@ class TestAsking:
         assert answer.json() == {"requested": True}
         assert await rows(world, "contributor_a") == []
 
+    async def test_the_account_is_looked_up_after_the_answer(
+        self, world, mailbox, monkeypatch
+    ):
+        from fastapi import BackgroundTasks
+        from server.routers import password_reset as reset_routes
+        from server.schemas import PasswordResetRequest
+        from starlette.requests import Request
+
+        looked_up: list[str] = []
+
+        async def spy(db, email, *, ip=None):
+            looked_up.append(email)
+            return None
+
+        monkeypatch.setattr(reset_routes, "request_reset", spy)
+        background = BackgroundTasks()
+        request = Request({"type": "http", "headers": [], "client": ("203.0.113.9", 1)})
+        answer = await reset_routes.request_password_reset.__wrapped__(
+            request, PasswordResetRequest(email="x@example.com"), background
+        )
+        assert answer == {"requested": True}
+        assert looked_up == []
+        await background()
+        assert looked_up == ["x@example.com"]
+        assert mailbox == []
+
     async def test_asking_is_rate_limited(self, world, mailbox):
         codes = [(await ask(world, f"n{i}@example.com")).status_code for i in range(6)]
         assert codes[:5] == [202] * 5

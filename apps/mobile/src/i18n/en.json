@@ -21,7 +21,30 @@
 		"entra_misconfigured": "The server's Microsoft sign-in settings are invalid.",
 		"approval_waiting": "Your approval is recorded: {{given}} of {{needed}}. The build starts once the card has every approval it needs.",
 		"sso_disabled": "This server doesn't offer single sign-on.",
-		"sso_failed": "Single sign-on didn't complete."
+		"sso_failed": "Single sign-on didn't complete.",
+		"codes": {
+			"JIRA_NOT_CONFIGURED": "Jira is not set up for this project yet.",
+			"JIRA_HOST_NOT_ALLOWED": "This Jira address is not allowed on this server: use an Atlassian Cloud site, or ask the server's operator to allow your Jira Data Center.",
+			"JIRA_TOKEN_MISSING": "Add your Jira token first.",
+			"JIRA_AUTH_FAILED": "Jira refused your token. Check it, and your Atlassian e-mail for Jira Cloud.",
+			"JIRA_UNREACHABLE": "Jira can't be reached from the server.",
+			"JIRA_PROJECT_NOT_FOUND": "Jira doesn't know this project key, or your account can't see it.",
+			"JIRA_ISSUE_NOT_FOUND": "Jira doesn't know this issue, or your account can't see it.",
+			"JIRA_INVALID_PROJECT_KEY": "This is not a Jira project key (letters, digits and _ only, starting with a letter).",
+			"JIRA_INVALID_ISSUE_KEY": "This is not a Jira issue key.",
+			"JIRA_INVALID_QUERY": "Jira did not accept this search.",
+			"JIRA_PROJECT_KEY_REQUIRED": "Set the project's Jira key first.",
+			"BOARD_BUSY": "The board is busy. Try again in a moment.",
+			"TRACKER_NOT_CONFIGURED": "This tracker is not set up for the project.",
+			"TRACKER_NOT_SUPPORTED": "The server cannot link a task to this tracker.",
+			"TRACKER_INVALID_KEY": "This is not a ticket key of this tracker.",
+			"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker any more. Pull to refresh.",
+			"TRACKER_SAVE_FAILED": "The tracker did not confirm the comment.",
+			"TRACKER_FORBIDDEN": "Your role, or your token on the tracker, does not allow this.",
+			"TRACKER_TICKET_NOT_FOUND": "No issue has this number in the tracker, or your token can't see it.",
+			"TRACKER_TOKEN_MISSING": "Add your token for this tracker in Settings → My tokens on the server.",
+			"TRACKER_UNREACHABLE": "The tracker did not answer as expected. Try again later."
+		}
 	},
 	"signIn": {
 		"title": "WorkPilot AI",
@@ -233,7 +256,8 @@
 		"running": "Running",
 		"succeeded": "Succeeded",
 		"failed": "Failed",
-		"cancelled": "Cancelled"
+		"cancelled": "Cancelled",
+		"interrupted": "Interrupted"
 	},
 	"settings": {
 		"title": "Settings",
@@ -268,7 +292,8 @@
 		"pr": "Pull request",
 		"ideation": "Ideas",
 		"github-review": "GitHub review",
-		"gitlab-review": "GitLab review"
+		"gitlab-review": "GitLab review",
+		"captures": "Captures"
 	},
 	"features": {
 		"insights": "Insights",
@@ -282,7 +307,8 @@
 		"openCard": "Open its card",
 		"context": "Context",
 		"governance": "Governance",
-		"waves": "Waves"
+		"waves": "Waves",
+		"jira": "Jira"
 	},
 	"roadmap": {
 		"empty": "No roadmap yet. Generate one: an agent studies the project and proposes phases and features.",
@@ -576,6 +602,7 @@
 			"gitlab_token": "GitLab",
 			"azure_pat": "Azure DevOps",
 			"jira_token": "Jira",
+			"jira_email": "Jira e-mail (Atlassian account)",
 			"linear_api_key": "Linear",
 			"sentry_token": "Sentry"
 		},
@@ -604,7 +631,8 @@
 			"grok": "Grok",
 			"meta": "Meta Llama",
 			"openrouter": "OpenRouter",
-			"huggingface": "Hugging Face"
+			"huggingface": "Hugging Face",
+			"azure-openai": "Azure OpenAI"
 		},
 		"keySaved": "Key saved {{date}}",
 		"serverAccount": "The server's account",
@@ -619,6 +647,10 @@
 		"namePlaceholder": "Personal, Client X…",
 		"key": "API key",
 		"newKey": "New key (leave empty to keep the current one)",
+		"endpoint": "Endpoint of the Azure OpenAI resource",
+		"deployments": "Deployments",
+		"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+		"endpointHelp": "The key only goes to this resource: a new endpoint takes a new key. The first deployment is the default; without any, the server's are used.",
 		"claudeToken": "Claude Code token (claude setup-token)",
 		"save": "Save",
 		"addTitle": "Add an account",
@@ -974,6 +1006,10 @@
 			"waves": {
 				"title": "Waves",
 				"hint": "The backlog planned in waves of cards that can run side by side"
+			},
+			"jira": {
+				"title": "Jira",
+				"hint": "The project's Jira issues, imported as cards with your own token"
 			}
 		}
 	},
@@ -1254,5 +1290,165 @@
 			"deleted": "Deleted",
 			"renamed": "Renamed"
 		}
+	},
+	"captures": {
+		"title": "Captures for the pull request",
+		"screenTitle": "Captures · {{id}}",
+		"count_one": "{{count}} screen",
+		"count_other": "{{count}} screens",
+		"withheld_one": "{{count}} kept on the task",
+		"withheld_other": "{{count}} kept on the task",
+		"open": "See the captures",
+		"fakesNote": "Personal data on these captures are replaced by fake values of the same format.",
+		"unprotected": "The team publishes these captures without replacing personal data.",
+		"withheldNote_one": "{{count}} screen stays on the task: no check could read it, or a value could not be replaced.",
+		"withheldNote_other": "{{count}} screens stay on the task: no check could read them, or a value could not be replaced.",
+		"prTitle": "Pull request",
+		"openPr": "Open the pull request",
+		"syncedAt": "Last update: {{date}}",
+		"publish": "Publish in the pull request",
+		"withdraw": "Withdraw from the pull request",
+		"syncStarted": "The server is updating the pull request.",
+		"syncLater": "Recorded. The pull request is updated at its next sync.",
+		"state_notNeeded": "This task changed no screen: no capture.",
+		"state_off": "The team keeps captures on the task (publishing turned off).",
+		"state_noneToShow": "No capture can be shown in the pull request.",
+		"state_waitingReview": "Waiting for a reviewer to publish them.",
+		"state_inPr": "Shown in the pull request.",
+		"state_noPr": "Ready, shown once the pull request exists.",
+		"state_syncFailed": "The pull request could not be updated.",
+		"state_ready": "Ready for the pull request.",
+		"reason_no_credentials": "No forge sign-in on the server for this project.",
+		"reason_pr_unreadable": "The pull request could not be read.",
+		"reason_pr_write_failed": "The pull request could not be edited.",
+		"reason_attachments_refused": "The forge refused the attachments.",
+		"reason_error": "An error stopped the update.",
+		"reason_other": "The forge refused the update.",
+		"status_pseudonymized": "fakes in place of personal data",
+		"status_clean": "checked, nothing personal",
+		"status_unchecked": "not checked",
+		"status_withheld": "kept on the task",
+		"status_failed": "not available",
+		"before": "Before",
+		"after": "After",
+		"noBefore": "No capture of the base branch.",
+		"noAfter": "No capture of the task.",
+		"notShown": "Not shown: this copy stays on the task.",
+		"imageFailed": "The image could not be loaded.",
+		"imageLabel": "Capture, {{side}}",
+		"phoneView": "phone view",
+		"keptOnTask": "kept on the task",
+		"kinds": "Replaced by fakes: {{kinds}}",
+		"kind_email": "email",
+		"kind_phone": "phone",
+		"kind_iban": "IBAN",
+		"kind_card": "card number",
+		"kind_name": "name",
+		"kind_address": "address",
+		"kind_birthdate": "date of birth",
+		"kind_secret": "secret"
+	},
+	"interrupted": {
+		"title_one": "{{count}} task was interrupted",
+		"title_other": "{{count}} tasks were interrupted",
+		"description": "The team server stopped while they were running. Pick the ones to resume: each one picks up from its last finished step.",
+		"selected_one": "{{count}} of {{total}} selected",
+		"selected_other": "{{count}} of {{total}} selected",
+		"steps": {
+			"spec": "Spec",
+			"planning": "Plan",
+			"coding": "Code",
+			"codingCount": "Code {{done}}/{{total}}",
+			"qa": "QA"
+		},
+		"where": {
+			"spec": "Resumes the spec, keeping the files already written.",
+			"planning": "Resumes the planning.",
+			"coding": "Resumes the coding at the next unfinished subtask.",
+			"subtask": "Resumes at “{{subtask}}”, with the work already on disk.",
+			"qa_review": "Resumes the QA review."
+		},
+		"origin": "Server restarted",
+		"originWithTime": "Server restarted · {{ago}}",
+		"startedBy": "Started by {{name}}: unticked, it is their run.",
+		"blocker": {
+			"spec_missing": "Its card folder is gone: it cannot be resumed."
+		},
+		"later": "Later",
+		"resume_one": "Resume ({{count}})",
+		"resume_other": "Resume ({{count}})"
+	},
+	"jira": {
+		"notConfigured": "Jira is not set up for this project. An administrator of the organization can set it up here or on the desktop.",
+		"configTitle": "The project's Jira",
+		"configIntro": "Where the project's issues are. No password or token is kept here: each member reads Jira with their own token.",
+		"siteUrl": "Jira address",
+		"deployment": "Kind",
+		"deployments": {
+			"auto": "Detect from the address",
+			"cloud": "Jira Cloud",
+			"datacenter": "Jira Data Center / Server"
+		},
+		"projectKey": "Project key",
+		"projectKeyLine": "Project {{key}}",
+		"save": "Save",
+		"edit": "Change the project's Jira",
+		"issuesTitle": "Issues",
+		"search": "Find an issue",
+		"searchPlaceholder": "Key or words",
+		"searchJira": "Search Jira",
+		"mine": "My issues",
+		"currentSprint": "Current sprint",
+		"openOnly": "Open issues only",
+		"more": "More issues",
+		"points_one": "{{count}} point",
+		"points_other": "{{count}} points",
+		"empty": "Jira has no issue in this project.",
+		"noMatch": "No issue matches.",
+		"onBoard": "On the board",
+		"openCard": "Open the card of {{key}}",
+		"import_one": "Import {{count}} issue",
+		"import_other": "Import {{count}} issues",
+		"imported_one": "{{count}} card created.",
+		"imported_other": "{{count}} cards created.",
+		"alreadyThere_one": "{{count}} issue was already on the board.",
+		"alreadyThere_other": "{{count}} issues were already on the board.",
+		"failed_one": "{{count}} issue could not be imported.",
+		"failed_other": "{{count}} issues could not be imported.",
+		"readOnly": "Your role does not let you add cards to the board.",
+		"tokenTitle": "Your Jira token",
+		"tokenIntro": "Jira is read with your own token: an API token for Jira Cloud (with your Atlassian e-mail if it is not your sign-in address), a personal access token for Jira Data Center. The server keeps it encrypted and never shows it again.",
+		"email": "Atlassian e-mail (Jira Cloud, optional)",
+		"token": "Jira token",
+		"saveToken": "Save my token"
+	},
+	"trackerLinks": {
+		"title": "Linked tickets",
+		"none": "No ticket linked to this task.",
+		"imported": "Imported",
+		"trackers": {
+			"jira": "Jira",
+			"azure-devops": "Azure DevOps",
+			"github": "GitHub",
+			"gitlab": "GitLab",
+			"bitbucket": "Bitbucket"
+		},
+		"open": "Open {{key}}",
+		"unlink": "Unlink",
+		"unlinkTitle": "Unlink {{key}}?",
+		"unlinkBody": "The task no longer names this ticket.",
+		"unlinkBodyComment": "The task no longer names this ticket, and the comment written on it is removed.",
+		"link": "Link to a ticket",
+		"tracker": "Tracker",
+		"key": "Ticket key",
+		"keyPlaceholder": "WP-12 or the ticket's address",
+		"numberPlaceholder": "42, #42 or the issue's address",
+		"read": "Read the ticket",
+		"confirm": "Link {{key}}",
+		"replaces": "The task is linked to {{key}}: linking another ticket replaces it.",
+		"onOtherCard": "Task {{card}} is already linked to this ticket.",
+		"comment": "Write a comment on the ticket naming this task",
+		"commentHint": "Written once, with your own token, so the task can be found from the ticket. Unlinking removes it.",
+		"commentFailed": "Done, but the comment on the ticket could not be written or removed: {{reason}}"
 	}
 }

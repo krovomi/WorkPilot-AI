@@ -4,7 +4,9 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 
 /**
@@ -140,7 +142,7 @@ export class LearningLoopService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -235,20 +237,26 @@ export class LearningLoopService extends EventEmitter {
 		proc: ChildProcess,
 		processor: LearningLoopOutputProcessor,
 	): void {
-		proc.stdout?.on("data", (data: Buffer) => {
-			processor.processStdout(data.toString("utf-8"), this);
-		});
+		const stdoutLines = lineReader((line) => processor.processLine(line, this));
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			processor.processStderr(data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			this.handleProcessCompletion(code, processor);
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",
@@ -309,15 +317,7 @@ class LearningLoopOutputProcessor {
 	// biome-ignore lint/suspicious/noExplicitAny: TODO: type this properly
 	completeResult: any = null;
 
-	processStdout(text: string, emitter: LearningLoopService): void {
-		const lines = text.split("\n");
-
-		for (const line of lines) {
-			this.processLine(line, emitter);
-		}
-	}
-
-	private processLine(line: string, emitter: LearningLoopService): void {
+	processLine(line: string, emitter: LearningLoopService): void {
 		if (line.startsWith("LEARNING_LOOP_EVENT:")) {
 			this.handleEvent(line, emitter);
 		} else if (line.trim()) {

@@ -246,3 +246,158 @@ def test_the_bookmark_count_of_a_replay_share_comes_and_goes(alembic_config):
         engine.dispose()
     command.downgrade(config, "0019_login_sessions")
     assert "bookmarks" not in _columns(db, "replay_shares")
+
+
+def test_the_resume_columns_of_a_run_come_and_go(alembic_config):
+    config, db = alembic_config
+    resume = {"started_approved", "resume_answered_at"}
+    command.upgrade(config, "head")
+    assert resume <= _columns(db, "agent_runs")
+    command.downgrade(config, "0049_user_ai_accounts")
+    assert not resume & _columns(db, "agent_runs")
+    # A database that has one already (a newer build's create_all) gets the other.
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text("ALTER TABLE agent_runs ADD COLUMN resume_answered_at DATETIME")
+            )
+            connection.execute(
+                sa.text(
+                    "INSERT INTO agent_runs (id, spec_id, phase, status, started_at)"
+                    " VALUES ('r1', 's1', 'build', 'interrupted', '2026-11-28')"
+                )
+            )
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")
+    assert resume <= _columns(db, "agent_runs")
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            approved = connection.execute(
+                sa.text("SELECT started_approved FROM agent_runs WHERE id = 'r1'")
+            ).scalar_one()
+    finally:
+        engine.dispose()
+    # A run from before the revision did not start approved.
+    assert not approved
+
+
+def test_a_database_from_before_organizations_gains_them(alembic_config):
+    from server.db.models import Base
+
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0002_invitations")
+    before = _tables(db)
+    assert "organizations" not in before and "user_groups" not in before
+
+    command.upgrade(config, "head")
+
+    assert set(Base.metadata.tables) <= _tables(db)
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        columns = {c["name"]: c for c in sa.inspect(engine).get_columns("projects")}
+    finally:
+        engine.dispose()
+    assert columns["org_id"]["nullable"] is False
+
+
+def test_a_database_without_invitations_gains_them(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0001_initial")
+    assert "invitations" not in _tables(db)
+
+    command.upgrade(config, "0002_invitations")
+
+    assert "invitations" in _tables(db)
+
+
+def test_an_invitations_table_without_its_index_gets_it_back(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "0002_invitations")
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            connection.execute(sa.text("DROP INDEX ix_invitations_email"))
+        command.stamp(config, "0001_initial")
+
+        command.upgrade(config, "0002_invitations")
+
+        indexes = {i["name"] for i in sa.inspect(engine).get_indexes("invitations")}
+    finally:
+        engine.dispose()
+    assert "ix_invitations_email" in indexes
+
+
+def test_downgrades_that_find_nothing_to_undo_change_nothing(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    command.downgrade(config, "0049_user_ai_accounts")
+    command.stamp(config, "head")
+
+    command.downgrade(config, "0049_user_ai_accounts")
+
+    command.downgrade(config, "0012_team_chat")
+    assert "access_tokens" not in _tables(db)
+    command.stamp(config, "0014_task_tokens")
+
+    command.downgrade(config, "0012_team_chat")
+
+    assert "access_tokens" not in _tables(db)
+    command.upgrade(config, "head")
+    assert "access_tokens" in _tables(db)
+
+
+def test_the_migrations_can_be_written_as_sql(alembic_config, capsys):
+    config, _db = alembic_config
+
+    command.upgrade(config, "0001_initial", sql=True)
+
+    assert "CREATE TABLE users" in capsys.readouterr().out
+
+
+def test_the_project_jira_table_comes_and_goes(alembic_config):
+    config, db = alembic_config
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)
+    # A newer build's create_all made it already: the upgrade keeps it.
+    command.stamp(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    assert "project_jira_configs" not in _tables(db)
+    # Nothing to undo: the downgrade changes nothing.
+    command.stamp(config, "head")
+    command.downgrade(config, "0050_run_resume")
+    command.upgrade(config, "head")
+    assert "project_jira_configs" in _tables(db)
+
+
+def test_the_endpoint_columns_of_an_ai_account_come_and_go(alembic_config):
+    config, db = alembic_config
+    target = {"endpoint", "deployments"}
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")
+    command.downgrade(config, "0051_project_jira")
+    assert not target & _columns(db, "user_ai_accounts")
+    # Nothing to undo: the downgrade changes nothing.
+    command.stamp(config, "0052_ai_account_endpoint")
+    command.downgrade(config, "0051_project_jira")
+    # A newer build's create_all made one already: the upgrade adds the other.
+    engine = sa.create_engine(f"sqlite:///{db}")
+    try:
+        with engine.begin() as connection:
+            connection.execute(
+                sa.text(
+                    "ALTER TABLE user_ai_accounts ADD COLUMN endpoint VARCHAR(2048)"
+                )
+            )
+    finally:
+        engine.dispose()
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")
+    command.stamp(config, "0051_project_jira")
+    command.upgrade(config, "head")
+    assert target <= _columns(db, "user_ai_accounts")

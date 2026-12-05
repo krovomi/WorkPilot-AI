@@ -87,23 +87,102 @@ drops a resume whose transcript is not under `<CLAUDE_CONFIG_DIR>/projects/`
 `ClaudeAgentClient` that *is* rehydrating natively skips the log replay
 (`resumes_native_session`) — the SDK already holds those turns.
 
-**Closing the application is a pause, opening it is the resume.** Quitting used
+**Closing the application is a pause; opening it offers the resume.** Quitting used
 to kill every agent and leave the card `in_progress` with nothing behind it; a
 minute later it read "stuck", and the stuck recovery reset the subtask in
 progress to `pending`, deleted what it had recorded and restarted without the
 session — the phase from the top, on every provider. `before-quit` now calls
 `pauseRunningTasksForShutdown` (`ipc-handlers/task/interrupted-runs.ts`) before
 `killAll`: the Pause button's own `pause_state.json`, in every spec directory
-copy, with `reason: "app_shutdown"`. At launch, once the profile manager is up
-and the window has loaded, `resumeTasksInterruptedByAppExit` resumes those — and
-the tasks persisted `in_progress`/`ai_review` with no process behind them, which
-is what a crash, a forced kill or an OS shutdown that never delivered
-`before-quit` leaves. A pause the **user** asked for has no reason and stays a
-pause, as do the pauses the backend takes itself (`budget`, `budget_stall`,
-`tool_loop`) and those of "Stop all agents" (`kill_switch`,
-[agent-kill-switch.md](agent-kill-switch.md)). Both go through `resumePausedTask` (`resume-task.ts`), the Reprendre
-button's path, which sends a task with no `spec.md` back to the spec pipeline
-(it skips every artefact it already wrote) — `run.py` refuses that directory.
+copy, with `reason: "app_shutdown"`, and writes the close to `main.log`.
+
+At launch, once the profile manager is up and the window has loaded,
+`offerInterruptedTasksAtLaunch` (`interrupted-prompt.ts`) lists the interrupted
+builds (`interrupted-origin.ts`): the shutdown pauses (`app_exit`), the tasks
+persisted `in_progress`/`ai_review` with no process behind them, which is what a
+crash, a forced kill or an OS shutdown that never delivered `before-quit` leaves
+(`crash`: the launch writes the shutdown pause they never got, `crashed: true`,
+so the card reads paused and the stuck recovery never resets its subtask), and
+the pauses of "Stop all agents" (`kill_switch`, [agent-kill-switch.md](agent-kill-switch.md))
+or of « stop » to the voice assistant (`voice_stop`), the person's own stop.
+Settings > Agent Settings (`interruptedTasksOnLaunch`) decides what happens:
+
+- `ask` (default): the renderer's `InterruptedTasksDialog` shows each build with
+  its project, engine, how it stopped, the phase steps and where it resumes
+  (the next unfinished subtask). What the app interrupted is ticked; the
+  person's own stop is listed unticked; a build whose resume would fail at once
+  (Claude sign-in expired for a phase on Claude, spec folder gone) is unticked
+  with the reason. « Plus tard » (or Escape) writes `deferred_at` on the other
+  pauses: they keep their Reprendre and are not offered again.
+  `TASK_INTERRUPTED_RESOLVE` takes only ids the launch offered.
+- `always`: what the app did before this setting, minus the person's own stops
+  and the builds a check says would fail; a toast lists what restarted.
+- `never`: nothing starts; each card keeps its pause and its Reprendre.
+
+On the board, a build the app interrupted reads « Interrompue »
+(`renderer/lib/interrupted-task.ts`, `InterruptedBadge`): the shutdown pause,
+told apart by `crashed` in its tooltip with the time, in place of the status and
+of the last execution phase, which would still spin. Its only action is a
+labelled Reprendre, and the In Progress band counts it as « N interrompues » rather
+than by its last phase. No paused card runs the stuck watch: a pause has no process
+by design, and the stuck recovery would reset the subtask it stopped on. The
+toolbar's « N tâches interrompues · Reprendre… » chip (`InterruptedTasksBanner`,
+local projects only) reopens the dialog on that project's interrupted builds,
+put off ones included (`TASK_INTERRUPTED_LIST`, a registered project id only);
+the answer goes through `TASK_INTERRUPTED_RESOLVE` as at launch. The renderer
+rereads the board when an offer arrives and when it is answered, since the
+launch settles crashes and the answer lifts or defers pauses on disk.
+
+Every resume is `resumePausedTask` (`resume-task.ts`), the Reprendre button's
+path, which sends a task with no `spec.md` back to the spec pipeline (it skips
+every artefact it already wrote) — `run.py` refuses that directory. Resumes keep
+the project's « En cours » limit (`maxParallelTasks`, 3 by default): past it, a
+build in `in_progress` waits in main and starts when a build of that project
+exits; one in AI review takes no slot, as on the board. A pause the **user**
+asked for has no reason and stays a pause, as do the pauses the backend takes
+itself (`budget`, `budget_stall`, `tool_loop`) and the policy ones.
+
+**A team server that restarts offers the same choice.** In server mode the runs
+are the server's, not the app's: `settle_orphans` (`server/services/run_manager.py`)
+used to mark every `queued`/`running` run with no process behind it `failed`.
+It now marks it `interrupted` (its error still says the server restarted), and
+`server/services/interrupted_runs.py` decides what is offered: the latest run of
+each card, still `interrupted`, never answered (`resume_answered_at`), in a
+phase that can pick up where it stopped (`spec`, `build`, `qa`; a `merge`, `pr`
+or `captures` run is not offered, it is started again by hand). Each row reads
+the card's plan in the build workspace copy (only if it resolves inside the
+clone) for the phase steps and the next unfinished subtask, which is where the
+build resumes: `reopen_interrupted_subtasks` runs on the server too. A card
+whose spec folder is gone is listed unticked with `spec_missing`.
+
+- `GET /users/me/interrupted-runs` (`task.read`) lists the person's own runs;
+  a project owner (an org admin is one on every project of the org) also sees
+  the teammates' runs, unticked, with who started them.
+- `POST /projects/{id}/specs/{spec}/runs/{run}/resume` (role `member`,
+  `agent.execute`, and the phase's own permission, as for a start) starts the
+  same phase with the same model through the start path, so claims, the quota
+  and the review rules hold. Only who started the run or a project owner may
+  answer it; a run no longer offered answers 409. A build that had started
+  approved (`started_approved`, recorded at each start) keeps its approval on
+  the plan it wrote (`keep_approval`), as `set_approval_carry` does for a live
+  build: the crash is not a modification. The audit log writes `spec.run.resumed`.
+- `POST /users/me/interrupted-runs/later` (`task.read`) sets the others aside:
+  only runs the person may answer are touched, so a forged id does nothing.
+
+The desktop adds these rows to its launch dialog (`interrupted-server.ts`, the
+`server_restart` origin): at launch, and again when a server session starts
+(`onServerSignedIn` of `server-connection.ts`; a token refresh is not a start),
+deduplicated against what is already offered. « Reprendre » sends each ticked
+server row to the resume route, « Plus tard » to the set-aside route; neither
+goes through the local slot limit, the server keeps its own. The mobile app
+shows the same prompt once signed in (`src/interrupted/`). No new personal
+data is stored: the rows are read from the runs and the cards the server
+already holds, and the name of a teammate is only shown to an owner of the
+project.
+
+Project jobs (`project_jobs.py`) stay `failed` on restart: a job keeps no
+arguments to start it again, and the clients that poll a job wait for one of
+its final states.
 
 **The interrupted subtask is continued, not skipped.** `get_next_subtask` picks
 `pending` work only, so a subtask the dead process had marked `in_progress` was

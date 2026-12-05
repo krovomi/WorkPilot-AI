@@ -73,8 +73,8 @@ export function BestOfNArbiterPanel({ taskId, state, busy, call }: BestOfNArbite
 
 	const send = async (event: FormEvent) => {
 		event.preventDefault();
+		// The Send button is disabled until the question has text.
 		const text = question.trim();
-		if (!text) return;
 		const ok = await call(() => globalThis.electronAPI.challengeBestOfN(taskId, text));
 		if (ok) setQuestion("");
 	};
@@ -256,9 +256,15 @@ export function BestOfNArbiterPanel({ taskId, state, busy, call }: BestOfNArbite
 							<li key={month.month}>
 								{t("tasks:bestOfN.arbiter.metricsLine", {
 									month: formatAppMonth(month.month),
+									// Chooses the French « suivi(s) » agreement.
 									count: month.arbitrations,
+									arbitrated: t("tasks:bestOfN.arbiter.metricsArbitrated", {
+										count: month.arbitrations,
+									}),
 									percent: month.followedPercent,
-									merges: month.merges,
+									merges: t("tasks:bestOfN.arbiter.metricsMerges", {
+										count: month.merges,
+									}),
 								})}
 							</li>
 						))

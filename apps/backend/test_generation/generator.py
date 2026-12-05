@@ -24,7 +24,6 @@ from pathlib import Path
 from typing import Any
 
 from test_generation.stacks import (
-    DEFAULT_UNIT_FRAMEWORK,
     LANGUAGE_BY_EXTENSION,
     detect_framework,
     detect_project_language,
@@ -348,10 +347,6 @@ class ProjectAnalyzer:
                 break
             current = parent
         return None
-
-    def default_framework(self, language: str) -> str:
-        """Return the conventional default test framework for a language."""
-        return DEFAULT_UNIT_FRAMEWORK.get(language, "unknown")
 
 
 # ── Code analyzer ────────────────────────────────────────────────────
@@ -1489,46 +1484,3 @@ Return ONLY a raw JSON object (no markdown) matching this schema:
             return name
         directory = "spec" if language == "ruby" else "tests"
         return f"{directory}/{name}"
-
-    def _path_to_module(self, path: str) -> str:
-        """Convert file path to module string."""
-        # Remove extension and replace path separators with dots
-        path_without_ext = str(Path(path).with_suffix(""))
-        return path_without_ext.replace("/", ".").replace("\\", ".")
-
-    def _parse_user_story(self, story: str) -> list[dict[str, Any]]:
-        """Parse user story into structured scenarios."""
-        scenarios = []
-        lines = story.strip().split("\n")
-
-        current_scenario = {"title": "", "steps": []}
-
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-
-            # Check if this is a title (first line or line without Given/When/Then/And/But)
-            if not current_scenario["title"] and not any(
-                line.startswith(prefix)
-                for prefix in ["Given", "When", "Then", "And", "But", "-"]
-            ):
-                current_scenario["title"] = line
-            elif line.startswith("-"):
-                # Bullet point format
-                if not current_scenario["title"]:
-                    current_scenario["title"] = "Feature test"
-                current_scenario["steps"].append(line[1:].strip())
-            elif any(
-                line.startswith(prefix)
-                for prefix in ["Given", "When", "Then", "And", "But"]
-            ):
-                # Given/When/Then format
-                if not current_scenario["title"]:
-                    current_scenario["title"] = "Test scenario"
-                current_scenario["steps"].append(line)
-
-        if current_scenario["title"] or current_scenario["steps"]:
-            scenarios.append(current_scenario)
-
-        return scenarios

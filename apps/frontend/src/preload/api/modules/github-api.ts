@@ -11,12 +11,9 @@ import type {
 	GitHubImportResult,
 	GitHubInvestigationResult,
 	GitHubInvestigationStatus,
-	GitHubIssue,
-	GitHubRepository,
 	GitHubSyncStatus,
 	IPCResult,
 	PaginatedIssuesResult,
-	VersionSuggestion,
 } from "../../../shared/types";
 import {
 	createIpcListener,
@@ -205,20 +202,12 @@ export type { PaginatedIssuesResult };
  * GitHub Integration API operations
  */
 export interface GitHubAPI {
-	// Operations
-	getGitHubRepositories: (
-		projectId: string,
-	) => Promise<IPCResult<GitHubRepository[]>>;
 	getGitHubIssues: (
 		projectId: string,
 		state?: "open" | "closed" | "all",
 		page?: number,
 		fetchAll?: boolean,
 	) => Promise<IPCResult<PaginatedIssuesResult>>;
-	getGitHubIssue: (
-		projectId: string,
-		issueNumber: number,
-	) => Promise<IPCResult<GitHubIssue>>;
 	/**
 	 * Les commentaires d'une issue. Le handler les type
 	 * (`IPCResult<GitHubAPIComment[]>`) ; ce pont disait `unknown[]`, et
@@ -251,11 +240,6 @@ export interface GitHubAPI {
 		releaseNotes: string,
 		options?: { draft?: boolean; prerelease?: boolean },
 	) => Promise<IPCResult<{ url: string }>>;
-
-	/** AI-powered version suggestion based on commits since last release */
-	suggestReleaseVersion: (
-		projectId: string,
-	) => Promise<IPCResult<VersionSuggestion>>;
 
 	// OAuth operations (gh CLI)
 	checkGitHubCli: () => Promise<
@@ -346,13 +330,8 @@ export interface GitHubAPI {
 		config: AutoFixConfig,
 	) => Promise<boolean>;
 	getAutoFixQueue: (projectId: string) => Promise<AutoFixQueueItem[]>;
-	checkAutoFixLabels: (projectId: string) => Promise<number[]>;
 	checkNewIssues: (projectId: string) => Promise<Array<{ number: number }>>;
 	startAutoFix: (projectId: string, issueNumber: number) => void;
-
-	// Batch auto-fix operations
-	batchAutoFix: (projectId: string, issueNumbers?: number[]) => void;
-	getBatches: (projectId: string) => Promise<IssueBatch[]>;
 
 	// Auto-fix event listeners
 	onAutoFixProgress: (
@@ -366,17 +345,6 @@ export interface GitHubAPI {
 			projectId: string,
 			error: { issueNumber: number; error: string },
 		) => void,
-	) => IpcListenerCleanup;
-
-	// Batch auto-fix event listeners
-	onBatchProgress: (
-		callback: (projectId: string, progress: BatchProgress) => void,
-	) => IpcListenerCleanup;
-	onBatchComplete: (
-		callback: (projectId: string, batches: IssueBatch[]) => void,
-	) => IpcListenerCleanup;
-	onBatchError: (
-		callback: (projectId: string, error: { error: string }) => void,
 	) => IpcListenerCleanup;
 
 	// Analyze & Group Issues (proactive batch workflow)
@@ -414,7 +382,6 @@ export interface GitHubAPI {
 		selectedFindingIds?: string[],
 		options?: { forceApprove?: boolean },
 	) => Promise<boolean>;
-	deletePRReview: (projectId: string, prNumber: number) => Promise<boolean>;
 	postPRComment: (
 		projectId: string,
 		prNumber: number,
@@ -732,11 +699,6 @@ export interface PRLogs {
  * Creates the GitHub Integration API implementation
  */
 export const createGitHubAPI = (): GitHubAPI => ({
-	// Operations
-	getGitHubRepositories: (
-		projectId: string,
-	): Promise<IPCResult<GitHubRepository[]>> =>
-		invokeIpc(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, projectId),
 
 	getGitHubIssues: (
 		projectId: string,
@@ -745,12 +707,6 @@ export const createGitHubAPI = (): GitHubAPI => ({
 		fetchAll?: boolean,
 	): Promise<IPCResult<PaginatedIssuesResult>> =>
 		invokeIpc(IPC_CHANNELS.GITHUB_GET_ISSUES, projectId, state, page, fetchAll),
-
-	getGitHubIssue: (
-		projectId: string,
-		issueNumber: number,
-	): Promise<IPCResult<GitHubIssue>> =>
-		invokeIpc(IPC_CHANNELS.GITHUB_GET_ISSUE, projectId, issueNumber),
 
 	getIssueComments: (
 		projectId: string,
@@ -800,11 +756,6 @@ export const createGitHubAPI = (): GitHubAPI => ({
 			releaseNotes,
 			options,
 		),
-
-	suggestReleaseVersion: (
-		projectId: string,
-	): Promise<IPCResult<VersionSuggestion>> =>
-		invokeIpc(IPC_CHANNELS.RELEASE_SUGGEST_VERSION, projectId),
 
 	// OAuth operations (gh CLI)
 	checkGitHubCli: (): Promise<
@@ -913,21 +864,11 @@ export const createGitHubAPI = (): GitHubAPI => ({
 	getAutoFixQueue: (projectId: string): Promise<AutoFixQueueItem[]> =>
 		invokeIpc(IPC_CHANNELS.GITHUB_AUTOFIX_GET_QUEUE, projectId),
 
-	checkAutoFixLabels: (projectId: string): Promise<number[]> =>
-		invokeIpc(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_LABELS, projectId),
-
 	checkNewIssues: (projectId: string): Promise<Array<{ number: number }>> =>
 		invokeIpc(IPC_CHANNELS.GITHUB_AUTOFIX_CHECK_NEW, projectId),
 
 	startAutoFix: (projectId: string, issueNumber: number): void =>
 		sendIpc(IPC_CHANNELS.GITHUB_AUTOFIX_START, projectId, issueNumber),
-
-	// Batch auto-fix operations
-	batchAutoFix: (projectId: string, issueNumbers?: number[]): void =>
-		sendIpc(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH, projectId, issueNumbers),
-
-	getBatches: (projectId: string): Promise<IssueBatch[]> =>
-		invokeIpc(IPC_CHANNELS.GITHUB_AUTOFIX_GET_BATCHES, projectId),
 
 	// Auto-fix event listeners
 	onAutoFixProgress: (
@@ -947,22 +888,6 @@ export const createGitHubAPI = (): GitHubAPI => ({
 		) => void,
 	): IpcListenerCleanup =>
 		createIpcListener(IPC_CHANNELS.GITHUB_AUTOFIX_ERROR, callback),
-
-	// Batch auto-fix event listeners
-	onBatchProgress: (
-		callback: (projectId: string, progress: BatchProgress) => void,
-	): IpcListenerCleanup =>
-		createIpcListener(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_PROGRESS, callback),
-
-	onBatchComplete: (
-		callback: (projectId: string, batches: IssueBatch[]) => void,
-	): IpcListenerCleanup =>
-		createIpcListener(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_COMPLETE, callback),
-
-	onBatchError: (
-		callback: (projectId: string, error: { error: string }) => void,
-	): IpcListenerCleanup =>
-		createIpcListener(IPC_CHANNELS.GITHUB_AUTOFIX_BATCH_ERROR, callback),
 
 	// Analyze & Group Issues (proactive batch workflow)
 	analyzeIssuesPreview: (
@@ -1043,9 +968,6 @@ export const createGitHubAPI = (): GitHubAPI => ({
 			selectedFindingIds,
 			options,
 		),
-
-	deletePRReview: (projectId: string, prNumber: number): Promise<boolean> =>
-		invokeIpc(IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW, projectId, prNumber),
 
 	postPRComment: (
 		projectId: string,

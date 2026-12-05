@@ -43,14 +43,54 @@ interface Stream {
 
 const streams = new Map<string, Stream>();
 
+const PRIVATE_V4 = [
+	/^127\./,
+	/^10\./,
+	/^192\.168\./,
+	/^172\.(1[6-9]|2\d|3[01])\./,
+	/^169\.254\./,
+];
+
 /**
- * The stream's base URL: the one the server names, else the API's host on
- * the stream's port, `wss` behind `https`.
+ * Whether a host name is this machine or the local network: `localhost`,
+ * `::1`, a `.local` name, a machine's bare name, or a private IPv4 literal.
+ * Same set as the mobile app (`apps/mobile/src/api/server-url.ts`).
+ */
+export function isLocalHost(hostname: string): boolean {
+	const host = hostname.toLowerCase().replace(/^\[|\]$/g, "");
+	if (host === "localhost" || host === "::1" || host.endsWith(".local")) return true;
+	// A machine's bare name ("build-box"): no public DNS name has a single label.
+	if (/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(host) && !/^\d+$/.test(host)) return true;
+	// A private range only counts on an IPv4 literal: "10.example.com" is a public name.
+	if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(host)) return false;
+	return PRIVATE_V4.some((range) => range.test(host));
+}
+
+/**
+ * The stream address the server names, when the app may use it: `wss`, or
+ * `ws` toward this machine or the local network, without credentials.
+ */
+function usableAdvertised(advertised: unknown): string | null {
+	if (typeof advertised !== "string" || !/^wss?:\/\/[^\s]+$/.test(advertised)) return null;
+	let url: URL;
+	try {
+		url = new URL(advertised);
+	} catch {
+		return null;
+	}
+	if (url.username || url.password) return null;
+	if (url.protocol === "ws:" && !isLocalHost(url.hostname)) return null;
+	return advertised.replace(/\/+$/, "");
+}
+
+/**
+ * The stream's base URL: the one the server names when
+ * {@link usableAdvertised} keeps it, else the API's host on the stream's
+ * port, `wss` behind `https`. Same rule as the mobile app.
  */
 export function streamBase(serverUrl: string, advertised: unknown): string | null {
-	if (typeof advertised === "string" && /^wss?:\/\/[^\s]+$/.test(advertised)) {
-		return advertised.replace(/\/+$/, "");
-	}
+	const named = usableAdvertised(advertised);
+	if (named) return named;
 	try {
 		const api = new URL(serverUrl);
 		if (api.protocol !== "http:" && api.protocol !== "https:") return null;
@@ -213,7 +253,3 @@ export function streamHolders(projectId: string): number {
 	return streams.get(projectId)?.holders.size ?? 0;
 }
 
-/** Close every stream (sign-out, another server). */
-export function closeAllProjectStreams(): void {
-	for (const [projectId, stream] of [...streams]) close(projectId, stream);
-}

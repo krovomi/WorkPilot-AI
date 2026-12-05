@@ -48,3 +48,7 @@ def test_routes_come_from_the_environment_only(tmp_path):
     assert load_settings(project, env={}).routes == frozenset()
     env = {"WORKPILOT_TEST_PLACEMENT_ROUTES": " CI , server, anywhere"}
     assert load_settings(tmp_path, env=env).routes == frozenset({"ci", "server"})
+
+
+def test_without_a_project_only_the_environment_counts():
+    assert load_settings(None, env={}).decided_by == "default"

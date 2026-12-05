@@ -68,22 +68,20 @@ class TestAgentWrapper:
         try:
             await wrapper.start_session({"task": "cart", "key": SECRET})
             await wrapper.emit_tool_use("Bash", f"curl -H 'token {SECRET}'")
-            await wrapper.emit_test_run("pytest")
             await wrapper.emit_test_result(True, "3 passed")
             await wrapper.emit_progress(0.5, "halfway", "tests")
             await wrapper.emit_chat_message("done")
             for _ in range(200):
-                if len(viewer.sent) >= 6:
+                if len(viewer.sent) >= 5:
                     break
                 await asyncio.sleep(0.01)
             await wrapper.end_session()
         finally:
             await server.stop()
 
-        assert [e["event_type"] for e in viewer.sent][:6] == [
+        assert [e["event_type"] for e in viewer.sent][:5] == [
             "session_start",
             "tool_use",
-            "test_run",
             "test_result",
             "progress_update",
             "chat_message",
@@ -91,7 +89,7 @@ class TestAgentWrapper:
         assert SECRET in json.dumps(viewer.sent)  # live viewers see the real text
         [saved] = list(tmp_path.glob("*.json"))
         recording = json.loads(saved.read_text(encoding="utf-8"))
-        assert recording["event_count"] == 7
+        assert recording["event_count"] == 6
         assert recording["events"][-1]["event_type"] == "session_end"
         assert SECRET not in saved.read_text(encoding="utf-8")
         assert recording["metadata"]["task"] == "cart"
@@ -150,7 +148,6 @@ class TestAgentWrapper:
         ("emit", "args"),
         [
             ("emit_command_output", ("out",)),
-            ("emit_test_run", ("pytest",)),
             ("emit_test_result", (True,)),
             ("emit_progress", (0.1, "s")),
             ("emit_tool_use", ("Read",)),

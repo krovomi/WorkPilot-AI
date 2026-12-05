@@ -317,6 +317,22 @@ _TOOL_USE_NUDGE = (
     "Output a tool call, not prose and not raw JSON/file content."
 )
 
+# The tools that only read the project. A session offered nothing else (an
+# Insights chat) is asked a question, and a prose answer is how it ends: it
+# has no work to do "itself", so it is never nudged for answering.
+_READ_ONLY_TOOL_NAMES = frozenset(
+    {"read_file", "list_files", "search_files", "find_files"}
+)
+
+
+def _tools_can_act(tools: list[dict[str, Any]]) -> bool:
+    """True when one of the offered tools can do more than read the project."""
+    return any(
+        (tool.get("function") or {}).get("name") not in _READ_ONLY_TOOL_NAMES
+        for tool in tools
+    )
+
+
 # High-signal phrases that mean the model is deferring to a human (waiting for
 # someone to run a command / paste output) instead of acting on its own. Kept
 # tight to avoid mistaking a normal closing remark ("please review") for a stall.
@@ -579,8 +595,12 @@ def _next_no_tool_action(
     nudge_sent: bool,
     turn: int,
     max_turns: int,
+    tools_can_act: bool = True,
 ) -> str:
     """Decide what to do when a turn came back with no tool calls.
+
+    ``tools_can_act`` is False when every offered tool only reads: the session
+    answers a question, and an answer without a tool call is its end.
 
     Returns one of:
       - ``"end"``    — the model is legitimately finished (it already acted and
@@ -598,7 +618,7 @@ def _next_no_tool_action(
         return "end"  # text-only session — a prose ending is normal
     # Stalled when the model never acted at all, OR it acted but is now deferring
     # to a human (run this command, paste the output) — nobody will answer.
-    stalled = (not any_tool_called) or waiting_for_human
+    stalled = (not any_tool_called and tools_can_act) or waiting_for_human
     if not stalled:
         return "end"  # used tools and finished on its own
     if not nudge_sent and turn < max_turns - 1:
@@ -1795,6 +1815,7 @@ class _OllamaAdapter(LoopAdapter):
             nudge_sent=self.tool_use_nudge_sent,
             turn=turn,
             max_turns=client.max_turns,
+            tools_can_act=_tools_can_act(self.tools),
         )
 
         # The model stalled — it narrated, printed file content, or asked

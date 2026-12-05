@@ -12,7 +12,6 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "apps", "backend"))
 
 from task_logger.ansi import strip_ansi_codes
-from task_logger.capture import StreamingLogCapture
 from task_logger.logger import TaskLogger
 from task_logger.models import LogEntryType, LogPhase
 
@@ -178,44 +177,6 @@ class TestTaskLoggerAnsiIntegration:
         assert coding_entries[0]["content"] == "Error message"
         assert "\x1b" not in coding_entries[0]["content"]
 
-    def test_log_with_detail_sanitizes_detail(self, tmp_path):
-        """log_with_detail() should sanitize detail parameter."""
-        logger = TaskLogger(tmp_path, emit_markers=False)
-
-        logger.log_with_detail(
-            content="Reading file",
-            detail="\x1b[31mERROR:\x1b[0m File not found",
-            print_to_console=False,
-        )
-
-        log_file = tmp_path / "task_logs.json"
-        with open(log_file, encoding="utf-8") as f:
-            logs = json.load(f)
-
-        coding_entries = logs["phases"]["coding"]["entries"]
-        assert len(coding_entries) == 1
-        assert coding_entries[0]["detail"] == "ERROR: File not found"
-        assert "\x1b" not in coding_entries[0]["detail"]
-
-    def test_log_with_detail_sanitizes_content(self, tmp_path):
-        """log_with_detail() should sanitize content parameter."""
-        logger = TaskLogger(tmp_path, emit_markers=False)
-
-        logger.log_with_detail(
-            content="\x1b[33mWarning:\x1b[0m Check this",
-            detail="Some detail text",
-            print_to_console=False,
-        )
-
-        log_file = tmp_path / "task_logs.json"
-        with open(log_file, encoding="utf-8") as f:
-            logs = json.load(f)
-
-        coding_entries = logs["phases"]["coding"]["entries"]
-        assert len(coding_entries) == 1
-        assert coding_entries[0]["content"] == "Warning: Check this"
-        assert "\x1b" not in coding_entries[0]["content"]
-
     def test_tool_end_sanitizes_detail(self, tmp_path):
         """tool_end() should sanitize detail parameter."""
         logger = TaskLogger(tmp_path, emit_markers=False)
@@ -264,48 +225,6 @@ class TestTaskLoggerAnsiIntegration:
 
 
 # ============================================================================
-# Integration Tests for StreamingLogCapture
-# ============================================================================
-
-
-class TestStreamingLogCaptureAnsiIntegration:
-    """Integration tests for StreamingLogCapture ANSI code sanitization."""
-
-    def test_process_text_sanitizes(self, tmp_path):
-        """process_text() should sanitize text before logging."""
-        logger = TaskLogger(tmp_path, emit_markers=False)
-
-        with StreamingLogCapture(logger, LogPhase.CODING) as capture:
-            capture.process_text("\x1b[90m[DEBUG]\x1b[0m Processing...")
-
-        log_file = tmp_path / "task_logs.json"
-        with open(log_file, encoding="utf-8") as f:
-            logs = json.load(f)
-
-        coding_entries = logs["phases"]["coding"]["entries"]
-        assert len(coding_entries) == 1
-        assert coding_entries[0]["content"] == "[DEBUG] Processing..."
-        assert "\x1b" not in coding_entries[0]["content"]
-
-    def test_process_text_multiple_calls(self, tmp_path):
-        """Multiple process_text calls should each sanitize."""
-        logger = TaskLogger(tmp_path, emit_markers=False)
-
-        with StreamingLogCapture(logger, LogPhase.CODING) as capture:
-            capture.process_text("\x1b[31mError\x1b[0m")
-            capture.process_text("\x1b[32mSuccess\x1b[0m")
-
-        log_file = tmp_path / "task_logs.json"
-        with open(log_file, encoding="utf-8") as f:
-            logs = json.load(f)
-
-        coding_entries = logs["phases"]["coding"]["entries"]
-        assert len(coding_entries) == 2
-        assert coding_entries[0]["content"] == "Error"
-        assert coding_entries[1]["content"] == "Success"
-
-
-# ============================================================================
 # Public API Tests
 # ============================================================================
 
@@ -329,10 +248,8 @@ class TestTaskLoggerPublicAPI:
             LogEntry,
             LogEntryType,
             LogPhase,
-            StreamingLogCapture,
             TaskLogger,
             clear_task_logger,
-            get_active_phase,
             get_task_logger,
             load_task_logs,
             strip_ansi_codes,

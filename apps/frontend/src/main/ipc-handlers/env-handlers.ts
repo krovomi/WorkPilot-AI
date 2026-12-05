@@ -19,9 +19,18 @@ import {
 	parseCustomMcpServers,
 	unmaskCustomMcpServers,
 } from "../custom-mcp-secrets";
-import { unmaskSecret } from "../utils/masked-secret";
 import {
-	getClaudeCliInvocation,
+	applyCapturesToEnv,
+	capturesFromEnv,
+	capturesTemplateLines,
+} from "../task-captures/captures-env";
+import {
+	SECRET_FOR_NEW_ADDRESS,
+	type SecretEndpoint,
+	secretKeptForNewAddress,
+	unmaskSecret,
+} from "../utils/masked-secret";
+import {
 	getClaudeCliInvocationAsync,
 } from "../claude-cli-utils";
 import { type BrowserWindow, ipcMain } from "../electron-utils";
@@ -56,6 +65,7 @@ import {
 } from "../forge/forge-account-env";
 import { readSettingsFile } from "../settings-utils";
 import { backendFetch } from "./_backend-fetch";
+import { jiraWriteBackConfig, jiraWriteBackVars } from "./jira-write-back-config";
 
 // GitLab environment variable keys
 const GITLAB_ENV_KEYS = {
@@ -83,7 +93,12 @@ const JIRA_ENV_KEYS = {
 	EMAIL: "JIRA_EMAIL",
 	API_TOKEN: "JIRA_API_TOKEN",
 	PROJECT_KEY: "JIRA_PROJECT_KEY",
-	AUTO_SYNC: "JIRA_AUTO_SYNC",
+	DEPLOYMENT: "JIRA_DEPLOYMENT",
+	PR_COMMENT: "JIRA_PR_COMMENT",
+	STATUS_ON_PR: "JIRA_STATUS_ON_PR",
+	STATUS_ON_MERGE: "JIRA_STATUS_ON_MERGE",
+	MCP_SERVER: "JIRA_MCP_SERVER",
+	MCP_WRITE: "JIRA_MCP_WRITE",
 } as const;
 
 // Microsoft Teams environment variable keys
@@ -152,6 +167,21 @@ export const PROJECT_ENV_SECRET_FIELDS = [
 	"googleChatWebhookUrl",
 	"notifyWebhookUrl",
 ] as const satisfies readonly (keyof ProjectEnvConfig)[];
+
+/**
+ * The `.workpilot/.env` tokens sent to an address the settings name: kept
+ * behind the mask, a token stays with the address it was saved for.
+ */
+export const PROJECT_SECRET_ENDPOINTS: readonly SecretEndpoint[] = [
+	{
+		secret: GITLAB_ENV_KEYS.TOKEN,
+		endpoint: GITLAB_ENV_KEYS.INSTANCE_URL,
+		defaultEndpoint: "https://gitlab.com",
+	},
+	{ secret: AZURE_DEVOPS_ENV_KEYS.PAT, endpoint: AZURE_DEVOPS_ENV_KEYS.ORG_URL },
+	{ secret: JIRA_ENV_KEYS.API_TOKEN, endpoint: JIRA_ENV_KEYS.INSTANCE_URL },
+	{ secret: CICD_ENV_KEYS.JENKINS_TOKEN, endpoint: CICD_ENV_KEYS.JENKINS_URL },
+];
 
 /** `config` as the renderer may see it: every set secret replaced by the mask. */
 export function maskProjectEnvSecrets(
@@ -233,24 +263,6 @@ function envLine(
 type ResolvedClaudeCliInvocation =
 	| { command: string; env: Record<string, string> }
 	| { error: string };
-
-function _resolveClaudeCliInvocation(): ResolvedClaudeCliInvocation {
-	try {
-		const invocation = getClaudeCliInvocation();
-		if (!invocation?.command) {
-			throw new Error("Claude CLI path not resolved");
-		}
-		return { command: invocation.command, env: invocation.env };
-	} catch (error) {
-		debugError("[IPC] Failed to resolve Claude CLI path:", error);
-		return {
-			error:
-				error instanceof Error
-					? error.message
-					: "Failed to resolve Claude CLI path",
-		};
-	}
-}
 
 /**
  * Async version of resolveClaudeCliInvocation - non-blocking for main process
@@ -340,10 +352,11 @@ export function registerEnvHandlers(
 		) {
 			existingVars.GITHUB_TOKEN = config.githubToken;
 		}
-		if (
-			config.githubRepo !== undefined &&
-			(config.githubRepo || !existingVars.GITHUB_REPO)
-		) {
+		// The repository is no secret and an empty one is a choice: the settings
+		// page clears a repository that is not the project's own (one copied
+		// from another project into a project with no remote). The token keeps
+		// the guard above: the renderer holds only its mask.
+		if (config.githubRepo !== undefined) {
 			existingVars.GITHUB_REPO = config.githubRepo;
 		}
 		if (config.githubAutoSync !== undefined) {
@@ -368,10 +381,9 @@ export function registerEnvHandlers(
 		) {
 			existingVars[GITLAB_ENV_KEYS.INSTANCE_URL] = config.gitlabInstanceUrl;
 		}
-		if (
-			config.gitlabProject !== undefined &&
-			(config.gitlabProject || !existingVars[GITLAB_ENV_KEYS.PROJECT])
-		) {
+		// Like the GitHub repository: no secret, and an empty one is the
+		// settings page clearing a GitLab project that is not the project's own.
+		if (config.gitlabProject !== undefined) {
 			existingVars[GITLAB_ENV_KEYS.PROJECT] = config.gitlabProject;
 		}
 		if (config.gitlabAutoSync !== undefined) {
@@ -409,18 +421,12 @@ export function registerEnvHandlers(
 		) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.ORG_URL] = config.azureDevOpsOrgUrl;
 		}
-		if (
-			config.azureDevOpsProject !== undefined &&
-			(config.azureDevOpsProject ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT])
-		) {
+		// The project and repository are no secrets: an empty one is the
+		// settings page clearing values copied from another project.
+		if (config.azureDevOpsProject !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.PROJECT] = config.azureDevOpsProject;
 		}
-		if (
-			config.azureDevOpsRepository !== undefined &&
-			(config.azureDevOpsRepository ||
-				!existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY])
-		) {
+		if (config.azureDevOpsRepository !== undefined) {
 			existingVars[AZURE_DEVOPS_ENV_KEYS.REPOSITORY] =
 				config.azureDevOpsRepository;
 		}
@@ -461,11 +467,13 @@ export function registerEnvHandlers(
 		) {
 			existingVars[JIRA_ENV_KEYS.PROJECT_KEY] = config.jiraProjectKey;
 		}
-		if (config.jiraAutoSync !== undefined) {
-			existingVars[JIRA_ENV_KEYS.AUTO_SYNC] = config.jiraAutoSync
-				? "true"
-				: "false";
+		if (config.jiraDeployment !== undefined) {
+			// `auto` is the default: the line stays commented out.
+			existingVars[JIRA_ENV_KEYS.DEPLOYMENT] =
+				config.jiraDeployment === "auto" ? "" : config.jiraDeployment;
 		}
+		// Write-back and agents' MCP server (docs/architecture/jira-integration.md).
+		Object.assign(existingVars, jiraWriteBackVars(config, JIRA_ENV_KEYS));
 		// CI/CD pipeline loop (« Build rouge »)
 		if (config.cicdProvider !== undefined) {
 			existingVars[CICD_ENV_KEYS.PROVIDER] = config.cicdProvider;
@@ -639,6 +647,10 @@ export function registerEnvHandlers(
 			}
 		}
 
+		// Captures of a task for its PR (`pr_captures/settings.py`), shaped
+		// for the backend before they reach the file (`task-captures/captures-env.ts`).
+		applyCapturesToEnv(existingVars, config.captures);
+
 		// Per-agent MCP overrides (add/remove MCPs from specific agents)
 		if (config.agentMcpOverrides) {
 			// First, clear any existing AGENT_MCP_* entries
@@ -732,7 +744,13 @@ ${envLine(existingVars, JIRA_ENV_KEYS.INSTANCE_URL, "https://your-domain.atlassi
 ${envLine(existingVars, JIRA_ENV_KEYS.EMAIL)}
 ${envLine(existingVars, JIRA_ENV_KEYS.API_TOKEN)}
 ${envLine(existingVars, JIRA_ENV_KEYS.PROJECT_KEY, "PROJ")}
-${existingVars[JIRA_ENV_KEYS.AUTO_SYNC] ? `${JIRA_ENV_KEYS.AUTO_SYNC}=${existingVars[JIRA_ENV_KEYS.AUTO_SYNC]}` : `# ${JIRA_ENV_KEYS.AUTO_SYNC}=false`}
+${envLine(existingVars, JIRA_ENV_KEYS.DEPLOYMENT, "auto")}
+${envLine(existingVars, JIRA_ENV_KEYS.PR_COMMENT, "true")}
+${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_PR, "10001")}
+${envLine(existingVars, JIRA_ENV_KEYS.STATUS_ON_MERGE, "10002")}
+${envLine(existingVars, JIRA_ENV_KEYS.MCP_SERVER, "auto")}
+${envLine(existingVars, JIRA_ENV_KEYS.MCP_WRITE, "false")}
+${envLine(existingVars, "JIRA_ACCOUNT_ID")}
 
 # =============================================================================
 # CI/CD PIPELINE LOOP (OPTIONAL) — « Build rouge » column + auto-repair
@@ -811,6 +829,12 @@ ${existingVars.RTK_MODEL_FACING ? `RTK_MODEL_FACING=${existingVars.RTK_MODEL_FAC
 # =============================================================================
 ${existingVars.UIUX_ENABLED ? `UIUX_ENABLED=${existingVars.UIUX_ENABLED}` : "# UIUX_ENABLED=true"}
 ${existingVars.UIUX_PERSIST_MASTER ? `UIUX_PERSIST_MASTER=${existingVars.UIUX_PERSIST_MASTER}` : "# UIUX_PERSIST_MASTER=true"}
+
+# =============================================================================
+# TASK CAPTURES FOR THE PULL REQUEST
+# Before/after screenshots, personal data replaced by fakes (default: auto)
+# =============================================================================
+${capturesTemplateLines(existingVars)}
 
 # =============================================================================
 # PER-AGENT MCP OVERRIDES
@@ -1026,9 +1050,11 @@ ${otherLines.join("\n")}
 			if (vars[JIRA_ENV_KEYS.PROJECT_KEY]) {
 				config.jiraProjectKey = vars[JIRA_ENV_KEYS.PROJECT_KEY];
 			}
-			if (vars[JIRA_ENV_KEYS.AUTO_SYNC]?.toLowerCase() === "true") {
-				config.jiraAutoSync = true;
+			const jiraDeployment = vars[JIRA_ENV_KEYS.DEPLOYMENT];
+			if (jiraDeployment === "cloud" || jiraDeployment === "datacenter") {
+				config.jiraDeployment = jiraDeployment;
 			}
+			Object.assign(config, jiraWriteBackConfig(vars, JIRA_ENV_KEYS));
 
 			// CI/CD pipeline loop (« Build rouge »)
 			if (vars[CICD_ENV_KEYS.PROVIDER] !== undefined) {
@@ -1140,6 +1166,9 @@ ${otherLines.join("\n")}
 				enabled: vars.UIUX_ENABLED?.toLowerCase() !== "false",
 				persistMaster: vars.UIUX_PERSIST_MASTER?.toLowerCase() !== "false",
 			};
+
+			// Task captures for the PR: the defaults of `pr_captures/settings.py`.
+			config.captures = capturesFromEnv(vars);
 
 			// Parse per-agent MCP overrides (AGENT_MCP_<agent>_ADD/REMOVE)
 			const agentMcpOverrides: Record<
@@ -1259,6 +1288,16 @@ ${otherLines.join("\n")}
 					await withGlabCliToken(config, await withGhCliToken(config, unmasked)),
 					existingContent,
 				);
+				// A token kept behind the mask is not sent to a new address.
+				if (
+					secretKeptForNewAddress(
+						PROJECT_SECRET_ENDPOINTS,
+						existingContent ? parseEnvFile(existingContent) : {},
+						parseEnvFile(newContent),
+					)
+				) {
+					return { success: false, error: SECRET_FOR_NEW_ADDRESS };
+				}
 
 				// A .env written before initialization has no .gitignore entry yet
 				await ensureProjectEnvIgnored(project.path, autoBuildPath);

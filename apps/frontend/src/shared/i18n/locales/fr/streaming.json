@@ -3,6 +3,7 @@
 	"dialogTitle": "Session de streaming en direct",
 	"dialogDescription": "Regardez l'agent IA coder en temps réel",
 	"status": {
+		"runningCommand": "Commande en cours…",
 		"live": "EN DIRECT",
 		"offline": "HORS LIGNE",
 		"connecting": "CONNEXION...",
@@ -19,11 +20,13 @@
 		"stopSession": "Arrêter la session"
 	},
 	"stats": {
-		"files": "{{count}} fichiers",
+		"files_one": "{{count}} fichier",
+		"files_other": "{{count}} fichiers",
 		"commands": "Commandes :",
 		"tests": "Tests :"
 	},
 	"codeView": {
+		"terminalOutput": "Sortie du terminal",
 		"noFile": "Aucun fichier sélectionné",
 		"waitingForChanges": "// En attente de modifications du code..."
 	},

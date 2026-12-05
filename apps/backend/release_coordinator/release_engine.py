@@ -191,19 +191,6 @@ class ReleaseEngine:
         plan.services = self._order_by_deps(services)
         return plan
 
-    def run_gate(
-        self, plan: ReleaseTrainPlan, gate_name: str, passed: bool, message: str = ""
-    ) -> None:
-        """Update a gate check result."""
-        for gate in plan.gates:
-            if gate.name == gate_name:
-                gate.status = GateStatus.PASSED if passed else GateStatus.FAILED
-                gate.message = message
-                break
-
-        if plan.all_gates_passed:
-            plan.status = ReleaseStatus.RELEASING
-
     @staticmethod
     def _order_by_deps(services: list[ServiceRelease]) -> list[ServiceRelease]:
         """Simple topological sort by dependencies."""

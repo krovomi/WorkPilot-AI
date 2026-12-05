@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => ({
 	createSpecForIssue: vi.fn(),
 	startSpecCreation: vi.fn(),
 	project: undefined as unknown,
+	invalidateTasksCache: vi.fn(),
 }));
 
 vi.mock("electron", () => ({
@@ -22,6 +23,10 @@ vi.mock("electron", () => ({
 	},
 }));
 vi.mock("../../../server-connection", () => ({ authedFetch: mocks.authedFetch }));
+// A server project's board is the server's: no local cache to drop.
+vi.mock("../../../project-store", () => ({
+	projectStore: { invalidateTasksCache: mocks.invalidateTasksCache },
+}));
 vi.mock("../../../server-board-actions", () => ({
 	createServerCard: mocks.createServerCard,
 }));
@@ -90,6 +95,7 @@ describe("an issue of a server project", () => {
 			success: true,
 			data: { success: true, imported: 1, failed: 0, errors: undefined, tasks: [card] },
 		});
+		expect(mocks.invalidateTasksCache).not.toHaveBeenCalled();
 		expect(mocks.authedFetch).toHaveBeenCalledWith(
 			"/api/features/forge/github/read?project_id=p-1",
 			"POST",

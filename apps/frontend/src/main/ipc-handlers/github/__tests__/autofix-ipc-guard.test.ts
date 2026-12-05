@@ -33,7 +33,7 @@ describe("autofixArgsAllowed", () => {
 	});
 
 	it("takes a bounded list of issue numbers, or none for every labelled issue", () => {
-		for (const channel of [IPC_CHANNELS.GITHUB_AUTOFIX_BATCH, IPC_CHANNELS.GITHUB_AUTOFIX_ANALYZE_PREVIEW]) {
+		for (const channel of [IPC_CHANNELS.GITHUB_AUTOFIX_ANALYZE_PREVIEW]) {
 			expect(allowed(channel, [1, 2])).toBe(true);
 			expect(allowed(channel, undefined)).toBe(true);
 			expect(allowed(channel, [1, "--project"])).toBe(false);

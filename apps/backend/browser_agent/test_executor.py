@@ -14,6 +14,8 @@ import subprocess
 import time
 from pathlib import Path
 
+from security.child_env import env_without_credentials
+
 from .e2e_stacks import KIND_BY_TYPE, KINDS, classify, run_kind
 from .models import TestInfo, TestResult, TestRunResult
 
@@ -240,6 +242,7 @@ class TestExecutor:
             proc = subprocess.run(
                 cmd,
                 cwd=str(self.project_dir),
+                env=env_without_credentials(),
                 capture_output=True,
                 text=True,
                 timeout=300,
@@ -347,6 +350,7 @@ class TestExecutor:
             proc = subprocess.run(
                 cmd,
                 cwd=str(self.project_dir),
+                env=env_without_credentials(),
                 capture_output=True,
                 text=True,
                 timeout=300,

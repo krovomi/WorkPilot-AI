@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
 	project: undefined as unknown,
 	config: null as { token: string; repo: string } | null,
+	binding: null as unknown,
 }));
 
 vi.mock("../../../project-store", () => ({ projectStore: { getProject: () => state.project } }));
@@ -19,6 +20,7 @@ vi.mock("../../server-feature-files", () => ({ featureProject: () => state.proje
 vi.mock("../utils", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../utils")>()),
 	getGitHubConfig: () => state.config,
+	getGitHubRepoBinding: () => state.binding,
 }));
 
 import { ipcMain } from "electron";
@@ -42,6 +44,7 @@ registerRepositoryHandlers();
 beforeEach(() => {
 	state.project = { id: "p", path: "/repo" };
 	state.config = { token: "pat-test-0000", repo: "https://github.com/acme/shop.git" };
+	state.binding = null;
 	fetchMock.mockReset();
 	vi.stubGlobal("fetch", fetchMock);
 });
@@ -77,6 +80,23 @@ describe("GITHUB_CHECK_CONNECTION", () => {
 		const result = await invoke(IPC_CHANNELS.GITHUB_CHECK_CONNECTION, "p");
 
 		expect(result.data).toMatchObject({ connected: true, issueCount: 0 });
+		expect(result.data).not.toHaveProperty("repoBinding");
+	});
+
+	it("says whether the repository is the project's own", async () => {
+		// Another project's repository, saved in a project with no git remote.
+		state.binding = { status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] };
+		fetchMock
+			.mockResolvedValueOnce(json({ full_name: "krovomi/WorkPilot-AI" }))
+			.mockResolvedValueOnce(json({ total_count: 0 }));
+
+		const result = await invoke(IPC_CHANNELS.GITHUB_CHECK_CONNECTION, "p");
+
+		expect(result.data).toMatchObject({
+			connected: true,
+			repoFullName: "krovomi/WorkPilot-AI",
+			repoBinding: { status: "noRemote", saved: "krovomi/WorkPilot-AI" },
+		});
 	});
 
 	it("answers an unknown project, and a project without configuration", async () => {
@@ -113,60 +133,6 @@ describe("GITHUB_CHECK_CONNECTION", () => {
 		const result = await invoke(IPC_CHANNELS.GITHUB_CHECK_CONNECTION, "p");
 
 		expect(result).toEqual({ success: true, data: { connected: false, error: message } });
-	});
-});
-
-describe("GITHUB_GET_REPOSITORIES", () => {
-	it("maps the repositories the token reaches", async () => {
-		fetchMock.mockResolvedValue(
-			json([
-				{
-					id: 1,
-					name: "shop",
-					full_name: "acme/shop",
-					description: null,
-					html_url: "https://github.com/acme/shop",
-					default_branch: "main",
-					private: true,
-					owner: { login: "acme", avatar_url: "https://avatars.invalid/acme" },
-				},
-			]),
-		);
-
-		const result = await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p");
-
-		expect(result).toEqual({
-			success: true,
-			data: [
-				{
-					id: 1,
-					name: "shop",
-					fullName: "acme/shop",
-					description: null,
-					url: "https://github.com/acme/shop",
-					defaultBranch: "main",
-					private: true,
-					owner: { login: "acme", avatarUrl: "https://avatars.invalid/acme" },
-				},
-			],
-		});
-		expect(String(fetchMock.mock.calls[0][0])).toContain("/user/repos?per_page=100");
-	});
-
-	it("answers an unknown project, a missing token and a failed call", async () => {
-		state.project = undefined;
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "nope")).error).toBe("Project not found");
-
-		state.project = { id: "p" };
-		state.config = null;
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toBe("No GitHub token configured");
-
-		state.config = { token: "pat-test-0000", repo: "acme/shop" };
-		fetchMock.mockResolvedValue(new Response("nope", { status: 500, statusText: "Server Error" }));
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toMatch(/^GitHub API error: 500/);
-
-		fetchMock.mockRejectedValue(42);
-		expect((await invoke(IPC_CHANNELS.GITHUB_GET_REPOSITORIES, "p")).error).toBe("Failed to fetch repositories");
 	});
 });
 

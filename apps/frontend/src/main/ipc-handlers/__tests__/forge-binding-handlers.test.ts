@@ -66,6 +66,19 @@ describe("forgeBindingsFor", () => {
 		});
 	});
 
+	it("reports a repository saved in a project that has no git remote", () => {
+		state.remotes = "";
+		writeFileSync(path.join(root, ".workpilot", ".env"), "GITHUB_REPO=krovomi/WorkPilot-AI\n");
+
+		expect(forgeBindingsFor("p1").data?.github).toEqual({
+			status: "noRemote",
+			saved: "krovomi/WorkPilot-AI",
+			candidates: [],
+		});
+		// The page cleared it: nothing left to report.
+		expect(forgeBindingsFor("p1", { githubRepo: "" }).data?.github.status).toBe("none");
+	});
+
 	it("checks the page's unsaved value in place of the file's", () => {
 		writeFileSync(path.join(root, ".workpilot", ".env"), "GITHUB_REPO=krovomi/WorkPilot-AI\n");
 
@@ -98,6 +111,9 @@ describe("currentValues", () => {
 				azureDevOpsOrgUrl: "https://dev.azure.com/o",
 				azureDevOpsProject: "P",
 				azureDevOpsRepository: "r",
+				bitbucketWorkspace: "ws",
+				bitbucketRepo: "web",
+				bitbucketToken: "bb-test-0000",
 				githubToken: "pat-test-0000",
 				gitlabEnabled: true,
 			}),
@@ -108,6 +124,8 @@ describe("currentValues", () => {
 			AZURE_DEVOPS_ORG_URL: "https://dev.azure.com/o",
 			AZURE_DEVOPS_PROJECT: "P",
 			AZURE_DEVOPS_REPOSITORY: "r",
+			BITBUCKET_WORKSPACE: "ws",
+			BITBUCKET_REPO: "web",
 		});
 		expect(currentValues({ githubRepo: "x".repeat(1025), gitlabProject: 3 })).toEqual({});
 		expect(currentValues(null)).toEqual({});

@@ -21,7 +21,30 @@
 		"entra_misconfigured": "Les réglages de connexion Microsoft du serveur sont invalides.",
 		"approval_waiting": "Votre approbation est enregistrée : {{given}} sur {{needed}}. Le build démarre quand la carte a toutes les approbations qu'il lui faut.",
 		"sso_disabled": "Ce serveur ne propose pas l'authentification unique.",
-		"sso_failed": "L'authentification unique n'a pas abouti."
+		"sso_failed": "L'authentification unique n'a pas abouti.",
+		"codes": {
+			"JIRA_NOT_CONFIGURED": "Jira n'est pas encore configuré pour ce projet.",
+			"JIRA_HOST_NOT_ALLOWED": "Cette adresse Jira n'est pas autorisée sur ce serveur : utilisez un site Atlassian Cloud, ou demandez à l'opérateur du serveur d'autoriser votre Jira Data Center.",
+			"JIRA_TOKEN_MISSING": "Ajoutez d'abord votre jeton Jira.",
+			"JIRA_AUTH_FAILED": "Jira a refusé votre jeton. Vérifiez-le, ainsi que votre e-mail Atlassian pour Jira Cloud.",
+			"JIRA_UNREACHABLE": "Le serveur n'arrive pas à joindre Jira.",
+			"JIRA_PROJECT_NOT_FOUND": "Jira ne connaît pas cette clé de projet, ou votre compte ne la voit pas.",
+			"JIRA_ISSUE_NOT_FOUND": "Jira ne connaît pas ce ticket, ou votre compte ne le voit pas.",
+			"JIRA_INVALID_PROJECT_KEY": "Ce n'est pas une clé de projet Jira (lettres, chiffres et _ seulement, en commençant par une lettre).",
+			"JIRA_INVALID_ISSUE_KEY": "Ce n'est pas une clé de ticket Jira.",
+			"JIRA_INVALID_QUERY": "Jira n'accepte pas cette recherche.",
+			"JIRA_PROJECT_KEY_REQUIRED": "Indiquez d'abord la clé Jira du projet.",
+			"BOARD_BUSY": "Le tableau est occupé. Réessayez dans un instant.",
+			"TRACKER_NOT_CONFIGURED": "Ce tracker n'est pas configuré pour le projet.",
+			"TRACKER_NOT_SUPPORTED": "Le serveur ne peut pas lier une tâche à ce tracker.",
+			"TRACKER_INVALID_KEY": "Ce n'est pas une clé de ticket de ce tracker.",
+			"TRACKER_NOT_LINKED": "La tâche n'est plus liée à un ticket de ce tracker. Tirez pour actualiser.",
+			"TRACKER_SAVE_FAILED": "Le tracker n'a pas confirmé le commentaire.",
+			"TRACKER_FORBIDDEN": "Votre rôle, ou votre jeton sur le tracker, ne le permet pas.",
+			"TRACKER_TICKET_NOT_FOUND": "Aucun ticket n'a ce numéro dans le tracker, ou votre jeton ne le voit pas.",
+			"TRACKER_TOKEN_MISSING": "Ajoutez votre jeton pour ce tracker dans Réglages → Mes jetons sur le serveur.",
+			"TRACKER_UNREACHABLE": "Le tracker n'a pas répondu comme prévu. Réessayez plus tard."
+		}
 	},
 	"signIn": {
 		"title": "WorkPilot AI",
@@ -233,7 +256,8 @@
 		"running": "En cours",
 		"succeeded": "Réussi",
 		"failed": "Échoué",
-		"cancelled": "Annulé"
+		"cancelled": "Annulé",
+		"interrupted": "Interrompu"
 	},
 	"settings": {
 		"title": "Réglages",
@@ -268,7 +292,8 @@
 		"pr": "Pull request",
 		"ideation": "Idées",
 		"github-review": "Revue GitHub",
-		"gitlab-review": "Revue GitLab"
+		"gitlab-review": "Revue GitLab",
+		"captures": "Captures"
 	},
 	"features": {
 		"insights": "Insights",
@@ -282,7 +307,8 @@
 		"openCard": "Ouvrir sa carte",
 		"context": "Contexte",
 		"governance": "Gouvernance",
-		"waves": "Vagues"
+		"waves": "Vagues",
+		"jira": "Jira"
 	},
 	"roadmap": {
 		"empty": "Pas encore de roadmap. Générez-en une : un agent étudie le projet et propose des phases et des fonctionnalités.",
@@ -576,6 +602,7 @@
 			"gitlab_token": "GitLab",
 			"azure_pat": "Azure DevOps",
 			"jira_token": "Jira",
+			"jira_email": "E-mail Jira (compte Atlassian)",
 			"linear_api_key": "Linear",
 			"sentry_token": "Sentry"
 		},
@@ -604,7 +631,8 @@
 			"grok": "Grok",
 			"meta": "Meta Llama",
 			"openrouter": "OpenRouter",
-			"huggingface": "Hugging Face"
+			"huggingface": "Hugging Face",
+			"azure-openai": "Azure OpenAI"
 		},
 		"keySaved": "Clé enregistrée le {{date}}",
 		"serverAccount": "Le compte du serveur",
@@ -619,6 +647,10 @@
 		"namePlaceholder": "Perso, Client X…",
 		"key": "Clé d'API",
 		"newKey": "Nouvelle clé (vide pour garder l'actuelle)",
+		"endpoint": "Endpoint de la ressource Azure OpenAI",
+		"deployments": "Déploiements",
+		"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+		"endpointHelp": "La clé ne part que vers cette ressource : un nouvel endpoint demande une nouvelle clé. Le premier déploiement est celui par défaut ; sans déploiement, ceux du serveur servent.",
 		"claudeToken": "Jeton Claude Code (claude setup-token)",
 		"save": "Enregistrer",
 		"addTitle": "Ajouter un compte",
@@ -974,6 +1006,10 @@
 			"waves": {
 				"title": "Vagues",
 				"hint": "Le backlog planifié en vagues de cartes qui peuvent tourner côte à côte"
+			},
+			"jira": {
+				"title": "Jira",
+				"hint": "Les tickets Jira du projet, importés en cartes avec votre propre jeton"
 			}
 		}
 	},
@@ -1254,5 +1290,165 @@
 			"deleted": "Supprimé",
 			"renamed": "Renommé"
 		}
+	},
+	"captures": {
+		"title": "Captures pour la PR",
+		"screenTitle": "Captures · {{id}}",
+		"count_one": "{{count}} écran",
+		"count_other": "{{count}} écrans",
+		"withheld_one": "{{count}} gardé sur la tâche",
+		"withheld_other": "{{count}} gardés sur la tâche",
+		"open": "Voir les captures",
+		"fakesNote": "Les données personnelles de ces captures sont remplacées par de fausses valeurs du même format.",
+		"unprotected": "L'équipe publie ces captures sans remplacer les données personnelles.",
+		"withheldNote_one": "{{count}} écran reste sur la tâche : aucune vérification n'a pu le lire, ou une valeur n'a pas pu être remplacée.",
+		"withheldNote_other": "{{count}} écrans restent sur la tâche : aucune vérification n'a pu les lire, ou une valeur n'a pas pu être remplacée.",
+		"prTitle": "Pull request",
+		"openPr": "Ouvrir la PR",
+		"syncedAt": "Dernière mise à jour : {{date}}",
+		"publish": "Publier dans la PR",
+		"withdraw": "Retirer de la PR",
+		"syncStarted": "Le serveur met la PR à jour.",
+		"syncLater": "C'est noté. La PR sera mise à jour à sa prochaine synchronisation.",
+		"state_notNeeded": "Cette tâche n'a changé aucun écran : pas de capture.",
+		"state_off": "L'équipe garde les captures sur la tâche (publication désactivée).",
+		"state_noneToShow": "Aucune capture ne peut être montrée dans la PR.",
+		"state_waitingReview": "En attente d'une personne qui les publie.",
+		"state_inPr": "Montrées dans la PR.",
+		"state_noPr": "Prêtes, montrées dès que la PR existe.",
+		"state_syncFailed": "La PR n'a pas pu être mise à jour.",
+		"state_ready": "Prêtes pour la PR.",
+		"reason_no_credentials": "Aucune connexion à la forge sur le serveur pour ce projet.",
+		"reason_pr_unreadable": "La PR n'a pas pu être lue.",
+		"reason_pr_write_failed": "La PR n'a pas pu être modifiée.",
+		"reason_attachments_refused": "La forge a refusé les pièces jointes.",
+		"reason_error": "Une erreur a arrêté la mise à jour.",
+		"reason_other": "La forge a refusé la mise à jour.",
+		"status_pseudonymized": "fausses valeurs à la place des données personnelles",
+		"status_clean": "vérifiée, rien de personnel",
+		"status_unchecked": "non vérifiée",
+		"status_withheld": "gardée sur la tâche",
+		"status_failed": "indisponible",
+		"before": "Avant",
+		"after": "Après",
+		"noBefore": "Pas de capture de la branche de base.",
+		"noAfter": "Pas de capture de la tâche.",
+		"notShown": "Non montrée : cette copie reste sur la tâche.",
+		"imageFailed": "L'image n'a pas pu être chargée.",
+		"imageLabel": "Capture, {{side}}",
+		"phoneView": "vue téléphone",
+		"keptOnTask": "gardé sur la tâche",
+		"kinds": "Remplacé par des faux : {{kinds}}",
+		"kind_email": "e-mail",
+		"kind_phone": "téléphone",
+		"kind_iban": "IBAN",
+		"kind_card": "numéro de carte",
+		"kind_name": "nom",
+		"kind_address": "adresse",
+		"kind_birthdate": "date de naissance",
+		"kind_secret": "secret"
+	},
+	"interrupted": {
+		"title_one": "{{count}} tâche a été interrompue",
+		"title_other": "{{count}} tâches ont été interrompues",
+		"description": "Le serveur de l'équipe s'est arrêté pendant qu'elles tournaient. Choisis celles à reprendre : chacune repart de la dernière étape terminée.",
+		"selected_one": "{{count}} sur {{total}} sélectionnée",
+		"selected_other": "{{count}} sur {{total}} sélectionnées",
+		"steps": {
+			"spec": "Spec",
+			"planning": "Plan",
+			"coding": "Code",
+			"codingCount": "Code {{done}}/{{total}}",
+			"qa": "QA"
+		},
+		"where": {
+			"spec": "Reprendra la spec, en gardant les fichiers déjà écrits.",
+			"planning": "Reprendra la planification.",
+			"coding": "Reprendra le code à la prochaine sous-tâche non terminée.",
+			"subtask": "Reprendra à « {{subtask}} », avec le travail déjà sur disque.",
+			"qa_review": "Reprendra la revue QA."
+		},
+		"origin": "Redémarrage du serveur",
+		"originWithTime": "Redémarrage du serveur · {{ago}}",
+		"startedBy": "Lancée par {{name}} : décochée, c'est son run.",
+		"blocker": {
+			"spec_missing": "Le dossier de sa carte a disparu : elle ne peut pas reprendre."
+		},
+		"later": "Plus tard",
+		"resume_one": "Reprendre ({{count}})",
+		"resume_other": "Reprendre ({{count}})"
+	},
+	"jira": {
+		"notConfigured": "Jira n'est pas configuré pour ce projet. Un administrateur de l'organisation peut le faire ici ou sur l'application de bureau.",
+		"configTitle": "Le Jira du projet",
+		"configIntro": "Où sont les tickets du projet. Aucun mot de passe ni jeton n'est gardé ici : chaque membre lit Jira avec son propre jeton.",
+		"siteUrl": "Adresse de Jira",
+		"deployment": "Type",
+		"deployments": {
+			"auto": "Déduit de l'adresse",
+			"cloud": "Jira Cloud",
+			"datacenter": "Jira Data Center / Server"
+		},
+		"projectKey": "Clé du projet",
+		"projectKeyLine": "Projet {{key}}",
+		"save": "Enregistrer",
+		"edit": "Changer le Jira du projet",
+		"issuesTitle": "Tickets",
+		"search": "Chercher un ticket",
+		"searchPlaceholder": "Clé ou mots",
+		"searchJira": "Chercher dans Jira",
+		"mine": "Mes tickets",
+		"currentSprint": "Sprint en cours",
+		"openOnly": "Tickets ouverts seulement",
+		"more": "Plus de tickets",
+		"points_one": "{{count}} point",
+		"points_other": "{{count}} points",
+		"empty": "Jira n'a aucun ticket dans ce projet.",
+		"noMatch": "Aucun ticket ne correspond.",
+		"onBoard": "Sur le tableau",
+		"openCard": "Ouvrir la carte de {{key}}",
+		"import_one": "Importer {{count}} ticket",
+		"import_other": "Importer {{count}} tickets",
+		"imported_one": "{{count}} carte créée.",
+		"imported_other": "{{count}} cartes créées.",
+		"alreadyThere_one": "{{count}} ticket était déjà sur le tableau.",
+		"alreadyThere_other": "{{count}} tickets étaient déjà sur le tableau.",
+		"failed_one": "{{count}} ticket n'a pas pu être importé.",
+		"failed_other": "{{count}} tickets n'ont pas pu être importés.",
+		"readOnly": "Votre rôle ne permet pas d'ajouter des cartes au tableau.",
+		"tokenTitle": "Votre jeton Jira",
+		"tokenIntro": "Jira se lit avec votre propre jeton : un jeton d'API pour Jira Cloud (avec votre e-mail Atlassian s'il n'est pas votre adresse de connexion), un jeton d'accès personnel pour Jira Data Center. Le serveur le garde chiffré et ne l'affiche plus jamais.",
+		"email": "E-mail Atlassian (Jira Cloud, facultatif)",
+		"token": "Jeton Jira",
+		"saveToken": "Enregistrer mon jeton"
+	},
+	"trackerLinks": {
+		"title": "Tickets liés",
+		"none": "Aucun ticket lié à cette tâche.",
+		"imported": "Importé",
+		"trackers": {
+			"jira": "Jira",
+			"azure-devops": "Azure DevOps",
+			"github": "GitHub",
+			"gitlab": "GitLab",
+			"bitbucket": "Bitbucket"
+		},
+		"open": "Ouvrir {{key}}",
+		"unlink": "Délier",
+		"unlinkTitle": "Délier {{key}} ?",
+		"unlinkBody": "La tâche ne nommera plus ce ticket.",
+		"unlinkBodyComment": "La tâche ne nommera plus ce ticket, et le commentaire écrit dessus sera retiré.",
+		"link": "Lier à un ticket",
+		"tracker": "Tracker",
+		"key": "Clé du ticket",
+		"keyPlaceholder": "WP-12 ou l'adresse du ticket",
+		"numberPlaceholder": "42, #42 ou l'adresse du ticket",
+		"read": "Lire le ticket",
+		"confirm": "Lier {{key}}",
+		"replaces": "La tâche est liée à {{key}} : lier un autre ticket le remplace.",
+		"onOtherCard": "La tâche {{card}} est déjà liée à ce ticket.",
+		"comment": "Écrire sur le ticket un commentaire qui nomme cette tâche",
+		"commentHint": "Écrit une fois, avec votre propre jeton, pour retrouver la tâche depuis le ticket. Délier le retire.",
+		"commentFailed": "C'est fait, mais le commentaire du ticket n'a pas pu être écrit ou retiré : {{reason}}"
 	}
 }

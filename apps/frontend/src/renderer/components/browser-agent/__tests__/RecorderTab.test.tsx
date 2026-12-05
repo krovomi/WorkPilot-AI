@@ -191,7 +191,7 @@ describe("RecorderTab", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Proposer sur une carte de revue" }));
 		expect(await screen.findByText("workpilot/007-test")).toBeInTheDocument();
 		expect(screen.getByText(/Définissez ces variables d'environnement.*E2E_PASSWORD/)).toBeInTheDocument();
-		expect(screen.getByText(/2 étape\(s\) sans sélecteur/)).toBeInTheDocument();
+		expect(screen.getByText(/2 étapes sans sélecteur/)).toBeInTheDocument();
 		expect(screen.queryByText(/Enregistré dans/)).not.toBeInTheDocument();
 
 		api.exportBrowserRecording.mockResolvedValueOnce({ success: true, path: "/out/connexion.cy.js", envVars: [] });

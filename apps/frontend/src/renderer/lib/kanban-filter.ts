@@ -6,12 +6,12 @@
  * filters, how to order columns) lives in a single place.
  */
 
-import { TASK_PRIORITY_LABELS } from "../../shared/constants";
 import type {
 	Task,
 	TaskCategory,
 	TaskPriority,
 } from "../../shared/types";
+import { cardTrackerLinks } from "../../shared/tracker-links";
 import { taskLabels } from "../../shared/utils/task-labels";
 import { splitGroupId } from "../../shared/utils/task-split";
 import { extractTextFromHtml } from "./utils";
@@ -205,17 +205,17 @@ export function taskMatchesFilters(
 	if (query.length > 0) {
 		const title = (task.title || "").toLowerCase();
 		const description = extractTextFromHtml(task.description || "").toLowerCase();
-		// Tracker identifiers are searchable too (e.g. typing "PROJ-12" or "12345").
-		const identifier = (
-			task.metadata?.azureDevOpsIdentifier ||
-			task.metadata?.jiraIdentifier ||
-			task.metadata?.linearIdentifier ||
-			""
-		).toLowerCase();
+		// The keys of the tickets the card is linked to are searchable too
+		// ("PROJ-12", "#42", "12345"): how a ticket's card is found on the board.
+		const identifiers = [
+			...cardTrackerLinks(task.metadata).flatMap((link) => [link.key, link.label]),
+			task.metadata?.azureDevOpsIdentifier ?? "",
+			task.metadata?.linearIdentifier ?? "",
+		].map((identifier) => identifier.toLowerCase());
 		if (
 			!title.includes(query) &&
 			!description.includes(query) &&
-			!identifier.includes(query)
+			!identifiers.some((identifier) => identifier.includes(query))
 		) {
 			return false;
 		}
@@ -264,7 +264,3 @@ export function compareTasksBySort(a: Task, b: Task, sort: KanbanSort): number {
 	return sort.direction === "asc" ? result : -result;
 }
 
-/** i18n-independent priority label fallback (used only when a key is missing). */
-export function priorityLabelFallback(priority: TaskPriority): string {
-	return TASK_PRIORITY_LABELS[priority] ?? priority;
-}

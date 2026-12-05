@@ -376,63 +376,6 @@ export function registerPRHandlers(
 		},
 	);
 
-	// Delete review from PR
-	ipcMain.handle(
-		IPC_CHANNELS.GITHUB_PR_DELETE_REVIEW,
-		async (_, projectId: string, prNumber: number): Promise<boolean> => {
-			debugLog("deletePRReview handler called", { projectId, prNumber });
-			const deleteResult = await withProjectOrNull(
-				projectId,
-				async (project) => {
-					const result = getReviewResult(project, prNumber);
-					if (!result?.reviewId) {
-						debugLog("No review ID found for deletion", { prNumber });
-						return false;
-					}
-
-					const config = getGitHubConfig(project);
-					if (!config) {
-						debugLog("No GitHub config found");
-						return false;
-					}
-
-					try {
-						debugLog("Deleting review from GitHub", {
-							prNumber,
-							reviewId: result.reviewId,
-						});
-
-						// Delete review via GitHub API
-						await githubFetch(
-							config.token,
-							`/repos/${config.repo}/pulls/${prNumber}/reviews/${result.reviewId}`,
-							{
-								method: "DELETE",
-							},
-						);
-
-						debugLog("Review deleted successfully", {
-							prNumber,
-							reviewId: result.reviewId,
-						});
-
-						updateSavedReview(project, prNumber, (data) => {
-							delete data.review_id;
-						});
-						return true;
-					} catch (error) {
-						debugLog("Failed to delete review", {
-							prNumber,
-							error: error instanceof Error ? error.message : error,
-						});
-						return false;
-					}
-				},
-			);
-			return deleteResult ?? false;
-		},
-	);
-
 	// Merge PR
 	ipcMain.handle(
 		IPC_CHANNELS.GITHUB_PR_MERGE,

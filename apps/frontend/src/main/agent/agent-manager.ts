@@ -26,7 +26,12 @@ import {
 } from "./task-provider-env";
 import { AgentState } from "./agent-state";
 import { ClaudeSwapPins } from "./claude-swap-pins";
-import { applyMobileTargets, applyTddOverride, applyVerifyLoop } from "./env-utils";
+import {
+	applyCapturesChoice,
+	applyMobileTargets,
+	applyTddOverride,
+	applyVerifyLoop,
+} from "./env-utils";
 import type {
 	RoadmapConfig,
 	SpecCreationMetadata,
@@ -76,6 +81,15 @@ export class AgentManager extends EventEmitter {
 			settings?.selectedProvider as string | undefined
 		)?.toLowerCase();
 		return !provider || provider === "claude" || provider === "anthropic";
+	}
+
+	/**
+	 * Whether starting this task at this phase needs a signed-in Claude
+	 * account — the check `startTaskExecution` makes before it spawns, asked
+	 * beforehand by the launch dialog of interrupted builds.
+	 */
+	taskNeedsClaudeAuth(projectPath: string, specId: string, phase: EnginePhase): boolean {
+		return this.requiresClaudeAuth(this.taskProviderPlan({ projectPath, specId }, phase));
 	}
 
 	/**
@@ -356,15 +370,18 @@ export class AgentManager extends EventEmitter {
 		}
 
 		// Get combined environment variables
-		const combinedEnv = applyVerifyLoop(
-			applyMobileTargets(
-				applyTddOverride(
-					this.processManager.getCombinedEnv(projectPath),
-					metadata?.tddMode,
+		const combinedEnv = applyCapturesChoice(
+			applyVerifyLoop(
+				applyMobileTargets(
+					applyTddOverride(
+						this.processManager.getCombinedEnv(projectPath),
+						metadata?.tddMode,
+					),
+					metadata?.mobileTargets,
 				),
-				metadata?.mobileTargets,
+				metadata?.verifyLoop,
 			),
-			metadata?.verifyLoop,
+			metadata?.captures,
 		);
 
 		// spec_runner.py will auto-start run.py after spec creation completes
@@ -510,17 +527,20 @@ export class AgentManager extends EventEmitter {
 		}
 
 		// Get combined environment variables
-		const combinedEnv = applyVerifyLoop(
-			applyMobileTargets(
-				applyTddOverride(
-					this.processManager.getCombinedEnv(
-						options.envProjectPath ?? projectPath,
+		const combinedEnv = applyCapturesChoice(
+			applyVerifyLoop(
+				applyMobileTargets(
+					applyTddOverride(
+						this.processManager.getCombinedEnv(
+							options.envProjectPath ?? projectPath,
+						),
+						options.tddMode,
 					),
-					options.tddMode,
+					options.mobileTargets,
 				),
-				options.mobileTargets,
+				options.verifyLoop,
 			),
-			options.verifyLoop,
+			options.captures,
 		);
 
 		const args = [runPath, "--spec", specId, "--project-dir", projectPath];
@@ -732,6 +752,26 @@ export class AgentManager extends EventEmitter {
 		}
 		this.taskExecutionContext.delete(taskId);
 		return killed;
+	}
+
+	/**
+	 * {@link haltTask}, then wait (at most `timeoutMs`) for the process to
+	 * exit, so its files are no longer open: deleting a task stops it first.
+	 */
+	async haltTaskAndWait(taskId: string, timeoutMs = 10_000): Promise<void> {
+		const child = this.state.getProcess(taskId)?.process;
+		const exited =
+			child && child.exitCode === null && child.signalCode === null
+				? new Promise<void>((resolve) => {
+						const timer = setTimeout(resolve, timeoutMs);
+						child.once("exit", () => {
+							clearTimeout(timer);
+							resolve();
+						});
+					})
+				: Promise.resolve();
+		this.haltTask(taskId);
+		await exited;
 	}
 
 	/**

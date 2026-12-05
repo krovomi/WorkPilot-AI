@@ -712,10 +712,6 @@ def catalogue_for(language: str) -> list[TestLibrary]:
     )
 
 
-def library_by_id(library_id: str) -> TestLibrary | None:
-    return _BY_ID.get(library_id)
-
-
 def parse_ids(raw: str | None) -> list[str]:
     """Read a comma-separated selection, dropping ids the catalogue lacks.
 

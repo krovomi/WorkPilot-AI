@@ -153,6 +153,69 @@ async def test_a_verified_email_links_the_existing_account(world, provider):
     assert answer.json()["user"]["id"] == world.users["viewer_a"]
 
 
+async def test_an_account_keeps_the_sign_in_it_was_linked_to(world, provider):
+    first = await exchange(
+        world, id_token(provider, sub="00u-viewer", email="viewer_a@example.com")
+    )
+    assert first.status_code == 200, first.text
+    other = await exchange(
+        world, id_token(provider, sub="00u-someone", email="viewer_a@example.com")
+    )
+    assert other.status_code == 401
+    assert other.json()["detail"] == (
+        "This account is linked to another single sign-on identity"
+    )
+    again = await exchange(
+        world, id_token(provider, sub="00u-viewer", email="viewer_a@example.com")
+    )
+    assert again.json()["user"]["id"] == world.users["viewer_a"]
+
+
+async def test_of_two_first_sign_ins_at_once_the_earliest_link_stays(
+    world, provider, monkeypatch
+):
+    from datetime import UTC, datetime
+
+    from server.auth import oidc_generic
+    from server.db.engine import get_session_factory
+    from server.db.models import IdentityProvider, UserIdentity
+    from sqlalchemy import select
+
+    async with get_session_factory()() as db:
+        db.add(
+            UserIdentity(
+                user_id=world.users["viewer_a"],
+                provider=IdentityProvider.OIDC.value,
+                subject=f"{ISSUER}|00u-early",
+                created_at=datetime(2020, 1, 1, tzinfo=UTC),
+            )
+        )
+        await db.commit()
+    real = oidc_generic._first_oidc_subject
+    calls = []
+
+    async def raced(db, user_id):
+        calls.append(user_id)
+        # The first look comes before the other sign-in's link is visible.
+        return None if len(calls) == 1 else await real(db, user_id)
+
+    monkeypatch.setattr(oidc_generic, "_first_oidc_subject", raced)
+    answer = await exchange(
+        world, id_token(provider, sub="00u-late", email="viewer_a@example.com")
+    )
+    assert answer.status_code == 401
+    async with get_session_factory()() as db:
+        subjects = (
+            await db.scalars(
+                select(UserIdentity.subject).where(
+                    UserIdentity.user_id == world.users["viewer_a"],
+                    UserIdentity.provider == IdentityProvider.OIDC.value,
+                )
+            )
+        ).all()
+    assert subjects == [f"{ISSUER}|00u-early"]
+
+
 async def test_a_string_true_counts_as_verified(world, provider):
     answer = await exchange(world, id_token(provider, email_verified="true", name=" "))
     assert answer.status_code == 200, answer.text

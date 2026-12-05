@@ -1,5 +1,4 @@
 import {
-	closestCorners,
 	DndContext,
 	type DragEndEvent,
 	type DragOverEvent,
@@ -41,7 +40,6 @@ import type {
 	AzureDevOpsWorkItem,
 	JiraWorkItem,
 } from "../../shared/types/integrations";
-import { parseAcceptanceCriteriaText } from "../../shared/utils/acceptance-criteria";
 import AzureDevOpsLogo from "../assets/logos/azure-devops.svg";
 import JiraLogo from "../assets/logos/jira.svg";
 import { useViewState } from "../contexts/ViewStateContext";
@@ -71,6 +69,7 @@ import {
 } from "../lib/kanban-filter";
 import { orderQueue } from "../lib/kanban-queue";
 import { cn } from "../lib/utils";
+import { boardCollision } from "../lib/board-collision";
 import { openAppEmulatorDialog } from "../stores/app-emulator-store";
 import {
 	DEFAULT_COLUMN_WIDTH,
@@ -96,7 +95,6 @@ import {
 } from "../stores/project-store";
 import {
 	archiveTasks,
-	createTask,
 	deleteTasks,
 	forceCompleteTask,
 	onQueueKick,
@@ -110,11 +108,13 @@ import { ImportConfirmDialog } from "./azure-devops-import/ImportConfirmDialog";
 import { BulkPRDialog } from "./BulkPRDialog";
 import { formatCost } from "./formula-lab/formula-utils";
 import { JiraSidePanel } from "./jira-import/JiraSidePanel";
+import { importOutcomeToast, importTrackerItems } from "../lib/tracker-import";
 import { KanbanToolbar } from "./kanban/KanbanToolbar";
 import { BoardKeyboard } from "./kanban/BoardKeyboard";
 import { BoardSelectionContext } from "./kanban/board-selection-context";
 import { BulkActionBar } from "./kanban/BulkActionBar";
 import { deleteCardsLater } from "./kanban/deleteCardsLater";
+import { deleteFailureToast } from "../lib/task-delete-error";
 import { PRFilesModal } from "./PRFilesModal";
 import { QueueSettingsModal } from "./QueueSettingsModal";
 import { TaskEditDialog } from "./TaskEditDialog";
@@ -705,16 +705,9 @@ export function KanbanBoard({
 			});
 			deselectAllTasks();
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
+			// The cards that stayed remain selected.
+			if (result.failedIds) setSelectedTaskIds(new Set(result.failedIds));
 		}
 	}, [selectedTaskIds, deselectAllTasks, handleUndoBulkDelete, toast, t, setSelectedTaskIds]);
 
@@ -853,16 +846,7 @@ export function KanbanBoard({
 				variant: "default",
 			});
 		} else {
-			toast({
-				title: t("kanban.deleteError"),
-				description: result.error,
-				variant: "destructive",
-			});
-			// Still clear selection for successfully deleted tasks
-			if (result.failedIds) {
-				const remainingIds = new Set(result.failedIds);
-				setSelectedTaskIds(remainingIds);
-			}
+			toast(deleteFailureToast(result.failures, t));
 		}
 	}, [
 		singleDeleteConfirm.taskId,
@@ -870,7 +854,6 @@ export function KanbanBoard({
 		toast,
 		t,
 		handleUndoDelete,
-		setSelectedTaskIds,
 	]);
 
 	/**
@@ -881,210 +864,30 @@ export function KanbanBoard({
 	const handleImportConfirm = useCallback(
 		async (requireReviewBeforeCoding: boolean) => {
 			const { workItems, targetColumn, source } = importConfirmDialog;
-			if (!workItems.length || !targetColumn || !projectId) return;
+			if (!workItems.length || !targetColumn || !projectId || !source) return;
 
 			setImportConfirmDialog((prev) => ({ ...prev, isImporting: true }));
-
-			let successCount = 0;
-			let _errorCount = 0;
-			let firstImportedTitle = "";
-
-			for (const workItem of workItems) {
-				try {
-					const metadata: Record<string, unknown> = {
-						sourceType: "imported",
-					};
-
-					if (source === "jira") {
-						// Jira-specific metadata
-						const jiraItem = workItem as unknown as JiraWorkItem;
-						metadata.jiraIdentifier = jiraItem.id;
-						metadata.jiraUrl = jiraItem.url;
-						metadata.jiraState = jiraItem.state;
-						metadata.jiraType = jiraItem.workItemType;
-						metadata.importSource = "jira";
-
-						// The issue's screenshots and diagram exports become task
-						// attachments, which the build reads before planning. A
-						// failed download costs the images, not the import.
-						try {
-							const attachments =
-								await globalThis.electronAPI.getJiraAttachments?.(
-									projectId,
-									jiraItem.id,
-								);
-							if (attachments?.success && attachments.data?.length) {
-								metadata.attachedImages = attachments.data;
-							}
-						} catch (error) {
-							const sanitizedJiraItemId = String(jiraItem.id ?? "").replace(
-								/[\r\n]/g,
-								"",
-							);
-							console.warn(
-								"[Import] Jira attachments skipped:",
-								sanitizedJiraItemId,
-								error,
-							);
-						}
-
-						const jiraAc = parseAcceptanceCriteriaText(
-							jiraItem.acceptanceCriteria,
-						);
-						if (jiraAc.length > 0) {
-							metadata.acceptanceCriteria = jiraAc;
-						}
-
-						const jiraPriority = jiraItem.priority?.toLowerCase();
-						if (jiraPriority === "highest" || jiraPriority === "critical") {
-							metadata.priority = "urgent";
-						} else if (jiraPriority === "high") {
-							metadata.priority = "high";
-						} else if (jiraPriority === "medium") {
-							metadata.priority = "medium";
-						} else {
-							metadata.priority = "low";
-						}
-
-						if (jiraItem.workItemType?.toLowerCase() === "bug") {
-							metadata.category = "bug_fix";
-						} else if (jiraItem.workItemType?.toLowerCase() === "story") {
-							metadata.category = "feature";
-						} else if (jiraItem.workItemType?.toLowerCase() === "task") {
-							metadata.category = "feature";
-						} else {
-							metadata.category = "documentation";
-						}
-					} else {
-						// Azure DevOps metadata (default)
-						const adoItem = workItem as unknown as AzureDevOpsWorkItem;
-						metadata.azureDevOpsIdentifier = adoItem.id.toString();
-						metadata.azureDevOpsUrl = adoItem.url;
-						metadata.azureDevOpsState = adoItem.state;
-						metadata.azureDevOpsType = adoItem.workItemType;
-						metadata.importSource = "azure-devops";
-
-						const adoAc = parseAcceptanceCriteriaText(
-							adoItem.acceptanceCriteria,
-						);
-						if (adoAc.length > 0) {
-							metadata.acceptanceCriteria = adoAc;
-						}
-
-						if (adoItem.priority === 1) {
-							metadata.priority = "urgent";
-						} else if (adoItem.priority === 2) {
-							metadata.priority = "high";
-						} else if (adoItem.priority === 3) {
-							metadata.priority = "medium";
-						} else {
-							metadata.priority = "low";
-						}
-
-						if (adoItem.workItemType === "Bug") {
-							metadata.category = "bug_fix";
-						} else if (adoItem.workItemType === "User Story") {
-							metadata.category = "feature";
-						} else if (adoItem.workItemType === "Task") {
-							metadata.category = "feature";
-						} else {
-							metadata.category = "documentation";
-						}
-					}
-
-					if (requireReviewBeforeCoding) {
-						metadata.requireReviewBeforeCoding = true;
-					}
-
-					// task.description = raw description from the tracker; the
-					// AcceptanceCriteriaSection component renders metadata.acceptanceCriteria
-					// in its own UI block. Concatenating them here would double the
-					// criteria the user sees (once in description, once in the AC list).
-					const result = await createTask(
-						projectId,
-						workItem.title,
-						workItem.description || "",
-						metadata,
-					);
-
-					if (result) {
-						if (successCount === 0) firstImportedTitle = workItem.title;
-						successCount++;
-
-						const statusResult = await persistTaskStatus(
-							result.id,
-							targetColumn,
-						);
-						if (!statusResult.success) {
-							console.error(
-								"[Import] Task created but status update failed:",
-								result.id,
-								statusResult.error,
-							);
-						}
-					} else {
-						_errorCount++;
-						console.error(
-							"[Import] Failed to persist the task of imported item #",
-							successCount + _errorCount,
-						);
-					}
-				} catch (error) {
-					_errorCount++;
-					console.error(
-						"[Import] Failed to create the task of imported item #",
-						successCount + _errorCount,
-						error,
-					);
-				}
-			}
-
-			// Refresh tasks to show newly imported ones
-			if (successCount > 0) {
-				try {
-					if (onRefresh) {
-						onRefresh();
-					} else if (projectId) {
-						await globalThis.electronAPI.getTasks(projectId, {
-							forceRefresh: true,
-						});
-					}
-				} catch (error) {
-					console.error(
-						"[Import] Failed to refresh tasks after import:",
-						error,
-					);
-				}
-			}
-
-			// Close dialog
-			setImportConfirmDialog({
-				open: false,
-				workItems: [],
-				targetColumn: null,
-				isImporting: false,
-				source: null,
+			const outcome = await importTrackerItems({
+				projectId,
+				source,
+				workItems: workItems as Array<AzureDevOpsWorkItem | JiraWorkItem>,
+				targetColumn,
+				requireReviewBeforeCoding,
+				tasks: useTaskStore.getState().tasks,
 			});
 
-			// Show toast
-			if (successCount > 0) {
-				toast({
-					title:
-						successCount === 1
-							? t("settings:azureDevOpsImport.importSuccessSingle", {
-									title: firstImportedTitle,
-								})
-							: t("settings:azureDevOpsImport.importSuccess", {
-									count: successCount,
-								}),
-					variant: "default",
-				});
-			} else {
-				toast({
-					title: t("settings:azureDevOpsImport.errorImportFailed"),
-					variant: "destructive",
-				});
+			// Refresh tasks to show newly imported ones
+			if (outcome.imported > 0) {
+				try {
+					if (onRefresh) onRefresh();
+					else await globalThis.electronAPI.getTasks(projectId, { forceRefresh: true });
+				} catch (error) {
+					console.error("[Import] Failed to refresh tasks after import:", error);
+				}
 			}
+
+			setImportConfirmDialog({ open: false, workItems: [], targetColumn: null, isImporting: false, source: null });
+			toast(importOutcomeToast(outcome, t));
 		},
 		[importConfirmDialog, projectId, onRefresh, toast, t],
 	);
@@ -2421,7 +2224,7 @@ export function KanbanBoard({
 			</div>
 			<DndContext
 				sensors={sensors}
-				collisionDetection={closestCorners}
+				collisionDetection={boardCollision}
 				onDragStart={handleDragStart}
 				onDragOver={laneDrag.onDragOver}
 				onDragEnd={laneDrag.onDragEnd}

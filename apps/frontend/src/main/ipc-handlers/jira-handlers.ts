@@ -1,315 +1,191 @@
-import { spawn } from "node:child_process";
+/**
+ * The Jira handlers: the connection, the project's issues, a search, one
+ * issue and its images, issues read again by key, the project's types and
+ * statuses, and the statuses offered to the write-back (`jira-write-back.ts`).
+ * Jira is reached through the backend runner (`jira-connector.ts`),
+ * the project's credentials in its environment only. Every channel registers
+ * on `jiraIpcMain` (`jira-ipc-guard.ts`), which checks what the renderer
+ * sends before the handler runs. A failure the screen knows travels as its
+ * code (`shared/constants/jira.ts`), anything else as Jira worded it.
+ */
+
 import path from "node:path";
 import type { BrowserWindow } from "electron";
-import { ipcMain } from "electron";
-import { IPC_CHANNELS, MASKED_SECRET_CHAR } from "../../shared/constants";
+import {
+	IPC_CHANNELS,
+	isJiraDeployment,
+	isJiraErrorCode,
+	type JiraDeployment,
+	type JiraProjectStatus,
+	MASKED_SECRET_CHAR,
+	resolvedJiraDeployment,
+} from "../../shared/constants";
 import type {
 	ImageAttachment,
 	IPCResult,
+	JiraIssuesByKey,
+	JiraProjectMeta,
+	JiraSearchPage,
+	JiraSearchQuery,
 	JiraSyncStatus,
 	JiraWorkItem,
 	Project,
 } from "../../shared/types";
 import type { AgentManager } from "../agent";
+import { jiraAccountVars, savedJiraAccount, withJiraAccount } from "../forge/jira-account";
+import { forgeAccountStore } from "../forge/forge-accounts";
 import { readProjectEnv } from "../project-env-file";
 import { projectStore } from "../project-store";
-import { downloadJiraImageAttachments } from "./shared/jira-attachments";
-import { envWithoutCredentials } from "../utils/child-env";
-import { getEffectiveSourcePath } from "../updater/path-resolver";
-import { connectorsRoot } from "../utils/connectors-path";
+import { SECRET_FOR_NEW_ADDRESS, sameEndpoint } from "../utils/masked-secret";
+import { callJiraConnector, JiraCallError, type JiraOperation } from "./jira-connector";
+import { jiraIpcMain } from "./jira-ipc-guard";
+import { type JiraImage, toImageAttachments } from "./shared/jira-attachments";
 
-/** The shared connectors package, in the repository or in the installed app. */
-function connectorSrcPath(): string {
-	return path.join(connectorsRoot(getEffectiveSourcePath()), "src");
+/**
+ * The project's Jira settings, from its `.workpilot/.env`, or those of the
+ * saved Jira account it names (`forge/jira-account.ts`).
+ */
+export interface JiraConfig {
+	instanceUrl: string | null;
+	email: string | null;
+	apiToken: string | null;
+	projectKey: string | null;
+	deployment: JiraDeployment;
 }
+
+/** What the settings screen sends to test or read Jira before its settings are saved. */
+interface JiraScreenInput {
+	/** Lets the main process use the stored token when `apiToken` is the mask. */
+	projectId?: string;
+	instanceUrl: string;
+	email: string;
+	apiToken: string;
+	/** The key the screen shows, checked with the rest; the stored one otherwise. */
+	projectKey?: string;
+	/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
+	deployment?: JiraDeployment;
+	/** A saved Jira account: its address and token replace the fields above. */
+	accountId?: string;
+}
+
+const NO_CONFIG: JiraConfig = {
+	instanceUrl: null,
+	email: null,
+	apiToken: null,
+	projectKey: null,
+	deployment: "auto",
+};
+
+const deploymentOf = (value: unknown): JiraDeployment => (isJiraDeployment(value) ? value : "auto");
+
+/** With `ownOnly`, the project's own settings, without the account it names. */
+export function readConfig(project: Project, ownOnly = false): JiraConfig {
+	if (!project.autoBuildPath) return NO_CONFIG;
+	try {
+		const vars = readProjectEnv(project);
+		return configOf(ownOnly ? vars : withJiraAccount(vars));
+	} catch {
+		return NO_CONFIG;
+	}
+}
+
+function configOf(vars: Record<string, string>): JiraConfig {
+	return {
+		instanceUrl: vars.JIRA_INSTANCE_URL || null,
+		email: vars.JIRA_EMAIL || null,
+		apiToken: vars.JIRA_API_TOKEN || null,
+		projectKey: vars.JIRA_PROJECT_KEY || null,
+		deployment: deploymentOf(vars.JIRA_DEPLOYMENT),
+	};
+}
+
+/** An address and a token, and the e-mail Jira Cloud also needs (Data Center reads the token alone). */
+export type ConfiguredJira = JiraConfig & { instanceUrl: string; apiToken: string };
+
+export const configured = (config: JiraConfig): config is ConfiguredJira =>
+	Boolean(
+		config.instanceUrl &&
+			config.apiToken &&
+			(config.email || resolvedJiraDeployment(config.instanceUrl, config.deployment) === "datacenter"),
+	);
+
+/** What the runner's environment holds: these settings and nothing else of the project. */
+export function runnerEnv(config: ConfiguredJira): Record<string, string> {
+	const env: Record<string, string> = {
+		JIRA_URL: config.instanceUrl,
+		JIRA_API_TOKEN: config.apiToken,
+		JIRA_DEPLOYMENT: config.deployment,
+	};
+	if (config.email) env.JIRA_EMAIL = config.email;
+	if (config.projectKey) env.JIRA_PROJECT_KEY = config.projectKey;
+	return env;
+}
+
+/** The code the screen translates, or the failure's own words. */
+export function failureOf(error: unknown): string {
+	if (error instanceof JiraCallError && isJiraErrorCode(error.code)) return error.code;
+	return error instanceof Error ? error.message : String(error);
+}
+
+export const projectDir = (project: Project) => path.join(project.path, project.autoBuildPath || "");
 
 /**
  * Register all Jira-related IPC handlers
  */
-export function registerJiraHandlers(
-	_agentManager: AgentManager,
-	_getMainWindow: () => BrowserWindow | null,
-): void {
-	/**
-	 * Helper to get Jira credentials from project env
-	 */
-	const getJiraConfig = (
-		project: Project,
-	): {
-		instanceUrl: string | null;
-		email: string | null;
-		apiToken: string | null;
-		projectKey: string | null;
-	} => {
-		if (!project.autoBuildPath) {
-			return {
-				instanceUrl: null,
-				email: null,
-				apiToken: null,
-				projectKey: null,
-			};
-		}
-		try {
-			const vars = readProjectEnv(project);
-			return {
-				instanceUrl: vars.JIRA_INSTANCE_URL || null,
-				email: vars.JIRA_EMAIL || null,
-				apiToken: vars.JIRA_API_TOKEN || null,
-				projectKey: vars.JIRA_PROJECT_KEY || null,
-			};
-		} catch {
-			return {
-				instanceUrl: null,
-				email: null,
-				apiToken: null,
-				projectKey: null,
-			};
-		}
+export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow: () => BrowserWindow | null): void {
+	/** The project and its settings, or the refusal the renderer gets. */
+	const projectConfig = (
+		projectId: string,
+	): { project: Project; config: JiraConfig } | { success: false; error: string } => {
+		const project = projectStore.getProject(projectId);
+		if (!project) return { success: false, error: "Project not found" };
+		return { project, config: readConfig(project) };
 	};
 
-	/**
-	 * Call Python Jira connector
-	 */
-	const callJiraPython = async (
-		projectPath: string,
-		operation: string,
-		params: Record<string, unknown> = {},
-		envOverrides: Record<string, string> = {},
-	): Promise<unknown> => {
-		return new Promise((resolve, reject) => {
-			const pythonScript = `
-import sys
-import json
-import os
-from pathlib import Path
+	const run = <T>(project: Project, config: ConfiguredJira, operation: JiraOperation, params = {}) =>
+		callJiraConnector(projectDir(project), operation, params, runnerEnv(config)) as Promise<T>;
 
-# Add project root (parent of src/) to sys.path
-sys.path.insert(0, str(Path('${connectorSrcPath().replace(/\\/g, "\\\\")}').parent))
-
-from src.connectors.jira.client import JiraClient
-from src.connectors.jira.connector import JiraConnector
-
-try:
-    instance_url = os.getenv('JIRA_URL') or os.getenv('JIRA_INSTANCE_URL')
-    email = os.getenv('JIRA_EMAIL')
-    api_token = os.getenv('JIRA_API_TOKEN')
-    project_key = os.getenv('JIRA_PROJECT_KEY', '')
-
-    if not instance_url or not email or not api_token:
-        print(json.dumps({'error': 'Jira not configured'}))
-        sys.exit(1)
-
-    client = JiraClient(base_url=instance_url, email=email, token=api_token)
-    client.connect()
-    connector = JiraConnector(client)
-
-    operation = '${operation}'
-    params = ${JSON.stringify(params)}
-
-    if operation == 'test_connection':
-        info = client.get_connection_info()
-        print(json.dumps({'data': info}))
-
-    elif operation == 'list_issues':
-        project_key_param = params.get('project_key') or project_key
-        max_results = params.get('max_results', 100)
-
-        if not project_key_param:
-            print(json.dumps({'error': 'Jira project key is required'}))
-            sys.exit(1)
-
-        issues = connector.search_issues(project_key_param, max_results=max_results)
-        result = [{
-            'id': issue.key,
-            'title': issue.summary,
-            'description': issue.description,
-            'state': issue.status.name,
-            'workItemType': issue.issue_type,
-            'assignedTo': issue.assignee.display_name if issue.assignee else None,
-            'tags': issue.labels,
-            'priority': issue.priority,
-            'createdDate': issue.created.isoformat() if issue.created else None,
-            'projectKey': issue.project_key,
-            'url': f"{instance_url}/browse/{issue.key}",
-            'acceptanceCriteria': issue.acceptance_criteria or None,
-        } for issue in issues]
-        print(json.dumps({'data': result}))
-
-    elif operation == 'get_issue':
-        issue_key = params.get('issue_key')
-        if not issue_key:
-            print(json.dumps({'error': 'Jira issue key is required'}))
-            sys.exit(1)
-
-        issue = connector.get_issue(issue_key)
-        result = {
-            'id': issue.key,
-            'title': issue.summary,
-            'description': issue.description,
-            'state': issue.status.name,
-            'workItemType': issue.issue_type,
-            'assignedTo': issue.assignee.display_name if issue.assignee else None,
-            'tags': issue.labels,
-            'priority': issue.priority,
-            'createdDate': issue.created.isoformat() if issue.created else None,
-            'projectKey': issue.project_key,
-            'url': f"{instance_url}/browse/{issue.key}",
-            'acceptanceCriteria': issue.acceptance_criteria or None,
-        }
-        print(json.dumps({'data': result}))
-
-    else:
-        print(json.dumps({'error': f'Unknown operation: {operation}'}))
-        sys.exit(1)
-
-except Exception as e:
-    print(json.dumps({'error': str(e)}))
-    sys.exit(1)
-`;
-
-			const proc = spawn("python", ["-c", pythonScript], {
-				cwd: projectPath,
-				env: envWithoutCredentials(process.env, envOverrides),
-			});
-
-			let stdout = "";
-			let stderr = "";
-
-			proc.stdout?.on("data", (data) => {
-				stdout += data.toString();
-			});
-
-			proc.stderr?.on("data", (data) => {
-				stderr += data.toString();
-			});
-
-			proc.on("close", (code) => {
-				if (code !== 0) {
-					const errorOutput = [stderr.trim(), stdout.trim()]
-						.filter(Boolean)
-						.join("\n");
-					reject(new Error(errorOutput || `Process exited with code ${code}`));
-					return;
-				}
-
-				try {
-					const result = JSON.parse(stdout);
-					if (result.error) {
-						reject(new Error(result.error));
-					} else {
-						resolve(result.data);
-					}
-				} catch (_e) {
-					reject(new Error(`Failed to parse response: ${stdout}`));
-				}
-			});
-
-			proc.on("error", (error) => {
-				reject(error);
-			});
-		});
-	};
-
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_CHECK_CONNECTION,
 		async (_, projectId: string): Promise<IPCResult<JiraSyncStatus>> => {
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
+			const found = projectConfig(projectId);
+			if ("success" in found) return found;
+			const { project, config } = found;
+			if (!configured(config)) {
+				return { success: true, data: { connected: false, error: "JIRA_NOT_CONFIGURED" } };
 			}
-
-			const config = getJiraConfig(project);
-			const envOverrides: Record<string, string> = {};
-			if (config.instanceUrl) envOverrides.JIRA_URL = config.instanceUrl;
-			if (config.email) envOverrides.JIRA_EMAIL = config.email;
-			if (config.apiToken) envOverrides.JIRA_API_TOKEN = config.apiToken;
-			if (config.projectKey) envOverrides.JIRA_PROJECT_KEY = config.projectKey;
-
-			if (!config.instanceUrl || !config.email || !config.apiToken) {
-				return {
-					success: true,
-					data: {
-						connected: false,
-						error: "Jira not configured",
-					},
-				};
-			}
-
 			try {
-				const projectPath = path.join(
-					project.path,
-					project.autoBuildPath || "",
-				);
-				await callJiraPython(projectPath, "test_connection", {}, envOverrides);
-
+				const info = await run<{ projectKey?: string | null }>(project, config, "test_connection");
 				return {
 					success: true,
 					data: {
 						connected: true,
 						instanceUrl: config.instanceUrl,
-						projectKey: config.projectKey || undefined,
+						projectKey: info?.projectKey || config.projectKey || undefined,
 					},
 				};
 			} catch (error: unknown) {
-				const errorMessage =
-					error instanceof Error ? error.message : String(error);
-				return {
-					success: true,
-					data: {
-						connected: false,
-						error: errorMessage,
-					},
-				};
+				return { success: true, data: { connected: false, error: failureOf(error) } };
 			}
 		},
 	);
 
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ISSUES,
-		async (
-			_,
-			projectId: string,
-			maxItems?: number,
-		): Promise<IPCResult<JiraWorkItem[]>> => {
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-
-			const config = getJiraConfig(project);
-			const envOverrides: Record<string, string> = {};
-			if (config.instanceUrl) envOverrides.JIRA_URL = config.instanceUrl;
-			if (config.email) envOverrides.JIRA_EMAIL = config.email;
-			if (config.apiToken) envOverrides.JIRA_API_TOKEN = config.apiToken;
-			if (config.projectKey) envOverrides.JIRA_PROJECT_KEY = config.projectKey;
-
-			if (!config.instanceUrl || !config.email || !config.apiToken) {
-				return {
-					success: false,
-					error: "Jira not configured for this project",
-				};
-			}
-
+		async (_, projectId: string, maxItems?: number): Promise<IPCResult<JiraWorkItem[]>> => {
+			const found = projectConfig(projectId);
+			if ("success" in found) return found;
+			const { project, config } = found;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+			if (!config.projectKey) return { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" };
 			try {
-				const projectPath = path.join(
-					project.path,
-					project.autoBuildPath || "",
-				);
-				const items = (await callJiraPython(
-					projectPath,
-					"list_issues",
-					{
-						project_key: config.projectKey,
-						max_results: maxItems || 100,
-					},
-					envOverrides,
-				)) as JiraWorkItem[];
-
+				const items = await run<JiraWorkItem[]>(project, config, "list_issues", {
+					project_key: config.projectKey,
+					max_results: maxItems || 100,
+				});
 				return { success: true, data: items };
 			} catch (error: unknown) {
-				const errorMessage =
-					error instanceof Error ? error.message : String(error);
-				return { success: false, error: errorMessage };
+				return { success: false, error: failureOf(error) };
 			}
 		},
 	);
@@ -318,150 +194,192 @@ except Exception as e:
 	// the project backlog and is capped), this resolves any issue — including
 	// sub-tasks/custom types or issues outside the listed window — so the
 	// import search can find it by key.
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ISSUE,
-		async (
-			_,
-			projectId: string,
-			issueKey: string,
-		): Promise<IPCResult<JiraWorkItem>> => {
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-
-			const config = getJiraConfig(project);
-			const envOverrides: Record<string, string> = {};
-			if (config.instanceUrl) envOverrides.JIRA_URL = config.instanceUrl;
-			if (config.email) envOverrides.JIRA_EMAIL = config.email;
-			if (config.apiToken) envOverrides.JIRA_API_TOKEN = config.apiToken;
-			if (config.projectKey) envOverrides.JIRA_PROJECT_KEY = config.projectKey;
-
-			if (!config.instanceUrl || !config.email || !config.apiToken) {
-				return {
-					success: false,
-					error: "Jira not configured for this project",
-				};
-			}
-
+		async (_, projectId: string, issueKey: string): Promise<IPCResult<JiraWorkItem>> => {
+			const found = projectConfig(projectId);
+			if ("success" in found) return found;
+			const { project, config } = found;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
 			try {
-				const projectPath = path.join(
-					project.path,
-					project.autoBuildPath || "",
-				);
-				const item = (await callJiraPython(
-					projectPath,
-					"get_issue",
-					{ issue_key: issueKey },
-					envOverrides,
-				)) as JiraWorkItem;
-
+				const item = await run<JiraWorkItem>(project, config, "get_issue", { issue_key: issueKey });
 				return { success: true, data: item };
 			} catch (error: unknown) {
-				const errorMessage =
-					error instanceof Error ? error.message : String(error);
-				return { success: false, error: errorMessage };
+				return { success: false, error: failureOf(error) };
 			}
 		},
 	);
 
-	// The issue's image attachments, downloaded in the main process with the
+	// The issue's image attachments, downloaded by the runner with the
 	// project's credentials so the renderer never holds the token. Returned as
 	// task attachments: TASK_CREATE writes them to attachments/, where the
-	// attachments preflight reads them before planning.
-	ipcMain.handle(
+	// attachments preflight reads them before planning. An import never fails
+	// on its images: none come back when they cannot be read.
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ATTACHMENTS,
-		async (
-			_,
-			projectId: string,
-			issueKey: string,
-		): Promise<IPCResult<ImageAttachment[]>> => {
-			const project = projectStore.getProject(projectId);
-			if (!project) {
-				return { success: false, error: "Project not found" };
-			}
-			const config = getJiraConfig(project);
-			if (!config.instanceUrl || !config.email || !config.apiToken) {
-				return { success: false, error: "Jira not configured for this project" };
-			}
-			const images = await downloadJiraImageAttachments(
-				{
-					instanceUrl: config.instanceUrl,
-					email: config.email,
-					apiToken: config.apiToken,
-				},
-				issueKey,
-			);
-			return { success: true, data: images };
-		},
-	);
-
-	ipcMain.handle(
-		IPC_CHANNELS.JIRA_TEST_CONNECTION,
-		async (
-			_,
-			input: {
-				projectId?: string;
-				instanceUrl: string;
-				email: string;
-				apiToken: string;
-			},
-		): Promise<IPCResult<JiraSyncStatus>> => {
-			// The settings screen holds the mask ENV_GET handed it, never the
-			// token: a masked or empty token is the project's stored one.
-			const typed = String(input?.apiToken ?? "").replaceAll(
-				MASKED_SECRET_CHAR,
-				"",
-			);
-			const project = input?.projectId
-				? projectStore.getProject(input.projectId)
-				: undefined;
-			const config = {
-				instanceUrl: input?.instanceUrl,
-				email: input?.email,
-				apiToken: typed || (project ? getJiraConfig(project).apiToken : null),
-			};
-			if (!config.instanceUrl || !config.email || !config.apiToken) {
-				return {
-					success: false,
-					error: "Jira credentials are required",
-				};
-			}
-
+		async (_, projectId: string, issueKey: string): Promise<IPCResult<ImageAttachment[]>> => {
+			const found = projectConfig(projectId);
+			if ("success" in found) return found;
+			const { project, config } = found;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
 			try {
-				// Create a temporary environment for testing
-				const envOverrides: Record<string, string> = {
-					JIRA_URL: config.instanceUrl,
-					JIRA_EMAIL: config.email,
-					JIRA_API_TOKEN: config.apiToken,
-				};
-
-				// Test connection using a temporary path (current working directory)
-				const _result = await callJiraPython(
-					process.cwd(),
-					"test_connection",
-					{},
-					envOverrides,
-				);
-
-				return {
-					success: true,
-					data: {
-						connected: true,
-						instanceUrl: config.instanceUrl,
-					},
-				};
-			} catch (error: unknown) {
-				const errorMessage =
-					error instanceof Error ? error.message : String(error);
-				return {
-					success: true,
-					data: {
-						connected: false,
-						error: errorMessage,
-					},
-				};
+				const images = await run<JiraImage[]>(project, config, "get_image_attachments", { issue_key: issueKey });
+				return { success: true, data: toImageAttachments(issueKey, images) };
+			} catch {
+				return { success: true, data: [] };
 			}
 		},
 	);
+
+	/** A configured project's call, its answer or its failure as the screen reads it. */
+	const answer = async <T>(
+		projectId: string,
+		operation: JiraOperation,
+		params: (config: ConfiguredJira) => Record<string, unknown> | IPCResult<T>,
+	): Promise<IPCResult<T>> => {
+		const found = projectConfig(projectId);
+		if ("success" in found) return found;
+		const { project, config } = found;
+		if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+		const values = params(config);
+		if ("success" in values) return values as IPCResult<T>;
+		try {
+			return { success: true, data: await run<T>(project, config, operation, values) };
+		} catch (error: unknown) {
+			return { success: false, error: failureOf(error) };
+		}
+	};
+
+	// A search run by Jira (words, JQL, my tickets, open sprints, types,
+	// statuses), one page at a time: the JQL is written by the runner
+	// (`src/connectors/jira/jql.py`), never here.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_SEARCH_ISSUES,
+		(_, projectId: string, query: JiraSearchQuery): Promise<IPCResult<JiraSearchPage>> =>
+			answer<JiraSearchPage>(projectId, "search_issues", (config) =>
+				config.projectKey
+					? {
+							project_key: config.projectKey,
+							text: query.text,
+							jql: query.jql,
+							mine: query.mine,
+							current_sprint: query.currentSprint,
+							open_only: query.openOnly,
+							types: query.types,
+							statuses: query.statuses,
+							cursor: query.cursor,
+							max_results: query.maxResults,
+						}
+					: { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" },
+			),
+	);
+
+	// Imported cards read again: their status, sprint, points and epic as
+	// Jira has them now, and the keys Jira no longer knows.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_GET_ISSUES_BY_KEY,
+		(_, projectId: string, issueKeys: string[]): Promise<IPCResult<JiraIssuesByKey>> =>
+			answer<JiraIssuesByKey>(projectId, "get_issues", () => ({ issue_keys: issueKeys })),
+	);
+
+	// The project's issue types and statuses, for the panel's filters.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_GET_PROJECT_META,
+		(_, projectId: string): Promise<IPCResult<JiraProjectMeta>> =>
+			answer<JiraProjectMeta>(projectId, "project_meta", (config) =>
+				config.projectKey
+					? { project_key: config.projectKey }
+					: { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" },
+			),
+	);
+
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_TEST_CONNECTION,
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraSyncStatus>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			return testConnection(typed.project, typed.config);
+		},
+	);
+
+	// The statuses of the project's workflows, for the write-back choices
+	// (« move the issue to… »), read with what the screen holds.
+	jiraIpcMain.handle(
+		IPC_CHANNELS.JIRA_LIST_STATUSES,
+		async (_, input: JiraScreenInput): Promise<IPCResult<JiraProjectStatus[]>> => {
+			const typed = typedConfig(input);
+			if ("error" in typed) return { success: false, error: typed.error };
+			const { project, config } = typed;
+			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+			if (!config.projectKey) return { success: false, error: "JIRA_PROJECT_KEY_REQUIRED" };
+			try {
+				const statuses = await callJiraConnector(
+					project ? projectDir(project) : process.cwd(),
+					"list_statuses",
+					{ project_key: config.projectKey },
+					runnerEnv(config),
+				);
+				return { success: true, data: statuses as JiraProjectStatus[] };
+			} catch (error: unknown) {
+				return { success: false, error: failureOf(error) };
+			}
+		},
+	);
+}
+
+/** The settings the screen holds: a saved account, or what it typed with the stored token behind its mask. */
+function typedConfig(input: JiraScreenInput): { project?: Project; config: JiraConfig } | { error: string } {
+	// The settings screen holds the mask ENV_GET handed it, never the
+	// token: a masked or empty token is the project's stored one.
+	// The guard let through one object whose fields are text.
+	const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
+	const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
+	// The fields' masked token is the project's own, never its account's.
+	const stored = project ? readConfig(project, true) : null;
+	const projectKey = input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null;
+	if (input.accountId) {
+		const account = savedJiraAccount(input.accountId);
+		if (!account) return { error: "JIRA_NOT_CONFIGURED" };
+		return {
+			project,
+			config: configOf({
+				...jiraAccountVars(account, forgeAccountStore().tokenOf(account.id) ?? ""),
+				JIRA_PROJECT_KEY: projectKey ?? "",
+			}),
+		};
+	}
+	// The stored token only goes to the instance it was saved for.
+	if (!typed && stored?.apiToken && stored.instanceUrl && !sameEndpoint(input.instanceUrl, stored.instanceUrl)) {
+		return { error: SECRET_FOR_NEW_ADDRESS };
+	}
+	return {
+		project,
+		config: {
+			instanceUrl: input.instanceUrl || null,
+			email: input.email || null,
+			apiToken: typed || (stored?.apiToken ?? null),
+			projectKey,
+			deployment: deploymentOf(input.deployment ?? stored?.deployment),
+		},
+	};
+}
+
+/** The connection test the settings screen runs, from the project's folder when there is one. */
+async function testConnection(project: Project | undefined, config: JiraConfig): Promise<IPCResult<JiraSyncStatus>> {
+	if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+	try {
+		const info = await callJiraConnector(
+			project ? projectDir(project) : process.cwd(),
+			"test_connection",
+			{},
+			runnerEnv(config),
+		);
+		const projectKey = (info as { projectKey?: string | null } | undefined)?.projectKey;
+		return {
+			success: true,
+			data: { connected: true, instanceUrl: config.instanceUrl, projectKey: projectKey || undefined },
+		};
+	} catch (error: unknown) {
+		return { success: true, data: { connected: false, error: failureOf(error) } };
+	}
 }

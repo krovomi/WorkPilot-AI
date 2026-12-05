@@ -10,6 +10,7 @@ import {
 	realpathSync,
 	rmSync,
 	symlinkSync,
+	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -36,6 +37,7 @@ vi.mock("../server-projects", () => ({
 import {
 	argsAllowed,
 	DIRECTORY_ARGS,
+	DIRECTORY_OBJECT_KEYS,
 	installIpcPathPolicy,
 	PATH_REFUSED,
 	resetIpcPathPolicyForTests,
@@ -119,7 +121,9 @@ describe("DIRECTORY_ARGS covers every directory parameter", () => {
 	it("lists no channel that has no handler", () => {
 		const registered = new Set(handlers().map((h) => h.channel));
 		expect(
-			Object.keys(DIRECTORY_ARGS).filter((channel) => !registered.has(channel)),
+			[...Object.keys(DIRECTORY_ARGS), ...Object.keys(DIRECTORY_OBJECT_KEYS)].filter(
+				(channel) => !registered.has(channel),
+			),
 		).toEqual([]);
 	});
 });
@@ -208,6 +212,42 @@ describe("argsAllowed", () => {
 		} finally {
 			serverMirrors.paths = [];
 		}
+	});
+
+	it("confines the directory keys a channel lists, existing ones to a project", () => {
+		const locales = path.join(project, ".workpilot");
+		expect(argsAllowed("i18nEditor:mutate", [{ localesDir: locales, namespace: "x" }])).toBe(true);
+		for (const dir of [outside, path.join(project, "link"), path.join(project, "missing"), "", "rel", 3]) {
+			expect(argsAllowed("i18nEditor:mutate", [{ localesDir: dir }]), String(dir)).toBe(false);
+			expect(argsAllowed("i18nScaler:reportFromDir", [{ localesDir: dir }]), String(dir)).toBe(false);
+		}
+		// Another channel's object keeps its keys: the table is per channel.
+		expect(argsAllowed("any:channel", [{ localesDir: outside }])).toBe(true);
+	});
+
+	it("lets a creatable directory be one still to be made inside a project", () => {
+		const trail = path.join(project, ".workpilot", "audit-trail", "new");
+		expect(argsAllowed("auditTrail:events", [{ storageDir: trail }])).toBe(true);
+		expect(argsAllowed("auditTrail:verify", [{ storageDir: project }])).toBe(true);
+		// Absent, the backend answers that it is required.
+		expect(argsAllowed("auditTrail:verify", [{ storageDir: null, trailName: "x" }])).toBe(true);
+		expect(argsAllowed("auditTrail:verify", [{ trailName: "x" }])).toBe(true);
+		for (const dir of [
+			path.join(outside, "audit"),
+			path.join(project, "link", "audit"),
+			path.join(project, "..", "audit"),
+			path.join(project, ".workpilot", "specs", "001", "..", "..", "..", "..", "x"),
+			"relative/audit",
+			42,
+		]) {
+			expect(argsAllowed("auditTrail:replay", [{ storageDir: dir }]), String(dir)).toBe(false);
+		}
+	});
+
+	it("refuses an existing file named as a creatable directory", () => {
+		const file = path.join(project, "notes.txt");
+		writeFileSync(file, "x");
+		expect(argsAllowed("auditTrail:events", [{ storageDir: file }])).toBe(false);
 	});
 
 	it("lets an absent optional argument through", () => {

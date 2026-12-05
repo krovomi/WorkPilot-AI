@@ -20,11 +20,9 @@ from server.authz.catalog import (
     Permission,
     catalog_payload,
     domain_for_feature,
-    is_valid,
     validate_keys,
 )
 from server.authz.deps import (
-    require_any_permission,
     require_org,
     require_permission,
     require_platform_admin,
@@ -55,10 +53,8 @@ __all__ = [
     "catalog_payload",
     "domain_for_feature",
     "get_principal",
-    "is_valid",
     "mount_guarded",
     "permission_for",
-    "require_any_permission",
     "require_org",
     "require_permission",
     "require_platform_admin",

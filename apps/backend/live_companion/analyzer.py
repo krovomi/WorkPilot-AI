@@ -325,9 +325,6 @@ class IncrementalAnalyzer:
 
         return None
 
-    def _detect_language(self, file_path: str) -> str:
-        return detect_language(file_path)
-
 
 def _enum_or(enum_cls, value, default):
     """``enum_cls(value)``, or `default` when the model invented a value."""

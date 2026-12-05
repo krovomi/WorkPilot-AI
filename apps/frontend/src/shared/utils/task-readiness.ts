@@ -4,6 +4,7 @@
  * Design: docs/architecture/task-readiness.md.
  */
 import type { Task, TaskStatus } from "../types";
+import { stripHtmlTags } from "./acceptance-criteria";
 
 /** Below this many characters of description (title aside), a card is short. */
 export const SHORT_CARD_CHARS = 80;
@@ -22,7 +23,27 @@ export function isFirstStart(task: Pick<Task, "status">): boolean {
  */
 export function isShortCard(task: Pick<Task, "title" | "description" | "subtasks">): boolean {
 	if (task.subtasks.length > 0) return false;
-	const description = (task.description ?? "").trim();
-	const body = description === task.title.trim() ? "" : description;
-	return body.length < SHORT_CARD_CHARS;
+	return cardBody(task).length < SHORT_CARD_CHARS;
+}
+
+/** Whether a description is rich text (the edit dialog, a tracker import). */
+export function isHtmlDescription(description: string | undefined): boolean {
+	return (description ?? "").trimStart().startsWith("<");
+}
+
+/**
+ * What a card says besides its title, as text: "" when its description only
+ * repeats it. Rich text is read without its tags, so a described card is not
+ * taken for an empty one (or the reverse) because of its markup.
+ */
+export function cardBody(task: Pick<Task, "title" | "description">): string {
+	const raw = (task.description ?? "").trim();
+	const description = isHtmlDescription(raw)
+		? stripHtmlTags(raw.replace(/<(br|\/p|\/div|\/li|\/h[1-6])\b[^>]*>/gi, "\n"))
+				.replace(/&nbsp;/g, " ")
+				.replace(/[ \t]+/g, " ")
+				.replace(/\s*\n\s*/g, "\n")
+				.trim()
+		: raw;
+	return description === task.title.trim() ? "" : description;
 }

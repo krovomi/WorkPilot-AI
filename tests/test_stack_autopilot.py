@@ -242,6 +242,60 @@ def test_a_commit_without_checks_is_waited_for_then_trusted():
     assert sa.checks_verdict([], [], sa.NO_CHECK_GRACE_SECONDS) == "green"
 
 
+_QUOTA_LOG = (
+    "Error creating PR review request: SessionModelError: You have exceeded your "
+    "monthly quota (Request ID: 1)\n  errorCode: 'quota_exceeded',\n"
+)
+
+
+def _ai_review(run_id, conclusion="failure"):
+    return {**_run("github-advanced-security", conclusion=conclusion), "id": run_id}
+
+
+def test_only_an_ai_review_the_quota_stopped_is_left_out():
+    logs = {7: _QUOTA_LOG, 8: "found 2 alerts", 9: ""}
+    runs = [
+        _ai_review(7),
+        _ai_review(8),  # a real finding stays red
+        _ai_review(9),  # an unreadable log stays red
+        {**_run("CodeQL", conclusion="failure"), "id": 10},  # not an AI review
+        _ai_review(11, conclusion="success"),
+    ]
+    logs[10] = _QUOTA_LOG
+    assert sa.unreviewed_ai_runs(runs, logs.get) == {7}
+
+
+class _VerdictGitHub:
+    repo = "krovomi/WorkPilot-AI"
+
+    def __init__(self, runs, logs):
+        self.runs, self.logs, self.read = runs, logs, []
+
+    def pages(self, path, key=None):
+        return self.runs if "check-runs" in path else []
+
+    def get(self, path):
+        return {"commit": {"committer": {"date": "2026-12-05T00:00:00Z"}}}
+
+    def text(self, path):
+        self.read.append(path)
+        return self.logs.get(path, "")
+
+
+def test_the_verdict_does_not_count_a_quota_stopped_ai_review(capsys):
+    runs = [_ai_review(7), {**_run("CI Complete"), "id": 1}]
+    gh = _VerdictGitHub(
+        runs, {"repos/krovomi/WorkPilot-AI/actions/jobs/7/logs": _QUOTA_LOG}
+    )
+    pilot = sa.Autopilot(gh, "develop", can_push=False, claude=False)
+    assert pilot.verdict(_pr(1557)) == "green"
+    assert gh.read == ["repos/krovomi/WorkPilot-AI/actions/jobs/7/logs"]
+    assert "quota Copilot" in capsys.readouterr().out
+
+    gh.logs = {}  # the same failure with any other log stays red
+    assert pilot.verdict(_pr(1557)) == "red"
+
+
 # -- conflicts and labels ----------------------------------------------------
 
 
@@ -630,3 +684,66 @@ def test_this_repository_has_no_cross_review_step():
     yaml = pytest.importorskip("yaml")
     data = yaml.safe_load((ROOT / "workpilot.policy.yaml").read_text(encoding="utf-8"))
     assert data["approvals"] == {"require_review": False}
+
+
+# -- the conflict resolver's environment --------------------------------------
+
+
+def test_the_resolver_gets_the_models_credential_and_no_github_token(
+    monkeypatch, tmp_path
+):
+    seen: list[dict] = []
+
+    def fake_run(cmd, **kwargs):
+        seen.append(kwargs.get("env"))
+        return subprocess.CompletedProcess(cmd, 0)
+
+    for name in ("PAT_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "WIKI_PUSH_TOKEN"):
+        monkeypatch.setenv(name, "sk-test-0000")  # pragma: allowlist secret
+    monkeypatch.setenv(
+        "CLAUDE_CODE_OAUTH_TOKEN", "sk-test-0000"
+    )  # pragma: allowlist secret
+    monkeypatch.setenv("STACK_AUTOPILOT_MODEL", "")
+    monkeypatch.setenv("WORKPILOT_PROBE", "kept")
+    monkeypatch.setattr(sa.subprocess, "run", fake_run)
+    monkeypatch.setattr(sa, "ROOT", tmp_path)
+    pilot = sa.Autopilot(object(), "develop", can_push=True, claude=True)
+
+    assert pilot.resolve_with_claude(_pr(7), "develop", ["a.txt"])
+
+    env = seen[0]
+    assert env is not None
+    assert {"PAT_TOKEN", "GITHUB_TOKEN", "GH_TOKEN", "WIKI_PUSH_TOKEN"}.isdisjoint(env)
+    assert env["CLAUDE_CODE_OAUTH_TOKEN"] and env["WORKPILOT_PROBE"] == "kept"
+
+
+def test_resolver_env_keeps_the_job_but_its_credentials():
+    env = sa.resolver_env(
+        {
+            "PATH": "/usr/bin",
+            "ANTHROPIC_API_KEY": "x",
+            "DB_PASSWORD": "x",
+            "GITHUB_REPOSITORY": "o/r",
+        }
+    )
+    assert env == {
+        "PATH": "/usr/bin",
+        "ANTHROPIC_API_KEY": "x",
+        "GITHUB_REPOSITORY": "o/r",
+    }
+
+
+def test_a_job_log_that_cannot_be_read_is_empty(monkeypatch):
+    calls = []
+
+    def fake_run(cmd, *, check=True, env=None):
+        calls.append(cmd)
+        if cmd[-1].endswith("/2/logs"):
+            raise RuntimeError("gh api… failed: HTTP 410")
+        return "log text"
+
+    monkeypatch.setattr(sa, "_run", fake_run)
+    gh = sa.GitHub("krovomi/WorkPilot-AI", "read", "write", dry_run=True)
+    assert gh.text("repos/x/actions/jobs/1/logs") == "log text"
+    assert gh.text("repos/x/actions/jobs/2/logs") == ""
+    assert calls[0] == ["gh", "api", "repos/x/actions/jobs/1/logs"]

@@ -11,20 +11,30 @@ import type {
 	AutomationReason,
 	AutomationRule,
 	AutomationRuleStatus,
+	ChainStepState,
 	Project,
 } from "../../shared/types";
-import type { AutomationCard } from "./cards";
+import type { AutomationCard, ChainLink } from "./cards";
 import type { AutomationEvent, SourceResult } from "./sources";
 import { localDate, SourceError } from "./sources";
-import { type Ledger, readLedger, readRules, writeLedger } from "./store";
+import { type Ledger, type LedgerChain, readLedger, readRules, writeLedger } from "./store";
 
 export interface RunDeps {
 	now(): Date;
 	/** The rule's events. Throws when the source cannot be read. */
 	readSource(project: Project, rule: AutomationRule, ledger: Ledger): Promise<SourceResult>;
-	createCard(project: Project, rule: AutomationRule, event: AutomationEvent): Promise<AutomationCard>;
+	createCard(
+		project: Project,
+		rule: AutomationRule,
+		event: AutomationEvent,
+		link?: ChainLink,
+	): Promise<AutomationCard>;
 	/** Launches a card that is not a draft. */
 	startCard(project: Project, card: AutomationCard): Promise<void> | void;
+	/** Where a card of a chain stands on the board. */
+	cardState(project: Project, specId: string): ChainStepState;
+	/** Starts a card of a chain that waited for the previous one, as the board's Start does. */
+	startWaitingCard(project: Project, specId: string): Promise<void>;
 	/** Whether the board still has the card open (not done, not archived). */
 	isCardOpen(project: Project, specId: string): boolean;
 	issueNumbersOnBoard(project: Project, forge?: "github" | "gitlab"): Set<number>;
@@ -47,11 +57,47 @@ function message(error: unknown): string {
 	return text.length > MAX_ERROR ? `${text.slice(0, MAX_ERROR)}…` : text;
 }
 
+/** Which rules a pass reads: all of them, or only the clock's (`schedule`). */
+export type PassScope = "all" | "schedule";
+
+/** Whether the chain still has a card to finish: one waiting or running. */
+export function chainOpen(
+	project: Project,
+	chain: LedgerChain | undefined,
+	deps: Pick<RunDeps, "cardState">,
+): boolean {
+	if (!chain) return false;
+	return chain.specIds.some((specId) => {
+		const state = deps.cardState(project, specId);
+		return state === "waiting" || state === "running";
+	});
+}
+
+/** The card of the chain to start now: waiting, right after a done one; -1 when none. */
+export function nextChainStep(
+	project: Project,
+	chain: LedgerChain,
+	deps: Pick<RunDeps, "cardState">,
+): number {
+	for (let index = 1; index < chain.specIds.length; index++) {
+		if (
+			deps.cardState(project, chain.specIds[index - 1]) === "done" &&
+			deps.cardState(project, chain.specIds[index]) === "waiting"
+		) {
+			return index;
+		}
+	}
+	return -1;
+}
+
 export async function runProjectAutomations(
 	project: Project,
 	deps: RunDeps,
+	scope: PassScope = "all",
 ): Promise<RunSummary> {
-	const rules = readRules(project).filter((rule) => rule.enabled);
+	const rules = readRules(project).filter(
+		(rule) => rule.enabled && (scope === "all" || rule.trigger.type === "schedule"),
+	);
 	const summary: RunSummary = { created: 0, reviews: 0, errors: 0 };
 	if (rules.length === 0) return summary;
 
@@ -111,6 +157,22 @@ export async function runProjectAutomations(
 			}
 		};
 
+		const chain = ledger.chains[rule.id];
+		if (chain && !rule.draft) {
+			// The chain moves on: the card after a done one starts, as the board's Start does.
+			const next = nextChainStep(project, chain, deps);
+			if (next > 0) {
+				const subject = `${chain.titles[next]} (${next + 1}/${chain.specIds.length})`;
+				try {
+					await deps.startWaitingCard(project, chain.specIds[next]);
+					log("started", subject, { specId: chain.specIds[next] });
+				} catch (error) {
+					// Still waiting: the next pass tries again, and logs the same failure once.
+					fail("not_started", message(error), subject);
+				}
+			}
+		}
+
 		let source: SourceResult;
 		try {
 			source = await deps.readSource(project, rule, ledger);
@@ -159,6 +221,13 @@ export async function runProjectAutomations(
 				});
 				continue;
 			}
+			const steps = rule.trigger.type === "schedule" ? (rule.trigger.chain ?? []) : [];
+			if (steps.length > 0 && chainOpen(project, chain, deps)) {
+				// The previous chain is the answer until its last card is done.
+				remember(event.key, "duplicate");
+				log("duplicate", event.subject, { reason: "chain_open" });
+				continue;
+			}
 			if (status.createdToday >= rule.dailyCap) {
 				// Not remembered: it comes back tomorrow, under tomorrow's cap.
 				status.deferred += 1;
@@ -182,11 +251,42 @@ export async function runProjectAutomations(
 			}
 
 			let card: AutomationCard;
+			const total = steps.length + 1;
 			try {
-				card = await deps.createCard(project, rule, event);
+				card = await deps.createCard(
+					project,
+					rule,
+					event,
+					steps.length > 0 ? { step: 1, total } : undefined,
+				);
 			} catch (error) {
 				fail("card_failed", message(error), event.subject);
 				continue;
+			}
+			if (steps.length > 0) {
+				const made: LedgerChain = {
+					at: now.toISOString(),
+					key: event.key,
+					specIds: [card.specId],
+					titles: [event.title],
+				};
+				for (const [index, step] of steps.entries()) {
+					try {
+						const next = await deps.createCard(
+							project,
+							rule,
+							{ ...event, title: step.title, description: step.prompt },
+							{ step: index + 2, total, after: made.specIds[made.specIds.length - 1] },
+						);
+						made.specIds.push(next.specId);
+						made.titles.push(step.title);
+					} catch (error) {
+						// The chain stops at the card that could not be written.
+						fail("card_failed", message(error), `${step.title} (${index + 2}/${total})`);
+						break;
+					}
+				}
+				ledger.chains[rule.id] = made;
 			}
 			status.createdToday += 1;
 			created[today] = status.createdToday;

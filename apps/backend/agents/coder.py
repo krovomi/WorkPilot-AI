@@ -27,29 +27,26 @@ from agents.feature_wiring import (
 from context_mgmt.reset_limit import ResetLimit
 from core.client import create_agent_client
 from core.llm_optimization import should_inline_file_context
-from core.progress import interrupted_subtask_directive, reopen_interrupted_subtasks
-from core.task_event import TaskEventEmitter
-from core.workflow_logger import workflow_logger
-from foundation.build_signals import BuildHalted, BuildPaused
-from foundation.pause_state import is_paused, read_pause_state
-from foundation.steering import PersonNotes, deliver_notes, person_notes
-
-try:
-    from core.usage_tracker import record_build_end as _ut_record_build_end
-    from core.usage_tracker import start_build as _ut_start_build
-except ImportError:
-    _ut_start_build = _ut_record_build_end = None  # type: ignore[assignment]
 from core.progress import (
     count_subtasks,
     count_subtasks_detailed,
     get_current_phase,
     get_next_subtask,
+    interrupted_subtask_directive,
     is_build_complete,
     print_build_complete_banner,
     print_progress_summary,
     print_session_header,
+    reopen_interrupted_subtasks,
 )
+from core.task_event import TaskEventEmitter
+from core.usage_tracker import record_build_end as _ut_record_build_end
+from core.usage_tracker import start_build as _ut_start_build
+from core.workflow_logger import workflow_logger
+from foundation.build_signals import BuildHalted, BuildPaused
+from foundation.pause_state import is_paused, read_pause_state
 from foundation.phase_event import ExecutionPhase, emit_phase
+from foundation.steering import PersonNotes, deliver_notes, person_notes
 from harness.domain.layout import Segment, Stability, assemble
 from integrations.linear.updater import (
     LinearTaskState,
@@ -1241,8 +1238,7 @@ def _record_usage(
     project_dir: Path, spec_dir: Path, build_status: str, task_status: str
 ) -> None:
     """Usage tracking is telemetry: it never costs the build anything."""
-    if _ut_record_build_end is not None:
-        _ut_record_build_end(project_dir, spec_dir, build_status, task_status)
+    _ut_record_build_end(project_dir, spec_dir, build_status, task_status)
 
 
 def _report_run_end(
@@ -1563,11 +1559,14 @@ def _on_invalid_plan(
     errors: list[str],
     task_logger,
     status_manager,
+    response: str | None = None,
 ) -> str:
     """Count the failure; halt past the cap, else tell the planner what to fix.
 
     Returns what the next planning session is told.
     """
+    from spec.plan_recovery import invalid_plan_message
+
     planning_validation_failures = _bump_planning_failures(spec_dir)
     # The plan WorkPilot reads lives in the spec dir; a model that
     # wrote ./implementation_plan.json to the worktree root leaves a
@@ -1588,11 +1587,7 @@ def _on_invalid_plan(
         provider_hint = ""
 
     if planning_validation_failures >= MAX_PLANNING_VALIDATION_RETRIES:
-        fail_msg = (
-            "Planning failed: the model did not produce a valid "
-            "implementation_plan.json (unparseable or missing "
-            "`phases`)." + provider_hint
-        )
+        fail_msg = invalid_plan_message(provider_hint, response)
         print_status(fail_msg, "error")
         for err in errors:
             print(f"  - {err}")
@@ -1807,19 +1802,18 @@ async def run_autonomous_agent(
     # ------------------------------------------------------------------------
 
     # Start build tracking (best-effort)
-    if _ut_start_build is not None:
-        try:
-            _ut_start_build(
-                spec_dir=spec_dir,
-                project_dir=project_dir,
-                spec_id=spec_dir.name,
-                spec_name=spec_dir.name,
-                model=model,
-                provider="anthropic",
-            )
-        except Exception:
-            # Le suivi d'usage est de la telemetrie : jamais au prix du build.
-            pass
+    try:
+        _ut_start_build(
+            spec_dir=spec_dir,
+            project_dir=project_dir,
+            spec_id=spec_dir.name,
+            spec_name=spec_dir.name,
+            model=model,
+            provider="anthropic",
+        )
+    except Exception:
+        # Le suivi d'usage est de la telemetrie : jamais au prix du build.
+        pass
 
     # Set environment variable for security hooks to find the correct project directory
     # This is needed because os.getcwd() may return the wrong directory in worktree mode
@@ -2596,6 +2590,7 @@ async def run_autonomous_agent(
                     errors=errors,
                     task_logger=task_logger,
                     status_manager=status_manager,
+                    response=response,
                 )
                 # Stay in planning mode for the next iteration
                 first_run = True

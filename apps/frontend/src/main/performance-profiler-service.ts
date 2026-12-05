@@ -4,6 +4,8 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { app } from "electron";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
+import { killProcessGracefully } from "./platform";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
 
 export interface PerformanceProfilerResult {
@@ -97,7 +99,7 @@ export class PerformanceProfilerService extends EventEmitter {
 
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -161,38 +163,44 @@ export class PerformanceProfilerService extends EventEmitter {
 		let result: PerformanceProfilerResult | null = null;
 		let implResult: unknown = null;
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			for (const line of data.toString("utf-8").split("\n")) {
-				if (line.startsWith("__PERF_RESULT__:")) {
-					try {
-						result = JSON.parse(line.substring("__PERF_RESULT__:".length));
-						this.emit("status", "Profiling complete");
-					} catch {
-						/* ignore */
-					}
-				} else if (line.startsWith("__PERF_IMPLEMENTATION__:")) {
-					try {
-						implResult = JSON.parse(
-							line.substring("__PERF_IMPLEMENTATION__:".length),
-						);
-					} catch {
-						/* ignore */
-					}
-				} else if (line.trim()) {
-					fullOutput += `${line}\n`;
-					this.emit("stream-chunk", `${line}\n`);
-					if (line.includes("Phase")) this.emit("status", line.trim());
+		const stdoutLines = lineReader((line) => {
+			if (line.startsWith("__PERF_RESULT__:")) {
+				try {
+					result = JSON.parse(line.substring("__PERF_RESULT__:".length));
+					this.emit("status", "Profiling complete");
+				} catch {
+					/* ignore */
 				}
+			} else if (line.startsWith("__PERF_IMPLEMENTATION__:")) {
+				try {
+					implResult = JSON.parse(
+						line.substring("__PERF_IMPLEMENTATION__:".length),
+					);
+				} catch {
+					/* ignore */
+				}
+			} else if (line.trim()) {
+				fullOutput += `${line}\n`;
+				this.emit("stream-chunk", `${line}\n`);
+				if (line.includes("Phase")) this.emit("status", line.trim());
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			stderrOutput = (stderrOutput + data.toString("utf-8")).slice(-5000);
 			console.error("[PerfProfiler]", data.toString("utf-8"));
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 			if (code === 0 && result) {
 				this.emit("complete", result);
 				if (implResult) this.emit("implementation-complete", implResult);
@@ -217,6 +225,7 @@ export class PerformanceProfilerService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",

@@ -93,3 +93,14 @@ def test_the_decision_says_what_fell_short_and_the_measures():
     assert data["facts"]["measuredRuns"] == 3
     assert "vramFreeMb" not in data["facts"]
     assert isinstance(decision, Decision) and not decision.runs_here
+
+
+def test_with_a_gpu_the_facts_give_the_best_free_vram_and_the_need():
+    gpus = (
+        Gpu(name="small", vram_total=4 * GIB, vram_used=3 * GIB),
+        Gpu(name="big", vram_total=16 * GIB, vram_used=4 * GIB),
+    )
+    machine = Machine(16, 10.0, 32 * GIB, 24 * GIB, gpus=gpus)
+    facts = decide("auto", machine, Demand(vram=1 * GIB), ALL_ROUTES).to_dict()["facts"]
+    assert facts["vramFreeMb"] == 12 * 1024
+    assert facts["needVramMb"] == 1024

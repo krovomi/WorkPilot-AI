@@ -21,11 +21,6 @@ export const changelogMock = {
 			})),
 	}),
 
-	loadTaskSpecs: async () => ({
-		success: true,
-		data: [],
-	}),
-
 	generateChangelog: () => {
 		console.warn("[Browser Mock] generateChangelog called");
 	},

@@ -117,24 +117,6 @@ def _get_cached_project_data(
     return project_index, project_capabilities
 
 
-def invalidate_project_cache(project_dir: Path | None = None) -> None:
-    """
-    Invalidate the project index cache.
-
-    Args:
-        project_dir: Specific project to invalidate, or None to clear all
-    """
-    with _CACHE_LOCK:
-        if project_dir is None:
-            _PROJECT_INDEX_CACHE.clear()
-            logger.debug("Cleared all project index cache entries")
-        else:
-            key = str(Path(project_dir).resolve())
-            if key in _PROJECT_INDEX_CACHE:
-                del _PROJECT_INDEX_CACHE[key]
-                logger.debug(f"Invalidated project index cache for {project_dir}")
-
-
 from agents.tools_pkg import (
     CONTEXT7_TOOLS,
     ELECTRON_TOOLS,
@@ -144,6 +126,7 @@ from agents.tools_pkg import (
     get_allowed_tools,
     get_required_mcp_servers,
     is_tools_available,
+    restrict_builtin_tools,
     setting_sources_for,
     undeclared_builtin_tools,
 )
@@ -257,7 +240,10 @@ except ImportError:
         return {}
 
 
+from azure_openai_provider import ALIASES as AZURE_OPENAI_ALIASES
 from code_mode.native import apply as native_code_mode
+from core import jira_mcp
+from core.azure_openai_client import build_azure_openai_client
 from core.custom_mcp_validation import (
     validate_custom_mcp_server as _validate_custom_mcp_server,
 )
@@ -836,17 +822,16 @@ def create_client(
     if agent_type in READ_ONLY_AGENT_TYPES and "permission_mode" not in options_kwargs:
         options_kwargs["permission_mode"] = "plan"
 
-    # What a type does not declare, it does not have. `allowed_tools` only
-    # auto-approves, and the settings file above allows Write, Edit and
-    # `Bash(*)` to every type, so until this line a declaration was a wish:
-    # a `pr_reviewer` reading a hostile diff could write and run commands.
-    # `disallowed_tools` removes the tool from the model's context and wins
-    # over allow rules, which is why the settings file can stay shared.
+    # What a type does not declare, it does not have: `allowed_tools` only
+    # auto-approves and the shared settings file allows Write, Edit, `Bash(*)`;
+    # `disallowed_tools` wins over allow rules. `tools` drops other built-ins.
     if denied := undeclared_builtin_tools(agent_type):
         options_kwargs["disallowed_tools"] = denied
-
     _add_effort(options_kwargs, model, max_thinking_tokens, agent_type)
-    native_code_mode(options_kwargs, settings_file, agent_type, spec_dir, project_dir)
+    code_mode = native_code_mode(
+        options_kwargs, settings_file, agent_type, spec_dir, project_dir
+    )
+    restrict_builtin_tools(options_kwargs, agent_type, extra=("REPL",) * code_mode)
 
     return ClaudeSDKClient(options=ClaudeAgentOptions(**options_kwargs))
 
@@ -1151,9 +1136,8 @@ def _print_session_summary(
     print()
 
 
-# Servers launched with `npx -y <package>` that start only once every variable
-# they need is set, and receive exactly those variables. In the order they are
-# registered, which is the order the SDK starts them.
+# Servers launched by `npx -y <package>` once every variable they need is set, given only
+# those, in the order the SDK starts them (Jira: core/jira_mcp.py, from its settings).
 _CREDENTIALED_NPX_SERVERS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
     (
         "github",
@@ -1161,7 +1145,6 @@ _CREDENTIALED_NPX_SERVERS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
         ("GITHUB_PERSONAL_ACCESS_TOKEN",),
     ),
     ("brave-search", "@modelcontextprotocol/server-brave-search", ("BRAVE_API_KEY",)),
-    ("jira", "mcp-atlassian", ("JIRA_URL", "JIRA_USERNAME", "JIRA_API_TOKEN")),
     ("azure-devops", "azure-devops-mcp", ("AZURE_DEVOPS_TOKEN", "AZURE_DEVOPS_ORG")),
     ("sentry", "@sentry/mcp-server", ("SENTRY_AUTH_TOKEN",)),
     ("slack", "@modelcontextprotocol/server-slack", ("SLACK_BOT_TOKEN",)),
@@ -1265,7 +1248,8 @@ def _third_party_servers(required_servers, mcp_config: dict) -> dict[str, dict]:
             "url": "https://mcp.linear.app/mcp",
             "headers": {"Authorization": f"Bearer {linear_api_key}"},
         }
-
+    if "jira" in required_servers and (jira := jira_mcp.sdk_server()):
+        mcp_servers["jira"] = jira
     for server_id, package, variables in _CREDENTIALED_NPX_SERVERS:
         if server_id not in required_servers:
             continue
@@ -1699,6 +1683,7 @@ _PROVIDER_ALIASES: dict[str, str] = {
     "grok": "grok",
     "openrouter": "openrouter",
     "huggingface": "huggingface",
+    **AZURE_OPENAI_ALIASES,
     "aws": "aws",
     "windsurf": "windsurf",
     "cursor": "cursor",
@@ -2920,13 +2905,8 @@ def _antigravity_client(req: _ClientRequest):
 def _degraded_client(req: _ClientRequest):
     """A provider with no agentic adapter (meta, aws, cursor, custom).
 
-    The task still runs — on the Claude SDK — but that is a real limitation,
-    not a detail, so say so where the user can see it instead of in a log line
-    nobody reads. capabilities/providers.yaml is the record of which providers
-    are in this state.
-
-    `create_client` takes no provider argument: the previous comment here
-    claimed "with provider selection", which was never true.
+    The task still runs, on the Claude SDK: a real limitation, said where the
+    user looks, not in a log line. capabilities/providers.yaml records them.
     """
     from core.agent_client import ClaudeAgentClient
 
@@ -2966,6 +2946,7 @@ _CLIENT_BUILDERS = {
         ("ollama", "local", *_OPENAI_FORMAT_LOCAL_PROVIDERS), _local_client
     ),
     **dict.fromkeys(_COMPATIBLE_PROVIDER_URLS, _compatible_client),
+    "azure-openai": build_azure_openai_client,
     "pi": _pi_client,
     "opencode": _opencode_client,
     "antigravity": _antigravity_client,

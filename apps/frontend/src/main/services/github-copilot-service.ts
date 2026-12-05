@@ -10,6 +10,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { app } from "electron";
+import { decryptSecret, encryptSecret } from "../secret-storage";
+import { maskSecret, unmaskSecret } from "../utils/masked-secret";
 
 const execAsync = promisify(exec);
 
@@ -60,7 +62,9 @@ export class GitHubCopilotService extends EventEmitter {
 	}
 
 	/**
-	 * Charger la configuration depuis le fichier
+	 * Charger la configuration depuis le fichier. Le jeton reste sous sa forme
+	 * stockée (`enc:` une fois chiffré) : il n'est déchiffré qu'au moment où
+	 * il sert (`getEnvironmentVariables`).
 	 */
 	private async loadConfig(): Promise<void> {
 		try {
@@ -77,11 +81,15 @@ export class GitHubCopilotService extends EventEmitter {
 	 */
 	private async saveConfig(): Promise<void> {
 		try {
-			await fs.writeFile(
-				this.configPath,
-				JSON.stringify(this.config, null, 2),
-				"utf-8",
-			);
+			const stored: CopilotConfig = {
+				...this.config,
+				token: this.config.token ? encryptSecret(this.config.token) : undefined,
+			};
+			this.config = stored;
+			await fs.writeFile(this.configPath, JSON.stringify(stored, null, 2), {
+				encoding: "utf-8",
+				mode: 0o600,
+			});
 		} catch (error) {
 			console.error("[GitHubCopilotService] Failed to save config:", error);
 		}
@@ -144,29 +152,30 @@ export class GitHubCopilotService extends EventEmitter {
 	}
 
 	/**
-	 * Obtenir le statut actuel
+	 * Le statut tel que le renderer peut le voir : un jeton défini s'y lit
+	 * MASKED_SECRET, jamais sa valeur (règle S6).
 	 */
 	getStatus(): CopilotStatus {
-		return { ...this.status };
+		return { ...this.status, token: maskSecret(this.status.token) ?? undefined };
 	}
 
-	/**
-	 * Obtenir la configuration actuelle
-	 */
+	/** La configuration telle que le renderer peut la voir (jeton masqué). */
 	getConfig(): CopilotConfig {
-		return { ...this.config };
+		return { ...this.config, token: maskSecret(this.config.token) ?? undefined };
 	}
 
 	/**
 	 * Configurer le token GitHub Copilot
 	 */
-	async setToken(token: string): Promise<void> {
+	async setToken(sent: string): Promise<void> {
 		try {
+			// The mask the settings view holds means "keep the saved token".
+			const token = unmaskSecret(typeof sent === "string" ? sent : undefined);
+			if (token === undefined && this.config.token) return;
 			// Valider le format du token (commence par ghp_)
 			if (
-				!token.startsWith("ghp_") &&
-				!token.startsWith("gho_") &&
-				!token.startsWith("ghu_")
+				typeof token !== "string" ||
+				!["ghp_", "gho_", "ghu_"].some((prefix) => token.startsWith(prefix))
 			) {
 				throw new Error(
 					"Invalid GitHub token format. Token should start with ghp_, gho_, or ghu_",
@@ -179,7 +188,7 @@ export class GitHubCopilotService extends EventEmitter {
 			await this.saveConfig();
 
 			// Mettre à jour le statut
-			this.status.token = token;
+			this.status.token = this.config.token;
 			this.emit("config-updated", this.config);
 			this.emit("status-updated", this.status);
 		} catch (error) {
@@ -310,8 +319,9 @@ export class GitHubCopilotService extends EventEmitter {
 	getEnvironmentVariables(): Record<string, string> {
 		const env: Record<string, string> = {};
 
-		if (this.config.enabled && this.config.token) {
-			env.GITHUB_TOKEN = this.config.token;
+		const token = this.config.token ? decryptSecret(this.config.token) : undefined;
+		if (this.config.enabled && token) {
+			env.GITHUB_TOKEN = token;
 		}
 
 		if (this.status.username) {

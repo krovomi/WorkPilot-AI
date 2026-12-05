@@ -307,3 +307,163 @@ def test_a_ledger_written_long_ago_is_read_once(tmp_path):
     assert [u.tokens for u in usages(root)] == [300]
     _rewrite(root, 500, long_ago)  # unchanged to the cache: the stamp is the same
     assert [u.tokens for u in usages(root)] == [300]
+
+
+# -- what a budget must survive -------------------------------------------------
+
+
+def test_no_spec_or_an_unreadable_ledger_never_steps_the_model_down(
+    tmp_path, monkeypatch
+):
+    from cost_budget import guard
+
+    assert degrade_steps(None) == 0
+    root = _project(tmp_path, {"limit": 1.0, "degrade": True}, [_usage(5.0)])
+    assert degrade_steps(_spec(root)) == 2
+
+    def unreadable(spec_dir):
+        raise PermissionError("ledger locked")
+
+    monkeypatch.setattr(guard, "evaluate", unreadable)
+    assert degrade_steps(_spec(root)) == 0
+
+
+def test_a_budget_that_cannot_be_measured_never_stops_work(
+    tmp_path, monkeypatch, caplog
+):
+    from cost_budget import guard
+
+    root = _project(tmp_path, {"task_limit": 1.0}, [_usage(5.0)])
+
+    def unreadable(spec_dir):
+        raise PermissionError("ledger locked")
+
+    monkeypatch.setattr(guard, "evaluate", unreadable)
+    with caplog.at_level("WARNING", logger=guard.logger.name):
+        assert check_before_session(_spec(root), "coding") is None
+    assert "budget not checked" in caplog.text
+    assert not is_paused(_spec(root))
+
+
+def test_a_linked_budget_state_is_neither_read_nor_written(tmp_path, monkeypatch):
+    from cost_budget import guard
+
+    root = _project(tmp_path, {"task_limit": 10.0, "on_exceed": "warn"}, [_usage(8.0)])
+    spec = _spec(root)
+    state = spec / guard.STATE_FILE
+    state.write_text(json.dumps({"announced": {"task": ["warning"]}}), encoding="utf-8")
+    real = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: self == state or real(self))
+    assert guard._load_state(spec) == {}
+    guard._save_state(spec, {"announced": {}})
+    assert json.loads(state.read_text(encoding="utf-8")) == {
+        "announced": {"task": ["warning"]}
+    }
+
+
+def test_a_budget_state_that_cannot_be_written_is_logged(tmp_path, caplog):
+    from cost_budget import guard
+
+    with caplog.at_level("WARNING", logger=guard.logger.name):
+        guard._save_state(tmp_path / "gone", {"announced": {}})
+    assert "budget state not written" in caplog.text
+
+
+def test_a_weekly_project_budget_is_announced_once_per_iso_week(tmp_path, capsys):
+    root = _project(
+        tmp_path,
+        {"limit": 10.0, "period": "weekly", "on_exceed": "warn"},
+        [_usage(8.0)],
+    )
+    spec = _spec(root)
+    now = datetime.now(UTC)
+    check_before_session(spec, "coding", now=now)
+    check_before_session(spec, "coding", now=now)
+    assert capsys.readouterr().out.count("Budget warning") == 1
+    state = json.loads((spec / "budget_state.json").read_text(encoding="utf-8"))
+    assert list(state["announced"]) == [f"project:{now.astimezone():%G-W%V}"]
+
+
+def test_the_stall_breaker_off_or_outside_a_project_has_no_verdict(tmp_path):
+    from cost_budget import guard
+    from cost_budget.config import BudgetConfig
+
+    off = BudgetConfig(task_limit=1.0, stall_multiplier=0.0)
+    assert guard._stalled(tmp_path, off, {}) is None
+    assert (
+        guard._stalled(tmp_path / "loose-spec", BudgetConfig(task_limit=1.0), {})
+        is None
+    )
+
+
+def test_ledger_rows_the_app_could_not_have_written_are_read_around(tmp_path):
+    root = _project(tmp_path, None, [])
+    rows = [
+        "noise",
+        {"spec_id": "001-task", "cost": True, "input_tokens": -5, "timestamp": "soon"},
+        {"spec_id": "001-task", "cost": 1.5, "timestamp": "2026-11-14T10:00:00"},
+    ]
+    (root / ".workpilot" / "cost_data.json").write_text(
+        json.dumps({"usages": rows}), encoding="utf-8"
+    )
+    found = usages(root)
+    assert [(u.cost, u.tokens, u.at) for u in found] == [
+        (0.0, 0, None),
+        (1.5, 0, datetime(2026, 11, 14, 10, 0, tzinfo=UTC)),
+    ]
+
+
+def test_a_ledger_too_large_or_not_json_counts_nothing(tmp_path, monkeypatch):
+    from cost_budget import spend
+
+    root = _project(tmp_path, None, [_usage(2.0)])
+    monkeypatch.setattr(spend, "MAX_BYTES", 10)
+    assert usages(root) == []
+    monkeypatch.undo()
+    (root / ".workpilot" / "cost_data.json").write_text("{not json", encoding="utf-8")
+    assert usages(root) == []
+
+
+def test_a_ledger_that_cannot_be_stated_counts_nothing(tmp_path, monkeypatch):
+    root = _project(tmp_path, None, [_usage(2.0)])
+    ledger = root / ".workpilot" / "cost_data.json"
+    real = Path.stat
+
+    def stat(self, *args, **kwargs):
+        if self == ledger and not kwargs and not args:
+            raise PermissionError("denied")
+        return real(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_file", lambda self: True)
+    monkeypatch.setattr(Path, "stat", stat)
+    assert usages(root) == []
+
+
+@pytest.mark.parametrize("limit", [float("nan"), float("inf"), -3, 0])
+def test_a_limit_that_is_not_a_positive_amount_is_no_limit(limit):
+    assert parse({"limit": limit}).limit == 0.0
+
+
+def test_an_unreadable_budget_file_falls_back_to_the_only_legacy_one(tmp_path):
+    root = _project(tmp_path, None, [_usage(3.0)])
+    (root / ".workpilot" / "cost-budget.json").write_text("{broken", encoding="utf-8")
+    data = json.loads(
+        (root / ".workpilot" / "cost_data.json").read_text(encoding="utf-8")
+    )
+    # Saved while the project lived elsewhere: the one entry is the project's.
+    data["budgets"] = {"/old/place/proj": {"limit": 2.0, "period": "total"}}
+    (root / ".workpilot" / "cost_data.json").write_text(
+        json.dumps(data), encoding="utf-8"
+    )
+    found = evaluate(_spec(root))
+    assert found is not None and found.cfg.limit == 2.0
+
+
+def test_a_linked_workpilot_folder_has_no_budget(tmp_path, monkeypatch):
+    from cost_budget import config
+
+    root = _project(tmp_path, {"limit": 1.0}, [_usage(3.0)])
+    folder = root / ".workpilot"
+    real = Path.is_symlink
+    monkeypatch.setattr(Path, "is_symlink", lambda self: self == folder or real(self))
+    assert config.load(root) == config.BudgetConfig()

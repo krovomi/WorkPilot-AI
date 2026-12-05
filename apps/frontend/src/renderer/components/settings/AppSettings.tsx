@@ -120,6 +120,7 @@ export type AppSection =
 
 export type ProjectSettingsSection =
 	| "general"
+	| "captures"
 	| "azure-devops"
 	| "jira"
 	| "figma"
@@ -462,7 +463,7 @@ export function AppSettingsDialog(props: AppSettingsDialogProps) {
 			case "approvals":
 				return <ApprovalTiersSettings settings={settings} onSettingsChange={setSettings} />;
 			case "scheduler":
-				return <SchedulerSettings />;
+				return <SchedulerSettings settings={settings} onSettingsChange={setSettings} />;
 			case "swarm-mode":
 				return <SwarmModeSettings />;
 			case "team-invitations":
@@ -746,30 +747,16 @@ export function AppSettingsDialog(props: AppSettingsDialogProps) {
 													<button
 														type="button"
 														onClick={() => {
-															if (theme.sections.length === 1) {
-																const section = theme.sections[0];
-																if (section.type === "app") {
-																	setActiveTopLevel("app");
-																	setAppSection(section.id as AppSection);
-																} else {
-																	setActiveTopLevel("project");
-																	setProjectSection(
-																		section.id as ProjectSettingsSection,
-																	);
-																}
+															// Replié, un groupe mène à sa première section.
+															const firstSection = theme.sections[0];
+															if (firstSection.type === "app") {
+																setActiveTopLevel("app");
+																setAppSection(firstSection.id as AppSection);
 															} else {
-																// Si plusieurs sections, on pourrait développer ou afficher un menu
-																// Pour l'instant, on navigue vers la première section
-																const firstSection = theme.sections[0];
-																if (firstSection.type === "app") {
-																	setActiveTopLevel("app");
-																	setAppSection(firstSection.id as AppSection);
-																} else {
-																	setActiveTopLevel("project");
-																	setProjectSection(
-																		firstSection.id as ProjectSettingsSection,
-																	);
-																}
+																setActiveTopLevel("project");
+																setProjectSection(
+																	firstSection.id as ProjectSettingsSection,
+																);
 															}
 														}}
 														className={cn(

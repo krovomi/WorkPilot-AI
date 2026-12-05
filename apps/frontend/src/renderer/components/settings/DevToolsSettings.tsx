@@ -44,7 +44,7 @@ interface DetectedTools {
 	terminals: DetectedTool[];
 }
 
-// IDE display names - alphabetically sorted for easy scanning
+// IDE display names - alphabetically sorted; "Custom..." is added last, translated
 const IDE_NAMES: Partial<Record<SupportedIDE, string>> = {
 	androidstudio: "Android Studio",
 	clion: "CLion",
@@ -66,10 +66,9 @@ const IDE_NAMES: Partial<Record<SupportedIDE, string>> = {
 	windsurf: "Windsurf",
 	xcode: "Xcode",
 	zed: "Zed",
-	custom: "Custom...", // Always last
 };
 
-// Terminal display names - alphabetically sorted
+// Terminal display names - alphabetically sorted; the system terminal comes first and "Custom..." last, both translated
 const TERMINAL_NAMES: Partial<Record<SupportedTerminal, string>> = {
 	alacritty: "Alacritty",
 	ghostty: "Ghostty",
@@ -79,7 +78,6 @@ const TERMINAL_NAMES: Partial<Record<SupportedTerminal, string>> = {
 	kitty: "Kitty",
 	konsole: "Konsole",
 	powershell: "PowerShell",
-	system: "System Terminal",
 	tabby: "Tabby",
 	terminal: "Terminal.app",
 	terminator: "Terminator",
@@ -89,7 +87,6 @@ const TERMINAL_NAMES: Partial<Record<SupportedTerminal, string>> = {
 	wezterm: "WezTerm",
 	windowsterminal: "Windows Terminal",
 	zellij: "Zellij",
-	custom: "Custom...", // Always last
 };
 
 /**
@@ -122,16 +119,16 @@ export function DevToolsSettings({
 			if (result.success && result.data) {
 				setDetectedTools(result.data as DetectedTools);
 			} else {
-				setDetectError(result.error || "Failed to detect tools");
+				setDetectError(result.error || t("devtools.detectFailed"));
 			}
 		} catch (err) {
 			setDetectError(
-				err instanceof Error ? err.message : "Failed to detect tools",
+				err instanceof Error ? err.message : t("devtools.detectFailed"),
 			);
 		} finally {
 			setIsDetecting(false);
 		}
-	}, []);
+	}, [t]);
 
 	useEffect(() => {
 		detectTools();
@@ -191,7 +188,7 @@ export function DevToolsSettings({
 	// Add remaining IDEs that weren't detected
 	const detectedIDEIds = new Set(detectedTools?.ides.map((t) => t.id) || []);
 	for (const [id, name] of Object.entries(IDE_NAMES)) {
-		if (id !== "custom" && !detectedIDEIds.has(id)) {
+		if (!detectedIDEIds.has(id)) {
 			ideOptions.push({
 				value: id as SupportedIDE,
 				label: name,
@@ -201,7 +198,11 @@ export function DevToolsSettings({
 	}
 
 	// Add custom option last
-	ideOptions.push({ value: "custom", label: "Custom...", detected: false });
+	ideOptions.push({
+		value: "custom",
+		label: t("devtools.custom"),
+		detected: false,
+	});
 
 	// Build Terminal options with detection status
 	const terminalOptions: Array<{
@@ -213,7 +214,7 @@ export function DevToolsSettings({
 	// Always add system terminal first
 	terminalOptions.push({
 		value: "system",
-		label: TERMINAL_NAMES.system || "System Terminal",
+		label: t("devtools.terminal.system"),
 		detected: true,
 	});
 
@@ -236,7 +237,7 @@ export function DevToolsSettings({
 	);
 	detectedTerminalIds.add("system"); // Always consider system as detected
 	for (const [id, name] of Object.entries(TERMINAL_NAMES)) {
-		if (id !== "custom" && !detectedTerminalIds.has(id)) {
+		if (!detectedTerminalIds.has(id)) {
 			terminalOptions.push({
 				value: id as SupportedTerminal,
 				label: name,
@@ -248,7 +249,7 @@ export function DevToolsSettings({
 	// Add custom option last
 	terminalOptions.push({
 		value: "custom",
-		label: "Custom...",
+		label: t("devtools.custom"),
 		detected: false,
 	});
 
@@ -503,7 +504,7 @@ export function DevToolsSettings({
 				{detectedTools && !isDetecting && (
 					<div className="text-xs text-muted-foreground bg-muted/50 p-3 rounded-md">
 						<p className="font-medium mb-1">
-							{t("devtools.detected", "Detected on your system")}:
+							{t("devtools.detectedSummary")}
 						</p>
 						<ul className="list-disc list-inside space-y-0.5">
 							{detectedTools.ides.map((ide) => (

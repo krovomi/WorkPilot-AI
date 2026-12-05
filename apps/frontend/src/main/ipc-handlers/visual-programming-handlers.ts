@@ -25,17 +25,6 @@ export function registerVisualProgrammingHandlers(
 		},
 	);
 
-	ipcMain.handle(IPC_CHANNELS.VISUAL_PROGRAMMING_CANCEL, async () => {
-		try {
-			const cancelled = visualProgrammingService.cancel();
-			return { success: true, cancelled };
-		} catch (error) {
-			return {
-				success: false,
-				error: error instanceof Error ? error.message : "Unknown error",
-			};
-		}
-	});
 }
 
 export function setupVisualProgrammingEventForwarding(

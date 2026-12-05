@@ -79,10 +79,12 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 
 ## Fonctionnement
 
+<a href=".github/assets/showcase/how-it-works.fr-light.png">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/showcase/how-it-works.fr-dark.png">
   <img alt="Fonctionnement : planifier (vous décrivez une tâche, spec, planificateur, vous validez), construire et contrôler (codeur, relecteur et correcteur QA jusqu'à l'accord de la QA), prouver et livrer (vérification, vous relisez le diff, fusion ou pull request)" src=".github/assets/showcase/how-it-works.fr-light.png" width="100%">
 </picture>
+</a>
 
 - **Isolé** : chaque tâche tourne dans son propre worktree git, votre branche reste intacte jusqu'au merge ; le worktree est supprimé une fois la pull request de la tâche fusionnée.
 - **Toujours relu** : les pages qui écrivent du code (studio de tests, Import Design, journal des modifications, pair programming, commandes rapides du Kanban) le déposent sur la branche d'une carte « Code généré » en Révision humaine ; il n'atteint votre projet que par une pull request que vous relisez ([code généré](docs/architecture/generated-review.md)).
@@ -99,6 +101,35 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 
 **Tableau Kanban** (ci-dessus) : décrivez une tâche et suivez-la de la planification jusqu'à la pull request. Chaque carte montre sa phase, son avancement, le provider au travail et son sujet ; les parties d'une tâche découpée partagent une couleur et une marque « Partie k/N ». Les colonnes suivent le pipeline : Planification, File d'attente, En cours, Révision IA, Révision humaine, PR ouverte (tant qu'une pull request attend sa fusion), Terminé, plus Build rouge quand la CI du projet échoue sur la branche d'une tâche. La barre d'outils tient sur une ligne ; son menu « ⋯ » contient **Multi-dépôts** (un changement sur plusieurs dépôts) et **Purger** (libère la place prise par les worktrees des cartes terminées). Chaque carte prend la couleur de son type (fonctionnalité, correction, refactorisation, sécurité… 14 types, aucun champ à remplir) et montre un aperçu au survol ; une carte terminée indique le temps des agents, les tokens et le coût, qui l'a créée et qui l'a lancée. Les cartes s'ajoutent vite depuis Planification, File d'attente ou En cours (une par ligne collée ; « + » dans En cours la crée et la démarre), se modifient par un clic droit, se sélectionnent avec Ctrl ou Maj pour des actions en masse et se glissent ensemble, se renomment en place (F2), et une suppression se reprend avec Ctrl+Z. L'en-tête de chaque colonne est un bandeau à sa couleur avec son compteur, une jauge de capacité et une ligne de résumé. Avant le premier démarrage d'une carte, la machine est vérifiée (git, commit, compte) et une carte courte est relue une fois par l'IA, qui peut poser jusqu'à trois questions et ne bloque jamais le départ ([édition rapide](docs/architecture/kanban-quick-edit.md), [couleurs des cartes](docs/architecture/kanban-card-colors.md), [colonnes](docs/architecture/kanban-columns.md), [faits d'exécution](docs/architecture/task-run-facts.md), [préparation](docs/architecture/task-readiness.md)).
 
+**Reprendre ce qu'une fermeture ou un plantage a interrompu** ([pause et reprise](docs/architecture/pause-resume.md)) : fermer WorkPilot met en pause les tâches qui tournent, et le démarrage suivant demande lesquelles reprendre. Chacune montre son projet, son provider et son modèle, la façon dont elle s'est arrêtée (fermeture, plantage, ou « Arrêter tous les agents ») et où elle repartira : la phase, et pendant le code la prochaine sous-tâche. Ce que l'app a interrompu est coché, ce que vous avez arrêté ne l'est pas, et une tâche dont la reprise échouerait tout de suite (connexion Claude expirée pour une tâche sur Claude, dossier de spec disparu) est décochée avec la raison. Les reprises respectent la limite « En cours » de chaque projet, les autres partent quand une place se libère. « Plus tard » les laisse en pause : leur carte affiche **Interrompue**, jamais « Bloqué », avec un bouton Reprendre, et « N tâches interrompues · Reprendre… » dans la barre du Kanban rouvre la liste. Paramètres > Paramètres d'agent : Me demander (par défaut), Tout reprendre ou Ne rien reprendre.
+
+**Avec un serveur d'équipe.** Un run qui tournait quand le serveur d'équipe a redémarré s'affiche **Interrompu**, pas échoué, et la même invite le liste : dans l'app de bureau au démarrage ou à la connexion, et dans l'app mobile une fois connecté. Vos runs sont cochés ; un propriétaire du projet voit aussi ceux de l'équipe, décochés, avec qui les a lancés. Reprendre relance la même phase avec le même modèle et les mêmes droits que Démarrer (un build parti approuvé garde son approbation) ; Plus tard les met de côté sur le serveur, donc aucun autre appareil ne les repropose.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/interrupted-tasks.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/interrupted-tasks-light.png">
+  <img alt="Au démarrage : les tâches interrompues, chacune avec son moteur, sa façon de s'arrêter et l'étape où elle repart, cochées par défaut" src=".github/assets/showcase/interrupted-tasks.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/interrupted-cards.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/interrupted-cards-light.png">
+  <img alt="Le tableau : cartes Interrompue avec Reprendre, « 2 interrompues » sur le bandeau En cours et « 3 tâches interrompues · Reprendre… » dans la barre" src=".github/assets/showcase/interrupted-cards.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
 **Tableau agile, comme Jira** ([sprints](docs/architecture/kanban-sprints.md), [couloirs](docs/architecture/kanban-swimlanes.md), [liste](docs/architecture/kanban-list-view.md), [frise](docs/architecture/kanban-timeline.md), [rapports](docs/architecture/kanban-reports.md)) : les tâches qui finissent sans succès ont leurs colonnes, **Échec** et **Abandonnée** (avec la raison : doublon, ne sera pas fait, PR fermée…), et une tâche peut être marquée **Bloquée** avec ce qui la bloque. Planifiez en **sprints** (démarrage, clôture avec report, points issus de Smart Estimation, jamais une durée), coupez le tableau en **couloirs** par sprint, sous-projet, priorité, type, source ou tâche parente, et passez de **Tableau** à **Liste** (colonnes triables) ou **Frise** (chaque tâche de son début à sa fin, les sprints en tête). Les **Rapports** tracent le burndown, la vélocité, le flux cumulé, le temps de cycle, le débit et les fins non abouties. **Étiquettes**, filtres rapides (Bloquées, Modifiées cette semaine, Mes tâches sur un serveur d'équipe) et vues enregistrées gardent le tableau lisible ; les tâches terminées peuvent s'archiver d'elles-mêmes après 7, 14 ou 30 jours.
 
 **Planifier et proposer un sprint** ([planification](docs/architecture/kanban-sprints.md), [proposition](docs/architecture/sprint-proposal.md)) : « Planifier » met le backlog et le sprint côte à côte, avec une jauge de capacité en points face à la vélocité des 3 derniers sprints (disponibilité de l'équipe en %, une cible de 20 points pour un premier sprint). Glissez les tâches d'un côté à l'autre ou appuyez sur → / ←, annulez le dernier déplacement, filtrez le backlog (urgentes, bugs, non estimées) et « Estimez » une tâche sans points ; les tâches reportées et celles qui attendent une tâche restée au backlog sont signalées. **Proposer le sprint** le remplit jusqu'à sa capacité : les règles classent le backlog et ajoutent d'abord ce qu'une tâche attend, le modèle du provider choisi compose le sprint et donne une raison par tâche, et les meilleures tâches qui ne tiennent pas restent sous la ligne. Variantes : Équilibré, Plus prudent (80 %), Bugs d'abord, Autour du but ; un but est suggéré quand le sprint n'en a pas. Rien ne bouge avant que vous ajoutiez les tâches, et cela marche aussi sans modèle. Le modèle ne lit que le titre d'une tâche, le début de sa description, sa priorité, son type, ses points, ses étiquettes et ses dépendances, jamais qui travaille dessus.
@@ -107,18 +138,22 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 <tr>
 <td width="50%" valign="top">
 
+<a href=".github/assets/showcase/sprint-planning.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-planning-light.png">
   <img alt="Planifier un sprint : la jauge de capacité face à la vélocité des 3 derniers sprints, le backlog et le sprint côte à côte" src=".github/assets/showcase/sprint-planning.png">
 </picture>
+</a>
 
 </td>
 <td width="50%" valign="top">
 
+<a href=".github/assets/showcase/sprint-proposal.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-proposal-light.png">
   <img alt="Proposer le sprint : les tâches proposées en pointillés violets avec leur raison, la ligne de capacité et ce qui passe dessous" src=".github/assets/showcase/sprint-proposal.png">
 </picture>
+</a>
 
 </td>
 </tr>
@@ -153,11 +188,65 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
+**Jira, et les tickets liés aux tâches** ([Jira](docs/architecture/jira-integration.md), [tickets liés](docs/architecture/tracker-links.md)) : Jira Cloud, Data Center et Server, avec un jeton d'API (à portées compris) ou un jeton d'accès personnel, enregistré une fois dans Paramètres > Comptes des forges et Jira et choisi par projet. Le panneau d'import laisse Jira faire la recherche (vos mots, « Mes tickets », « Sprint en cours », « Non terminés », votre propre JQL, « Charger plus ») ; un ticket importé garde ses story points, son sprint, son épopée, son parent, ses étiquettes et son composant, un ticket déjà sur le tableau porte « Importé », et « Actualiser depuis Jira » le relit. Quand la PR de la tâche s'ouvre, le ticket reçoit le lien de la PR, un commentaire (désactivable) et le statut choisi, puis un autre à la fusion. Toute tâche se lie aussi à la main à un ticket Jira, un work item Azure DevOps ou une issue GitHub ou GitLab : le ticket est lu avant le lien, un commentaire y nomme la tâche (retiré quand on délie), et la carte montre sa clé. La même chose marche sur un serveur d'équipe, avec le jeton de chaque membre, et depuis le téléphone ; les agents à qui l'on donne « jira » reçoivent le Jira du projet en serveur MCP, en lecture seule sauf si les réglages autorisent l'écriture.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, les logs, les fichiers modifiés, les preuves visuelles et l'émulateur.
+<a href=".github/assets/showcase/jira-import.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/jira-import-light.png">
+  <img alt="Le panneau Jira à côté du tableau : la recherche de Jira, les filtres rapides, et les points, le sprint et l'épopée de chaque ticket ; la carte venue de SHOP-142 porte « Importé »" src=".github/assets/showcase/jira-import.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/tracker-link.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/tracker-link-light.png">
+  <img alt="Lier une tâche à un ticket : Jira, GitHub ou Azure DevOps, le ticket lu avant le lien, et le commentaire qui y nommera la tâche" src=".github/assets/showcase/tracker-link.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+**En ce moment, et les tâches planifiées** ([panneau de tâche](docs/architecture/frontend-task-panel.md), [automatisations](docs/architecture/automations.md)) : pendant qu'une tâche tourne, son onglet Avancement s'ouvre sur « En ce moment » : la phase et depuis quand, ce que traite l'agent, les sous-tâches terminées, et un accès à ses logs ou à « Guider l'agent » ; ses tickets liés sont juste en dessous. Paramètres > Planification liste les tâches planifiées de tous les projets : des jours et une heure ou une expression cron à cinq champs (avec ses trois prochains passages), mises en pause ou supprimées de là, et une **chaîne de cartes** (Lint, puis Test, puis Build…) où chaque carte attend la précédente, avec son avancement. Le planificateur démarre avec l'app ou à la main et regarde l'horloge toutes les 5 à 120 secondes ; sur un serveur d'équipe, c'est le serveur qui tient les plannings d'un projet.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/task-now.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-now-light.png">
+  <img alt="L'onglet Avancement d'une tâche qui tourne : « En ce moment » dit la phase, la sous-tâche en cours et les sous-tâches terminées, avec ses tickets Jira et GitHub liés en dessous" src=".github/assets/showcase/task-now.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/scheduler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
+  <img alt="Paramètres › Planification : le planificateur en marche, et les tâches planifiées de tous les projets, dont une chaîne de trois cartes" src=".github/assets/showcase/scheduler.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, les fichiers modifiés, le graphe des modifications, les captures avant/après et l'émulateur.
 
 ![Détail d'une tâche et ses sous-tâches](.github/assets/showcase/task-detail.png)
 
@@ -245,9 +334,9 @@ Le code est ensuite rendu, comparé à la maquette et corrigé jusqu'à lui ress
 </td>
 <td valign="top">
 
-**Bac à sable** : un instantané du worktree de la tâche avant chaque session d'agent, restauré quand la surveillance des anomalies arrête une session ; mode d'écriture restreint et limites par session.
+**Bac à sable** : un instantané du worktree de la tâche avant chaque session d'agent, restauré quand la surveillance des anomalies arrête une session ; une microVM Docker par tâche en option ; mode d'écriture restreint et limites par session.
 
-![Réglages du bac à sable : instantanés et retour arrière, mode d'écriture, limites par session](.github/assets/showcase/sandbox.png)
+![Réglages du bac à sable : instantanés et retour arrière, microVM Docker par tâche, mode d'écriture](.github/assets/showcase/sandbox.png)
 
 </td>
 </tr>
@@ -280,7 +369,7 @@ Le code est ensuite rendu, comparé à la maquette et corrigé jusqu'à lui ress
 La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEATURES.md)** (en anglais). Les vues marquées _expérimentales_ (une fiole sur leur icône) n'ont pas encore de document de conception ni de test ; elles sont réunies dans le **Labo** du menu, la fiole en bas du rail, et un bouton les masque toutes.
 
 **Pipeline de construction**
-- **Tableau Kanban** avec approbation de la spec, pause et reprise, relance par phase, messages de pilotage pendant que l'agent travaille, et une revue guidée avec des commentaires de ligne renvoyés au fixer ; des diffs aux couleurs de git, colorés selon le langage pour chaque stack, mots modifiés surlignés et disposition côte à côte « Auto » ; cartes colorées par type avec aperçu au survol, ajout rapide, clic droit, sélection multiple avec actions en masse et Ctrl+Z, jauge de capacité par colonne, temps des agents, tokens et coût sur les cartes terminées, et une courte relecture par l'IA avant le départ.
+- **Tableau Kanban** avec approbation de la spec, pause et reprise (et, au démarrage, le choix des tâches qu'une fermeture ou un plantage a interrompues à reprendre), relance par phase, messages de pilotage pendant que l'agent travaille, et une revue guidée avec des commentaires de ligne renvoyés au fixer ; des diffs aux couleurs de git, colorés selon le langage pour chaque stack, mots modifiés surlignés et disposition côte à côte « Auto » ; cartes colorées par type avec aperçu au survol, ajout rapide, clic droit, sélection multiple avec actions en masse et Ctrl+Z, jauge de capacité par colonne, temps des agents, tokens et coût sur les cartes terminées, et une courte relecture par l'IA avant le départ.
 - **Tableau agile** : colonnes Échec et Abandonnée, drapeau Bloquée, sprints avec points, couloirs, affichages Tableau / Liste / Frise, rapports (burndown, vélocité, flux cumulé, temps de cycle, débit, fins non abouties), étiquettes, filtres rapides et archivage auto, en local comme en mode serveur ; chaque changement de statut d'une carte est gardé dans son `status_history.json`.
 - **Planification de sprint** avec jauge de capacité (vélocité, disponibilité), glisser-déposer, annulation, et **Proposer le sprint** : les règles et le modèle du provider choisi remplissent le sprint jusqu'à sa capacité en points, ce qu'une tâche attend d'abord, avec une raison par tâche et un but quand il n'y en a pas ; les règles seules sans modèle ([proposition de sprint](docs/architecture/sprint-proposal.md)).
 - **Interroger le tableau** dans n'importe quelle langue : tous les tickets, éléments de feuille de route, idées et changements fusionnés liés, classés par le sens avec un modèle d'embeddings local d'abord, et la vérification d'une fonctionnalité prévue contre ce qui existe déjà, sur le bureau, un serveur d'équipe et le téléphone ([interroger le tableau](docs/architecture/board-ask.md)).
@@ -292,6 +381,7 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 - L'**essai à blanc** rejoue le plan d'une spec sur la branche de base avant le build ; après la QA, un agent **red team** essaie de casser ce que la tâche a construit, et la **garde des migrations** dit ce que les migrations de la tâche feraient à une base en production, pour toutes les stacks.
 - **Mode objectif** (terminé quand une commande le dit, par exemple `dotnet test` qui sort en 0), **revue croisée** par un second moteur, **spec par l'exemple** pour les Web API ASP.NET Core, **montées de version .NET** une version à la fois jusqu'à .NET 11.
 - **Vérification à l'exécution** avec vidéos de preuve et comparaison avec la branche de base ; **portes strictes** contre les paquets inventés, les tests sans mordant et pour les preuves formelles ; [REA](docs/architecture/rea.md) lit le build laissé par une tâche, sans le lancer, et signale ce qu'il expose, et en .NET une API publique que la tâche a cassée.
+- **Captures dans la pull request** : une tâche qui change un écran (toutes stacks : web, Razor, XAML, SwiftUI, Flutter, layouts Android, templates serveur, WinDev) prend ses écrans avant (branche de base) et après (la tâche), remplace chaque donnée personnelle par une fausse du même type et du même format (e-mail, téléphone, IBAN, carte, nom, adresse, secret) avant que l'image quitte la machine, et les montre dans une section « Captures » de sa pull request sur GitHub, GitLab, Azure DevOps et Bitbucket ; les images vont sur une branche à part jamais fusionnée (ou en pièces jointes Azure DevOps), gardées 30 jours après leur dernière mise à jour ; publiées seules, après la revue d'une personne, ou jamais. Sur un serveur d'équipe, le téléphone montre chaque écran avant et après et une personne qui relit les publie ou les retire ([captures](docs/architecture/pr-captures.md), [ce qui est traité, pour le registre RGPD](docs/pr-captures-data.md)).
 - **Matrice d'appareils** dans l'émulateur : la page affichée, rendue sur plusieurs téléphones, tablettes, ordinateurs et un téléviseur à la fois (fenêtre, densité, user agent, tactile), côte à côte, au besoin sur un réseau bridé (4G, 3G rapide, 3G lente) et un processeur ralenti, avec les bugs responsive classiques signalés sur chacun : défilement de côté, médias trop larges, cibles tactiles de moins de 44 px, texte de moins de 12 px, éléments qui se chevauchent, texte coupé, navigation mobile inaccessible, chacun encadré sur la capture ; téléphones et tablettes aussi en paysage, au besoin avec les cookies de l'aperçu pour une page derrière une connexion, ouverte d'elle-même sur quatre appareils à la revue d'une carte dont les changements touchent l'interface ; la grille s'exporte en PNG ou en PDF ; vues vivantes des appareils cochés qui naviguent et défilent ensemble, appareils à vous, personas enregistrés (cookies chiffrés) et lecture de la page autour de chacun de ses points de rupture ([matrice d'appareils](docs/architecture/device-matrix.md)).
 - **Enregistreur du Browser Agent** : pilotez une page à la main (survols, défilements, glisser-déposer et boîtes de dialogue répondues dans l'app compris) et obtenez un test Playwright (TypeScript ou Python), Cypress, Selenium (Python, Java, C#, Ruby ou JavaScript) ou WebdriverIO (JavaScript ou TypeScript) qui traverse iframes et shadow roots et attend ce que chaque action a provoqué, avec des sélecteurs robustes et les secrets lus dans des variables d'environnement, proposé sur une branche de revue. Lancez-le là, rejouez l'enregistrement pour reprendre les sélecteurs qui ont changé, et laissez le modèle rapide du provider nommer le test et classer les vérifications.
 - Projets **WinDev, WebDev et WinDev Mobile** sauvegardés au format texte : les agents ne modifient que le code WLangage, une porte de la QA renvoie tout ce que seul l'éditeur peut écrire, et le WLangage est coloré dans la vue des diffs ([WinDev](docs/architecture/windev.md)).
@@ -320,15 +410,17 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 - **Visuel vers Code**, **Import Design**, **générateur de pipelines** (GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket, CircleCI) et un **assistant vocal** (Ctrl+Maj+Espace, une pédale sur F13–F24, ou un mot d'éveil optionnel) qui peut écouter en continu, répondre à voix haute avec les voix du système, suivre une tâche en cours et transmettre vos consignes parlées à son agent, et arrêter les agents en cours après leur étape quand on dit « stop ».
 
 **Intégrations**
+- **Jira** Cloud, Data Center et Server (jeton d'API, jeton à portées ou jeton d'accès personnel) : un compte enregistré une fois et choisi par projet, la recherche de Jira dans le panneau d'import (mots, mes tickets, sprint en cours, non terminés, JQL, pages suivantes), des tickets importés qui gardent leurs points, sprint, épopée, parent, étiquettes et composant et ne sont jamais importés deux fois, « Actualiser depuis Jira », le lien de la PR, un commentaire et un changement de statut renvoyés au ticket à l'ouverture et à la fusion de la PR, et un serveur MCP construit depuis le Jira du projet pour les agents (lecture seule sauf autorisation). La même chose sur un serveur d'équipe, avec le jeton de chaque membre, et sur le téléphone ([Jira](docs/architecture/jira-integration.md)).
+- **Tickets liés** : lier à la main une tâche du Kanban à un ticket Jira, un work item Azure DevOps ou une issue GitHub ou GitLab (sa clé, son numéro ou son adresse), lu avant le lien ; un commentaire sur le ticket nomme la tâche et disparaît quand on délie ; la carte porte un badge par ticket et la recherche du tableau la retrouve par sa clé ; sur le bureau, un serveur d'équipe et le téléphone ([tickets liés](docs/architecture/tracker-links.md)).
 - GitHub, GitLab, Azure DevOps, Bitbucket Cloud, Jira et Linear : importer des tickets, les investiguer, relire des pull requests. Plusieurs comptes par forge, enregistrés une fois, chaque projet nommant le sien, et chaque projet lit le dépôt de ses propres remotes git ; le tri des issues GitHub les compare par le sens avec des embeddings Hugging Face ([comptes de forge](docs/architecture/forge-accounts.md), [Bitbucket](docs/architecture/bitbucket.md)).
 - **Revue de PR par l'IA qui apprend** : accepter, rejeter ou marquer non applicable chaque résultat, avec une raison ; un type de remarque que le projet rejette sans cesse est rétrogradé, puis n'est plus remonté, sur tous les providers, revues de suivi comprises ; jamais un résultat de sécurité ou critique. Une vue par projet donne le taux d'acceptation par catégorie, réinitialise une règle apprise et écrit `.workpilot/review-conventions.md`. Sur un projet serveur, le rejet d'un membre attend le propriétaire du projet. Avant son verdict, une revue fond une remarque faite deux fois au même endroit ([retours de revue](docs/architecture/review-feedback.md)).
-- Les **automatisations** transforment un événement (un ticket étiqueté, une CI rouge, une heure de la journée, un incident de production venu de Sentry) en carte brouillon ; les **déclencheurs CI/CD** lancent votre pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) quand un agent ouvre la PR d'une tâche ou quand elle est fusionnée, puis **surveillent le déploiement** (health check et métriques Prometheus comparés à leur niveau d'avant) et proposent, ou lancent, un **rollback** vers la dernière exécution réussie ; un mauvais verdict donne un **rapport d'incident** (les chiffres, puis quelques phrases de votre modèle), une notification et, sur demande, une **PR de revert** du commit déployé sur votre forge.
+- Les **automatisations** transforment un événement (un ticket étiqueté, une CI rouge, une heure de la journée ou une expression cron, un incident de production venu de Sentry) en carte brouillon, ou en chaîne de cartes qui démarrent l'une après l'autre, toutes les planifiées réunies dans Paramètres > Planification ; les **déclencheurs CI/CD** lancent votre pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) quand un agent ouvre la PR d'une tâche ou quand elle est fusionnée, puis **surveillent le déploiement** (health check et métriques Prometheus comparés à leur niveau d'avant) et proposent, ou lancent, un **rollback** vers la dernière exécution réussie ; un mauvais verdict donne un **rapport d'incident** (les chiffres, puis quelques phrases de votre modèle), une notification et, sur demande, une **PR de revert** du commit déployé sur votre forge.
 - Marketplace MCP et serveurs MCP personnalisés avec descriptions d'outils épinglées ; chaque serveur du catalogue affiche un **score de sécurité** sur 100 (éditeur, permissions des outils, version épinglée, date de version, vulnérabilités connues via OSV, changement de mainteneurs, analyse statique du code lancé), les serveurs installés sont revérifiés chaque jour avec des alertes à acquitter, et un projet peut restreindre ce qui s'installe (`.workpilot/mcp-policy.json`) et faire tourner un serveur à score faible **confiné** dans le bac à sable de l'OS, avec seulement les hôtes qu'il liste sur le réseau, quel que soit le provider ; sur un projet du serveur, l'équipe laisse ses avis sur chaque serveur du catalogue ; le serveur MCP **workpilot-board** donne votre Kanban à Claude Code, Codex, Gemini CLI, Copilot, Cursor et d'autres.
 - Notifications sur Slack, Teams, Discord, Google Chat, webhooks, ntfy et Telegram.
 
 **Équipe**
 - **Mode serveur** : un serveur pour l'équipe, toutes les features partagées en direct, organisations isolées, rôles, groupes et administrateurs, connexion JWT, Microsoft Entra ou tout fournisseur OpenID Connect (Okta, Google, Keycloak…), mot de passe oublié réinitialisé depuis l'écran de connexion (par e-mail, ou par un lien qu'un administrateur émet), spec approuvée par une autre personne que l'auteur de la carte, par autant d'approbateurs que sa criticité en demande, approbations prêtées pendant une absence, un second groupe d'approbateurs prévenu quand un plan attend trop, et chaque action du journal rattachée à la connexion sous laquelle elle a été faite, connexions refusées et jobs lancés compris ; la consommation et les jours d'activité de chacun gardés une durée réglable, puis effacés, et l'activité par page (désactivée tant qu'une organisation ne l'active pas) ([ce qui est gardé, pour le registre RGPD](docs/server-usage-data.md)) ; hébergé là où chaque équipe le peut (un VPS en HTTPS, une machine du réseau local ou un seul ordinateur, au choix de `deploy/configure.py`), avec des quotas par organisation dont un budget mensuel de tokens, une page de santé pour l'opérateur, des métriques Prometheus et des spans OpenTelemetry des requêtes (sans personne dans les uns ni les autres) ([guide de mise en place et d'usage](docs/server-guide.md), [guide d'exploitation](docs/server-operations.md)).
-- **App mobile** pour iOS et Android : onglets par projet, une boîte « Pour vous » sur tous les projets, recherche, filtres et actions rapides sur le tableau, une mise en page tablette, chat d'équipe, interroger le tableau, votre compte IA par défaut et votre utilisation, la vue d'ensemble de l'organisation pour les administrateurs, inscription sur invitation uniquement.
+- **App mobile** pour iOS et Android : onglets par projet, une boîte « Pour vous » sur tous les projets, recherche, filtres et actions rapides sur le tableau, une mise en page tablette, chat d'équipe, interroger le tableau, les captures d'une carte avant et après, la recherche et l'import Jira, les tickets liés d'une tâche, les runs qu'un redémarrage du serveur a interrompus à reprendre, votre compte IA par défaut et votre utilisation, la vue d'ensemble de l'organisation pour les administrateurs, inscription sur invitation uniquement.
 
 **Coûts et suivi**
 - Budgets de coût appliqués pendant l'exécution : un budget du projet par période et un plafond par tâche, vérifiés avant chaque session d'agent sur tous les fournisseurs ; la tâche se met en pause à son plafond, peut passer à un modèle plus léger du même fournisseur, et une tâche qui dépense sans avancer est mise en pause elle aussi.
@@ -356,10 +448,11 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 | **GitHub Copilot** | Connexion GitHub (abonnement Copilot) |
 | **Windsurf** | Clé d'API, ou la clé de l'IDE Windsurf installé |
 | **OpenRouter**, **Hugging Face** | Clé d'API : des centaines de modèles derrière une seule passerelle, la liste en direct limitée aux modèles qui appellent des outils, prix et fenêtre lus chez la passerelle ([passerelles](docs/architecture/gateway-providers.md)) |
+| **Azure OpenAI** | L'endpoint de la ressource, sa clé et les noms de ses déploiements ; un compte par ressource, la clé n'étant envoyée qu'à son propre endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Modèles locaux** | Ollama, LM Studio ou llama.cpp, sans clé |
 | **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI** |
 
-Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
+Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI avec son endpoint ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
 
 ---
 
@@ -367,10 +460,12 @@ Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour
 
 Comment les pièces communiquent :
 
+<a href=".github/assets/showcase/architecture.fr-light.png">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/showcase/architecture.fr-dark.png">
   <img alt="Architecture : sur votre machine, l'application de bureau et le moteur Python travaillent sur votre dépôt git, un worktree par tâche ; le moteur parle aux fournisseurs d'IA, aux forges et outils de suivi et aux autres clients IA ; un serveur d'équipe optionnel partage le tableau avec l'application mobile" src=".github/assets/showcase/architecture.fr-light.png" width="100%">
 </picture>
+</a>
 
 Où elles vivent dans le dépôt :
 
@@ -413,7 +508,7 @@ Référence complète : [docs/CLI-USAGE.md](docs/CLI-USAGE.md) (en anglais).
 3. **Liste blanche dynamique de commandes** : seules les commandes de la stack détectée sont autorisées.
 4. **Instantanés et score de confiance** : avant chaque session d'agent, le worktree de la tâche est enregistré comme un commit git caché ; chaque session démarre avec un score de confiance de 100 que les anomalies font baisser, et sous un seuil la tâche se met en pause, ou la session s'arrête et son instantané est restauré. Le mode restreint et les limites par session sont dans Paramètres > Sandbox ; un instantané se restaure depuis la carte.
 
-Les clés d'API et les jetons sont chiffrés au repos avec le trousseau du système ; Paramètres > Comptes indique depuis quand chaque clé d'API a été enregistrée et suggère de la renouveler après 90 jours. Chaque version fournit les sommes de contrôle SHA256, un SBOM CycloneDX et une attestation de provenance de build par fichier.
+Les clés d'API et les jetons sont chiffrés au repos avec le trousseau du système (sous WSL sans trousseau, avec le DPAPI de Windows) ; Paramètres > Comptes indique depuis quand chaque clé d'API a été enregistrée et suggère de la renouveler après 90 jours. Chaque version fournit les sommes de contrôle SHA256, un SBOM CycloneDX et une attestation de provenance de build par fichier.
 
 Pour signaler une vulnérabilité, suivez [docs/SECURITY.md](docs/SECURITY.md), jamais un ticket public. Les règles que suivent les contributeurs et les agents de code sont dans [docs/rules/security.md](docs/rules/security.md).
 

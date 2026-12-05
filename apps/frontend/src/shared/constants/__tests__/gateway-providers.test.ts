@@ -1,20 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { detectProvider, getProviderBadgeColor, getProviderLabel } from "../../utils/provider-detection";
 import {
-	GATEWAY_PROVIDER_IDS,
 	GATEWAY_PROVIDERS,
 	gatewayMap,
-	gatewayProvider,
 	isGatewayProvider,
 } from "../gateway-providers";
 
 describe("model gateways", () => {
-	it("lists OpenRouter and Hugging Face with the backend's endpoints", () => {
-		expect(GATEWAY_PROVIDER_IDS).toEqual(["openrouter", "huggingface"]);
-		expect(gatewayProvider("openrouter")?.baseUrl).toBe("https://openrouter.ai/api/v1");
-		expect(gatewayProvider("huggingface")?.baseUrl).toBe("https://router.huggingface.co/v1");
-		expect(gatewayProvider("mistral")).toBeUndefined();
-	});
 
 	it("checks a key on an https account endpoint of the gateway itself", () => {
 		for (const gateway of GATEWAY_PROVIDERS) {

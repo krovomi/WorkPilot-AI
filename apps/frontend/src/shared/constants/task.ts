@@ -97,13 +97,6 @@ export const TASK_STATUS_PRIORITY: Record<TaskStatus, number> = {
 // Subtask Status
 // ============================================
 
-export const SUBTASK_STATUS_COLORS: Record<string, string> = {
-	pending: "bg-muted",
-	in_progress: "bg-info",
-	completed: "bg-success",
-	failed: "bg-destructive",
-};
-
 // ============================================
 // Execution Phases
 // ============================================
@@ -123,19 +116,6 @@ export const EXECUTION_PHASE_LABEL_KEYS: Record<ExecutionPhase, string> = {
 	qa_fixing: "tasks:execution.phases.fixing",
 	complete: "tasks:execution.phases.complete",
 	failed: "tasks:execution.phases.failed",
-};
-
-// Execution phase colors (for progress bars and indicators)
-export const EXECUTION_PHASE_COLORS: Record<string, string> = {
-	idle: "bg-muted text-muted-foreground",
-	planning: "bg-amber-500 text-amber-50",
-	coding: "bg-info text-info-foreground",
-	rate_limit_paused: "bg-orange-500 text-orange-50",
-	auth_failure_paused: "bg-red-500 text-red-50",
-	qa_review: "bg-purple-500 text-purple-50",
-	qa_fixing: "bg-warning text-warning-foreground",
-	complete: "bg-success text-success-foreground",
-	failed: "bg-destructive text-destructive-foreground",
 };
 
 // Execution phase badge colors (outline style)
@@ -232,14 +212,6 @@ export const TASK_CATEGORY_COLORS: Record<string, string> = {
 // Task Complexity
 // ============================================
 
-export const TASK_COMPLEXITY_LABELS: Record<string, string> = {
-	trivial: "Trivial",
-	small: "Small",
-	medium: "Medium",
-	large: "Large",
-	complex: "Complex",
-};
-
 export const TASK_COMPLEXITY_COLORS: Record<string, string> = {
 	trivial: "bg-success/10 text-success",
 	small: "bg-info/10 text-info",
@@ -251,13 +223,6 @@ export const TASK_COMPLEXITY_COLORS: Record<string, string> = {
 // ============================================
 // Task Impact
 // ============================================
-
-export const TASK_IMPACT_LABELS: Record<string, string> = {
-	low: "Low Impact",
-	medium: "Medium Impact",
-	high: "High Impact",
-	critical: "Critical Impact",
-};
 
 export const TASK_IMPACT_COLORS: Record<string, string> = {
 	low: "bg-muted text-muted-foreground",
@@ -288,14 +253,8 @@ export const TASK_PRIORITY_COLORS: Record<string, string> = {
 // Image/Attachment Constants
 // ============================================
 
-// Maximum image file size (10 MB)
-export const MAX_IMAGE_SIZE = 10 * 1024 * 1024;
-
 // Maximum number of images per task
 export const MAX_IMAGES_PER_TASK = 10;
-
-// Maximum number of referenced files per task
-export const MAX_REFERENCED_FILES = 20;
 
 // Allowed image MIME types
 export const ALLOWED_IMAGE_TYPES = [
@@ -307,21 +266,8 @@ export const ALLOWED_IMAGE_TYPES = [
 	"image/svg+xml",
 ] as const;
 
-// Allowed image file extensions (for display)
-export const ALLOWED_IMAGE_EXTENSIONS = [
-	".png",
-	".jpg",
-	".jpeg",
-	".gif",
-	".webp",
-	".svg",
-] as const;
-
 // Human-readable allowed types for error messages
 export const ALLOWED_IMAGE_TYPES_DISPLAY = "PNG, JPEG, GIF, WebP, SVG";
-
-// Attachments directory name within spec folder
-export const ATTACHMENTS_DIR = "attachments";
 
 // ============================================
 // JSON Error Markers

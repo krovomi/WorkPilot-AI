@@ -144,17 +144,6 @@ export const TERMINAL_PRESETS: Record<string, TerminalFontSettings> = {
 };
 
 interface TerminalFontSettingsStore extends TerminalFontSettings {
-	// Actions
-	setFontFamily: (fonts: string[]) => void;
-	setFontSize: (size: number) => void;
-	setFontWeight: (weight: number) => void;
-	setLineHeight: (height: number) => void;
-	setLetterSpacing: (spacing: number) => void;
-	setCursorStyle: (style: "block" | "underline" | "bar") => void;
-	setCursorBlink: (blink: boolean) => void;
-	setCursorAccentColor: (color: string) => void;
-	setScrollback: (scrollback: number) => void;
-
 	// Bulk actions
 	applyPreset: (presetName: string) => boolean;
 	resetToDefaults: () => void;
@@ -173,59 +162,6 @@ export const useTerminalFontSettingsStore = create<TerminalFontSettingsStore>()(
 		(set, get) => ({
 			// Initial state with OS-specific defaults
 			...getOSDefaults(),
-
-			// Font setters with validation
-			setFontFamily: (fontFamily) => {
-				if (isValidFontFamily(fontFamily)) {
-					set({ fontFamily });
-				}
-			},
-
-			setFontSize: (fontSize) => {
-				if (isValidFontSize(fontSize)) {
-					set({ fontSize });
-				}
-			},
-
-			setFontWeight: (fontWeight) => {
-				if (isValidFontWeight(fontWeight)) {
-					set({ fontWeight });
-				}
-			},
-
-			setLineHeight: (lineHeight) => {
-				if (isValidLineHeight(lineHeight)) {
-					set({ lineHeight });
-				}
-			},
-
-			setLetterSpacing: (letterSpacing) => {
-				if (isValidLetterSpacing(letterSpacing)) {
-					set({ letterSpacing });
-				}
-			},
-
-			// Cursor setters with validation
-			setCursorStyle: (cursorStyle) => {
-				if (isValidCursorStyle(cursorStyle)) {
-					set({ cursorStyle });
-				}
-			},
-
-			setCursorBlink: (cursorBlink) => set({ cursorBlink }),
-
-			setCursorAccentColor: (cursorAccentColor) => {
-				if (isValidHexColor(cursorAccentColor)) {
-					set({ cursorAccentColor });
-				}
-			},
-
-			// Performance setter with validation
-			setScrollback: (scrollback) => {
-				if (isValidScrollback(scrollback)) {
-					set({ scrollback });
-				}
-			},
 
 			// Bulk actions with validation
 			applyPreset: (presetName: string): boolean => {

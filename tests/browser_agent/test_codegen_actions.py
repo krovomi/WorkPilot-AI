@@ -423,3 +423,17 @@ def test_csharp_and_ruby_literals_read_back_exactly(text: str) -> None:
     assert cs_decode(cs_literal(text)) == text
     assert ruby_decode(ruby_literal(text)) == text
     assert "#{" not in ruby_literal(text).replace("\\#", "")
+
+
+def test_a_cypress_fill_not_keyed_into_the_data_types_its_own_value() -> None:
+    from browser_agent.codegen import _cy_action
+
+    # export_recording keys every typed value into the fixture; a step that
+    # reaches the generator without its key still types what was recorded.
+    [step] = Recording.from_dict(
+        {"steps": [{"id": "s1", "kind": "fill", "selectors": CSS, "value": "{enter}"}]}
+    ).steps
+
+    assert _cy_action(step, 'cy.get("#x")') == (
+        'cy.get("#x").clear().type("{enter}", { parseSpecialCharSequences: false });'
+    )

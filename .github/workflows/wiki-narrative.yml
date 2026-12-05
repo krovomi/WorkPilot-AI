@@ -39,7 +39,7 @@ jobs:
           node-version: '22'
 
       - name: Install Claude Code CLI
-        run: npm install -g @anthropic-ai/claude-code
+        run: npm install -g @anthropic-ai/claude-code@2.1.314
 
       - name: Run narrative + translate sync
         env:

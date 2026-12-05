@@ -44,6 +44,7 @@ ADDRESS_KEYS = (
     "WORKPILOT_HOSTING",
     "WORKPILOT_PUBLIC_BASE_URL",
     "WORKPILOT_PUBLIC_STREAM_URL",
+    "WORKPILOT_BIND_ADDRESS",
 )
 #: Generated on the first run only: a new master key would make every token
 #: stored on the server unreadable for good.
@@ -142,6 +143,9 @@ def addresses(hosting: Hosting, host: str) -> dict[str, str]:
         "WORKPILOT_PUBLIC_BASE_URL": f"{hosting.scheme}://{host}",
         # The proxy serves the stream on the same host (/stream/*).
         "WORKPILOT_PUBLIC_STREAM_URL": f"{stream}://{host}",
+        # The host's interface the published ports listen on: this computer
+        # only for a trial, every interface otherwise.
+        "WORKPILOT_BIND_ADDRESS": "127.0.0.1" if hosting.key == "local" else "0.0.0.0",
     }
 
 
@@ -195,12 +199,20 @@ def render_env(template: str, existing: str | None, values: dict[str, str]) -> s
 
 
 def write_private(path: Path, text: str) -> None:
-    """Write ``text`` readable by its owner only (no-op on Windows' ACLs)."""
-    path.write_text(text, encoding="utf-8")
+    """Write ``text`` readable by its owner only (no-op on Windows' ACLs).
+
+    The file is created owner-only, and an existing one is made so before
+    the secrets go in: at no moment are they in a file others can read.
+    """
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
-        os.chmod(path, 0o600)
-    except OSError:
-        pass
+        try:
+            os.fchmod(fd, 0o600)
+        except (AttributeError, OSError):
+            pass  # Windows: no fchmod, the folder's ACLs decide
+        os.write(fd, text.encode("utf-8"))
+    finally:
+        os.close(fd)
 
 
 def copy_example(directory: Path, example: str, target: str) -> bool:

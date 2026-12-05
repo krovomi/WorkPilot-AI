@@ -127,7 +127,8 @@ describe("watching", () => {
 		writeFileSync(path.join(project, "node_modules", "x.js"), "x\n");
 
 		await vi.waitFor(
-			() => expect(changes.map((c) => c.file_path)).toContain(path.join("src", "main.dart")),
+			// Written with "/" on every OS, as the repository spells it.
+			() => expect(changes.map((c) => c.file_path)).toContain("src/main.dart"),
 			{ timeout: 8000, interval: 100 },
 		);
 		const change = changes.find((c) => c.file_path.endsWith("main.dart"));

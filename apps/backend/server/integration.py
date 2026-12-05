@@ -101,10 +101,11 @@ _FORM_TYPES = frozenset({"application/x-www-form-urlencoded", "multipart/form-da
 async def _attach_principal(request: Request, claims: dict) -> bool:
     """Resolve tenant + permissions and put a Principal on ``request.state``.
 
-    False when the account was deactivated: an access token outlives that by
-    up to its lifetime, and deactivation must take effect on the next request,
-    not when the token expires. (An unknown account resolves to no
-    organization, hence no permission, below.)
+    False when the token names no account, or one that was deactivated: an
+    access token outlives that by up to its lifetime, and deactivation must
+    take effect on the next request, not when the token expires. The
+    platform role is the account's as it is now, not the one the token was
+    minted with, for the same reason.
     """
     from server.authz.engine import resolve_permissions
     from server.authz.principal import Principal
@@ -114,12 +115,16 @@ async def _attach_principal(request: Request, claims: dict) -> bool:
     from sqlalchemy import select
 
     user_id = claims["sub"]
-    platform_role = claims.get("role", "member")
 
     async with get_session_factory()() as db:
-        active = await db.scalar(select(User.is_active).where(User.id == user_id))
-        if active is False:
+        account = (
+            await db.execute(
+                select(User.is_active, User.role).where(User.id == user_id)
+            )
+        ).first()
+        if account is None or not account.is_active:
             return False
+        platform_role = account.role
         org_id = await resolve_org_id(
             db,
             user_id=user_id,
@@ -141,6 +146,7 @@ async def _attach_principal(request: Request, claims: dict) -> bool:
             delegations = await delegations_to(db, user_id=user_id, org_id=org_id)
 
     request.state.org_id = org_id
+    request.state.user_role = platform_role
     request.state.principal = Principal(
         id=user_id,
         email=claims.get("email", ""),
@@ -434,6 +440,7 @@ def mount_server_mode(app: FastAPI) -> bool:
         ("server.routers.usage_report", "usage_report"),
         ("server.routers.usage_budgets", "usage_budgets"),
         ("server.routers.needs_you", "needs-you"),
+        ("server.routers.interrupted_runs", "interrupted-runs"),
         ("server.routers.access_tokens", "access-tokens"),
         ("server.routers.ai_accounts", "ai-accounts"),
         ("server.routers.admin", "admin"),

@@ -11,7 +11,11 @@ import type { MultiRepoOrchestration } from "../../../shared/types";
 const loadProjects = vi.hoisted(() => vi.fn());
 vi.mock("../project-store", () => ({ loadProjects }));
 
-import { setupMultiRepoListeners, useMultiRepoStore } from "../multi-repo-store";
+import {
+	openMultiRepoDialog,
+	setupMultiRepoListeners,
+	useMultiRepoStore,
+} from "../multi-repo-store";
 
 function orchestration(id: string, projectId = "p1"): MultiRepoOrchestration {
 	return {
@@ -157,5 +161,80 @@ describe("multi-repo store", () => {
 			["002-b", "pending"],
 			["001-a", "executing"],
 		]);
+	});
+});
+
+describe("multi-repo store, navigation and runs", () => {
+	const store = () => useMultiRepoStore.getState();
+
+	it("drops the list of a project the dialog left meanwhile", async () => {
+		let answer: (v: unknown) => void = () => undefined;
+		api.listMultiRepoOrchestrations.mockReturnValueOnce(
+			new Promise((r) => {
+				answer = r;
+			}),
+		);
+		openMultiRepoDialog("p1");
+		api.listMultiRepoOrchestrations.mockResolvedValueOnce({ success: false });
+		await store().openDialog("p2");
+		answer({ success: true, data: [orchestration("001-a")] });
+		await vi.waitFor(() => expect(api.listMultiRepoOrchestrations).toHaveBeenCalledTimes(2));
+		expect(store()).toMatchObject({ projectId: "p2", orchestrations: [], view: "new" });
+	});
+
+	it("moves between the list, the form and a run, and closes", () => {
+		useMultiRepoStore.setState({ isDialogOpen: true, error: "errors.x", taskDescription: "draft" });
+		store().showDetail("001-a");
+		expect(store()).toMatchObject({ view: "detail", activeId: "001-a", error: null });
+		store().showList();
+		expect(store()).toMatchObject({ view: "list", activeId: null });
+		store().setTaskDescription("Add auth");
+		store().showNew();
+		expect(store()).toMatchObject({ view: "new", taskDescription: "", pickedRepos: [] });
+		store().closeDialog();
+		expect(store().isDialogOpen).toBe(false);
+	});
+
+	it("launches nothing without a project", async () => {
+		await store().launch();
+		expect(api.createMultiRepoOrchestration).not.toHaveBeenCalled();
+	});
+
+	it("shows why a created run did not start", async () => {
+		useMultiRepoStore.setState({ projectId: "p1" });
+		api.createMultiRepoOrchestration.mockResolvedValue({ success: true, data: orchestration("001-a") });
+		api.startMultiRepoOrchestration.mockResolvedValueOnce({ success: false, error: "errors.busy" });
+		await store().launch();
+		expect(store()).toMatchObject({ error: "errors.busy", view: "detail", busy: false });
+		api.startMultiRepoOrchestration.mockResolvedValueOnce({ success: false });
+		await store().launch();
+		expect(store().error).toBe("errors.startFailed");
+	});
+
+	it("starts and stops a run of the project on screen only", async () => {
+		await store().start("001-a");
+		await store().stop("001-a");
+		expect(api.startMultiRepoOrchestration).not.toHaveBeenCalled();
+		expect(api.stopMultiRepoOrchestration).not.toHaveBeenCalled();
+
+		useMultiRepoStore.setState({ projectId: "p1" });
+		api.startMultiRepoOrchestration.mockResolvedValueOnce({ success: true });
+		await store().start("001-a");
+		expect(store().error).toBeNull();
+		api.startMultiRepoOrchestration.mockResolvedValueOnce({ success: false, error: "errors.conflict" });
+		await store().start("001-a");
+		expect(store().error).toBe("errors.conflict");
+		api.startMultiRepoOrchestration.mockResolvedValueOnce({ success: false });
+		await store().start("001-a");
+		expect(store().error).toBe("errors.startFailed");
+		await store().stop("001-a");
+		expect(api.stopMultiRepoOrchestration).toHaveBeenCalledWith("p1", "001-a");
+	});
+
+	it("has nothing to follow without the update channel", () => {
+		const saved = api.onMultiRepoUpdated;
+		(api as { onMultiRepoUpdated?: unknown }).onMultiRepoUpdated = undefined;
+		expect(() => setupMultiRepoListeners()()).not.toThrow();
+		api.onMultiRepoUpdated = saved;
 	});
 });

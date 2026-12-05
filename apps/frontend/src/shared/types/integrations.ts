@@ -77,7 +77,8 @@ export interface AzureDevOpsWorkItem {
 	createdDate?: string;
 	areaPath?: string;
 	iterationPath?: string;
-	url?: string;
+	url?: string; // The REST address (`_apis/wit/workItems/<id>`)
+	webUrl?: string | null; // The page people open in Azure Boards
 	repository?: string; // Repository name where the work item is associated
 	acceptanceCriteria?: string; // HTML from Microsoft.VSTS.Common.AcceptanceCriteria
 }
@@ -116,6 +117,8 @@ export interface JiraWorkItem {
 	title: string;
 	description?: string;
 	state: string; // e.g., 'To Do', 'In Progress', 'Done'
+	/** Jira's status category, the same in every language: new, indeterminate or done. */
+	stateCategory?: "new" | "indeterminate" | "done" | null;
 	workItemType: string; // e.g., 'Bug', 'Task', 'Story', 'Epic'
 	assignedTo?: string;
 	tags: string[]; // labels
@@ -124,6 +127,66 @@ export interface JiraWorkItem {
 	projectKey?: string;
 	url?: string;
 	acceptanceCriteria?: string; // Plain text from autodetected Jira custom field
+	updatedDate?: string | null;
+	/** The issue's components (a project's sub-parts). */
+	components?: string[];
+	/** Story points, when the site has the field and the issue sets them. */
+	storyPoints?: number | null;
+	/** The issue's sprints, oldest first. */
+	sprints?: JiraSprintRef[];
+	/** The parent issue: the epic of a story, the story of a sub-task. */
+	parent?: { key: string; summary: string; type: string } | null;
+	/** The issue's epic (its parent when that is an epic, or Data Center's epic link). */
+	epic?: { key: string; summary: string } | null;
+}
+
+/** A Jira sprint as an issue names it. */
+export interface JiraSprintRef {
+	id: number;
+	name: string;
+	state: "active" | "future" | "closed";
+	goal?: string;
+	startDate?: string;
+	endDate?: string;
+}
+
+/**
+ * A search in the Jira import panel, run by Jira (`src/connectors/jira/jql.py`):
+ * every part is optional and they all apply together.
+ */
+export interface JiraSearchQuery {
+	text?: string;
+	/** A JQL of the person's own, joined with the rest (its ORDER BY wins). */
+	jql?: string;
+	/** Assigned to the connected account. */
+	mine?: boolean;
+	/** In one of the board's open sprints. */
+	currentSprint?: boolean;
+	/** Not in a done status. */
+	openOnly?: boolean;
+	types?: string[];
+	statuses?: string[];
+	/** Where the next page starts, from the last page. */
+	cursor?: string;
+	maxResults?: number;
+}
+
+export interface JiraSearchPage {
+	items: JiraWorkItem[];
+	/** The next page's cursor, null at the last page. */
+	next: string | null;
+}
+
+/** The connected project's issue types and statuses, for the panel's filters. */
+export interface JiraProjectMeta {
+	issueTypes: Array<{ id: string; name: string }>;
+	statuses: Array<{ id: string; name: string; category: string }>;
+}
+
+/** Issues read again by key, and the keys Jira no longer knows. */
+export interface JiraIssuesByKey {
+	items: JiraWorkItem[];
+	missing: string[];
 }
 
 export interface JiraSyncStatus {
@@ -199,6 +262,13 @@ export interface GitHubSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * A local project's saved repository checked against its own git remotes
+	 * (`forge/project-forge-binding.ts`): the pull request and issue pages say
+	 * when the repository they show is not the project's own. None for a server
+	 * project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitHubImportResult {
@@ -307,6 +377,11 @@ export interface GitLabSyncStatus {
 	issueCount?: number;
 	lastSyncedAt?: string;
 	error?: string;
+	/**
+	 * Whether the GitLab project listed is the project's own (its git
+	 * remotes); absent for a server project.
+	 */
+	repoBinding?: import("./forge-binding").ForgeBinding;
 }
 
 export interface GitLabImportResult {

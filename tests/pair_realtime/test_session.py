@@ -65,17 +65,6 @@ class TestParticipants:
         room = PairRoom(room_id="r1")
         assert room.leave("ghost") is None
 
-    def test_set_role_changes_and_records(self) -> None:
-        room = PairRoom(room_id="r1")
-        room.join("u1", "Alice", role=Role.NAVIGATOR)
-        op = room.set_role("u1", Role.DRIVER)
-        assert op.kind == OperationKind.ROLE_CHANGE
-        assert room.participants()[0].role == Role.DRIVER
-
-    def test_set_role_unknown_user_raises(self) -> None:
-        with pytest.raises(ValueError):
-            PairRoom(room_id="r1").set_role("ghost", Role.DRIVER)
-
 
 class TestOperations:
     def test_submit_edit(self) -> None:
@@ -277,3 +266,20 @@ class TestSerialisation:
 
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])
+
+
+class TestSlowSubscriber:
+    @pytest.mark.asyncio
+    async def test_a_subscriber_whose_queue_is_full_is_dropped(self) -> None:
+        room = PairRoom(room_id="r1")
+        stream = room.subscribe(queue_buffer=1)
+        first = asyncio.create_task(stream.__anext__())
+        await asyncio.sleep(0)  # registered, waiting on its queue
+        assert len(room._subscribers) == 1
+
+        room.submit_chat("u1", "a")  # fills the one-slot queue
+        room.submit_chat("u1", "b")  # does not fit: the subscriber is dropped
+
+        assert room._subscribers == {}
+        assert (await asyncio.wait_for(first, 2.0)).payload["text"] == "a"
+        await stream.aclose()

@@ -329,11 +329,11 @@ describe("deleting and undo", () => {
 		api.deleteTask.mockResolvedValue({ success: false, error: "busy" });
 		expect(await deleteTask("t2")).toEqual({ success: false, error: "busy" });
 		api.deleteTask.mockResolvedValue({ success: false });
-		expect((await deleteTask("t2")).error).toBe("Failed to delete task");
+		expect(await deleteTask("t2")).toEqual({ success: false, error: undefined });
 		api.deleteTask.mockRejectedValue(new Error("x"));
 		expect(await deleteTask("t2")).toEqual({ success: false, error: "x" });
 		api.deleteTask.mockRejectedValue(0);
-		expect((await deleteTask("t2")).error).toBe("Unknown error");
+		expect(await deleteTask("t2")).toEqual({ success: false, error: undefined });
 		expect(store().tasks.map((t) => t.id)).toEqual(["t2"]);
 	});
 
@@ -342,11 +342,14 @@ describe("deleting and undo", () => {
 			tasks: [task("a"), task("b"), task("c")],
 			selectedTaskId: "a",
 		});
-		api.deleteTask.mockImplementation(async (id: string) => ({ success: id !== "b" }));
+		api.deleteTask.mockImplementation(async (id: string) =>
+			id === "b" ? { success: false, error: "busy" } : { success: true },
+		);
 		expect(await deleteTasks(["a", "b"])).toEqual({
 			success: false,
-			error: "Failed to delete 1 task(s)",
+			error: "busy",
 			failedIds: ["b"],
+			failures: [{ id: "b", title: "b", error: "busy" }],
 		});
 		expect(store().tasks.map((t) => t.id)).toEqual(["b", "c"]);
 		expect(store().selectedTaskId).toBeNull();
@@ -355,10 +358,30 @@ describe("deleting and undo", () => {
 			error: "Task backup not found or expired",
 		});
 
-		api.deleteTask.mockRejectedValue(new Error("x"));
-		expect(await deleteTasks(["c"])).toEqual({ success: false, error: "x" });
+		// A throwing call is that card's failure; the next card is still tried.
+		api.deleteTask.mockRejectedValueOnce(new Error("x")).mockResolvedValueOnce({ success: true });
+		expect(await deleteTasks(["c", "a"])).toMatchObject({
+			success: false,
+			error: "x",
+			failures: [{ id: "c", error: "x" }],
+		});
+		expect(store().tasks.map((t) => t.id)).toEqual(["b", "c"]);
 		api.deleteTask.mockRejectedValue("x");
-		expect((await deleteTasks(["c"])).error).toBe("Unknown error");
+		expect(await deleteTasks(["gone"])).toMatchObject({
+			error: undefined,
+			failures: [{ id: "gone", title: "gone", error: undefined }],
+		});
+	});
+
+	it("keeps what changed on the board while a task was being deleted", async () => {
+		useTaskStore.setState({ tasks: [task("a"), task("b")], selectedTaskId: "a" });
+		api.deleteTask.mockImplementation(async () => {
+			useTaskStore.setState({ tasks: [...store().tasks, task("new")] });
+			return { success: true };
+		});
+		expect(await deleteTasks(["a"])).toEqual({ success: true });
+		expect(store().tasks.map((t) => t.id)).toEqual(["b", "new"]);
+		expect(store().selectedTaskId).toBeNull();
 	});
 
 	it("restores a deleted task by creating it again", async () => {
@@ -619,7 +642,7 @@ describe("board helpers", () => {
 	it("selects, spotlights and filters tasks", () => {
 		useTaskStore.setState({ tasks: [task("t1"), task("t2", { status: "done" })] });
 		store().selectTask("t2");
-		expect(store().getSelectedTask()?.id).toBe("t2");
+		expect(store().selectedTaskId).toBe("t2");
 		store().jumpToTask("t1");
 		expect(store().jumpToTaskId).toBe("t1");
 		store().clearJump();
@@ -642,7 +665,7 @@ describe("board helpers", () => {
 		expect(store().taskOrder?.done).toBeUndefined();
 	});
 
-	it("reports when the order cannot be saved or cleared", () => {
+	it("reports when the order cannot be saved", () => {
 		useTaskStore.setState({ taskOrder: { backlog: ["a"] } as never });
 		const storage = localStorage as unknown as {
 			_setShouldThrow: (v: boolean, e: Error | null) => void;
@@ -653,12 +676,6 @@ describe("board helpers", () => {
 		} finally {
 			storage._setShouldThrow(false, null);
 		}
-		vi.spyOn(localStorage, "removeItem").mockImplementation(() => {
-			throw new Error("x");
-		});
-		store().clearTaskOrder("p1");
-		expect(store().taskOrder).toEqual({ backlog: ["a"] });
-		expect(console.error).toHaveBeenCalledWith("Failed to clear task order:", expect.any(Error));
 	});
 });
 
@@ -687,6 +704,10 @@ describe("progress and review checks", () => {
 		expect(review({ subtasks: [] })).toBe(true);
 		expect(review({ subtasks: subtasks("pending") })).toBe(true);
 		expect(review({ subtasks: subtasks("pending", "completed") })).toBe(false);
+		// A subtask the agent marked blocked (a question, a manual step) is done:
+		// the build is handled and waits for review, it did not stop early.
+		expect(review({ subtasks: subtasks("blocked") })).toBe(false);
+		expect(review({ subtasks: subtasks("pending", "blocked") })).toBe(false);
 	});
 });
 

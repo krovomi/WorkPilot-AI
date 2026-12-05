@@ -1,10 +1,10 @@
 import { AlertTriangle, Globe, Play, RotateCcw, Search, Square } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSharedAnalysisReport } from "../../hooks/useSharedAnalysisReport";
 import { SharedReportNote } from "../analyses/SharedReportNote";
-import { setupI18nAgentListeners, useI18nAgentStore } from "../../stores/i18n-agent-store";
+import { useI18nAgentStore } from "../../stores/i18n-agent-store";
 import type { I18nIssue, I18nReport } from "../../../shared/types/i18n-agent";
 import { useProjectStore } from "../../stores/project-store";
 import {
@@ -41,8 +41,6 @@ interface I18nReportViewProps {
 /** Hard-coded UI text and catalog gaps, across every stack's catalog format. */
 export function I18nReportView({ projectPath }: I18nReportViewProps): React.ReactElement {
 	const { t } = useTranslation(["i18nAgent", "navigation"]);
-
-	useEffect(() => setupI18nAgentListeners(), []);
 
 	const phase = useI18nAgentStore((s) => s.phase);
 	const status = useI18nAgentStore((s) => s.status);

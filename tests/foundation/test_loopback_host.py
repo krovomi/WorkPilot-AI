@@ -21,9 +21,19 @@ async def _socket(websocket):
     await websocket.close()
 
 
-def _client(extra_origins=()) -> TestClient:
-    app = Starlette(routes=[Route("/", _hello), WebSocketRoute("/ws", _socket)])
-    app.add_middleware(LoopbackHostOnly, extra_origins=extra_origins)
+APP_ORIGINS = ("http://localhost:5173", "app://.")
+
+
+def _client(extra_origins=(), allowed_origins=APP_ORIGINS) -> TestClient:
+    app = Starlette(
+        routes=[
+            Route("/", _hello, methods=["GET", "POST"]),
+            WebSocketRoute("/ws", _socket),
+        ]
+    )
+    app.add_middleware(
+        LoopbackHostOnly, extra_origins=extra_origins, allowed_origins=allowed_origins
+    )
     return TestClient(app, base_url="http://127.0.0.1")
 
 
@@ -102,6 +112,60 @@ def test_a_socket_to_another_host_is_closed():
     assert closed.value.code == 1008
 
 
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {},
+        {"sec-fetch-mode": "cors"},
+        {"sec-fetch-site": "none"},
+        {"sec-fetch-site": "same-origin"},
+        {"origin": "http://localhost:5173"},
+        {"origin": "HTTP://LOCALHOST:5173/", "sec-fetch-site": "same-site"},
+        {"origin": "app://."},
+        {"origin": "http://devbox.lan:5173"},
+        {"origin": "http://127.0.0.1:9000", "host": "127.0.0.1:9000"},
+    ],
+)
+def test_a_request_from_the_apps_side_is_answered(headers):
+    client = _client(extra_origins=["http://devbox.lan:5173"])
+
+    for method in ("GET", "POST"):
+        response = client.request(method, "/", headers=headers)
+        assert (response.status_code, response.text) == (200, "hello")
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"origin": "https://example.com"},
+        {"origin": "null"},
+        {"origin": "file://"},
+        {"origin": "http://localhost:5174"},
+        {"origin": "http://127.0.0.1:9000", "host": "127.0.0.1:9001"},
+        {"origin": "ftp://127.0.0.1:9000", "host": "127.0.0.1:9000"},
+        {"origin": "http://localhost:5173.example.com"},
+        {"sec-fetch-site": "cross-site"},
+        {"sec-fetch-site": "same-site"},
+    ],
+)
+def test_a_request_a_page_of_another_origin_sent_is_refused(headers):
+    client = _client(allowed_origins=("http://localhost:5173",))
+
+    for method in ("GET", "POST"):
+        response = client.request(method, "/", headers=headers)
+        assert (response.status_code, response.text) == (403, "Forbidden origin")
+
+
+def test_a_socket_from_a_page_of_another_origin_is_closed():
+    with pytest.raises(WebSocketDisconnect) as closed:
+        with _client().websocket_connect(
+            "/ws", headers={"origin": "https://example.com"}
+        ):
+            pass
+
+    assert closed.value.code == 1008
+
+
 def test_host_name_and_origin_hosts():
     assert host_name(" Example.COM:80 ") == "example.com"
     assert host_name("[fe80::1]:9000") == "fe80::1"
@@ -123,3 +187,20 @@ def test_the_local_api_refuses_another_host():
 
     assert refused.status_code == 421
     assert answered.status_code != 421
+
+
+def test_the_local_api_refuses_a_page_of_another_origin():
+    import provider_api
+
+    client = TestClient(provider_api.app, base_url="http://127.0.0.1")
+
+    refused = client.post("/api/hooks/stats", headers={"origin": "https://example.com"})
+    blind = client.get("/api/hooks/stats", headers={"sec-fetch-site": "cross-site"})
+    # A project's dev server on a local port is not one of the API's pages.
+    dev_page = client.get(
+        "/api/hooks/stats", headers={"origin": "http://localhost:5173"}
+    )
+    answered = client.get("/api/hooks/stats")
+
+    assert {refused.status_code, blind.status_code, dev_page.status_code} == {403}
+    assert answered.status_code not in (403, 421)

@@ -72,10 +72,6 @@ class BuildResult:
         return bool(self.written or self.removed)
 
 
-def _sha256_text(text: str) -> str:
-    return hashlib.sha256(text.encode("utf-8")).hexdigest()
-
-
 def _sha256_file(path: Path) -> str:
     h = hashlib.sha256()
     with path.open("rb") as fh:
@@ -349,12 +345,9 @@ def _previous_pack_entries(out_root: Path) -> dict[str, dict]:
 def _owned_by(rel: Path, roots: set[str]) -> bool:
     """Whether ``rel`` belongs to one of the harness directories being built.
 
-    The lockfile is always owned — it is rewritten every run. Anything under a
-    directory no enabled harness claims is left alone, because this run has no
-    opinion about it.
+    Anything under a directory no enabled harness claims is left alone,
+    because this run has no opinion about it.
     """
-    if rel == LOCKFILE_RELPATH:
-        return True
     posix = rel.as_posix()
     return any(posix == root or posix.startswith(f"{root}/") for root in roots)
 
@@ -418,7 +411,9 @@ def apply_build(
     # ordinary cleanup.
     stale = {
         rel
-        for rel in _previously_emitted(out_root) - plan.all_paths()
+        # The lockfile is rewritten every run, never stale: a hand-edited one
+        # that lists itself must not delete the copy this run has just written.
+        for rel in _previously_emitted(out_root) - plan.all_paths() - {LOCKFILE_RELPATH}
         if _owned_by(rel, enabled_paths)
     }
 

@@ -20,7 +20,6 @@ from runners.gitlab.glab_client import (
     GitLabClient,
     GitLabConfig,
     encode_project_path,
-    load_gitlab_config,
     validate_endpoint,
 )
 
@@ -58,7 +57,6 @@ class TestReading:
         gitlab.answer("GET", f"{mr}/commits", gitlab.Answer(body=[{"id": "c1"}]))
 
         assert client.get_mr(4) == {"iid": 4}
-        assert client.get_mr_diff(4) == "+a\n-b"
         assert client.get_mr_commits(4) == [{"id": "c1"}]
         assert gitlab.requests[0].headers["private-token"] == gitlab.token
 
@@ -68,55 +66,21 @@ class TestReading:
         assert client.get_current_user() == {"username": "ann"}
 
 
-class TestWriting:
-    def test_a_note_is_posted_on_the_mr(self, client, gitlab):
-        gitlab.answer(
-            "POST",
-            f"{gitlab.api}/merge_requests/4/notes",
-            gitlab.Answer(201, {"id": 9}),
-        )
-
-        assert client.post_mr_note(4, "Looks good") == {"id": 9}
-        assert gitlab.requests[0].body == {"body": "Looks good"}
-
-    def test_an_approval_sends_no_body(self, client, gitlab):
-        gitlab.answer(
-            "POST", f"{gitlab.api}/merge_requests/4/approve", gitlab.Answer(201, {})
-        )
-
-        client.approve_mr(4)
-
-        assert gitlab.requests[0].body is None
-
-    @pytest.mark.parametrize(
-        ("squash", "body"), [(False, None), (True, {"squash": True})]
-    )
-    def test_a_merge_asks_for_a_squash_only_when_wanted(
-        self, client, gitlab, squash, body
-    ):
-        gitlab.answer(
-            "PUT",
-            f"{gitlab.api}/merge_requests/4/merge",
-            gitlab.Answer(body={"state": "merged"}),
-        )
-
-        assert client.merge_mr(4, squash=squash) == {"state": "merged"}
-        assert gitlab.requests[0].body == body
-
-    def test_assignees_are_set(self, client, gitlab):
-        gitlab.answer("PUT", f"{gitlab.api}/merge_requests/4", gitlab.Answer(body={}))
-
-        client.assign_mr(4, [11, 12])
-
-        assert gitlab.requests[0].body == {"assignee_ids": [11, 12]}
-
-    def test_an_empty_answer_is_none(self, client, gitlab):
-        gitlab.answer("PUT", f"{gitlab.api}/merge_requests/4", gitlab.Answer(204))
-
-        assert client.assign_mr(4, []) is None
-
-
 class TestFailures:
+    def test_a_redirect_is_reported_not_followed(self, client, gitlab):
+        gitlab.answer(
+            "GET",
+            "/api/v4/user",
+            gitlab.Answer(302, {}, headers={"Location": gitlab.url + "/elsewhere"}),
+        )
+
+        with pytest.raises(GitLabAPIError) as raised:
+            client.get_current_user()
+
+        assert raised.value.status == 302
+        # The token went to the instance once, and nowhere else.
+        assert [r.path for r in gitlab.requests] == ["/api/v4/user"]
+
     def test_a_refusal_carries_gitlabs_status_and_message(self, client, gitlab):
         gitlab.answer(
             "GET",
@@ -276,29 +240,3 @@ class TestTheProjectConfig:
         folder.mkdir(parents=True)
         text = data if isinstance(data, str) else json.dumps(data)
         (folder / "config.json").write_text(text, encoding="utf-8")
-
-    def test_it_is_read_from_the_project(self, tmp_path):
-        self.write(
-            tmp_path,
-            {"token": "t0k", "project": "g/a", "instance_url": "https://git.corp"},
-        )
-
-        assert load_gitlab_config(tmp_path) == GitLabConfig(
-            "t0k", "g/a", "https://git.corp"
-        )
-
-    def test_the_instance_defaults_to_gitlab_com(self, tmp_path):
-        self.write(tmp_path, {"token": "t0k", "project": "g/a"})
-
-        assert load_gitlab_config(tmp_path).instance_url == "https://gitlab.com"
-
-    @pytest.mark.parametrize(
-        "data", [{"project": "g/a"}, {"token": "t0k"}, "{broken"], ids=str
-    )
-    def test_an_incomplete_or_broken_config_is_none(self, tmp_path, data):
-        self.write(tmp_path, data)
-
-        assert load_gitlab_config(tmp_path) is None
-
-    def test_a_project_without_a_config_is_none(self, tmp_path):
-        assert load_gitlab_config(tmp_path) is None

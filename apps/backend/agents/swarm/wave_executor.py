@@ -435,19 +435,3 @@ class WaveExecutor:
             except (OSError, ProcessLookupError):
                 pass
         self._running_processes.clear()
-
-    async def cancel_subtask(self, subtask_id: str) -> bool:
-        """Kill a specific subtask process.
-
-        Killed once: a second kill of a child that has died but is not yet
-        reaped makes `Popen.poll()` reap it under the event loop, which then
-        reports exit code 255 instead of the kill.
-        """
-        process = self._running_processes.pop(subtask_id, None)
-        if process:
-            try:
-                process.kill()
-                return True
-            except (OSError, ProcessLookupError):
-                return False
-        return False

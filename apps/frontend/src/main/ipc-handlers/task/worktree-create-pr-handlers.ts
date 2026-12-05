@@ -29,6 +29,7 @@ import {
 import { getBestAvailableProfileEnv } from "../../rate-limit-detector";
 import { getEffectiveSourcePath } from "../../updater/path-resolver";
 import { getIsolatedGitEnv } from "../../utils/git-isolation";
+import { taskHasCaptures } from "../../task-captures/attach";
 import { visualProofService } from "../../visual-proof-service";
 import { findTaskWorktree } from "../../worktree-paths";
 import { findTaskAndProject } from "./shared";
@@ -43,6 +44,8 @@ import {
 } from "./worktree-pr-helpers";
 import { PR_CREATION_TIMEOUT_MS } from "./worktree-handler-utils";
 import { triggerCicdAfterAgentPR } from "./worktree-pr-cicd";
+import { defaultWriteBackDeps, jiraPrOpened } from "../../jira-write-back";
+import { writeMetadata } from "./stack-handlers";
 
 export function registerWorktreeCreatePRHandlers(
 	pythonEnvManager: PythonEnvManager,
@@ -301,6 +304,14 @@ export function registerWorktreeCreatePRHandlers(
 										task.specId,
 										debug,
 									);
+									// A card imported from Jira: the PR linked from its
+									// issue, commented, moved (in the background, once).
+									void jiraPrOpened(
+										task,
+										project,
+										result.prUrl,
+										defaultWriteBackDeps(writeMetadata),
+									);
 									if (result.alreadyExists) {
 										debug(
 											"PR already exists, refreshed task status with existing PR URL",
@@ -317,7 +328,13 @@ export function registerWorktreeCreatePRHandlers(
 											debug,
 										});
 									}
-									if (options?.runVisualProof !== false) {
+									// A task with captures already has them in the PR's
+									// « Captures » section: no second launch of the app,
+									// no commit on its branch, no comment of its own.
+									if (
+										options?.runVisualProof !== false &&
+										!taskHasCaptures(project, task.specId)
+									) {
 										visualProof = await visualProofService.run({
 											taskId: task.id,
 											projectPath: project.path,

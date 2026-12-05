@@ -57,6 +57,8 @@ export function registerInvestigationHandlers(getMainWindow: () => BrowserWindow
 					issue.iid,
 					gitlabSpecDir(project, task.specId),
 				);
+				// The board reads its cards through a short cache: the new one is on it now.
+				projectStore.invalidateTasksCache(project.id);
 
 				progress(project.id, { phase: "complete", issueIid, progress: 100, message: "Investigation complete" });
 				const result: GitLabInvestigationResult = {

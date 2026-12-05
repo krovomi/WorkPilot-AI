@@ -120,13 +120,15 @@ function classifyLogLine(line: string): string {
 	return "";
 }
 
+/** Escape sequences as the server writes them: ESC, "[", parameters, a letter. */
+const ANSI_ESCAPE = new RegExp(`${String.fromCodePoint(27)}\\[[0-9;?]*[A-Za-z]`, "g");
+
 /** Clean ANSI escape codes from text */
 function cleanAnsiCodes(text: string): string {
-	// Remove ANSI escape codes (both actual escape codes and text representations like [32m)
-	return text
-		.replaceAll(/\\x1b\\[[0-9;]*m/g, "") 		// Actual ANSI escape codes
-		.replaceAll(/\[[0-9;]{0,20}m/g, "")  		// Text representations like [32m, [1m, etc.
-		.replaceAll(/\[[0-9;]{0,20}[A-Za-z]/g, ""); // Other ANSI sequences
+	// Remove ANSI escape codes, then what is left of one whose ESC was lost
+	// ([32m, [1A). Those always carry a number: a bracketed word such as
+	// [INFO] or [api] is the log's own text and keeps its first letter.
+	return text.replaceAll(ANSI_ESCAPE, "").replaceAll(/\[[0-9;]{1,20}[A-Za-z]/g, "");
 }
 
 /** Render log text with per-line color highlighting based on log level. */
@@ -168,11 +170,14 @@ export function AppEmulatorDialog() {
 	const services = config?.services;
 	const isMultiService = !!(services && services.length > 1);
 
-	// Reset tab when config changes (new project / retry)
-	useEffect(() => {
+	// Reset tab when config changes (new project / retry): a service tab of the
+	// previous detection would filter every line of the new one away.
+	const [tabsConfig, setTabsConfig] = useState(config);
+	if (tabsConfig !== config) {
+		setTabsConfig(config);
 		setActiveTab(null);
 		setSearchQuery("");
-	}, []);
+	}
 
 	// Auto-switch to Preview tab when the server becomes ready (web apps)
 	useEffect(() => {
@@ -193,10 +198,11 @@ export function AppEmulatorDialog() {
 		return null;
 	}, [activeTab, phase, isWeb, isMultiService, services]);
 
-	// Reset search when active tab changes
-	useEffect(() => {
+	// A filter typed for one tab does not carry over to another.
+	const selectTab = (tab: string) => {
+		setActiveTab(tab);
 		setSearchQuery("");
-	}, []);
+	};
 
 	const showPreview =
 		resolvedTab === PREVIEW_TAB && phase === "running" && isWeb && !!url;
@@ -242,11 +248,7 @@ export function AppEmulatorDialog() {
 					"projects:",
 					projects.length,
 				);
-				useAppEmulatorStore
-					.getState()
-					.setError(
-						`No project path found. Please select a project with a valid path first. (projectId: ${selectedProjectId || "none"}, projects: ${projects.length})`,
-					);
+				useAppEmulatorStore.getState().setError(t("appEmulator:errors.noProject"));
 			}
 		}
 	}, [
@@ -255,6 +257,7 @@ export function AppEmulatorDialog() {
 		selectedProject?.path,
 		selectedProjectId,
 		projects.length,
+		t,
 	]);
 
 	const handleStop = useCallback(() => {
@@ -345,7 +348,7 @@ export function AppEmulatorDialog() {
 										key={svc.label}
 										tone="amber"
 										pressed={resolvedTab === svc.label}
-										onClick={() => setActiveTab(svc.label)}
+										onClick={() => selectTab(svc.label)}
 									>
 										{svc.port > 0
 											? t("appEmulator:projectInfo.serviceWithPort", { name: svc.label, port: svc.port })
@@ -358,7 +361,7 @@ export function AppEmulatorDialog() {
 									<Chip
 										tone="blue"
 										pressed={resolvedTab === PREVIEW_TAB}
-										onClick={() => setActiveTab(PREVIEW_TAB)}
+										onClick={() => selectTab(PREVIEW_TAB)}
 									>
 										{t("appEmulator:tabs.preview")}
 									</Chip>
@@ -443,6 +446,7 @@ export function AppEmulatorDialog() {
 									{searchQuery && (
 										<button
 											type="button"
+											aria-label={t("appEmulator:output.clearSearch")}
 											onClick={() => setSearchQuery("")}
 											className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 										>
@@ -512,6 +516,7 @@ export function AppEmulatorDialog() {
 									{searchQuery && (
 										<button
 											type="button"
+											aria-label={t("appEmulator:output.clearSearch")}
 											onClick={() => setSearchQuery("")}
 											className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 										>

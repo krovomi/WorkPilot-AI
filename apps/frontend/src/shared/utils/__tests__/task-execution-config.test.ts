@@ -51,6 +51,14 @@ describe("isImportedTask", () => {
 		expect(isImportedTask(makeTask({ githubIssueNumbers: [12] }))).toBe(true);
 	});
 
+	it("is false for a task linked to a ticket by hand", () => {
+		expect(
+			isImportedTask(makeTask({ jiraIdentifier: "PROJ-1", trackerLinks: { jira: { linkedAt: "2026-12-05" } } })),
+		).toBe(false);
+		expect(isImportedTask(makeTask({ jiraIdentifier: "PROJ-1", trackerLinks: {} }))).toBe(true);
+		expect(isImportedTask(makeTask({ importSource: "jira", trackerLinks: { jira: {} } }))).toBe(true);
+	});
+
 	it("is false for a manual task", () => {
 		expect(isImportedTask(makeTask({ sourceType: "manual" }))).toBe(false);
 		expect(isImportedTask(makeTask(undefined))).toBe(false);

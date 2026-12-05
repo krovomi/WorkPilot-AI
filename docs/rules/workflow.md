@@ -113,7 +113,8 @@ positif se traite par la règle S1 de [`security.md`](security.md), jamais par `
   absents de `develop`. Pour la première de chaque pile, il fusionne `develop` dedans (un parent
   fusionné en squash est absorbé sans rejouer ses conflits), confie un conflit restant à Claude Code,
   pousse avec `PAT_TOKEN` pour que la CI tourne, puis fusionne quand **tous** les checks du commit
-  sont verts, avec la méthode choisie (`autopilot:squash|merge|rebase`, squash par défaut). Il
+  sont verts (seule exception : la revue IA de Copilot, `github-advanced-security`, quand le quota
+  Copilot l'a arrêtée avant toute relecture), avec la méthode choisie (`autopilot:squash|merge|rebase`, squash par défaut). Il
   remplace l'auto-merge natif par ces labels : le ruleset de `develop` n'exigeant aucun check,
   l'auto-merge GitHub fusionnerait une PR dès qu'elle ne conflicte plus, avant la CI. Blocages :
   `autopilot/conflit` (retiré seul au commit suivant) et `autopilot/rouge`. Secrets : `PAT_TOKEN`
@@ -157,7 +158,7 @@ commit vide pour relancer.
 
 Planchers et démarrage (plan du 29 octobre 2026, lot N2) :
 
-- **Couverture** : pytest `--fail-under=92` (`ci.yml`, `apps/backend` et `src/` ; `.coveragerc` mesure aussi les runners lancés en sous-processus), Vitest `coverage.thresholds`
+- **Couverture** : pytest `--fail-under=99.3` (`ci.yml`, `apps/backend` et `src/` ; `.coveragerc` mesure aussi les runners lancés en sous-processus), Vitest `coverage.thresholds`
   (`apps/frontend/vitest.config.ts`, mesuré sur Linux), Jest `coverageThreshold` de l'app
   mobile (`apps/mobile/package.json`, job `test` de `mobile.yml`). Ce sont des planchers sous le niveau
   mesuré : on les monte quand la suite grandit, on ne les baisse jamais pour merger.

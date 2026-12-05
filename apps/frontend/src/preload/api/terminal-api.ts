@@ -17,16 +17,7 @@ import type {
 	TerminalProfileChangedEvent,
 	TerminalWorktreeConfig,
 	TerminalWorktreeResult,
-	UsageSnapshot,
 } from "../../shared/types";
-
-/** Type for proactive swap notification events */
-interface ProactiveSwapNotification {
-	fromProfile: { id: string; name: string };
-	toProfile: { id: string; name: string };
-	reason: string;
-	usageSnapshot: UsageSnapshot;
-}
 
 export interface TerminalAPI {
 	// Terminal Operations
@@ -202,9 +193,6 @@ export interface TerminalAPI {
 		callback: (
 			allProfilesUsage: import("../../shared/types").AllProfilesUsage,
 		) => void,
-	) => () => void;
-	onProactiveSwapNotification: (
-		callback: (notification: ProactiveSwapNotification) => void,
 	) => () => void;
 }
 
@@ -704,21 +692,4 @@ export const createTerminalAPI = (): TerminalAPI => ({
 		};
 	},
 
-	onProactiveSwapNotification: (
-		callback: (notification: ProactiveSwapNotification) => void,
-	): (() => void) => {
-		const handler = (
-			_event: Electron.IpcRendererEvent,
-			notification: ProactiveSwapNotification,
-		): void => {
-			callback(notification);
-		};
-		ipcRenderer.on(IPC_CHANNELS.PROACTIVE_SWAP_NOTIFICATION, handler);
-		return () => {
-			ipcRenderer.removeListener(
-				IPC_CHANNELS.PROACTIVE_SWAP_NOTIFICATION,
-				handler,
-			);
-		};
-	},
 });

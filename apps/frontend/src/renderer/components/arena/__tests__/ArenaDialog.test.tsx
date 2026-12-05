@@ -831,7 +831,7 @@ describe("the routing recommendations", () => {
 		expect(screen.queryByText("Code Review")).toBeNull();
 		expect(screen.getByText("75% · High confidence")).toBeInTheDocument();
 		expect(screen.getByText("50% · Low confidence")).toBeInTheDocument();
-		expect(screen.getByText("Run 7 more battle(s) to improve recommendation confidence")).toBeInTheDocument();
+		expect(screen.getByText("Run 7 more battles to improve recommendation confidence")).toBeInTheDocument();
 	});
 
 	it("has nothing to recommend before the votes", async () => {

@@ -102,15 +102,6 @@ async def other_approvers(
     return found
 
 
-async def another_approver(
-    db: AsyncSession, *, project_id: str, org_id: str, user_id: str
-) -> bool:
-    """Whether someone other than ``user_id`` may approve on this project."""
-    return bool(
-        await other_approvers(db, project_id=project_id, org_id=org_id, user_id=user_id)
-    )
-
-
 async def may_approve_own(
     db: AsyncSession,
     *,

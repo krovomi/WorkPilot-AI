@@ -27,12 +27,19 @@ const state = vi.hoisted(() => ({
 	invalidated: [] as string[],
 }));
 
+// The Python the runner starts with: fixed, so the arguments do not depend on
+// the machine (Windows answers "py -3", one more argument).
+vi.mock("../../python-env-manager", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../../python-env-manager")>()),
+	getConfiguredPythonPath: () => "python3",
+}));
+
 vi.mock("node:child_process", async (importOriginal) => {
 	const real = await importOriginal<typeof import("node:child_process")>();
 	return {
 		...real,
 		spawn: (_command: string, args: string[], options: { cwd: string; env: Record<string, string> }) => {
-			const [, , , operation, params] = args;
+			const [operation, params] = args.slice(-2);
 			const call = { operation, params: JSON.parse(params), env: options.env, cwd: options.cwd };
 			state.calls.push(call);
 			const proc = Object.assign(new EventEmitter(), { stdout: new EventEmitter(), stderr: new EventEmitter() });
@@ -290,7 +297,8 @@ const BUG = {
 	workItemType: "Bug",
 	state: "Active",
 	priority: 1,
-	url: "https://dev.azure.com/o/_workitems/edit/42",
+	url: "https://dev.azure.com/o/_apis/wit/workItems/42",
+	webUrl: "https://dev.azure.com/o/Shop/_workitems/edit/42",
 	areaPath: "Shop\\Front",
 	iterationPath: "Shop\\Sprint 3",
 	tags: ["ui", "flaky"],
@@ -352,7 +360,7 @@ describe("importing work items", () => {
 			category: "bug_fix",
 			priority: "high",
 			azureDevOpsIdentifier: "ADO-42",
-			azureDevOpsUrl: BUG.url,
+			azureDevOpsUrl: BUG.webUrl,
 			azureDevOpsState: "Active",
 			azureDevOpsType: "Bug",
 			acceptanceCriteria: ["No flicker", "Same size"],

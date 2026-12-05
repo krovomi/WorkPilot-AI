@@ -101,7 +101,6 @@ def test_diagrams_of_a_module_a_file_and_nothing(tmp_path: Path) -> None:
     assert "Cart" in from_file.diagram_content and from_file.symbols_analyzed == 1
     assert "Order" in from_source.diagram_content
     assert empty.symbols_analyzed == 0
-    assert agent.get_history() == [module, from_file, from_source, empty]
 
 
 def test_a_file_deleted_while_its_folder_is_read_is_left_out(tmp_path: Path) -> None:
@@ -123,3 +122,13 @@ def test_a_file_deleted_while_its_folder_is_read_is_left_out(tmp_path: Path) -> 
     assert info.files == ["gone.py", "kept.py"]
     assert info.classes == []
     assert info.functions == ["kept"]
+
+
+def test_a_folder_that_cannot_be_listed_holds_no_source(tmp_path: Path) -> None:
+    from agents.documenter import _has_source
+
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+
+    assert _has_source(str(tmp_path / "pkg")) is True
+    assert _has_source(str(tmp_path / "removed")) is False

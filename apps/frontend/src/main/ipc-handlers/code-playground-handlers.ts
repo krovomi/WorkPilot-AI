@@ -37,10 +37,6 @@ export function registerCodePlaygroundHandlers(): void {
 		},
 	);
 
-	// Handle cancellation requests
-	ipcMain.on(IPC_CHANNELS.CODE_PLAYGROUND_CANCEL, () => {
-		codePlaygroundService.cancel();
-	});
 }
 
 /**

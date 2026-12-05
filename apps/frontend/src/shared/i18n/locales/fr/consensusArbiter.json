@@ -1,12 +1,28 @@
 {
 	"noData": "Aucun conflit détecté",
 	"title": "Arbitre de Consensus",
-	"consensusScore": "Score de consensus",
-	"disagreements": "Désaccords",
-	"agreements": "Accords",
-	"escalated": "escaladés",
 	"allConflictsResolved": "Tous les conflits sont résolus",
-	"conflictsRequireHumanDecision": "conflit(s) nécessitent une décision humaine",
+	"counts": "Désaccords : {{disagreements}} · Accords : {{agreements}} · Escaladés : {{escalated}}",
+	"humanDecision_one": "{{count}} conflit attend une décision humaine",
+	"humanDecision_other": "{{count}} conflits attendent une décision humaine",
+	"strategies": {
+		"highest_confidence": "confiance la plus haute",
+		"domain_authority": "autorité du domaine",
+		"majority_vote": "vote majoritaire",
+		"human_escalation": "confié à un humain",
+		"weighted_merge": "fusion pondérée"
+	},
+	"domains": {
+		"security": "Sécurité",
+		"performance": "Performance",
+		"qa": "QA",
+		"ux": "UX",
+		"architecture": "Architecture",
+		"database": "Base de données",
+		"devops": "DevOps",
+		"accessibility": "Accessibilité",
+		"cost": "Coût"
+	},
 	"resolved": "Résolu",
 	"pending": "En attente",
 	"summary": "Résumé",

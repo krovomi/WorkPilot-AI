@@ -47,6 +47,7 @@ import { readSettingsFile } from "../settings-utils";
 import { readClaudeAccountPlan } from "./claude-account-plan";
 import { getFullCredentialsFromKeychain } from "./credential-utils";
 import { gatewayMap } from "../../shared/constants/gateway-providers";
+import { AZURE_OPENAI_ID, AZURE_OPENAI_SETTINGS } from "../../shared/constants/azure-openai";
 
 /** A plan changes rarely; reading it once per account every 5 minutes is enough. */
 const PLAN_CACHE_TTL_MS = 5 * 60 * 1000;
@@ -70,6 +71,7 @@ const GLOBAL_API_KEY_SETTING: Readonly<Record<string, readonly string[]>> = {
 	deepseek: ["globalDeepSeekApiKey"],
 	grok: ["globalGrokApiKey"],
 	...gatewayMap((gateway) => [gateway.settingsKey]),
+	[AZURE_OPENAI_ID]: [AZURE_OPENAI_SETTINGS.apiKey],
 	meta: ["globalMetaApiKey", "globalMetaLlamaApiKey"],
 	aws: ["globalAWSApiKey"],
 };

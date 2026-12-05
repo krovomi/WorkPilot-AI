@@ -153,11 +153,6 @@ export function initSentryMain(): void {
 		sentryEnabledState = enabled;
 	});
 
-	// IPC handler for renderer to get Sentry config
-	ipcMain.handle(IPC_CHANNELS.GET_SENTRY_DSN, () => {
-		return cachedDsn;
-	});
-
 	ipcMain.handle(IPC_CHANNELS.GET_SENTRY_CONFIG, () => {
 		return {
 			dsn: cachedDsn,
@@ -169,20 +164,6 @@ export function initSentryMain(): void {
 	if (hasDsn) {
 		// noop
 	}
-}
-
-/**
- * Get current Sentry enabled state
- */
-export function isSentryEnabled(): boolean {
-	return sentryEnabledState;
-}
-
-/**
- * Set Sentry enabled state programmatically
- */
-export function setSentryEnabled(enabled: boolean): void {
-	sentryEnabledState = enabled;
 }
 
 /**

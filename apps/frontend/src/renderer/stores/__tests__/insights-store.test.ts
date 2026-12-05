@@ -186,10 +186,14 @@ describe("sessions", () => {
 	});
 
 	it("opens a new session and reloads the list", async () => {
+		store().appendStreamingContent("half an answer");
+		store().setStatus({ phase: "streaming", message: "x" });
 		api.newInsightsSession.mockResolvedValue({ success: true, data: session("n") });
 		api.listInsightsSessions.mockResolvedValue({ success: true, data: [{ id: "n" }] });
 		await newSession("p1");
 		expect(store().session?.id).toBe("n");
+		// The answer that was streaming stays with the chat that asked.
+		expect(store()).toMatchObject({ streamingContent: "", status: { phase: "idle" }, streamLeft: true });
 		expect(store().sessions).toEqual([{ id: "n" }]);
 		api.newInsightsSession.mockResolvedValue({ success: false });
 		await newSession("p1");
@@ -291,6 +295,28 @@ describe("setupInsightsListeners", () => {
 		expect(store().status.phase).toBe("thinking");
 		on.error("p1", "down");
 		expect(store().status).toEqual({ phase: "error", error: "down" });
+	});
+
+	it("keeps the rest of an answer out of the chat opened while it streamed", async () => {
+		on.chunk("p1", { type: "text", content: "pytest, as" });
+		api.newInsightsSession.mockResolvedValue({ success: true, data: session("n") });
+		await newSession("p1");
+
+		on.chunk("p1", { type: "text", content: " the README says." });
+		on.chunk("p1", { type: "done" });
+		on.status("p1", { phase: "complete" });
+		on.error("p1", "late");
+		expect(store()).toMatchObject({
+			session: { id: "n", messages: [] },
+			streamingContent: "",
+			status: { phase: "idle" },
+		});
+
+		// The new chat's own question streams again.
+		sendMessage("p1", "Is there a cart page?");
+		on.chunk("p1", { type: "text", content: "Yes." });
+		on.chunk("p1", { type: "done" });
+		expect(store().session?.messages.map((m) => m.content)).toEqual(["Is there a cart page?", "Yes."]);
 	});
 
 	it("does not mix another project's answer into the one on screen", () => {

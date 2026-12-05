@@ -221,6 +221,70 @@ describe("ApiKeyAccounts", () => {
 		);
 	});
 
+	it("adds an Azure OpenAI account with its resource and deployments", async () => {
+		snapshot = { accounts: [], defaults: {}, mainKeys: [] };
+		render(<ApiKeyAccounts provider="azure-openai" providerName="Azure OpenAI" />);
+		await screen.findByText("No account yet.");
+		fireEvent.click(screen.getByRole("button", { name: "Add an account" }));
+		const submit = screen.getByRole("button", { name: "Add and test" });
+		fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Prod" } });
+		fireEvent.change(screen.getByLabelText("API key"), { target: { value: "azure-test-0000" } });
+		expect(submit).toBeDisabled();
+		expect(screen.getByLabelText("Deployments")).toHaveAccessibleDescription(/a new endpoint takes a new key/);
+		fireEvent.change(screen.getByLabelText("Endpoint of the Azure OpenAI resource"), {
+			target: { value: " https://res.openai.azure.com " },
+		});
+		fireEvent.change(screen.getByLabelText("Deployments"), { target: { value: "gpt-5, gpt-5-mini" } });
+		fireEvent.click(submit);
+		await waitFor(() =>
+			expect(bridge.saveAiAccount).toHaveBeenCalledWith({
+				provider: "azure-openai",
+				name: "Prod",
+				apiKey: "azure-test-0000",
+				endpoint: "https://res.openai.azure.com",
+				deployments: "gpt-5, gpt-5-mini",
+			}),
+		);
+	});
+
+	it("shows an Azure OpenAI account's resource and deployments, and edits them", async () => {
+		const prod = {
+			...PERSO,
+			id: "z1",
+			provider: "azure-openai",
+			name: "Prod",
+			endpoint: "https://res.openai.azure.com/openai/v1",
+			deployments: ["gpt-5", "o4-mini"],
+		};
+		const bare = { ...PERSO, id: "z2", provider: "azure-openai", name: "Bare", deployments: [] };
+		snapshot = { accounts: [prod, bare], defaults: {}, mainKeys: [] };
+		render(<ApiKeyAccounts provider="azure-openai" providerName="Azure OpenAI" />);
+		await screen.findByText("Prod");
+		expect(within(row("z1")).getByText(/res\.openai\.azure\.com · gpt-5, o4-mini/)).toBeInTheDocument();
+		expect(within(row("z2")).queryByText(/azure\.com|gpt-5/)).not.toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Edit Bare" }));
+		expect(screen.getByLabelText("Endpoint of the Azure OpenAI resource")).toHaveValue("");
+		expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		fireEvent.click(screen.getByRole("button", { name: "Edit Prod" }));
+		expect(screen.getByLabelText("Endpoint of the Azure OpenAI resource")).toHaveValue(
+			"https://res.openai.azure.com/openai/v1",
+		);
+		expect(screen.getByLabelText("Deployments")).toHaveValue("gpt-5, o4-mini");
+		fireEvent.change(screen.getByLabelText("Deployments"), { target: { value: "gpt-5" } });
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() =>
+			expect(bridge.saveAiAccount).toHaveBeenCalledWith({
+				id: "z1",
+				provider: "azure-openai",
+				name: "Prod",
+				apiKey: undefined,
+				endpoint: "https://res.openai.azure.com/openai/v1",
+				deployments: "gpt-5",
+			}),
+		);
+	});
+
 	it("deletes an account after confirmation, warning when it is the default", async () => {
 		snapshot = { ...snapshot, defaults: { openai: "a1" } };
 		confirmAction.mockResolvedValueOnce(false).mockResolvedValueOnce(true);

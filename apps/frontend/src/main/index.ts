@@ -58,7 +58,8 @@ import {
 import type { AppSettings, AuthFailureInfo } from "../shared/types";
 import { AgentManager } from "./agent";
 import { getAppLanguage, initAppLanguage } from "./app-language";
-import { setupErrorLogging } from "./app-logger";
+import { appLog, setupErrorLogging } from "./app-logger";
+import { repairRegisteredProjects } from "./forge/copied-repo-repair";
 import { initializeAppUpdater, stopPeriodicUpdates } from "./app-updater";
 import { backendReloadArgs } from "./backend-reload-args";
 import { isProfileAuthenticated } from "./claude-profile/profile-utils";
@@ -72,16 +73,17 @@ import {
 	preWarmToolCache,
 } from "./cli-tool-manager";
 import {
-	pauseRunningTasksForShutdown,
-	resumeTasksInterruptedByAppExit,
-} from "./ipc-handlers/task/interrupted-runs";
+	offerInterruptedTasksAtLaunch,
+	offerServerInterruptedTasks,
+} from "./ipc-handlers/task/interrupted-prompt";
+import { pauseRunningTasksForShutdown } from "./ipc-handlers/task/interrupted-runs";
 import { getSourceEnvPath } from "./ipc-handlers/settings-handlers";
 import { stopAllPrFollowups } from "./ipc-handlers/task/pr-followup-handlers";
 import { stopSplitMergeWatch } from "./ipc-handlers/task/split-merge-watch";
 import { stopMergedWatch } from "./worktree-purge/merged-watch";
 import { initializeUsageMonitorForwarding } from "./ipc-handlers/terminal-handlers";
 import { setupIpcHandlers } from "./ipc-setup";
-import { loadPersistedState, restoreSession } from "./server-connection";
+import { loadPersistedState, onServerSignedIn, restoreSession } from "./server-connection";
 import {
 	enforceWebviewPreferences,
 	isPermissionGranted,
@@ -96,10 +98,10 @@ import { canUseDictationMicrophone } from "./security/dictation-permission";
 import { initializeCredentialIntegration } from "./services/credential-integration";
 import { selectLinuxPasswordStore } from "./linux-password-store";
 import { ensureOllamaReady } from "./services/ollama-portable";
-import { ensureOAuthServerRunning } from "./oauth-server";
 import { openExternalUrl } from "./open-external";
 import { notificationService } from "./notification-service";
 import { isMacOS, isWindows } from "./platform";
+import { STREAM_ORIGINS_ENV, streamAllowedOrigins } from "./utils/stream-origins";
 import {
 	getProjectEnvPath,
 	migrateProjectEnvSecrets,
@@ -116,7 +118,12 @@ import { initSentryMain } from "./sentry";
 import { armSmokeTest, isSmokeTest } from "./smoke-test";
 import { forgeAccountsFilePath } from "./forge/forge-accounts";
 import { aiAccountsFilePath } from "./ai-accounts/ai-accounts";
-import { initSecretStorage, primeSecretFiles } from "./secret-storage";
+import {
+	initSecretStorage,
+	preloadAppKey,
+	primeSecretFiles,
+	setPlaintextSecretsRewriter,
+} from "./secret-storage";
 import {
 	getSettingsPath,
 	migrateSettingsSecrets,
@@ -630,6 +637,8 @@ if (isWindows()) {
 
 // Linux without a declared desktop (WSL…): use the running keyring, not basic_text
 selectLinuxPasswordStore();
+// WSL: unwrap the DPAPI-kept secrets key while Electron starts (secret-storage.ts)
+preloadAppKey();
 
 // MCP App views get a scheme of their own, with their own CSP; Electron only
 // accepts the registration before ready (mcp-apps/view-protocol.ts).
@@ -815,7 +824,13 @@ async function launchStreamingServer() {
 			cwd: backendDir,
 			stdio: "pipe",
 			detached: false,
-			env: { ...process.env },
+			env: {
+				...process.env,
+				[STREAM_ORIGINS_ENV]: streamAllowedOrigins(
+					process.env,
+					is.dev ? process.env.ELECTRON_RENDERER_URL : undefined,
+				),
+			},
 		},
 	);
 
@@ -953,6 +968,13 @@ async function migrateSecretsAtRest(): Promise<void> {
 				`[main] .workpilot/.env: tokens kept in clear rewritten in ${projectEnvFiles} project(s)`,
 			);
 		}
+		// A forge repository copied from another project into a project's
+		// settings is cleared (one git call per project, off the launch path;
+		// copied-repo-repair.ts, tested there: no unit test loads this file).
+		/* v8 ignore next 3 */
+		void repairRegisteredProjects(projects, app.getAppPath()).catch((error) =>
+			console.warn("[main] Could not check the projects' forge repositories:", error),
+		);
 		// One git call per project: off the launch path, which only needs
 		// the files encrypted before anything reads them.
 		void ensureProjectEnvFilesIgnored(projects).catch((error) =>
@@ -1079,15 +1101,16 @@ function validateAndMigrateAutoBuildPath(
 // ... (rest of the code remains the same)
 
 /**
- * Resume, once, the Kanban builds that were running when WorkPilot last
- * stopped — closed, crashed or killed. See `interrupted-runs.ts`.
+ * Offer (or resume, or leave, per Settings › Agents) the Kanban builds that
+ * were running when WorkPilot last stopped — closed, crashed or killed. See
+ * `interrupted-prompt.ts`.
  */
 function resumeInterruptedTasksWhenReady(): void {
 	const manager = agentManager;
 	if (!manager) return;
 	const run = () => {
-		resumeTasksInterruptedByAppExit(manager).catch((error) => {
-			console.warn("[main] Could not resume interrupted tasks:", error);
+		offerInterruptedTasksAtLaunch(manager, () => mainWindow).catch((error) => {
+			appLog.warn("[main] Could not offer interrupted tasks:", error);
 		});
 	};
 	const webContents = mainWindow?.webContents;
@@ -1096,6 +1119,12 @@ function resumeInterruptedTasksWhenReady(): void {
 	} else {
 		run();
 	}
+	// Server mode: the runs the team server stopped, once a session is signed in.
+	onServerSignedIn(() => {
+		offerServerInterruptedTasks(manager, () => mainWindow).catch((error) => {
+			appLog.warn("[main] Could not offer the server's interrupted runs:", error);
+		});
+	});
 }
 
 // Initialize profile manager and handle migrated profiles
@@ -1289,6 +1318,8 @@ async function main() {
 	// Secrets at rest: probe the keyring and decrypt what is on disk with the
 	// async safeStorage API, before anything reads those files.
 	await initSecretStorage(appSecretFiles());
+	// The banner's "retry" (WSL) rewrites what is still in clear the same way.
+	setPlaintextSecretsRewriter(migrateSecretsAtRest);
 	// Listing these reads settings.json, decrypted ahead by now.
 	await primeSecretFiles(envSecretFiles());
 
@@ -1342,11 +1373,6 @@ async function main() {
 	// Create window
 	createWindow();
 
-	// Start OAuth server for Copilot authentication
-	ensureOAuthServerRunning().catch((error) => {
-		console.warn("[main] Failed to start OAuth server:", error);
-	});
-
 	// Pre-warm CLI tool cache in background (non-blocking)
 	// This ensures CLI detection is done before user needs it
 	// Include all commonly used tools to prevent sync blocking on first use
@@ -1366,7 +1392,7 @@ async function main() {
 	// Initialize profile manager and handle migrated profiles
 	await initializeProfileManager();
 
-	// The builds the last exit interrupted continue where they stopped. After
+	// The builds the last exit interrupted are offered to resume. After
 	// the profile manager (Claude builds need their credentials) and once the
 	// window has loaded, so the resumed runs' events reach the Kanban.
 	resumeInterruptedTasksWhenReady();
@@ -1437,6 +1463,8 @@ app.on("before-quit", (event) => {
 		return;
 	}
 	isQuitting = true;
+	// Written to main.log: the next launch can then tell a close from a crash.
+	appLog.info("[main] Quitting: pausing running tasks and stopping agents");
 
 	// Pause quit to perform async cleanup
 	event.preventDefault();

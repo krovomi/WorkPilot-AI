@@ -10,15 +10,65 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import { app, ipcMain } from "electron";
-import { getPathDelimiter } from "../platform/index.js";
-import { pythonEnvManager } from "../python-env-manager.js";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
+import { resolveInProject, resolveWritableUnder } from "../security/renderer-path";
 import { requirePythonPath } from "../utils/ensure-python";
+import { pythonStaticRunnerEnv } from "../utils/python-runner-env";
+
+/** More targets than anyone types in the view. */
+export const MAX_TARGETS = 200;
+
+/**
+ * The renderer's targets as paths relative to `root`: each one, relative to
+ * the root or absolute, kept only when it stays inside the root (links
+ * resolved for the part that exists). A comma would split a target in two
+ * on the runner's command line, so such a target is not kept either.
+ */
+export function confineTargets(
+	root: string,
+	givenRoot: string,
+	targets: readonly string[],
+): string[] {
+	const kept: string[] = [];
+	for (const target of targets) {
+		const trimmed = target.trim();
+		if (!trimmed || trimmed.includes(",")) continue;
+		const relative = path.isAbsolute(trimmed)
+			? path.relative(givenRoot, trimmed)
+			: trimmed;
+		const resolved = resolveWritableUnder(root, relative);
+		if (resolved) kept.push(path.relative(root, resolved));
+	}
+	return [...new Set(kept)];
+}
+
+function isTargetList(value: unknown): value is string[] {
+	return (
+		Array.isArray(value) &&
+		value.length <= MAX_TARGETS &&
+		value.every((entry) => typeof entry === "string")
+	);
+}
 
 async function runAnalysis(
-	projectRoot: string,
-	targets: string[],
+	projectRoot: unknown,
+	targets: unknown,
 ): Promise<unknown> {
+	// The renderer names a folder of an open project (or one picked in a
+	// dialog) and targets inside it; nothing else is read (security.md, S6).
+	const root = resolveInProject(projectRoot, "directory");
+	if (!root) {
+		throw new Error("The project root is not in an open project.");
+	}
+	if (!isTargetList(targets)) {
+		throw new Error(`Give at most ${MAX_TARGETS} target paths.`);
+	}
+	const relativeTargets = confineTargets(
+		root,
+		path.resolve(String(projectRoot)),
+		targets,
+	);
+
 	const backendPath = app.isPackaged
 		? path.resolve(process.resourcesPath, "backend")
 		: path.resolve(app.getAppPath(), "..", "backend");
@@ -29,72 +79,17 @@ async function runAnalysis(
 	);
 	const pythonExe = await requirePythonPath();
 
-	// Convert absolute target paths to relative paths if needed
-	// Also auto-detect project root if targets are outside the specified root
-	const resolvedProjectRoot = path.resolve(projectRoot);
-	const resolvedTargets = targets.map((t) => path.resolve(t));
-
-	// Check if all targets are under the specified project root
-	const allUnderRoot = resolvedTargets.every((t) =>
-		t.startsWith(resolvedProjectRoot),
-	);
-
-	let effectiveProjectRoot = projectRoot;
-
-	if (!allUnderRoot) {
-		// Find common ancestor of all target files to use as project root
-		if (resolvedTargets.length === 1) {
-			// Single target: use its parent directory
-			effectiveProjectRoot = path.dirname(resolvedTargets[0]);
-		} else {
-			// Multiple targets: find common ancestor
-			const commonPath = resolvedTargets.reduce((common, current) => {
-				const commonParts = common.split(path.sep);
-				const currentParts = current.split(path.sep);
-				const minLength = Math.min(commonParts.length, currentParts.length);
-				const newCommon: string[] = [];
-				for (let i = 0; i < minLength; i++) {
-					if (commonParts[i] === currentParts[i]) {
-						newCommon.push(commonParts[i]);
-					} else {
-						break;
-					}
-				}
-				return newCommon.join(path.sep);
-			}, resolvedTargets[0]);
-			effectiveProjectRoot = commonPath || path.dirname(resolvedTargets[0]);
-		}
-	}
-
-	// Convert targets to relative paths from the effective project root
-	const resolvedEffectiveRoot = path.resolve(effectiveProjectRoot);
-	const relativeTargets = resolvedTargets.map((target) => {
-		if (target.startsWith(resolvedEffectiveRoot)) {
-			return path.relative(resolvedEffectiveRoot, target);
-		}
-		// If still not under root, keep as-is
-		return target;
-	});
-
 	const args = [
 		runnerPath,
 		"--project-root",
-		effectiveProjectRoot,
+		root,
 		"--targets",
 		relativeTargets.join(","),
 	];
 
 	return new Promise((resolve, reject) => {
-		// Add paths to PYTHONPATH so Python can find the apps module
-		// The script imports from apps.backend.project, so we need the parent of apps in PYTHONPATH
-		const parentPath = path.dirname(backendPath); // apps directory
-		const repoRoot = path.dirname(parentPath); // parent of apps (repo root)
-		const env = pythonEnvManager.getPythonEnv();
-		const currentPythonPath = env.PYTHONPATH || "";
-		const pathDelimiter = getPathDelimiter();
-		env.PYTHONPATH = currentPythonPath
-			? `${backendPath}${pathDelimiter}${parentPath}${pathDelimiter}${repoRoot}${pathDelimiter}${currentPythonPath}`
-			: `${backendPath}${pathDelimiter}${parentPath}${pathDelimiter}${repoRoot}`;
+		// A static analysis: no model, so no credential in its environment.
+		const env = pythonStaticRunnerEnv(backendPath);
 
 		const child = spawn(pythonExe, args, {
 			cwd: backendPath,
@@ -150,12 +145,12 @@ async function runAnalysis(
 export function registerBlastRadiusHandlers(): void {
 	ipcMain.handle(
 		IPC_CHANNELS.BLAST_RADIUS_ANALYZE,
-		async (
-			_e,
-			{
-				projectRoot,
-				targets,
-			}: { projectRoot: string; targets: string[] },
-		) => runAnalysis(projectRoot, targets),
+		async (_e, request: unknown) => {
+			const { projectRoot, targets } =
+				request && typeof request === "object"
+					? (request as { projectRoot?: unknown; targets?: unknown })
+					: {};
+			return runAnalysis(projectRoot, targets);
+		},
 	);
 }

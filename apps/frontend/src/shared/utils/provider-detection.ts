@@ -8,6 +8,7 @@
  */
 
 import { GATEWAY_PROVIDERS, gatewayProvider } from "../constants/gateway-providers";
+import { AZURE_OPENAI_DOMAINS } from "../constants/azure-openai";
 
 /**
  * API Provider type for usage monitoring
@@ -26,6 +27,7 @@ export type ApiProvider =
 	| "grok"
 	| "openrouter"
 	| "huggingface"
+	| "azure-openai"
 	| "meta"
 	| "cursor"
 	| "aws"
@@ -93,6 +95,10 @@ const PROVIDER_PATTERNS: readonly ProviderPattern[] = [
 		domainPatterns: [...gateway.domainPatterns],
 	})),
 	{
+		provider: "azure-openai",
+		domainPatterns: [...AZURE_OPENAI_DOMAINS],
+	},
+	{
 		provider: "meta",
 		domainPatterns: ["meta.com", "meta.ai", "together.xyz"],
 	},
@@ -144,24 +150,6 @@ export function detectProvider(baseUrl: string): ApiProvider {
 }
 
 /**
- * Check if a URL's hostname matches a given domain.
- * Uses proper URL parsing to prevent subdomain spoofing (e.g., "evil.com?anthropic.com").
- *
- * @param url - The URL to check
- * @param domain - The domain to match against (e.g., "anthropic.com")
- * @returns True if the URL's hostname matches or is a subdomain of the given domain
- */
-export function urlMatchesDomain(url: string, domain: string): boolean {
-	try {
-		const parsed = new URL(url);
-		const hostname = parsed.hostname;
-		return hostname === domain || hostname.endsWith(`.${domain}`);
-	} catch {
-		return false;
-	}
-}
-
-/**
  * Get human-readable provider label
  *
  * @param provider - The provider type
@@ -192,6 +180,8 @@ export function getProviderLabel(provider: ApiProvider): string {
 		case "openrouter":
 		case "huggingface":
 			return gatewayProvider(provider)?.label ?? provider;
+		case "azure-openai":
+			return "Azure OpenAI";
 		case "meta":
 			return "Meta (Llama)";
 		case "cursor":
@@ -243,6 +233,8 @@ export function getProviderBadgeColor(provider: ApiProvider): string {
 			return "bg-indigo-400/10 text-indigo-400 border-indigo-400/20 hover:bg-indigo-400/15";
 		case "huggingface":
 			return "bg-yellow-500/10 text-yellow-600 border-yellow-500/20 hover:bg-yellow-500/15";
+		case "azure-openai":
+			return "bg-sky-600/10 text-sky-600 border-sky-600/20 hover:bg-sky-600/15";
 		case "meta":
 			return "bg-blue-600/10 text-blue-600 border-blue-600/20 hover:bg-blue-600/15";
 		case "cursor":

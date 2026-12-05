@@ -19,7 +19,8 @@ export type MorePage =
 	| "analyses"
 	| "delegations"
 	| "governance"
-	| "waves";
+	| "waves"
+	| "jira";
 
 export const PAGE_ICONS: Record<TabPage | MorePage | "board" | "more", IconName> = {
 	board: "trello",
@@ -38,6 +39,7 @@ export const PAGE_ICONS: Record<TabPage | MorePage | "board" | "more", IconName>
 	delegations: "user-check",
 	governance: "shield",
 	waves: "layers",
+	jira: "download-cloud",
 };
 
 const MORE_PERMISSIONS: Record<MorePage, string> = {
@@ -53,6 +55,8 @@ const MORE_PERMISSIONS: Record<MorePage, string> = {
 	delegations: "review.approve",
 	governance: "audit.read",
 	waves: "task.read",
+	// Reading the project's Jira; importing also needs `task.write` (the server checks).
+	jira: "integration.read",
 };
 
 /** Whether a tab is shown: the forge's needs a forge on the project. */

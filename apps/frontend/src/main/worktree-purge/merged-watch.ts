@@ -8,7 +8,9 @@
  * are not committed. A PR closed without a merge sets its card aside once
  * (« Abandonnée », resolution `pr_closed`, `prClosedAt`) unless the setting
  * `kanbanAbandonClosedPrs` is off; resuming the card keeps it out of that until
- * its PR changes. A forge that does not answer changes nothing.
+ * its PR changes. A forge that does not answer changes nothing. A card
+ * imported from Jira writes back to its issue (`jira-write-back.ts`): PR
+ * linked while it is open, issue moved once it is merged.
  * The parts of a split are followed by `split-merge-watch.ts`, which also
  * moves the parts stacked on them; their worktree is purged here once they
  * are done. A project under the strict offline mode is never looked at.
@@ -28,6 +30,7 @@ import { buildAbandonMetadata, buildResumeMetadata } from "../../shared/utils/ta
 import { type PrState, readPrState } from "../pr-state";
 import { projectStore } from "../project-store";
 import { taskStateManager } from "../task-state-manager";
+import { defaultWriteBackDeps, jiraPrMerged, jiraPrOpened } from "../jira-write-back";
 import { mergedSpecIds, type PurgeOutcome, purgeWorktrees } from "./purge";
 
 const FIRST_LOOK_MS = 90_000;
@@ -41,6 +44,8 @@ export interface MergedWatchDeps {
 	reload: (project: Project) => void;
 	/** After a card is closed for its merged PR: CI/CD Triggers' "on merge". */
 	onMerged?: (task: Task, project: Project) => Promise<void>;
+	/** Each card whose PR is still open: its Jira issue linked if not yet (`jira-write-back.ts`). */
+	onOpen?: (task: Task, project: Project, prUrl: string) => Promise<void>;
 	/** Whether a PR closed without a merge sets its card aside (`kanbanAbandonClosedPrs`). */
 	abandonClosed?: () => boolean;
 	now?: () => Date;
@@ -85,6 +90,8 @@ export async function followMergedPrs(
 			deps.writeMetadata(task, project, { prClosedAt: undefined });
 			continue;
 		}
+		// A PR opened another way than the app's « Create PR ».
+		if (state === "open") await deps.onOpen?.(task, project, url);
 		if (state !== "merged") continue;
 		deps.writeMetadata(task, project, {
 			prMergedAt: at,
@@ -135,8 +142,12 @@ export function startMergedWatch(getMainWindow: () => BrowserWindow | null): voi
 		writeMetadata,
 		abandonClosed: abandonClosedPrs,
 		purge: (project, tasks, specIds) => purgeWorktrees(project, tasks, specIds),
+		onOpen: (task, project, url) => jiraPrOpened(task, project, url, defaultWriteBackDeps(writeMetadata)),
 		onMerged: async (task, project) => {
 			const url = prUrlOf(task);
+			// Linked first if the PR was opened and merged between two looks.
+			if (url) await jiraPrOpened(task, project, url, defaultWriteBackDeps(writeMetadata));
+			await jiraPrMerged(task, project, defaultWriteBackDeps(writeMetadata));
 			if (!url) return;
 			const cicdRun = await autoTriggerForTask(project, "merge", {
 				prUrl: url,

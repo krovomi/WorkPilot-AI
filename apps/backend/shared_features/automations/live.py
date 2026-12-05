@@ -206,12 +206,14 @@ class ServerDeps:
 
     # -- the board ---------------------------------------------------------
 
-    async def create_card(self, rule: dict[str, Any], event: Event) -> str:
+    async def create_card(
+        self, rule: dict[str, Any], event: Event, link: dict[str, Any] | None = None
+    ) -> str:
         from core.workspace.models import SpecNumberLockError
 
         author = await self._service_account()
         metadata = cards.card_metadata(
-            rule, event, author, self.project.default_branch or ""
+            rule, event, author, self.project.default_branch or "", link
         )
         try:
             directory = cards.write_automation_card(self.root, rule, event, metadata)
@@ -271,6 +273,9 @@ class ServerDeps:
             )
         )
         await self.db.commit()
+
+    def card_state(self, card_id: str) -> str:
+        return cards.card_state(self.root, card_id)
 
     def is_card_open(self, card_id: str) -> bool:
         from board_mcp.server import card_dir, summary

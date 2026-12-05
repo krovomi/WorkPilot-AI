@@ -58,11 +58,15 @@ glisser-déposer y tombe souvent.
 `renderer/lib/quick-add.ts`, fonctions pures :
 
 - une ligne courte (≤ `QUICK_ADD_TITLE_MAX` = 120 caractères) devient le titre et la description ;
-- un texte plus long ou sur plusieurs lignes devient la description, le titre est laissé vide et
-  le main le génère comme pour l'assistant (`TASK_CREATE`, `titleGenerator`) ;
-- une liste collée (au moins deux lignes, toutes courtes) donne **une carte par ligne**, puces et
-  numéros retirés, au plus `QUICK_ADD_MAX_CARDS` = 50. Le bouton « Une carte par ligne (N) »
-  bascule ce choix ; une description sur plusieurs lignes longues reste une seule carte par défaut.
+- un texte sur plusieurs lignes donne une carte : sa première ligne, si elle est courte, en est le
+  titre, et tout le texte (titre compris) la description, pour que l'agent lise les deux ; une
+  première ligne trop longue laisse le titre vide, que le main génère comme pour l'assistant
+  (`TASK_CREATE`, `titleGenerator`) ;
+- une liste **collée** (au moins deux lignes, toutes courtes) donne **une carte par ligne**, puces
+  et numéros retirés, au plus `QUICK_ADD_MAX_CARDS` = 50. Des lignes tapées (Maj+Entrée) ne sont
+  jamais une liste : c'est un titre et sa description. Le bouton « Une carte par ligne (N) »
+  bascule ce choix dans les deux sens. Avant le 28 novembre 2026, deux lignes courtes tapées
+  faisaient deux cartes : la description écrite sous le titre devenait une carte à part.
 
 Si une création échoue au milieu d'une liste, les lignes déjà créées sont retirées de la boîte et
 le reste y reste, pour qu'un nouvel essai ne crée pas de doublon.
@@ -162,6 +166,13 @@ Pendant le glisser, la carte sous le pointeur s'affiche en pile avec le nombre d
 sélection (`groupMoveTargets`) s'affiche comme refusée. Révision humaine vers Terminé garde sa
 confirmation, puis le flux de création des PR.
 
+Où tombe une carte lâchée (`lib/board-collision.ts`, `boardCollision`) : sur ce que le pointeur
+survole (une carte, sinon sa colonne ou son couloir), et seulement sans pointeur (glisser au
+clavier) ou au-dessus de rien sur les coins les plus proches. Avec les coins seuls, une carte lâchée
+au milieu d'une colonne vide et haute revenait dans sa colonne dès qu'une carte s'y tenait à la
+même hauteur : les quatre coins d'une colonne haute sont loin de tout. `e2e/kanban-agile.e2e.ts`
+glisse dans une fenêtre large et haute, où le défaut se voyait.
+
 ### Supprimer sans confirmer une carte neuve
 
 Une carte sur laquelle rien n'a travaillé (`isLightCard` de `lib/card-edits.ts` : Planification
@@ -172,6 +183,15 @@ masque les cartes en attente), sauf si « Annuler » dans le toast ou Ctrl+Z la 
 Rien n'est supprimé si la fenêtre se ferme avant. Une carte qui n'a pas pu être supprimée
 revient, et un toast le dit. Toute autre carte garde le dialogue de confirmation et l'annulation
 d'avant (`restoreTask`, qui recrée la carte).
+
+Confirmer la suppression d'une carte en cours l'arrête d'abord (`TASK_DELETE` appelle
+`haltTaskAndWait`, qui attend au plus 10 s la fin du processus pour que ses fichiers soient
+libérés), puis la supprime ; avant le 4 décembre 2026, la suppression était refusée et le toast
+ne disait que « Failed to delete 1 task(s) ». Un worktree de l'ancien dossier `.worktrees/`, que
+`findTaskWorktree` trouve encore, est nettoyé comme ceux de `.workpilot/worktrees/tasks/`. Chaque
+carte est tentée même si une autre échoue ; `deleteTasks` rend `failures` (id, titre, raison) et
+`lib/task-delete-error.ts` affiche « « titre » : raison » dans la langue de l'app, à partir des
+raisons de `shared/constants/task-delete.ts` (une réponse du serveur d'équipe reste telle quelle).
 
 ### Ctrl+Z
 
@@ -231,6 +251,7 @@ dans `stores/shortcuts-help-store.ts`, que la barre d'outils et le tableau parta
 | `renderer/components/kanban/PointerMenu.tsx` | menu au pointeur, `isFromPortal`, `withoutPortalEvents` |
 | `renderer/hooks/useBoardSelection.ts`, `useBoardShortcuts.ts`, `useBoardBulkEdits.ts` | sélection, touches, actions sur la sélection |
 | `renderer/lib/group-move.ts`, `components/kanban/DragOverlayCard.tsx` | où va chaque carte d'une sélection déplacée, pile sous le pointeur |
+| `renderer/lib/board-collision.ts` | la cible d'un dépôt : sous le pointeur d'abord |
 | `renderer/components/kanban/BulkActionBar.tsx`, `board-selection-context.ts` | barre d'actions, sélection pour le clic droit |
 | `renderer/lib/card-edits.ts`, `stores/board-undo-store.ts` | carte neuve, type et priorité en masse, Ctrl+Z |
 | `renderer/stores/pending-delete-store.ts`, `components/kanban/deleteCardsLater.tsx` | suppression différée |

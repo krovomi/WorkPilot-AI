@@ -15,7 +15,7 @@ import {
 import path from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { promisify } from "node:util";
-import { BrowserWindow, desktopCapturer } from "electron";
+import { type BrowserWindow, desktopCapturer } from "electron";
 import { getSpecsDir } from "../shared/constants";
 import {
 	escapePowerShellSingleQuoted,
@@ -59,6 +59,7 @@ import {
 	visualProofNavigationService,
 } from "./visual-proof-navigation-service";
 import { navigationTargetOnOrigin } from "./visual-proof-navigation-target";
+import { createProofWindow } from "./visual-proof-window";
 import { copyWalkthrough, normalizePathForMarkdown, proofImageUrl, walkthroughSection } from "./visual-proof-walkthrough";
 
 const execFileAsync = promisify(execFile);
@@ -314,29 +315,6 @@ export function analyzeDotNetProjects(searchDir: string): DotNetProjectInfo[] {
 	).map(analyzeDotNetProject);
 }
 
-/**
- * Indicates whether a project targets legacy .NET Framework (for example v4.8).
- *
- * The default emulator uses `dotnet run`, which does not work for non-SDK
- * .NET Framework projects. Provider selection uses this to route legacy web
- * apps to IIS Express and desktop apps to the Windows desktop provider.
- */
-export function isLegacyDotNetFramework(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some((project) => project.isLegacy);
-}
-
-export function hasLegacyDotNetDesktopProject(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some(
-		(project) => project.isLegacy && project.isDesktop,
-	);
-}
-
-export function hasLegacyDotNetWebProject(searchDir: string): boolean {
-	return analyzeDotNetProjects(searchDir).some(
-		(project) => project.isLegacy && project.isWeb,
-	);
-}
-
 async function getCurrentBranch(worktreePath: string): Promise<string | null> {
 	try {
 		const { stdout } = await execFileAsync(
@@ -481,16 +459,7 @@ async function captureWebPage(
 	url: string,
 	outputPath: string,
 ): Promise<{ width: number; height: number }> {
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(url, DEFAULT_VIEWPORT);
 
 	try {
 		await window.loadURL(url);
@@ -623,16 +592,7 @@ async function captureWebFeatureScreenshots(
 		];
 	}
 
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(baseUrl, DEFAULT_VIEWPORT);
 	const screenshots: VisualProofScreenshot[] = [];
 	try {
 		await window.loadURL(baseUrl);
@@ -1244,16 +1204,7 @@ const DOM_CANDIDATE_SCRIPT = `(() => {
 async function collectWebDomCandidates(
 	appUrl: string,
 ): Promise<NavDomCandidate[]> {
-	const window = new BrowserWindow({
-		show: false,
-		width: DEFAULT_VIEWPORT.width,
-		height: DEFAULT_VIEWPORT.height,
-		webPreferences: {
-			contextIsolation: true,
-			nodeIntegration: false,
-			sandbox: true,
-		},
-	});
+	const window = createProofWindow(appUrl, DEFAULT_VIEWPORT);
 	try {
 		await window.loadURL(appUrl);
 		await delay(1500);
@@ -2617,7 +2568,7 @@ export class VisualProofService extends EventEmitter {
 			// The scenario's GIF, only when the person asked for it in the PR dialog.
 			const walkthrough = options.includeWalkthrough === true ? copyWalkthrough({ ...context, ...options, specsBaseDir }) : undefined;
 			const published = walkthrough ? [...providerResult.screenshots, walkthrough] : providerResult.screenshots;
-			if (options.worktreePath && published.length > 0) {
+			if (options.worktreePath && published.length > 0 && !options.keepOnTask) {
 				branch = await getCurrentBranch(options.worktreePath);
 				try {
 					commitSha = await commitAndPushArtifacts(
@@ -2662,7 +2613,7 @@ export class VisualProofService extends EventEmitter {
 
 			try {
 				const commentUrl = await postGitHubComment(
-					options.prUrl,
+					options.keepOnTask ? undefined : options.prUrl,
 					buildProofComment(completedRun, branch ?? undefined),
 				);
 				return { ...completedRun, commentUrl };
@@ -2680,7 +2631,7 @@ export class VisualProofService extends EventEmitter {
 			};
 			try {
 				const commentUrl = await postGitHubComment(
-					options.prUrl,
+					options.keepOnTask ? undefined : options.prUrl,
 					buildProofComment(failedRun),
 				);
 				return { ...failedRun, commentUrl };

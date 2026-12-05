@@ -37,58 +37,23 @@
 		"accounts": {
 			"title": "Accounts",
 			"description": "Accounts & API endpoints",
-			"alerts": {
-				"sophisticated": {
-					"noProvidersTitle": "Get started with your first provider",
-					"noProvidersDescription": "Configure at least one provider to start using the application.",
-					"providersNeedAttention": "{{count}} provider(s) need your attention",
-					"checkApiKeys": "Check your API keys and try again."
-				}
-			},
 			"form": {
-				"addAccount": "Add {{provider}} Account",
-				"name": "Account Name",
-				"namePlaceholder": "Account Name",
-				"apiKey": "API Key",
-				"apiKeyPlaceholder": "sk-...",
-				"baseUrl": "Base URL",
-				"baseUrlPlaceholder": "https://api.example.com",
-				"llmGatewayUrl": "LLM Gateway URL",
-				"llmGatewayUrlPlaceholder": "https://gateway.example.com",
-				"chooseModel": "-- Choose Model --",
-				"save": "Save",
-				"cancel": "Cancel"
-			},
-			"autoSwitching": {
-				"globalTitle": "Automatic Account Switching",
-				"globalDescription": "Automatically switch between your accounts based on usage and rate limits.",
-				"providerAdded": "Provider added to auto-switching",
-				"providerRemoved": "Provider removed from auto-switching",
-				"providerDescription": "{{providerName}} has been {{action}} to auto-switching list",
-				"syncError": "Sync Error",
-				"syncErrorDescription": "Failed to sync provider with auto-switching"
+				"apiKey": "API Key"
 			},
 			"providerConfig": {
 				"title": "Configuration",
 				"windsurfAuth": {
 					"description": "Automatically detect your Windsurf credentials from your local IDE installation.",
-					"oauthDetected": "Windsurf SSO authentication detected",
-					"tokenLoaded": "The Windsurf SSO token has been automatically loaded from your local IDE environment.",
-					"noConfigRequired": "No manual configuration required. Alternatively, use the API Key tab with a Service Key.",
 					"claudeCodeAuth": "Use Claude Code OAuth authentication to easily connect with your Claude account.",
 					"authenticating": "Authenticating...",
 					"connectWithClaude": "Connect with Claude Code",
 					"terminalInstructions": "This will open a terminal where you can run the `/login` command to authenticate.",
 					"detectFromIDE": "Detect from Windsurf IDE",
 					"detecting": "Detecting...",
-					"detectSuccess": "Token detected for {{userName}}!",
-					"detectFailed": "Could not detect token. Make sure Windsurf IDE is installed and you are signed in.",
 					"orManual": "Or sign in manually:",
 					"openWindsurfLogin": "windsurf.com/account",
-					"tokenDetected": "API key detected",
 					"saveAndConnect": "Save & Connect",
 					"saveFailed": "Could not save the detected Windsurf token. Detect it again, or paste a key in the API Key tab.",
-					"saveSuccess": "Windsurf connection saved successfully!",
 					"accountInfo": "Authenticated Account",
 					"accountName": "Name",
 					"accountPlan": "Plan",
@@ -139,23 +104,24 @@
 					"terminalStep1": "Press Enter to run {{command}}",
 					"terminalStep2": "Follow the CLI's sign-in steps",
 					"terminalStep3": "Close this terminal once signed in"
+				},
+				"savedDescription": "{{provider}} saved and set as the active provider.",
+				"savedWithModel": "{{provider}} saved (model: {{model}}) and set as the active provider.",
+				"claudeAuth": {
+					"active": "OAuth authentication active ({{profile}})",
+					"activeNoProfile": "OAuth authentication active",
+					"none": "No OAuth authentication found. Sign in first."
 				}
 			},
 			"providerCard": {
-				"authentication": "Authentication",
-				"oauthCli": "OAuth (CLI)",
 				"keyRenewal_one": "Key saved {{count}} day ago: consider renewing it (over {{threshold}} days)",
 				"keyRenewal_other": "Key saved {{count}} days ago: consider renewing it (over {{threshold}} days)",
-				"statusNested": {
-					"notConfigured": "Not configured",
-					"error": "Error",
-					"active": "Active"
-				},
 				"testSuccess": "Test successful",
 				"testSuccessDescription": "The {{providerName}} provider is working correctly",
 				"testError": "Test failed",
 				"testErrorDescription": "The {{providerName}} provider failed: {{error}}",
-				"deleteConfirm": "Are you sure you want to delete this provider configuration?"
+				"deleteConfirm": "Are you sure you want to delete this provider configuration?",
+				"connectionFailed": "Connection failed. Check your settings."
 			},
 			"providers": {
 				"meta": "Official Meta AI models",
@@ -176,11 +142,13 @@
 				"opencode": "Open-source coding agent, driven through the opencode CLI",
 				"antigravity": "Google's coding agent, driven through the agy CLI",
 				"pi": "Minimal coding agent, driven through the pi CLI",
-				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol"
+				"gemini-cli": "Google's open-source Gemini CLI, driven over the Agent Client Protocol",
+				"azure-openai": "OpenAI models deployed in your own Azure resource"
 			},
 			"localModels": {
 				"title": "Locally installed models",
-				"summary": "{{count}} model(s) · {{size}} on disk",
+				"summary_one": "{{count}} model · {{size}} on disk",
+				"summary_other": "{{count}} models · {{size}} on disk",
 				"empty": "No models yet.",
 				"refresh": "Refresh the list",
 				"setDefaultHint": "Double-click a model to set it as the default.",
@@ -293,7 +261,22 @@
 				"cloudDefault": "Cloud model",
 				"cloudChosen": "{{id}} is now the Hugging Face cloud model. Pick the Hugging Face engine on a task to try it, nothing to download.",
 				"cloudNeedsToken": "Add a Hugging Face token on the Hugging Face provider page first.",
-				"cloudSaveFailed": "The cloud model could not be saved."
+				"cloudSaveFailed": "The cloud model could not be saved.",
+				"verdict": {
+					"good": "Recommended",
+					"ok": "Too small to plan",
+					"uncertain": "Tool-calling to verify",
+					"unsuitable": "Unsuitable"
+				},
+				"reasons": {
+					"embedding": "Embedding model: not for agentic work.",
+					"tooSmall": "Too small ({{params}}B) to drive tools.",
+					"goodAll": "Large enough ({{params}} billion parameters) and tool-calling capable: usable for EVERY phase, planning, coding and QA.",
+					"okSmall": "Tool-calling capable but small ({{params}}B): fine for coding and QA, NOT advised for planning (too small to write a valid plan).",
+					"okUnknownSize": "Agentic tuning found, but the size is unknown: check the model card (number of parameters).",
+					"uncertain": "Tool-calling not confirmed from the name: open the model card and look for \"tools\" or \"function calling\" in its capabilities."
+				},
+				"openCard": "Open the model card: {{url}}"
 			},
 			"gatewayCatalog": {
 				"title": "Models of {{name}}",
@@ -416,7 +399,8 @@
 				"requirements": "Needs the sbx command (Windows: winget install -h Docker.sbx; macOS: brew install docker/tap/sbx) and a Docker account: run sbx login once. On Windows, enable Windows Hypervisor Platform. WorkPilot turns sbx telemetry off; no code or prompt leaves the machine. In this version, commands of the WorkPilot loop (OpenAI, Google, Mistral, Copilot, local models...) run in the VM; CLI agents keep the OS sandbox.",
 				"status": {
 					"unknown": "Not checked yet.",
-					"ready": "sbx {{version}} is ready · {{count}} task VM(s) now.",
+					"ready_one": "sbx {{version}} is ready · {{count}} task VM now.",
+					"ready_other": "sbx {{version}} is ready · {{count}} task VMs now.",
 					"notReady": "sbx is installed but not ready: {{reason}}",
 					"missing": "sbx was not found on this machine.",
 					"check": "Check"
@@ -564,75 +548,130 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Scheduled Tasks",
-		"description": "Recurring and one-off tasks managed by the scheduler.",
-		"addTask": "Add Task",
-		"table": {
-			"task": "Task",
-			"cron": "Cron",
-			"priority": "Priority",
-			"status": "Status",
-			"nextRun": "Next Run"
-		},
-		"settings": {
-			"title": "Scheduler Settings",
-			"description": "Global configuration for the background task scheduler.",
+	"planner": {
+		"title": "Scheduled tasks",
+		"description": "Cards your projects create on a schedule: each scheduled task is an automation of its project. A chain creates several cards that start one after the other.",
+		"engine": {
+			"title": "Scheduler",
+			"description": "Looks at the clock for the scheduled tasks of this computer's projects. A team project's tasks are run by the server.",
+			"reading": "Reading the scheduler's state…",
+			"running": "Running",
+			"stopped": "Stopped",
+			"lastCheck": "Last check {{at}}",
+			"noCheckYet": "No check yet",
+			"nextCheck": "next check {{at}}",
+			"stoppedWarning": "The scheduled tasks of this computer's projects will not run until the scheduler starts again.",
+			"start": "Start",
+			"stop": "Stop",
+			"statusError": "The scheduler's state could not be read: {{error}}",
 			"autoStart": {
-				"label": "Auto-start scheduler",
-				"description": "Start the scheduler daemon when the app launches"
+				"label": "Start the scheduler with the app",
+				"description": "Off: the scheduler waits for Start each time the app opens."
 			},
 			"checkInterval": {
-				"label": "Check interval (seconds)",
-				"description": "How often the scheduler checks for due tasks"
+				"label": "Check interval",
+				"value": "{{seconds}} s",
+				"description": "How often the scheduler looks for due tasks; read again at each check once the settings are saved. The projects' other automations keep their 5-minute pass."
 			}
 		},
-		"chains": {
-			"title": "Task Chains",
-			"description": "Sequential task pipelines. When one task completes, the next starts automatically. Optionally stop on error.",
-			"noChains": "No task chains configured"
+		"list": {
+			"title": "Scheduled tasks",
+			"add": "Add a scheduled task",
+			"empty": "No scheduled task yet. Add one here, or an « At a time of day » rule in a project's Automations.",
+			"noProject": "Add a project first: a scheduled task creates its cards in a project.",
+			"loadFailed": "{{project}}: its scheduled tasks could not be read ({{error}}).",
+			"columns": {
+				"task": "Task",
+				"when": "When",
+				"status": "Status",
+				"runs": "Runs",
+				"actions": "Actions"
+			},
+			"server": "Server",
+			"chain_one": "Chain of {{count}} card",
+			"chain_other": "Chain of {{count}} cards",
+			"drafts": "Drafts",
+			"starts": "Starts by itself",
+			"status": {
+				"active": "Active",
+				"paused": "Paused",
+				"error": "Error"
+			},
+			"never": "Never run yet",
+			"noNextRun": "No next run",
+			"confirmDelete": {
+				"title": "Delete « {{name}} »?",
+				"description": "The task is removed from {{project}}. The cards it already created stay on the board."
+			},
+			"nextRun": "Next {{at}}",
+			"lastRun": "Last {{at}}"
 		},
-		"status": {
-			"pending": "pending",
-			"running": "running",
-			"paused": "paused",
-			"completed": "completed",
-			"failed": "failed"
+		"editor": {
+			"addTitle": "New scheduled task",
+			"editTitle": "Edit « {{name}} »",
+			"project": "Project",
+			"name": "Name",
+			"when": "When",
+			"modes": {
+				"days": "Days and time",
+				"cron": "Cron expression"
+			},
+			"cron": "Cron expression",
+			"cronHelp": "Minute, hour, day of month, month, day of week. Example: 0 9 * * 1-5.",
+			"cronInvalid": "Not five valid fields (minute hour day-of-month month day-of-week).",
+			"nextRuns": "Next runs: {{list}}",
+			"noNextRun": "This expression never fires in the next five years.",
+			"timeZone": "Times are those of the machine that runs the task: this computer, or the server for a team project.",
+			"title": "Card title",
+			"prompt": "What the agent has to do",
+			"incomplete": "To save, fill in the name, the card title and description, a valid schedule, and every card of the chain.",
+			"chain": {
+				"title": "Then, in order",
+				"description": "Cards created with the first one, each blocked by the previous one.",
+				"step": "Card {{n}}",
+				"stepTitle": "Title of card {{n}}",
+				"stepPrompt": "Description of card {{n}}",
+				"moveUp": "Move card {{n}} up",
+				"moveDown": "Move card {{n}} down",
+				"remove": "Remove card {{n}}",
+				"add": "Add a card",
+				"max": "At most {{max}} cards follow the first one.",
+				"drafts": "Drafts: every card of the chain waits for you to start it.",
+				"starts": "The first card starts by itself, then each one when the previous card is done."
+			},
+			"save": "Save the task"
+		},
+		"chains": {
+			"title": "Chains in progress",
+			"description": "The latest run of each chained task, card by card.",
+			"empty": "No chain has run yet.",
+			"startedAt": "created {{at}}",
+			"state": {
+				"waiting": "Waiting",
+				"running": "In progress",
+				"done": "Done",
+				"missing": "No longer on the board"
+			}
 		},
 		"cronReference": {
-			"title": "Cron Expression Reference",
-			"description": "Standard 5-field POSIX cron syntax: minute hour day-of-month month day-of-week",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Cron expressions",
+			"description": "Five fields: minute hour day-of-month month day-of-week (0 or 7 is Sunday). Numbers, *, lists, ranges and steps; no names.",
+			"expression": "Expression",
+			"meaning": "Meaning",
+			"use": "Use",
+			"useLabel": "Use {{cron}}",
 			"examples": {
 				"daily": "Every day at 22:00",
 				"every15min": "Every 15 minutes",
 				"weekly": "Every Monday at 03:00",
 				"monthly": "First day of each month at midnight",
-				"workHours": "Every hour, Mon-Fri, 9 AM to 5 PM"
+				"workHours": "Every hour from 9:00 to 17:00, Monday to Friday"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Daily security scan",
-				"nextRun": "Tonight 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Weekly dependency update",
-				"nextRun": "Monday 03:00"
-			},
-			"hourlyLog": {
-				"name": "Hourly log check"
-			},
-			"ciPipeline": "CI Pipeline"
 		}
 	},
 	"apiProfiles": {
 		"presets": {
 			"anthropic": "Anthropic",
-			"copilot": "GitHub Copilot",
 			"openai": "OpenAI",
 			"mistral": "Mistral AI",
 			"grok": "Grok (xAI)",
@@ -728,7 +767,9 @@
 		"comfortable": "Comfortable",
 		"large": "Large",
 		"resetToDefault": "Reset to default (100%)",
-		"applyChanges": "Apply scale changes"
+		"applyChanges": "Apply scale changes",
+		"decrease": "Decrease the scale by {{step}}%",
+		"increase": "Increase the scale by {{step}}%"
 	},
 	"logOrder": {
 		"label": "Log Order",
@@ -743,6 +784,22 @@
 	"general": {
 		"providerSection": "Default provider",
 		"providerSectionDescription": "The provider new Kanban tasks start from, and the one used by features without a selector of their own (titles, auto-fix, test generation…). Each task keeps its own provider, model and effort: changing this never modifies an existing task.",
+		"interruptedTasks": {
+			"title": "Interrupted tasks at launch",
+			"description": "What WorkPilot does with the Kanban tasks that were running when it closed or crashed. A task you stopped with “Stop all agents” is never resumed on its own.",
+			"ask": {
+				"label": "Ask me",
+				"description": "A dialog lists them at launch, with the step each one resumes from. Recommended."
+			},
+			"always": {
+				"label": "Resume all",
+				"description": "Every task the app interrupted resumes within the “In progress” limit; a notification lists them."
+			},
+			"never": {
+				"label": "Resume none",
+				"description": "The cards stay paused, each with its Resume button."
+			}
+		},
 		"otherAgentSettings": "Other Agent Settings",
 		"otherAgentSettingsDescription": "Additional agent configuration options",
 		"agentFramework": "Agent Framework",
@@ -846,7 +903,9 @@
 		"autoClaudePathPlaceholder": "workpilot-ai (default)",
 		"autoNameTerminals": "Automatically name terminals",
 		"autoNameTerminalsDescription": "Use AI to generate descriptive names for terminal tabs based on their activity",
-		"detecting": "Detecting..."
+		"detecting": "Detecting...",
+		"saveFailed": "Failed to save settings",
+		"saveUnknownError": "Unknown error"
 	},
 	"theme": {
 		"title": "Appearance",
@@ -875,21 +934,18 @@
 		"description": "Configure your preferred IDE, terminal, and terminal font settings",
 		"detecting": "Detecting installed tools...",
 		"detectAgain": "Detect Again",
-		"tabTools": "Tools",
-		"tabTerminalFonts": "Terminal Fonts",
 		"ide": {
 			"label": "Preferred IDE",
 			"description": "WorkPilot AI will open worktrees in this editor",
 			"placeholder": "Select IDE...",
-			"customPath": "Custom IDE Path",
-			"customPathPlaceholder": "/path/to/your/ide"
+			"customPath": "Custom IDE Path"
 		},
 		"terminal": {
 			"label": "Preferred Terminal",
 			"description": "WorkPilot AI will open terminal sessions here",
 			"placeholder": "Select terminal...",
 			"customPath": "Custom Terminal Path",
-			"customPathPlaceholder": "/path/to/your/terminal"
+			"system": "System Terminal"
 		},
 		"detected": "Detected",
 		"notInstalled": "Not installed",
@@ -903,7 +959,9 @@
 			"label": "YOLO Mode",
 			"description": "Start Claude with --dangerously-skip-permissions flag, bypassing all safety prompts. Use with extreme caution.",
 			"warning": "This mode bypasses Claude's permission system. Only enable if you fully trust the code being executed."
-		}
+		},
+		"detectFailed": "Failed to detect tools",
+		"custom": "Custom..."
 	},
 	"updates": {
 		"title": "Updates",
@@ -917,11 +975,7 @@
 		"downloadUpdate": "Download Update",
 		"version": "Version",
 		"loading": "Loading...",
-		"checkingForUpdates": "Checking for updates...",
-		"newVersionAvailable": "New version available:",
 		"latestVersion": "You're running the latest version.",
-		"viewRelease": "View full release on GitHub",
-		"unableToCheck": "Unable to check for updates",
 		"checkForUpdates": "Check for Updates",
 		"autoUpdateProjects": "Auto-Update Projects",
 		"autoUpdateProjectsDescription": "Automatically update WorkPilot AI in projects when a new version is available",
@@ -1026,27 +1080,12 @@
 		},
 		"agentConfiguration": {
 			"title": "Agent Configuration",
-			"model": "Claude Model",
-			"modelGeneric": "Model",
 			"summary": "Profile: {{profile}} · Flagship model: {{model}}",
 			"managedInSettings": "Managed in Settings → Agent. Click to edit."
 		},
 		"claude": {
 			"title": "Claude Auth",
-			"description": "Claude authentication",
-			"override": "(Override)",
-			"connected": "Connected",
-			"notConnected": "Not Connected",
-			"authTitle": "Claude Authentication",
-			"loadingConfig": "Loading configuration...",
-			"usingGlobalToken": "Using global token",
-			"usingGlobalTokenDescription": "Using token from App Settings. Enter a project-specific token below to override.",
-			"pasteTokenFrom": "Paste a token from",
-			"authenticatedOAuth": "Authenticated via OAuth",
-			"notAuthenticated": "Not authenticated",
-			"statusUnknown": "Status unknown",
-			"reauthenticate": "Re-authenticate",
-			"setupOAuth": "Setup OAuth"
+			"description": "Claude authentication"
 		},
 		"linear": {
 			"title": "Linear",
@@ -1059,9 +1098,7 @@
 			"connectedTo": "Connected to {{team}}",
 			"connected": "Connected",
 			"notConnected": "Not connected",
-			"tasksAvailable": "{{count}}+ tasks available to import",
-			"connectionString": "https://api.linear.app/graphql",
-			"apiKey": "YOUR_LINEAR_API_KEY"
+			"tasksAvailable": "{{count}}+ tasks available to import"
 		},
 		"github": {
 			"title": "GitHub",
@@ -1074,22 +1111,14 @@
 			"useDifferentToken": "Use Different Token",
 			"connectionStatus": "Connection Status",
 			"checking": "Checking...",
-			"connectedTo": "Connected to {{repo}}",
-			"notConnected": "Not connected",
 			"issuesAvailable": "Issues Available",
 			"issuesAvailableDescription": "Access GitHub Issues from the sidebar to view, investigate, and create tasks from issues.",
 			"autoSyncOnLoad": "Auto-Sync on Load",
 			"autoSyncDescription": "Automatically fetch issues when the project loads",
 			"defaultBranch": {
 				"label": "Default Branch",
-				"description": "Base branch for creating task worktrees",
-				"autoDetect": "Auto-detect (main/master)",
-				"searchPlaceholder": "Search branches...",
-				"noBranchesFound": "No branches found",
-				"selectedBranchHelp": "All new tasks will branch from {{branch}}"
+				"description": "Base branch for creating task worktrees"
 			},
-			"connectionString": "https://api.github.com/graphql",
-			"personalAccessToken": "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN",
 			"enableGitHubIssues": "Enable GitHub Issues",
 			"syncIssuesFromGitHubAndCreateTasksAutomatically": "Sync issues from GitHub and create tasks automatically",
 			"githubAuthentication": "GitHub Authentication",
@@ -1115,17 +1144,7 @@
 			"notConnectedToGitHub": "Not connected to GitHub",
 			"failedToLoadBranches": "Failed to load branches",
 			"failedToLoadRepositories": "Failed to load repositories",
-			"authenticatedViaOAuth": "Authenticated via GitHub OAuth (gh CLI)",
-			"tokenPlaceholder": "ghp_xxxxxxxx or github_pat_xxxxxxxx",
-			"projectSpecificTitle": "Project-Specific Configuration",
-			"projectSpecificBefore": "This GitHub repository is configured only for",
-			"projectSpecificAfter": ". Each project can have its own GitHub repository.",
-			"mainBranch": "Main Branch",
-			"mainBranchDescription": "The base branch for creating task worktrees. All new tasks will branch from here.",
-			"loadingBranches": "Loading branches...",
-			"selectMainBranch": "Select main branch",
-			"branchHintBefore": "Tasks will be created on branches like",
-			"branchHintFrom": "from"
+			"tokenPlaceholder": "ghp_xxxxxxxx or github_pat_xxxxxxxx"
 		},
 		"gitlab": {
 			"title": "GitLab",
@@ -1136,17 +1155,8 @@
 		},
 		"azure-devops": {
 			"title": "Azure DevOps",
-			"description": "Azure DevOps work items",
-			"integrationTitle": "Azure DevOps Integration",
-			"integrationDescription": "Connect to Azure DevOps for work item management",
-			"syncDescription": "Sync with Azure DevOps Backlog"
+			"description": "Azure DevOps work items"
 		},
-		"flagshipModel": "Flagship model: {{model}}",
-		"tierFlagship": "Flagship",
-		"supportsThinking": "Thinking",
-		"resetToProviderDefaults": "Reset to provider defaults",
-		"phaseConfigNoteProvider": "These model settings apply to the {{provider}} provider. They are saved independently and restored when you switch back to this provider.",
-		"customModelPlaceholder": "Enter model name (e.g. llama3.3:latest)",
 		"phases": {
 			"spec": {
 				"label": "Spec Creation",
@@ -1222,10 +1232,6 @@
 	"integrations": {
 		"title": "Integrations",
 		"description": "Manage Claude accounts and API keys",
-		"claudeAccounts": "Claude Accounts",
-		"claudeAccountsDescription": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits.",
-		"claudeAccountsWarning": "When authenticating, ensure you're logged into the correct Claude account in your browser. Each profile should use a different subscription.",
-		"noAccountsYet": "No accounts configured yet",
 		"default": "Default",
 		"active": "Active",
 		"authenticated": "Authenticated",
@@ -1233,65 +1239,10 @@
 		"authenticate": "Authenticate",
 		"authenticating": "Authenticating...",
 		"setActive": "Set Active",
-		"manualTokenEntry": "Manual Token Entry",
-		"runSetupToken": "Run claude and type /login to authenticate",
-		"tokenPlaceholder": "sk-ant-oat01-...",
-		"emailPlaceholder": "Email (optional, for display)",
-		"saveToken": "Save Token",
-		"accountNamePlaceholder": "Account name (e.g., Work, Personal)",
-		"autoSwitching": "Automatic Account Switching",
-		"autoSwitchingDescription": "Automatically switch between Claude accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits.",
-		"enableAutoSwitching": "Enable automatic switching",
-		"masterSwitch": "Master switch for all auto-swap features",
-		"proactiveMonitoring": "Proactive Monitoring",
-		"proactiveDescription": "Check usage regularly and swap before hitting limits",
-		"checkUsageEvery": "Check usage every",
-		"seconds15": "15 seconds",
-		"seconds30": "30 seconds (recommended)",
-		"minute1": "1 minute",
 		"disabled": "Disabled",
 		"sessionThreshold": "Session usage threshold",
-		"sessionThresholdDescription": "Switch when session usage reaches this level (recommended: 95%)",
 		"weeklyThreshold": "Weekly usage threshold",
-		"weeklyThresholdDescription": "Switch when weekly usage reaches this level (recommended: 99%)",
-		"reactiveRecovery": "Reactive Recovery",
-		"reactiveDescription": "Auto-swap when unexpected rate limit is hit",
 		"autoSwitchOnAuthFailure": "Auto-switch on auth failure",
-		"autoSwitchOnAuthFailureDescription": "Automatically switch to another authenticated account when authentication fails",
-		"apiKeys": "API Keys",
-		"apiKeysInfo": "Keys set here are used as defaults. Individual projects can override these in their settings.",
-		"openaiKey": "OpenAI API Key",
-		"toast": {
-			"authSuccess": "Profile Authenticated",
-			"authSuccessWithEmail": "Connected as {{email}}",
-			"authSuccessGeneric": "Authentication complete. You can now use this profile.",
-			"authStartFailed": "Authentication Failed",
-			"addProfileFailed": "Failed to Add Profile",
-			"loadProfilesFailed": "Failed to Load Profiles",
-			"deleteProfileFailed": "Failed to Delete Profile",
-			"renameProfileFailed": "Failed to Rename Profile",
-			"setActiveProfileFailed": "Failed to Set Active Profile",
-			"profileCreatedAuthFailed": "Profile Created - Authentication Needed",
-			"profileCreatedAuthFailedDescription": "Profile was added but authentication could not start. Click the login button to authenticate.",
-			"tokenSaved": "Token Saved",
-			"tokenSavedDescription": "Your token has been saved successfully.",
-			"tokenSaveFailed": "Failed to Save Token",
-			"settingsUpdateFailed": "Failed to Update Settings",
-			"tryAgain": "Please try again.",
-			"terminalCreationFailed": "Failed to create authentication terminal",
-			"terminalCreationFailedDescription": "Unable to start the authentication process. {{error}}",
-			"maxTerminalsReached": "Maximum terminals reached",
-			"maxTerminalsReachedDescription": "Please close some terminals and try again. You can have up to 12 terminals open.",
-			"terminalError": "Terminal Error",
-			"terminalErrorDescription": "Failed to create terminal: {{error}}",
-			"authProcessFailed": "Authentication process failed to start",
-			"authProcessFailedDescription": "The authentication terminal could not be created. Please try again or check the logs for more details."
-		},
-		"alerts": {
-			"profileCreatedAuthFailed": "Profile created but failed to prepare authentication: {{error}}",
-			"authPrepareFailed": "Failed to prepare authentication: {{error}}",
-			"authStartFailedMessage": "Failed to start authentication. Please try again."
-		},
 		"linear": {
 			"enableLinearSync": "Enable Linear Sync",
 			"enableLinearSyncDescription": "Create and update Linear issues automatically",
@@ -1300,15 +1251,13 @@
 			"apiKeyLink": "Linear Settings",
 			"realtimeSync": "Real-time Sync",
 			"realtimeSyncDescription": "Automatically import new tasks created in Linear",
-			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into AutoBuild. Make sure to configure your team/project filters below to control which issues are imported.",
+			"realtimeSyncWarning": "When enabled, new Linear issues will be automatically imported into WorkPilot AI. Make sure to configure your team/project filters below to control which issues are imported.",
 			"importTasksTitle": "Import Existing Tasks",
-			"importTasksDescription": "Select which Linear issues to import into AutoBuild as tasks.",
+			"importTasksDescription": "Select which Linear issues to import into WorkPilot AI as tasks.",
 			"importTasksButton": "Import Tasks from Linear",
 			"teamId": "Team ID (Optional)",
-			"teamIdDescription": "The unique identifier of your Linear team",
 			"teamIdPlaceholder": "Auto-detected",
 			"projectId": "Project ID (Optional)",
-			"projectIdDescription": "The unique identifier of the Linear project to sync",
 			"projectIdPlaceholder": "Auto-created"
 		},
 		"github": {
@@ -1338,35 +1287,14 @@
 		}
 	},
 	"accounts": {
-		"tabs": {
-			"aiProvider": "AI Authentication",
-			"llmProviders": "LLM Providers"
-		},
 		"aiProvider": {
-			"description": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits.",
-			"noAccountsYet": "No accounts configured yet",
-			"default": "Default",
-			"active": "Active",
-			"authenticated": "Authenticated",
-			"needsAuth": "Needs Auth",
-			"authenticate": "Authenticate",
-			"authenticating": "Authenticating...",
-			"setActive": "Set Active",
-			"manualTokenEntry": "Manual Token Entry",
-			"runSetupToken": "Run claude and type /login to authenticate",
-			"tokenPlaceholder": "sk-ant-oat01-...",
-			"emailPlaceholder": "Email (optional, for display)",
-			"saveToken": "Save Token",
-			"accountNamePlaceholder": "Account name (e.g., Work, Personal)"
+			"description": "Add multiple Claude subscriptions to automatically switch between them when you hit rate limits."
 		},
 		"customEndpoints": {
 			"sections": {
 				"customized": {
 					"title": "Custom Endpoints",
 					"description": "Configure custom Anthropic-compatible API endpoints (OpenAI, Azure, etc.)",
-					"endpointCount_one": "{{count}} endpoint configured",
-					"endpointCount_other": "{{count}} endpoints configured",
-					"addButton": "Add Endpoint",
 					"empty": {
 						"title": "No endpoints configured",
 						"description": "Add custom API endpoints to extend your LLM options"
@@ -1374,69 +1302,22 @@
 				},
 				"standard": {
 					"title": "Standard Providers",
-					"description": "Configure API keys for standard LLM providers (OpenAI, Google, Meta, etc.)",
-					"addButton": "Add Account"
+					"description": "Configure API keys for standard LLM providers (OpenAI, Google, Meta, etc.)"
 				}
 			},
 			"buttons": {
-				"activate": "Activate",
-				"activating": "Activating...",
-				"deactivate": "Use AI Authentication",
-				"deactivating": "Switching...",
-				"edit": "Edit",
-				"delete": "Delete"
+				"activate": "Activate"
 			}
 		},
 		"autoSwitching": {
 			"title": "Automatic Account Switching",
-			"description": "Automatically switch between accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits.",
-			"enableAutoSwitching": "Enable automatic switching",
-			"masterSwitch": "Master switch for all auto-swap features",
-			"proactiveMonitoring": "Proactive Monitoring",
-			"proactiveDescription": "Check usage regularly and swap before hitting limits",
-			"sessionThreshold": "Session usage threshold",
-			"sessionThresholdDescription": "Switch when session usage reaches this level (recommended: 95%)",
-			"weeklyThreshold": "Weekly usage threshold",
-			"weeklyThresholdDescription": "Switch when weekly usage reaches this level (recommended: 99%)",
-			"reactiveRecovery": "Reactive Recovery",
-			"reactiveDescription": "Auto-swap when unexpected rate limit is hit",
-			"autoSwitchOnAuthFailure": "Auto-switch on auth failure",
-			"autoSwitchOnAuthFailureDescription": "Automatically switch to another authenticated account when authentication fails"
+			"description": "Automatically switch between accounts to avoid interruptions. Configure proactive monitoring to switch before hitting limits."
 		},
 		"priority": {
-			"title": "Account Priority Order",
-			"active": "Active",
-			"unlimited": "Unlimited",
-			"unavailable": "Unavailable",
-			"oauthSection": "Claude Accounts (cycle through first)",
-			"apiSection": "Fallback Endpoints (when all accounts exhausted)",
-			"status": {
-				"healthy": "Healthy",
-				"moderate": "Moderate",
-				"highUsage": "High usage",
-				"nearLimit": "Near limit",
-				"rateLimited": "Rate limited"
-			}
+			"title": "Account Priority Order"
 		},
 		"priorityOrder": {
-			"title": "Provider priority order",
-			"up": "Move up",
-			"down": "Move down"
-		},
-		"alerts": {
-			"profileCreatedAuthFailed": "Profile created but failed to prepare authentication: {{error}}",
-			"authPrepareFailed": "Failed to prepare authentication: {{error}}",
-			"authStartFailedMessage": "Failed to start authentication. Please try again."
-		},
-		"form": {
-			"name": "Account name",
-			"namePlaceholder": "Account name",
-			"apiKey": "API Key",
-			"apiKeyPlaceholder": "sk-...",
-			"oauthToken": "OAuth Token",
-			"oauthTokenPlaceholder": "OAuth token (if required)",
-			"baseUrl": "Base URL (optional)",
-			"baseUrlPlaceholder": "https://api.example.com"
+			"title": "Provider priority order"
 		}
 	},
 	"debug": {
@@ -1466,6 +1347,11 @@
 			"since": "Counting since {{date}}.",
 			"neverOpenedTitle": "Experimental pages never opened",
 			"allOpened": "Every experimental page has been opened at least once."
+		},
+		"errors": {
+			"loadFailed": "Failed to load debug info",
+			"openLogsFailed": "Failed to open logs folder",
+			"copyFailed": "Failed to copy debug info"
 		}
 	},
 	"projectSettings": {
@@ -1479,7 +1365,8 @@
 		"titleWithProject": "MCP Server Overview for {{projectName}}",
 		"description": "Configure which MCP servers are available for agents in this project",
 		"descriptionNoProject": "Select a project to configure MCP servers",
-		"serversEnabled": "{{count}} servers enabled",
+		"serversEnabled_one": "{{count}} server enabled",
+		"serversEnabled_other": "{{count}} servers enabled",
 		"configuration": "MCP Server Configuration",
 		"configurationHint": "Disabled servers reduce context usage and startup time",
 		"noProjectSelected": "No Project Selected",
@@ -1548,7 +1435,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Jira & Confluence issue tracking. Requires JIRA_URL, JIRA_USERNAME and JIRA_API_TOKEN env vars."
+				"description": "Jira through this project's Jira settings: Atlassian's MCP server for Cloud, mcp-atlassian for Data Center. Read-only unless the Jira settings allow writes."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",
@@ -1701,7 +1588,6 @@
 			"cursorStyle": "Cursor Style",
 			"cursorStyleDescription": "Choose the appearance of the terminal cursor",
 			"selectStyle": "Select cursor style...",
-			"currentStyle": "Current:",
 			"styleBlock": "Block",
 			"styleBlockDescription": "Full block cursor",
 			"styleUnderline": "Underline",
@@ -1715,12 +1601,9 @@
 			"disabled": "Disabled",
 			"cursorAccentColor": "Cursor Accent Color",
 			"cursorAccentColorDescription": "Choose the color of the terminal cursor",
-			"cursorColorLabel": "Cursor accent color",
-			"cursorColorDescription": "Current color: {{color}}",
 			"pickColor": "Click to pick a color",
 			"resetColor": "Reset to black",
-			"reset": "Reset",
-			"preview": "Preview:"
+			"reset": "Reset"
 		},
 		"performanceConfig": {
 			"title": "Performance Settings",
@@ -1729,18 +1612,12 @@
 			"presetsDescription": "Common scrollback limits for different use cases",
 			"scrollback": "Scrollback Limit",
 			"scrollbackDescription": "Maximum number of lines to keep in terminal history",
-			"scrollbackPresets": "Quick Presets",
 			"presetMinimal": "Minimal",
-			"presetMinimalDescription": "Minimal history (1K lines)",
 			"presetStandard": "Standard",
-			"presetStandardDescription": "Standard history (10K lines)",
 			"presetExtended": "Extended",
-			"presetExtendedDescription": "Extended history (50K lines)",
 			"presetMaximum": "Maximum",
-			"presetMaximumDescription": "Maximum history (100K lines)",
 			"decreaseScrollback": "Decrease scrollback by {{step}}",
 			"increaseScrollback": "Increase scrollback by {{step}}",
-			"lines": "lines",
 			"kValue": "{{value}}K",
 			"scrollbackValue": "{{value}} lines"
 		},
@@ -1771,7 +1648,6 @@
 			"duplicateName": "A preset with this name already exists",
 			"saved": "Preset \"{{name}}\" saved",
 			"deleted": "Preset \"{{name}}\" deleted",
-			"unknownFont": "Unknown",
 			"applyFailed": "Failed to apply preset \"{{name}}\"",
 			"presetNameLabel": "Preset name",
 			"summary": "{{font}}, {{size}}px, {{cursor}} cursor"
@@ -1792,11 +1668,6 @@
 			"copyFailed": "Failed to copy to clipboard",
 			"fileTooLarge": "Import file too large (max 10KB)",
 			"readError": "Failed to read file"
-		},
-		"slider": {
-			"decrease": "Decrease {{label}} by {{step}}",
-			"increase": "Increase {{label}} by {{step}}",
-			"currentValue": "Current value: {{value}}"
 		}
 	},
 	"agents": {
@@ -1807,7 +1678,8 @@
 			"utility": "Utility",
 			"ideation": "Ideation"
 		},
-		"agentsCount": "({{count}} agents)",
+		"agentsCount_one": "({{count}} agent)",
+		"agentsCount_other": "({{count}} agents)",
 		"forProject": "for {{name}}",
 		"availableTools": "Available Tools",
 		"textOnly": "Text-only (no tools)",
@@ -1959,18 +1831,19 @@
 		"title": "Import Azure DevOps Work Items",
 		"titleWithRepository": "Import work items from {{repository}}",
 		"description": "Select Azure DevOps work items to import into WorkPilot AI",
-		"importSuccess": "{{count}} work item(s) imported successfully",
+		"importSuccess_one": "{{count}} work item imported",
+		"importSuccess_other": "{{count}} work items imported",
 		"importSuccessSingle": "Work item \"{{title}}\" imported successfully",
 		"successTitle": "Import Successful!",
 		"successCount_one": "Imported {{count}} work item.",
 		"successCount_other": "Imported {{count}} work items.",
-		"successFailedSuffix": "{{count}} failed.",
+		"successFailedSuffix_one": "{{count}} failed.",
+		"successFailedSuffix_other": "{{count}} failed.",
 		"errorNotConfigured": "Azure DevOps not configured",
 		"errorCheckConnectionFailed": "Connection check failed",
 		"errorUnknown": "Unknown error",
 		"errorLoadWorkItemsFailed": "Failed to load work items",
 		"errorImportFailed": "Import failed",
-		"errorNoProject": "No project selected",
 		"projectLabel": "Project:",
 		"searchPlaceholder": "Search work items...",
 		"searchingById": "Searching for work item…",
@@ -1986,19 +1859,17 @@
 		"importing": "Importing...",
 		"importButton_one": "Import {{count}} item",
 		"importButton_other": "Import {{count}} items",
-		"moreItems": "+{{count}} more item(s)",
-		"sidePanelTitle": "Import from Azure DevOps",
-		"sidePanelDescription": "Drag and drop items into Kanban columns",
+		"moreItems_one": "+{{count}} more item",
+		"moreItems_other": "+{{count}} more items",
 		"dragInstructions": "Select items then drag them to a column",
-		"noWorkItems": "No work items found",
-		"loadingWorkItems": "Loading items...",
-		"connectionError": "Azure DevOps connection error",
-		"configureFirst": "Configure Azure DevOps in project settings",
 		"configureButton": "Configure Azure DevOps",
-		"importConfirmTitle": "Import {{count}} work item(s)",
+		"importConfirmTitle_one": "Import {{count}} work item",
+		"importConfirmTitle_other": "Import {{count}} work items",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
-		"importConfirmButton": "Import {{count}} item(s)",
-		"selectedItems": "{{count}} item(s) selected",
+		"importConfirmButton_one": "Import {{count}} item",
+		"importConfirmButton_other": "Import {{count}} items",
+		"selectedItems_one": "{{count}} item selected",
+		"selectedItems_other": "{{count}} items selected",
 		"importError": "Azure DevOps import failed",
 		"repositoryLabel": "Repository:",
 		"sidePanelAriaLabel": "Azure DevOps import panel",
@@ -2027,7 +1898,6 @@
 		"repositoryPlaceholder": "Select a repository...",
 		"repositoryLoading": "Loading repositories...",
 		"repositoryError": "Error loading repositories",
-		"repositorySelectManual": "Enter manually",
 		"repositoryRefresh": "Refresh list",
 		"connectionStatusTitle": "Connection Status",
 		"connectionChecking": "Checking...",
@@ -2039,34 +1909,8 @@
 		"importPromptDescription": "Select and import work items from your Azure DevOps backlog to create WorkPilot AI tasks.",
 		"importPromptButton": "Select Work Items to Import",
 		"apiKey": "API Key",
-		"discoverModels": "Discover Models",
 		"discovering": "Discovering...",
-		"discoveryFailed": "Discovery Failed",
-		"discoveryFailedDesc": "Unable to connect to API. Check URL and API key.",
-		"modelsDiscovered": "Models Discovered",
-		"modelsDiscoveredDesc": "{{count}} models have been discovered and added automatically.",
-		"noModelsFound": "No Models Found",
-		"noModelsFoundDesc": "API returned no models. Check response format.",
-		"urlRequired": "URL Required",
-		"urlRequiredDesc": "Please enter your API URL before discovering models.",
-		"manualModels": "Manual Model Management",
-		"modelName": "Model Name",
-		"modelId": "Model ID",
-		"modelTier": "Tier",
-		"tierFlagship": "Flagship",
-		"tierStandard": "Standard",
-		"tierFast": "Fast",
 		"supportsThinking": "Supports Thinking",
-		"addModel": "Add",
-		"availableModels": "Available Models",
-		"noModelsConfigured": "No Models Configured",
-		"addModelsDesc": "Add models manually or use automatic discovery",
-		"modelInfoRequired": "Information Required",
-		"modelInfoRequiredDesc": "Please enter model name and ID.",
-		"modelAdded": "Model Added",
-		"modelAddedDesc": "{{name}} has been added to available models.",
-		"modelRemoved": "Model Removed",
-		"modelRemovedDesc": "Model has been removed from the list.",
 		"integrationTitle": "Azure DevOps Integration",
 		"integrationDescription": "Configure and manage Azure DevOps work item synchronization",
 		"enableDescription": "Enable Azure DevOps integration to sync work items with your backlog"
@@ -2075,22 +1919,19 @@
 		"title": "Auto-switching",
 		"priorityOrder": {
 			"description": "Define the order in which accounts will be used for auto-switching"
-		},
-		"debug": {
-			"accountsFound": "Debug: {{count}} account(s) found"
 		}
 	},
 	"jira": {
 		"title": "Jira Integration",
-		"description": "Configure and manage Jira Cloud issue synchronization",
+		"description": "Connect a Jira project to import its issues into the Kanban board",
 		"enable": "Enable Jira Integration",
-		"enableDescription": "Sync issues with Jira Cloud for bidirectional task tracking",
+		"enableDescription": "Import Jira issues into the Kanban board, with their images and acceptance criteria",
 		"instanceUrl": "Jira Instance URL",
 		"instanceUrlPlaceholder": "https://your-org.atlassian.net",
-		"instanceUrlDescription": "Your Jira Cloud instance URL (e.g., https://your-org.atlassian.net)",
+		"instanceUrlDescription": "Your Jira address: Jira Cloud (https://your-org.atlassian.net) or Jira Data Center / Server (https://jira.your-company.com)",
 		"email": "Email",
 		"emailPlaceholder": "user@example.com",
-		"emailDescription": "The email address associated with your Atlassian account",
+		"emailDescription": "The e-mail address of your Atlassian account (Jira Cloud only)",
 		"apiToken": "API Token",
 		"apiTokenPlaceholder": "Enter your Jira API token",
 		"apiTokenDescription": "Generate a token at",
@@ -2098,19 +1939,49 @@
 		"projectKey": "Default Project Key",
 		"projectKeyPlaceholder": "PROJ",
 		"projectKeyDescription": "The Jira project key to sync issues from (e.g., PROJ, DEV, TEAM)",
-		"autoSync": "Auto-sync issues",
-		"autoSyncDescription": "Automatically sync Jira issues when the project is opened",
 		"testConnection": "Test Connection",
 		"connected": "Connected",
 		"connectionFailed": "Connection failed",
-		"authenticationFailed": "Authentication failed. Verify that your Jira email and API token are valid.",
 		"instance": "Instance",
 		"required": "*",
-		"fillAllFields": "Please fill in all required fields (Instance URL, Email, API Token)",
 		"bridgeUnavailable": "Connection testing is unavailable in this environment",
 		"instanceLabel": "Instance: {{url}}",
 		"projectSuffix": " • Project: {{project}}",
-		"initGuardDescription": "Enable Jira integration to sync issues with your backlog"
+		"initGuardDescription": "Enable Jira integration to sync issues with your backlog",
+		"deployment": "Instance type",
+		"deploymentAuto": "Detect from the address",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Detected from the address: {{deployment}}",
+		"deploymentDescription": "Jira Cloud connects with your e-mail and an API token; Data Center and Server with a personal access token",
+		"apiTokenExpiry": "An Atlassian API token expires after one year at most: if the connection suddenly fails, create a new one. A token with scopes works too, as long as it can read Jira.",
+		"personalToken": "Personal access token",
+		"personalTokenDescription": "Create it in Jira: your profile, then Personal access tokens. It replaces the e-mail and password.",
+		"personalTokenPlaceholder": "Enter your personal access token",
+		"writeBack": {
+			"title": "Back to Jira",
+			"description": "What a card imported from Jira writes on its issue once the card has a pull request.",
+			"comment": "Comment the issue with the PR link",
+			"commentDescription": "The PR is always linked from the issue (Web links); this also adds one comment with its address.",
+			"statusOnPr": "When the PR opens, move the issue to",
+			"statusOnMerge": "When the PR is merged, move the issue to",
+			"leaveStatus": "Leave it where it is",
+			"statusById": "Status {{id}} (read the statuses to see its name)",
+			"loadStatuses": "Read the statuses",
+			"statusesHint": "The statuses of the project's workflows. An issue moves only where its workflow leads from its current status.",
+			"statusesNeedProject": "Fill in the address, the token and the project key to read the statuses.",
+			"mcpTitle": "Jira MCP server for the agents",
+			"mcpAuto": "Automatic (Atlassian for Cloud, mcp-atlassian for Data Center)",
+			"mcpOfficial": "Atlassian's MCP server (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (community, Cloud and Data Center)",
+			"mcpOff": "None",
+			"mcpDescription": "An agent you add « jira » to (Agent tools) reaches this project's Jira with these settings, nothing to type again.",
+			"mcpOfficialHint": "Atlassian accepts an API token here only if it was created with scopes (read:jira-work at least) and if your organisation admin allowed API token authentication. Otherwise choose mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Atlassian's MCP server serves Jira Cloud only: choose mcp-atlassian for Data Center.",
+			"mcpCommunityHint": "Started with uv (uvx), at a version WorkPilot pinned. Install uv if it is not on this computer.",
+			"mcpWrite": "Let the agents change Jira",
+			"mcpWriteDescription": "Off: the agents only read (issues, comments, sprints). On: they may also create, edit, comment and move issues. A ticket is outside content: leave it off unless you need it."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -2147,7 +2018,8 @@
 			}
 		},
 		"triggerMemoryConflict": "When a teammate's sync brings a memory that contradicts another one",
-		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail)."
+		"triggerMemoryConflictHint": "Opt-in: posts the two notes' titles, a short cleaned preview and their authors' names (never an e-mail).",
+		"webhookUrl": "Webhook URL ({{channel}})"
 	},
 	"cicd": {
 		"title": "CI/CD Pipeline",
@@ -2205,6 +2077,7 @@
 			"github_token": "GitHub token",
 			"gitlab_token": "GitLab token",
 			"jira_token": "Jira API token",
+			"jira_email": "Jira e-mail (Atlassian account, when it is not your sign-in address)",
 			"linear_api_key": "Linear API key",
 			"azure_pat": "Azure DevOps personal access token",
 			"sentry_token": "Sentry token"
@@ -2212,6 +2085,7 @@
 		"stored": "Stored",
 		"placeholder": "Paste a token",
 		"replacePlaceholder": "Paste a new token to replace it",
+		"emailPlaceholder": "name@company.com",
 		"save": "Save",
 		"remove": "Remove from the server",
 		"unavailable": "The server could not be reached"
@@ -2347,44 +2221,30 @@
 		"title": "Import Jira Issues",
 		"titleWithProject": "Import issues from {{project}}",
 		"description": "Select Jira issues to import into WorkPilot AI",
-		"importSuccess": "{{count}} issue(s) imported successfully",
-		"successTitle": "Import Successful!",
-		"successFailedSuffix": "{{count}} failed.",
 		"errorNotConfigured": "Jira not configured",
 		"errorCheckConnectionFailed": "Connection check failed",
 		"errorUnknown": "Unknown error",
 		"errorLoadIssuesFailed": "Failed to load issues",
-		"errorImportFailed": "Import failed",
-		"errorNoProject": "No project selected",
 		"projectLabel": "Project:",
 		"searchPlaceholder": "Search issues...",
 		"searchingByKey": "Searching for issue…",
-		"filterTypeLabel": "Issue Type",
 		"filterTypeAll": "All Types",
-		"filterStateLabel": "State",
-		"filterStateAll": "All States",
-		"selectionCount": "{{selected}} of {{total}} selected",
 		"emptyTitle": "No issues found",
 		"emptySubtitle": "Try adjusting your filters",
 		"done": "Done",
 		"cancel": "Cancel",
 		"importing": "Importing...",
-		"dropZone": "Drop items here",
-		"dropZoneItems": "{{count}} item(s) to import",
-		"dropToColumn": "Drop to {{column}} column",
-		"moreItems": "+{{count}} more item(s)",
-		"sidePanelTitle": "Import from Jira",
-		"sidePanelDescription": "Drag and drop items into Kanban columns",
-		"dragInstructions": "Select items then drag them to a column",
+		"moreItems_one": "+{{count}} more item",
+		"moreItems_other": "+{{count}} more items",
 		"noIssues": "No issues found",
-		"loadingIssues": "Loading items...",
-		"connectionError": "Jira connection error",
-		"configureFirst": "Configure Jira in project settings",
 		"configureButton": "Configure Jira",
-		"importConfirmTitle": "Import {{count}} issue(s)",
+		"importConfirmTitle_one": "Import {{count}} issue",
+		"importConfirmTitle_other": "Import {{count}} issues",
 		"importConfirmDescription": "The following items will be imported into the {{column}} column.",
-		"importConfirmButton": "Import {{count}} item(s)",
-		"selectedItems": "{{count}} item(s) selected",
+		"importConfirmButton_one": "Import {{count}} item",
+		"importConfirmButton_other": "Import {{count}} items",
+		"selectedItems_one": "{{count}} item selected",
+		"selectedItems_other": "{{count}} items selected",
 		"assignee": "Assignee: {{name}}",
 		"selectedOfTotal": "{{selected}} / {{total}} selected",
 		"noJiraIssues": "No Jira issues found",
@@ -2393,24 +2253,47 @@
 		"allStatuses": "All Statuses",
 		"dragHint": "Drag selected issues to a Kanban column to import",
 		"resize": "Resize",
-		"sidePanelAriaLabel": "Jira import panel"
+		"sidePanelAriaLabel": "Jira import panel",
+		"quickFilters": "Quick filters run by Jira",
+		"filters": {
+			"mine": "My tickets",
+			"currentSprint": "Current sprint",
+			"openOnly": "Unfinished"
+		},
+		"jqlToggle": "JQL",
+		"jqlLabel": "Your own JQL",
+		"jqlPlaceholder": "labels = backend AND priority = High ORDER BY rank",
+		"jqlHint": "Joined with the filters above; a JQL naming project chooses its projects.",
+		"jqlApply": "Apply",
+		"jqlClear": "Clear",
+		"loadMore": "Load more",
+		"alreadyImported": "Imported",
+		"alreadyImportedHint": "This issue is already a card on the board: dropping it again imports nothing.",
+		"points_one": "{{points}} pt",
+		"points_other": "{{points}} pts",
+		"epic": "Epic: {{key}} · {{summary}}",
+		"parent": "Parent: {{key}} · {{summary}}",
+		"refreshCards_one": "Refresh {{count}} card",
+		"refreshCards_other": "Refresh {{count}} cards",
+		"refreshCardsHint": "Read the imported cards' issues again: status, sprint, story points and epic as Jira has them now. The column and the board's fields stay as they are.",
+		"refreshDone_one": "{{count}} card refreshed from Jira",
+		"refreshDone_other": "{{count}} cards refreshed from Jira",
+		"refreshMissing_one": "{{count}} issue no longer exists or is out of reach.",
+		"refreshMissing_other": "{{count}} issues no longer exist or are out of reach.",
+		"refreshNotSaved_one": "{{count}} card could not be saved.",
+		"refreshNotSaved_other": "{{count}} cards could not be saved.",
+		"refreshFailed": "Jira could not be read",
+		"skippedAlreadyImported_one": "{{count}} issue was already on the board: not imported again.",
+		"skippedAlreadyImported_other": "{{count}} issues were already on the board: not imported again."
 	},
 	"instructions": {
 		"title": "GitHub Copilot Instructions",
 		"description": "GitHub Copilot authentication guide",
 		"authentication": {
 			"title": "Authentication",
-			"step1": "Open a terminal and run 'gh auth login'",
-			"step2": "Follow the instructions in the browser that opens",
-			"step3": "Configure the necessary permissions",
-			"installed": "Installed ({{version}})",
-			"notAuthenticated": "Not authenticated",
-			"authenticated": "Authenticated ({{username}})",
-			"authenticatedAs": "Authenticated as {{username}}"
+			"installed": "Installed ({{version}})"
 		},
 		"authenticate": "Authenticate",
-		"authTerminalTitle": "GitHub Copilot Authentication Terminal",
-		"authCloseWarning": "The terminal is authenticating. Are you sure you want to close?",
 		"authTerminal": {
 			"connecting": "Connecting...",
 			"authenticate": "Authenticate: {{profileName}}",
@@ -2420,58 +2303,29 @@
 			"authError": "Authentication Error",
 			"authMethod": {
 				"title": "Authentication Method",
-				"description": "Choose your preferred authentication method for GitHub Copilot",
-				"selectLabel": "Authentication Method",
-				"selectPlaceholder": "Select a method",
-				"terminal": "GitHub CLI Terminal",
-				"token": "Manual Token"
+				"description": "Choose your preferred authentication method for GitHub Copilot"
 			}
 		},
 		"errors": {
-			"authFailed": "Authentication failed",
-			"saveFailed": "Save failed",
-			"removeFailed": "Remove failed",
-			"logoutFailed": "Logout failed",
-			"tokenRequired": "Token required",
-			"tokenRequiredDescription": "Please enter a valid GitHub Copilot token",
 			"unknownError": "Unknown error"
 		},
 		"logout": "Logout",
-		"logoutSuccess": "Logout successful",
-		"logoutSuccessDescription": "You have been logged out from GitHub Copilot",
 		"testSuccess": "Test successful",
 		"testFailed": "Test failed",
 		"testError": "Test error",
-		"tokenSaved": "Token saved",
-		"tokenSavedDescription": "GitHub Copilot token has been saved",
-		"tokenRemoved": "Token removed",
-		"tokenRemovedDescription": "GitHub Copilot token has been removed",
 		"token": {
 			"title": "GitHub Copilot Token",
 			"label": "GitHub Copilot Token for authentication",
-			"placeholder": "ghp_...",
-			"description": "GitHub personal token for Copilot authentication (starts with ghp_, gho_, or ghu_)",
-			"configured": "Token configured and ready to use",
-			"currentStatus": "Current token status",
-			"inputLabel": "GitHub Copilot Token",
-			"inputPlaceholder": "ghp_... or gho_... or ghu_...",
-			"remove": "Remove Token",
-			"save": "Save Token"
+			"description": "GitHub personal token for Copilot authentication (starts with ghp_, gho_, or ghu_)"
 		},
 		"instructions": {
 			"title": "GitHub Copilot Instructions",
 			"description": "GitHub Copilot authentication guide",
 			"authentication": {
-				"title": "Authentication",
-				"step1": "Open a terminal and run 'gh auth login'",
-				"step2": "Follow the instructions in the browser that opens",
-				"step3": "Configure the necessary permissions"
+				"title": "Authentication"
 			},
 			"token": {
-				"title": "GitHub Copilot Token",
-				"step1": "Generate a personal GitHub token from https://github.com/settings/tokens",
-				"step2": "Copy the token (starts with ghp_, gho_, or ghu_)",
-				"step3": "Configure the token in settings"
+				"title": "GitHub Copilot Token"
 			}
 		}
 	},
@@ -2484,25 +2338,11 @@
 		"versionUnknown": "version unknown",
 		"active": "Active",
 		"viewCopilotCliDocs": "View GitHub Copilot CLI Docs",
-		"updateCopilotCli": "Update GitHub Copilot CLI?",
-		"updateDescription": "This will update the GitHub Copilot CLI tool. A new terminal will open in the \"Terminaux Agent\" page to run the update command.",
 		"updateAvailable": "GitHub Copilot CLI Update Available",
 		"copilotCliUpdateAvailable": "Copilot CLI update available",
-		"autoUpdateDescription": "A new version of GitHub Copilot CLI is available. Would you like to open a terminal and update it automatically?",
-		"openTerminalAndUpdate": "Open Terminal & Update",
 		"switchGhCliInstallation": "Switch gh CLI installation?",
 		"switchDescription": "Switching installations will use a different gh binary for Copilot CLI.",
 		"switch": "Switch",
-		"checkingInstallationMethod": "Checking installation method...",
-		"updatingViaNpm": "Updating via npm...",
-		"updatingViaHomebrew": "Updating via Homebrew...",
-		"updatingViaWinget": "Updating via WinGet...",
-		"updatingViaChocolatey": "Updating via Chocolatey...",
-		"updatingViaScoop": "Updating via Scoop...",
-		"installingViaScript": "Installing via script...",
-		"updatingGitHubCli": "Updating GitHub CLI...",
-		"updatingGitHubCopilotCli": "Updating GitHub Copilot CLI...",
-		"manualDownloadRequired": "Manual download required. Please visit https://cli.github.com/",
 		"checkingCopilotCli": "Checking Copilot CLI...",
 		"copilotCliUpToDate": "Copilot CLI is up to date",
 		"copilotCliExtensionNotInstalled": "Copilot CLI extension not installed",
@@ -2523,63 +2363,19 @@
 		"description": "Automatically trigger deployment pipelines after agent creates a PR",
 		"provider": "Provider",
 		"enabled": "Auto-trigger enabled",
-		"triggerOnPr": "Trigger on PR creation",
-		"triggerOnMerge": "Trigger on merge",
-		"recentRuns": "Recent pipeline runs",
-		"triggerNow": "Trigger Now",
-		"noRuns": "No pipeline runs yet",
-		"providers": {
-			"github": "GitHub Actions",
-			"gitlab": "GitLab CI",
-			"azure": "Azure DevOps",
-			"jenkins": "Jenkins"
-		},
-		"runStatus": {
-			"pending": "Pending",
-			"triggered": "Triggered",
-			"running": "Running",
-			"success": "Success",
-			"failed": "Failed"
-		}
+		"recentRuns": "Recent pipeline runs"
 	},
 	"crossLangTranslation": {
 		"title": "Cross-Language Translation",
-		"description": "AI-powered code translation between programming languages",
-		"sourceLang": "Source language",
-		"targetLang": "Target language",
-		"inputCode": "Input code",
-		"outputCode": "Translated code",
-		"translate": "Translate",
-		"cancel": "Cancel",
-		"history": "Translation history",
-		"clearHistory": "Clear history",
-		"preserveComments": "Preserve comments",
-		"generateTests": "Generate tests",
-		"noHistory": "No translations yet",
-		"status": {
-			"pending": "Pending",
-			"complete": "Complete",
-			"failed": "Failed"
-		}
+		"description": "AI-powered code translation between programming languages"
 	},
 	"specApproval": {
 		"title": "Spec Approval Workflow",
 		"description": "Review and approve AI-generated specifications before execution",
-		"pendingSpecs": "Pending approval",
 		"history": "Approval history",
 		"approve": "Approve",
 		"reject": "Reject",
-		"requestChanges": "Request Changes",
-		"amendments": "Amendments (optional)",
-		"feedback": "Feedback",
-		"noPending": "No specs awaiting approval",
-		"specContent": "Spec content",
-		"status": {
-			"pending": "Pending",
-			"approved": "Approved",
-			"rejected": "Rejected",
-			"changes_requested": "Changes requested"
-		}
+		"feedback": "Feedback"
 	},
 	"githubCopilot": {
 		"title": "GitHub Copilot",
@@ -2606,41 +2402,26 @@
 		},
 		"authMethod": {
 			"title": "Authentication method",
-			"description": "Choose between signing in via the GitHub CLI terminal or entering a Personal Access Token directly.",
-			"selectLabel": "Method",
-			"selectPlaceholder": "Select a method",
-			"terminal": "Terminal (gh auth login)",
-			"token": "Personal Access Token (PAT)"
+			"description": "Choose between signing in via the GitHub CLI terminal or entering a Personal Access Token directly."
 		},
 		"token": {
 			"inputLabel": "Personal Access Token",
 			"inputPlaceholder": "ghp_...",
 			"save": "Save token",
 			"remove": "Remove",
-			"currentStatus": "Status:",
-			"configured": "Configured",
 			"useInstead": "Use a Personal Access Token instead",
-			"hide": "Hide",
-			"description": "A GitHub Personal Access Token with Copilot access."
+			"hide": "Hide"
 		},
 		"instructions": {
 			"title": "Instructions",
 			"authentication": {
-				"title": "Authenticate via terminal",
-				"step1": "Click \"Sign in\" to open an integrated terminal.",
-				"step2": "Follow the GitHub CLI prompts to authenticate in your browser.",
-				"step3": "Status will refresh automatically once authentication completes."
+				"title": "Authenticate via terminal"
 			},
 			"token": {
-				"title": "Authenticate via Personal Access Token",
-				"step1": "Generate a PAT at https://github.com/settings/tokens with the required scopes.",
-				"step2": "Paste the token in the field above.",
-				"step3": "Click \"Save token\" to validate it."
+				"title": "Authenticate via Personal Access Token"
 			}
 		},
 		"errors": {
-			"tokenRequired": "Token required",
-			"tokenRequiredDescription": "Please enter a Personal Access Token.",
 			"saveFailed": "Save failed",
 			"removeFailed": "Removal failed",
 			"authFailed": "Authentication failed",
@@ -2715,7 +2496,8 @@
 		"refuse": "Refuse",
 		"activityTitle": "What the rules did",
 		"noActivity": "No rule has been triggered yet.",
-		"noisy": "{{count}} actions blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
+		"noisy_one": "{{count}} action blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
+		"noisy_other": "{{count}} actions blocked in the last 10 minutes: a rule may be stopping the agents rather than guiding them.",
 		"outcomes": {
 			"warn": "Warned",
 			"deny": "Refused",
@@ -2899,7 +2681,8 @@
 			"base": "Base branch",
 			"sentryOrg": "Sentry organisation",
 			"sentryProject": "Sentry project",
-			"sentryHost": "Sentry host"
+			"sentryHost": "Sentry host",
+			"cron": "Cron expression"
 		},
 		"triggers": {
 			"issue_labeled": "An issue gets a label (GitHub or GitLab)",
@@ -2917,7 +2700,9 @@
 			"dailyCap": "Events over the cap wait for the next day; none is dropped.",
 			"pr_opened": "Only PRs opened after the rule is created, by someone other than you and not by a bot. A draft PR waits until it is ready for review. Leave the branch empty for any base branch.",
 			"review": "The rule starts the review from GitHub PRs, with that page's engine. The review is never posted: it waits in GitHub PRs until you post, edit or drop it. Nobody is assigned. The daily cap counts reviews.",
-			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes."
+			"prod_incident": "Each incident becomes a bug-fix card whose first step is a regression test that reproduces it and fails, then the fix, in the card's branch and PR. The rule reads the payloads dropped in .workpilot/incidents/ after it was created (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) and, when you name a Sentry project, the unresolved issues Sentry sees first after it. The Sentry token is SENTRY_AUTH_TOKEN in the project's .env (as for sentry-cli); on the server, your Sentry token in Settings › My tokens on the server. Leave the host empty for sentry.io. Nothing listens on this machine: the rule reads the sources every 5 minutes.",
+			"chainKept_one": "Then {{count}} more card, each waiting for the previous one. The chain is edited in Settings › Planner.",
+			"chainKept_other": "Then {{count}} more cards, each waiting for the previous one. The chain is edited in Settings › Planner."
 		},
 		"summary": {
 			"issue_labeled": "Issue labelled “{{label}}”",
@@ -2925,7 +2710,10 @@
 			"schedule": "{{days}} at {{time}}",
 			"pr_opened": "PR opened into {{base}}",
 			"prod_incident": "Production incident from the inbox",
-			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox"
+			"prod_incident_sentry": "Production incident from Sentry {{project}} and the inbox",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, a chain of {{count}} card",
+			"withChain_other": "{{when}}, a chain of {{count}} cards"
 		},
 		"status": {
 			"never": "Not run yet",
@@ -2964,7 +2752,8 @@
 			"incident_predates_rule": "the incident was there before the rule",
 			"incident_too_large": "the incident file is over 256 KB",
 			"incident_unreadable": "the incident file is not a JSON object",
-			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server"
+			"sentry_token_missing": "no Sentry token: SENTRY_AUTH_TOKEN in the project's .env, or your Sentry token in Settings › My tokens on the server",
+			"chain_open": "the previous chain still has cards to finish"
 		},
 		"anyBranch": "any branch",
 		"reviewDrafts": "reviews wait for you",
@@ -3012,7 +2801,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "API URL",
 		"defaultModel": "Default model",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Key 1 or Key 2 of the resource",
+			"endpoint": "Resource endpoint",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "The deployment names of your resource (Azure AI Foundry > Deployments), separated by commas. The first is the default; the others are offered in the model lists."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Custom Model Name",
@@ -3021,12 +2817,11 @@
 		"apiConfig": "API configuration",
 		"apiUrl": "API URL",
 		"apiKey": "API key",
-		"urlRequired": "URL required",
-		"urlRequiredDesc": "Enter the API URL before discovering models.",
 		"discoverModels": "Discover models",
 		"discovering": "Discovering…",
 		"modelsDiscovered": "Models found",
-		"modelsDiscoveredDesc": "{{count}} models found.",
+		"modelsDiscoveredDesc_one": "{{count}} model found.",
+		"modelsDiscoveredDesc_other": "{{count}} models found.",
 		"noModelsFound": "No models found",
 		"noModelsFoundDesc": "The endpoint did not return any model. Add them by hand below.",
 		"discoveryFailed": "Discovery failed",
@@ -3048,7 +2843,11 @@
 		"modelRemovedDesc": "The model was removed from the list.",
 		"availableModels": "Available models",
 		"noModelsConfigured": "No model configured",
-		"addModelsDesc": "Discover the endpoint's models or add them by hand."
+		"addModelsDesc": "Discover the endpoint's models or add them by hand.",
+		"saveFailed": "Models not saved",
+		"saveFailedDesc": "The model list could not be saved. Try again.",
+		"removeModel": "Remove {{name}}",
+		"unnamedModel": "Model {{index}}"
 	},
 	"customThemes": {
 		"title": "Custom Themes",
@@ -3063,7 +2862,15 @@
 		"create": "Create Theme",
 		"export": "Export",
 		"empty": "No custom themes yet",
-		"emptyHint": "Create a new theme or import one to get started"
+		"emptyHint": "Create a new theme or import one to get started",
+		"colors": {
+			"bg": "Light background",
+			"accent": "Light accent",
+			"darkBg": "Dark background",
+			"darkAccent": "Dark accent"
+		},
+		"invalidFile": "This file is not a theme: it needs a name and four #rrggbb colours (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "The theme file could not be read. Make sure it is valid JSON."
 	},
 	"projectSelector": {
 		"placeholder": "Select a project...",
@@ -3077,6 +2884,7 @@
 		"edit": "Edit"
 	},
 	"insightsModel": {
+		"trigger": "Model: {{model}}",
 		"custom": "Custom...",
 		"customDescription": "Choose model & thinking level"
 	},
@@ -3084,7 +2892,7 @@
 		"importButton_one": "Import {{count}} Task",
 		"importButton_other": "Import {{count}} Tasks",
 		"title": "Import Linear Tasks",
-		"description": "Select tasks from Linear to import into AutoBuild",
+		"description": "Select tasks from Linear to import into WorkPilot AI",
 		"imported_one": "Successfully imported {{count}} task",
 		"imported_other": "Successfully imported {{count}} tasks",
 		"processing": "Tasks are being processed. Check your Kanban board for progress.",
@@ -3237,7 +3045,8 @@
 		},
 		"noneConnected": "No provider is connected yet. Connect one to run tasks.",
 		"toast": {
-			"testOkModels": "{{name}} answers ({{count}} models available)."
+			"testOkModels_one": "{{name}} answers ({{count}} model available).",
+			"testOkModels_other": "{{name}} answers ({{count}} models available)."
 		},
 		"card": {
 			"status": {
@@ -3324,7 +3133,8 @@
 			"cancel": "Cancel",
 			"test": "Test",
 			"testOk": "The account answers.",
-			"testOkModels": "The account answers ({{count}} models available).",
+			"testOkModels_one": "The account answers ({{count}} model available).",
+			"testOkModels_other": "The account answers ({{count}} models available).",
 			"testFailed": "Test failed: {{error}}",
 			"edit": "Edit {{name}}",
 			"rename": "Rename {{name}}",
@@ -3369,6 +3179,10 @@
 			"secretPlaceholder": "Paste the account's secret access key",
 			"secretKeep": "Leave empty to keep the saved secret",
 			"region": "Region",
+			"endpoint": "Endpoint of the Azure OpenAI resource",
+			"deployments": "Deployments",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "The key only goes to this resource: a new endpoint takes a new key. The first deployment is the default; without any, those of the Azure OpenAI page are used.",
 			"testUnchecked": "Key saved. {{provider}} offers no check WorkPilot can run with it: the first task tells whether it works."
 		},
 		"spend": {
@@ -3415,7 +3229,8 @@
 		"budgetLine": "{{spent}} of {{limit}} tokens in the last hour",
 		"taskBudgetLine": "At most {{limit}} tokens per task",
 		"loopTitle": "Circuit breaker",
-		"loopLine": "Pauses an agent after {{count}} identical tool calls",
+		"loopLine_one": "Pauses an agent after {{count}} identical tool call",
+		"loopLine_other": "Pauses an agent after {{count}} identical tool calls",
 		"noLoop": "The app's own limit",
 		"metricsBlocked_one": "{{count}} agent action stopped in the last 24 h",
 		"metricsBlocked_other": "{{count}} agent actions stopped in the last 24 h",
@@ -3466,17 +3281,21 @@
 		"mismatchTitle": "This project points at {{saved}}, which is not one of its remotes",
 		"mismatchDescription": "The repository may come from another project. Use the repository of this project's own remote:",
 		"mismatchNoRemote": "None of this project's remotes is on this forge: this repository probably belongs to another project. Check it, or turn this integration off for this project.",
+		"noRemoteTitle": "This project points at {{saved}}, but it has no git remote",
+		"noRemoteDescription": "Nothing says this repository is the project's own: it may have been copied from another project. Check it, or turn this integration off for this project.",
+		"clearSaved": "Clear the repository",
+		"clearSavedAzureDevOps": "Clear the project and the repository",
 		"useRemote": "Use {{repo}}",
 		"detected": "No repository saved: this project uses the one of its git remote, {{repo}}.",
 		"saveDetected": "Save it in the settings"
 	},
 	"forgeAccounts": {
-		"navLabel": "Forge accounts",
-		"title": "Forge accounts",
-		"description": "Save your GitHub, GitLab, Azure DevOps and Bitbucket accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
-		"empty": "No forge account saved yet.",
+		"navLabel": "Forge and Jira accounts",
+		"title": "Forge and Jira accounts",
+		"description": "Save your GitHub, GitLab, Azure DevOps, Bitbucket and Jira accounts once (work, personal, a client…). Each project then picks the one it works with in its own settings. Tokens stay encrypted on this computer and are never shown again.",
+		"empty": "No account saved yet.",
 		"add": "Add an account",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Name",
 		"labelPlaceholder": "Work, Personal, Client X…",
 		"gitlabHost": "GitLab instance",
@@ -3502,10 +3321,12 @@
 			"ownToken": "This project's own token",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Deleted account",
-			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge accounts.",
-			"noneHint": "To use the same account in several projects, save it once in Settings, Forge accounts.",
+			"hint": "A saved account brings its token and its address. Manage accounts in Settings, Forge and Jira accounts.",
+			"noneHint": "To use the same account in several projects, save it once in Settings, Forge and Jira accounts.",
 			"missingHint": "The account this project used was deleted: pick another one or enter a token for this project."
-		}
+		},
+		"jiraHost": "Jira site address",
+		"jiraEmail": "Atlassian account e-mail"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Replay links",
@@ -3552,5 +3373,63 @@
 		"visibleTo": "Readable by: {{roles}}, and the server's platform administrators.",
 		"rights": "You can see them and download everything kept about you in Settings, My usage. To have your account erased, ask a platform administrator.",
 		"understood": "I understand"
+	},
+	"captures": {
+		"navLabel": "PR captures",
+		"title": "Captures for pull requests",
+		"description": "Screens a task takes before and after its changes, shown in its pull request with personal data replaced by fakes.",
+		"groups": {
+			"when": {
+				"title": "When",
+				"description": "A card can still choose « always » or « never » for itself, in its Captures tab."
+			},
+			"privacy": {
+				"title": "Personal data",
+				"description": "Checked on this computer before a capture leaves it."
+			},
+			"publish": {
+				"title": "In the pull request",
+				"description": "GitHub, GitLab and Bitbucket keep the images on a branch of their own; Azure DevOps as PR attachments."
+			}
+		},
+		"modeLabel": "Take captures",
+		"modeHint": "Automatic: only for a task whose changes touch a screen (every stack).",
+		"mode": {
+			"auto": "Automatic",
+			"always": "Always",
+			"never": "Never"
+		},
+		"compare": "Take the « before » on the base branch",
+		"compareHint": "Replays the captured pages on the base branch, for a before/after pair.",
+		"mask": "Replace personal data with fakes",
+		"maskHint": "E-mail, phone, IBAN, card, name, address: a fake of the same kind and format. Off: the image is published as it is.",
+		"selectors": "Extra private elements",
+		"selectorsHint": "CSS selectors, comma-separated (30 at most), in addition to [data-private], [data-pii] and [data-sensitive].",
+		"selectorsPlaceholder": ".customer-name, #account",
+		"publishUnchecked": "Publish captures nothing could check",
+		"publishUncheckedHint": "A window or phone screen without local OCR. Off: they stay on the task.",
+		"publishLabel": "Publish",
+		"publishHint": "Automatic: into the PR as soon as it exists. After review: someone presses Publish in the task.",
+		"publish": {
+			"auto": "Automatic",
+			"review": "After review",
+			"never": "Never (keep on the task)"
+		},
+		"retention": "Days kept",
+		"retentionHint": "After their last update, on the captures branch. 0: no limit.",
+		"branch": "Captures branch",
+		"branchHint": "Never merged, shares no history with the code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira is not configured for this project: fill in the URL, e-mail and API token in the project settings.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Enter the Jira project key (for example PROJ) in the project settings.",
+		"JIRA_AUTH_FAILED": "Jira refuses these credentials: check the e-mail and the API token (a token expires after one year at most).",
+		"JIRA_PROJECT_NOT_FOUND": "This Jira project does not exist or this account cannot see it: check the project key.",
+		"JIRA_ISSUE_NOT_FOUND": "This issue does not exist or this account cannot see it.",
+		"JIRA_UNREACHABLE": "Jira cannot be reached at this address: check the URL and the network connection.",
+		"JIRA_INVALID_PROJECT_KEY": "Invalid Jira project key: a letter followed by letters, digits or \"_\".",
+		"JIRA_INVALID_ISSUE_KEY": "Invalid issue key: it reads PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "WorkPilot's Python environment is not ready: open the settings to repair it, then try again.",
+		"JIRA_INVALID_QUERY": "This search cannot be sent to Jira: shorten it or remove some types or statuses."
 	}
 }

@@ -20,7 +20,6 @@ import type {
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants";
 import type { IPCResult } from "../../shared/types";
-import { createProfileDirectory as createProfileDirectoryImpl } from "../claude-profile/profile-utils";
 import {
 	atomicModifyProfiles,
 	createProfile,
@@ -446,26 +445,4 @@ export function registerProfileHandlers(): void {
 		},
 	);
 
-	/**
-	 * Create Claude profile directory
-	 * - Creates a directory for Claude profile files
-	 * - Returns the created directory path or an error
-	 */
-	ipcMain.handle(
-		IPC_CHANNELS.CLAUDE_PROFILE_CREATE_DIR,
-		async (_event, profileName: string) => {
-			try {
-				const dir = await createProfileDirectoryImpl(profileName);
-				return { success: true, data: dir };
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error
-							? error.message
-							: "Failed to create profile directory",
-				};
-			}
-		},
-	);
 }

@@ -47,14 +47,13 @@ l'UI n'existe pas.
   démarrage de `provider_api.py` ; `run.py` et chaque runner l'installent en tête de leur bloc
   `__main__` (`tests/test_entrypoints_redaction.py`), un nouveau point d'entrée aussi. Le masque
   s'applique à la création de chaque enregistrement, donc aussi aux handlers posés après ;
-  `foundation/debug.py`, qui écrit hors `logging`, passe par `redact_text`. Côté
-  Electron, `app-logger.ts` expurge chaque message avant écriture (hook electron-log,
-  `shared/utils/secret-redaction.ts`). Côté UI, une clé s'affiche masquée (`maskApiKey`). Ne jamais logger un en-tête `Authorization`, un
-  jeton, ni le corps d'une requête d'authentification.
+  `foundation/debug.py`, qui écrit hors `logging`, passe par `redact_text`. Côté Electron,
+  `app-logger.ts` expurge chaque message avant écriture (hook electron-log, `shared/utils/secret-redaction.ts`).
+  Côté UI, une clé s'affiche masquée (`maskApiKey`). Ne jamais logger un en-tête `Authorization`, un jeton, ni le corps d'une requête d'authentification.
 - **Nouveau stockage d'identifiant** côté Electron : `safeStorage`. S'il est indisponible, refuser
   ou avertir l'utilisateur ; ne pas retomber silencieusement sur du texte clair.
-  `apps/frontend/src/main/secret-storage.ts` décide de la forme sur disque (`enc:…`) ; sans
-  trousseau, fichier `0600` et bannière dans l'UI. `settings.json` ne se lit et ne s'écrit que par
+  `apps/frontend/src/main/secret-storage.ts` décide de la forme sur disque (`enc:…`, ou `encw:…`
+  sous WSL sans trousseau : DPAPI de Windows) ; sans chiffrement, `0600` et bannière dans l'UI. `settings.json` ne se lit et ne s'écrit que par
   `settings-utils.ts`, `profiles.json` que par les profile managers, `<projet>/.workpilot/.env`
   que par `project-env-file.ts` : un module qui parse le fichier lui-même reçoit du chiffré. Une
   clé secrète du `.env` de projet se classe dans `shared/constants/project-env-secrets.json` :
@@ -155,8 +154,8 @@ l'UI n'existe pas.
   l'utilisateur a choisi dans une boîte native (`main/security/renderer-path.ts`) ; seuls les
   handlers de dialogue appellent `rememberUserChosenPath`. Un paramètre de handler nommé comme un
   dossier (`projectPath`, `worktreePath`, `specDir`…) va dans `DIRECTORY_ARGS`
-  (`main/security/ipc-path-policy.ts`), contrôlé avant le handler ; `ipc-path-policy.test.ts`
-  échoue sinon.
+  (`main/security/ipc-path-policy.ts`), une clé d'objet qui en nomme un dans `DIRECTORY_OBJECT_KEYS`,
+  contrôlés avant le handler ; `ipc-path-policy.test.ts` échoue sinon.
 - Le renderer ne reçoit jamais un identifiant stocké, seulement qu'il est défini : `MASKED_SECRET`
   (`main/utils/masked-secret.ts`), relu au retour comme « garder la valeur ». Une clé masquée ne sert
   qu'à l'URL pour laquelle elle a été enregistrée ; un appel à un provider avec une clé se fait

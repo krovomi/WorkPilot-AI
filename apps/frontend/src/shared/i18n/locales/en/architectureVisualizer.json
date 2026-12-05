@@ -20,9 +20,7 @@
 	},
 	"readiness": {
 		"heading": "Archify cannot run here",
-		"body": "The renderer behind this page needs the following before it can produce a diagram.",
-		"nodeName": "Node.js",
-		"runtimeName": "Renderer"
+		"body": "The renderer behind this page needs the following before it can produce a diagram."
 	},
 	"empty": {
 		"title": "No architecture map yet",

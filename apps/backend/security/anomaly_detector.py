@@ -83,15 +83,6 @@ class AnomalyType(str, Enum):
     PATH_TRAVERSAL_ATTEMPT = "path_traversal_attempt"
 
 
-class AnomalySeverity(str, Enum):
-    """Severity levels for anomalies."""
-
-    LOW = "low"
-    MEDIUM = "medium"
-    HIGH = "high"
-    CRITICAL = "critical"
-
-
 class SessionStatus(str, Enum):
     """Status of a monitored session."""
 
@@ -454,8 +445,11 @@ class AnomalyDetector:
         session = self._get_session(session_id)
         session.status = status
         session.ended_at = datetime.now(UTC).isoformat()
-        self._completed_sessions.append(session)
-        self._update_baseline(session)
+        # An ended session leaves the active ones, or every list and count
+        # would hold it twice; ending it again does not average it twice.
+        if self._sessions.pop(session_id, None) is not None:
+            self._completed_sessions.append(session)
+            self._update_baseline(session)
         return session
 
     def get_session(self, session_id: str) -> MonitoredSession:
@@ -507,32 +501,6 @@ class AnomalyDetector:
         session = self._get_session(session_id)
         return session.trust_score
 
-    def get_anomalies(
-        self,
-        session_id: str | None = None,
-        anomaly_type: str | None = None,
-        min_severity: str | None = None,
-    ) -> list[Anomaly]:
-        """Get detected anomalies, optionally filtered."""
-        severity_order = {"low": 0, "medium": 1, "high": 2, "critical": 3}
-        all_sessions = list(self._sessions.values()) + self._completed_sessions
-
-        anomalies: list[Anomaly] = []
-        for s in all_sessions:
-            if session_id and s.session_id != session_id:
-                continue
-            anomalies.extend(s.anomalies)
-
-        if anomaly_type:
-            anomalies = [a for a in anomalies if a.anomaly_type == anomaly_type]
-        if min_severity:
-            min_level = severity_order.get(min_severity, 0)
-            anomalies = [
-                a for a in anomalies if severity_order.get(a.severity, 0) >= min_level
-            ]
-
-        return anomalies
-
     def get_alerts(self, session_id: str | None = None) -> list[AnomalyAlert]:
         """Get alerts emitted."""
         if session_id:
@@ -558,32 +526,6 @@ class AnomalyDetector:
         self._listeners.append(callback)
 
     # -- Analysis helpers ----------------------------------------------------
-
-    def analyze_session(self, session_id: str) -> dict[str, Any]:
-        """Produce a post-mortem analysis for a session."""
-        session = self._get_session(session_id)
-
-        event_counts: dict[str, int] = {}
-        for ev in session.events:
-            event_counts[ev.event_type] = event_counts.get(ev.event_type, 0) + 1
-
-        anomaly_counts: dict[str, int] = {}
-        for an in session.anomalies:
-            anomaly_counts[an.anomaly_type] = anomaly_counts.get(an.anomaly_type, 0) + 1
-
-        return {
-            "session_id": session.session_id,
-            "task_id": session.task_id,
-            "agent_type": session.agent_type,
-            "status": session.status,
-            "trust_score": session.trust_score,
-            "total_events": len(session.events),
-            "total_anomalies": len(session.anomalies),
-            "event_breakdown": event_counts,
-            "anomaly_breakdown": anomaly_counts,
-            "duration_seconds": session.duration_seconds,
-            "was_paused": session.status in ("paused", "terminated"),
-        }
 
     def get_stats(self) -> dict[str, Any]:
         """Global statistics across all sessions."""

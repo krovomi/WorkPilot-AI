@@ -5,34 +5,6 @@
 declare global {
 	interface Window {
 		electronAPI: {
-			// Copilot OAuth API methods
-			copilotOAuthStart: (profileName: string) => Promise<{
-				success: boolean;
-				data?: {
-					success: boolean;
-					username?: string;
-					profileName?: string;
-				};
-				error?: string;
-			}>;
-
-			copilotOAuthStatus: () => Promise<{
-				success: boolean;
-				data?: {
-					authenticated: boolean;
-					profiles: Array<{
-						username: string;
-						profileName: string;
-						createdAt: string;
-					}>;
-				};
-				error?: string;
-			}>;
-
-			copilotOAuthRevoke: (username: string) => Promise<{
-				success: boolean;
-				error?: string;
-			}>;
 
 			// Self-Healing API
 			selfHealing: {
@@ -43,30 +15,10 @@ declare global {
 					projectPath: string,
 					mode?: string,
 				): Promise<{ success: boolean; data?: unknown[] }>;
-				getOperations(
-					projectPath: string,
-				): Promise<{ success: boolean; data?: unknown[] }>;
-				getFragility(
-					projectPath: string,
-				): Promise<{ success: boolean; data?: unknown[] }>;
-				cicdEnable(
-					projectPath: string,
-				): Promise<{ success: boolean; error?: string }>;
-				cicdDisable(
-					projectPath: string,
-				): Promise<{ success: boolean; error?: string }>;
 				cicdConfig(
 					projectPath: string,
 					config: Record<string, unknown>,
 				): Promise<{ success: boolean; config?: unknown; error?: string }>;
-				productionConnect(
-					projectPath: string,
-					sourceConfig: Record<string, unknown>,
-				): Promise<{ success: boolean; error?: string }>;
-				productionDisconnect(
-					projectPath: string,
-					source: string,
-				): Promise<{ success: boolean; error?: string }>;
 				productionConfig(
 					projectPath: string,
 					config: Record<string, unknown>,
@@ -81,10 +33,6 @@ declare global {
 				triggerFix(
 					projectPath: string,
 					incidentId: string,
-				): Promise<{ success: boolean; error?: string }>;
-				cancelOperation(
-					projectPath: string,
-					operationId: string,
 				): Promise<{ success: boolean; error?: string }>;
 				dismissIncident(
 					projectPath: string,
@@ -101,8 +49,6 @@ declare global {
 				): Promise<
 					import("../shared/types/self-healing").BisectRequestResult
 				>;
-				onOperationProgress(callback: (data: unknown) => void): () => void;
-				onOperationComplete(callback: (data: unknown) => void): () => void;
 				onBisectProgress(
 					callback: (
 						data: import("../shared/types/self-healing").BisectProgressEvent,

@@ -3,6 +3,7 @@
 		"lastReport": "Rapport partagé sur le serveur, lancé le {{date}}"
 	},
 	"selectSearch": {
+		"choose": "Choisir…",
 		"placeholder": "Saisir pour filtrer…",
 		"empty": "Aucun résultat"
 	},
@@ -10,8 +11,6 @@
 		"settings": "Paramètres du projet",
 		"showArchived": "Afficher archivés",
 		"hideArchived": "Masquer archivés",
-		"showArchivedTasks": "Afficher tâches archivées",
-		"hideArchivedTasks": "Masquer tâches archivées",
 		"closeTab": "Fermer l'onglet",
 		"closeTabAriaLabel": "Fermer l'onglet (supprime le projet de l'application)",
 		"addProjectAriaLabel": "Ajouter un projet",
@@ -27,6 +26,7 @@
 		"scrollRight": "Défiler vers la droite"
 	},
 	"accessibility": {
+		"resizePanelsAriaLabel": "Redimensionner les panneaux",
 		"deleteFeatureAriaLabel": "Supprimer la fonctionnalité",
 		"closeFeatureDetailsAriaLabel": "Fermer les détails de la fonctionnalité",
 		"regenerateRoadmapAriaLabel": "Régénérer la feuille de route",
@@ -35,7 +35,6 @@
 		"opensInNewWindow": "s'ouvre dans une nouvelle fenêtre",
 		"visitExternalLink": "Visiter {{name}} (s'ouvre dans une nouvelle fenêtre)",
 		"upgradeSubscriptionAriaLabel": "Mettre à niveau l'abonnement (s'ouvre dans une nouvelle fenêtre)",
-		"learnMoreAriaLabel": "En savoir plus (s'ouvre dans une nouvelle fenêtre)",
 		"toggleFolder": "Basculer le dossier {{name}}",
 		"expandFolder": "Développer le dossier {{name}}",
 		"collapseFolder": "Réduire le dossier {{name}}",
@@ -57,15 +56,12 @@
 		"regenerateIdeasAriaLabel": "Régénérer les idées",
 		"dismissAriaLabel": "Ignorer",
 		"browseFilesAriaLabel": "Parcourir les fichiers",
-		"renameAriaLabel": "Renommer",
-		"deleteAriaLabel": "Supprimer",
 		"refreshAriaLabel": "Actualiser",
 		"expandAriaLabel": "Développer",
 		"collapseAriaLabel": "Réduire",
 		"selectIdeaAriaLabel": "Sélectionner l'idée : {{title}}",
 		"convertToTaskAriaLabel": "Convertir en tâche",
 		"goToTaskAriaLabel": "Aller à la tâche",
-		"reAuthenticateProfileAriaLabel": "Ré-authentifier le profil",
 		"hideTokenEntryAriaLabel": "Masquer la saisie du jeton",
 		"enterTokenManuallyAriaLabel": "Saisir le jeton manuellement",
 		"renameProfileAriaLabel": "Renommer le profil",
@@ -173,10 +169,10 @@
 	"selection": {
 		"select": "Sélectionner",
 		"done": "Terminé",
-		"selected": "{{count}} sélectionné(s)",
+		"selected_one": "{{count}} sélectionné",
+		"selected_other": "{{count}} sélectionnés",
 		"selectAll": "Tout sélectionner",
 		"clearSelection": "Effacer la sélection",
-		"deleteSelected": "Supprimer la sélection",
 		"selectedOfTotal": "{{selected}} sur {{total}} sélectionné(s)",
 		"tasksCount_one": "{{count}} tâche",
 		"tasksCount_other": "{{count}} tâches"
@@ -236,9 +232,6 @@
 			"claude": "Claude"
 		},
 		"toast": {
-			"authenticating": "Authentification de \"{{profileName}}\"",
-			"checkTerminal": "Vérifiez la section Terminaux d'agent dans la barre latérale pour compléter la connexion OAuth.",
-			"authStartFailed": "Échec du démarrage de l'authentification",
 			"addProfileFailed": "Échec de l'ajout du profil",
 			"tryAgain": "Veuillez réessayer.",
 			"autoSwitchFailed": "Échec de l'enregistrement du basculement automatique",
@@ -282,6 +275,19 @@
 		"recommendedAria": "Recommandé"
 	},
 	"prReview": {
+		"errors": {
+			"checkConnection": "Impossible de vérifier la connexion à GitHub.",
+			"fetchPRs": "Impossible de charger les pull requests.",
+			"loadMore": "Impossible de charger plus de pull requests.",
+			"checkNewCommits": "Impossible de vérifier les nouveaux commits.",
+			"cancelReview": "Impossible d'annuler la revue.",
+			"postReview": "Impossible de publier la revue.",
+			"postComment": "Impossible de publier le commentaire.",
+			"merge": "Impossible de fusionner la pull request.",
+			"assign": "Impossible d'assigner la pull request.",
+			"reviewCancelled": "Revue annulée.",
+			"reviewStopped": "Revue arrêtée : son processus ne tournait plus."
+		},
 		"reviewing": "Révision en cours",
 		"reviewed": "Révisé",
 		"approved": "Approuvé",
@@ -293,16 +299,14 @@
 		"posted": "Publié",
 		"notReviewed": "Non révisé",
 		"allStatuses": "Tous les statuts",
-		"allContributors": "Tous les contributeurs",
 		"searchPlaceholder": "Rechercher des PRs...",
 		"contributors": "Contributeurs",
-		"contributorsSelected": "Contributeurs ({{count}})",
 		"status": "Statut",
-		"filters": "Filtres",
 		"clearFilters": "Effacer",
 		"clearSearch": "Effacer la recherche",
 		"searchContributors": "Rechercher des contributeurs...",
-		"selectedCount": "{{count}} sélectionné(s)",
+		"selectedCount_one": "{{count}} sélectionné",
+		"selectedCount_other": "{{count}} sélectionnés",
 		"noResultsFound": "Aucun résultat trouvé",
 		"reset": "Réinitialiser",
 		"sort": {
@@ -323,10 +327,11 @@
 		"runAIReview": "Lancer la révision IA",
 		"reviewStarted": "Révision démarrée",
 		"analysisInProgress": "Analyse IA en cours...",
-		"analysisComplete": "Analyse terminée ({{count}} résultats)",
+		"analysisComplete_one": "Analyse terminée ({{count}} résultat)",
+		"analysisComplete_other": "Analyse terminée ({{count}} résultats)",
 		"findingsPostedToGitHub": "Résultats publiés sur GitHub",
-		"newCommits": "{{count}} nouveaux commits",
-		"newCommit": "{{count}} nouveau commit",
+		"newCommits_one": "{{count}} nouveau commit",
+		"newCommits_other": "{{count}} nouveaux commits",
 		"runFollowup": "Lancer le suivi",
 		"aiReviewInProgress": "Révision IA en cours",
 		"waitingForChanges": "En attente des modifications",
@@ -344,7 +349,6 @@
 			"changed": "changé",
 			"unchanged": "inchangé"
 		},
-		"filesChanged": "{{count}} fichiers modifiés",
 		"clickToViewFiles": "Cliquer pour voir les fichiers modifiés",
 		"loadingFiles": "Chargement des fichiers...",
 		"noFilesAvailable": "Liste des fichiers non disponible",
@@ -372,8 +376,10 @@
 		"followupReviewDetails": "Détails de la révision de suivi",
 		"aiAnalysisResults": "Résultats de l'analyse IA",
 		"cancel": "Annuler",
-		"previousReview": "Révision précédente ({{count}} résultats)",
-		"findingsPosted": "{{count}} publié",
+		"previousReview_one": "Révision précédente ({{count}} résultat)",
+		"previousReview_other": "Révision précédente ({{count}} résultats)",
+		"findingsPosted_one": "{{count}} publié",
+		"findingsPosted_other": "{{count}} publiés",
 		"followupInProgress": "Analyse de suivi en cours...",
 		"severity": {
 			"critical": "Bloquant",
@@ -423,7 +429,6 @@
 		"branchUpdated": "Branche mise à jour",
 		"branchUpdateFailed": "Échec de la mise à jour de la branche",
 		"allPRsLoaded": "Toutes les PRs chargées",
-		"maxPRsShown": "Affichage des 100 premières PRs",
 		"loadMore": "Charger plus",
 		"loadingMore": "Chargement...",
 		"workflowsAwaitingApproval_one": "{{count}} workflow en attente d'approbation",
@@ -448,8 +453,8 @@
 		"failedPostBlockedStatus": "Échec de la publication du statut",
 		"branchSynced_one": "Branche synchronisée ({{count}} commit depuis la base)",
 		"branchSynced_other": "Branche synchronisée ({{count}} commits depuis la base)",
-		"newCommitsOverlap_one": "{{count}} nouveau commit ({{files}} fichier(s) de résultat modifié(s))",
-		"newCommitsOverlap_other": "{{count}} nouveaux commits ({{files}} fichier(s) de résultat modifié(s))",
+		"newCommitsOverlap_one": "{{count}} nouveau commit (fichiers de résultat modifiés : {{files}})",
+		"newCommitsOverlap_other": "{{count}} nouveaux commits (fichiers de résultat modifiés : {{files}})",
 		"newCommitsNoOverlap_one": "{{count}} nouveau commit (aucun chevauchement avec les résultats)",
 		"newCommitsNoOverlap_other": "{{count}} nouveaux commits (aucun chevauchement avec les résultats)",
 		"verifyChanges": "Vérifier les modifications",
@@ -519,6 +524,13 @@
 				"write_failed": "L'avis n'a pas pu être enregistré."
 			}
 		}
+	},
+	"forgeRepoBinding": {
+		"noRemoteTitle": "{{repo}} n'est peut-être pas le dépôt de ce projet",
+		"noRemoteDescription": "Ce projet n'a aucun remote git : rien n'indique que ce dépôt est le sien. Il a peut-être été recopié depuis un autre projet.",
+		"mismatchTitle": "{{repo}} n'est aucun des remotes de ce projet",
+		"mismatchDescription": "Ce que cette page affiche vient d'un autre dépôt que celui du remote de ce projet.",
+		"fixInSettings": "Vérifier dans les réglages"
 	},
 	"downloads": {
 		"toggleExpand": "Basculer les détails de téléchargement",
@@ -718,21 +730,8 @@
 		"accountSwitchFailed": "Bascule impossible : {{error}}"
 	},
 	"oauth": {
-		"enterCode": "Saisie de code manuelle (Fallback)",
-		"enterCodeDescription": "Cette boîte de dialogue n'est nécessaire que si le navigateur n'a pas redirigé automatiquement. Si l'authentification est déjà terminée dans votre navigateur, vous pouvez fermer cette boîte de dialogue.",
-		"fallbackNote": "N'utilisez cela que si vous voyez une page « Coller cela dans Claude Code » dans votre navigateur.",
-		"step1": "Completez l'autorisation dans votre navigateur",
-		"step2": "Si vous voyez une page de code, copiez le code affiché",
-		"step3": "Collez le code ci-dessous et cliquez sur Soumettre",
-		"codeLabel": "Code d'autorisation",
-		"codePlaceholder": "Collez votre code ici (seulement si nécessaire)...",
-		"codeHint": "Le code est une chaîne longue affichée uniquement si la redirection automatique a échoué",
 		"submit": "Soumettre",
 		"submitting": "Soumission...",
-		"codeSubmitted": "Code soumis",
-		"codeSubmittedDescription": "L'authentification devrait se terminer sous peu. Vérifiez le terminal pour confirmation.",
-		"codeSubmitFailed": "Échec de la soumission du code",
-		"codeSubmitFailedDescription": "Veuillez réessayer ou copiez manuellement le code dans le terminal.",
 		"authenticateTitle": "Authentifier avec Claude",
 		"authenticateDescription": "WorkPilot AI nécessite une authentification Claude AI pour les fonctionnalités basées sur l'IA comme la génération de feuilles de route, l'automatisation des tâches et l'idéation.",
 		"authenticateTerminalInfo": "Ceci ouvrira un terminal avec Claude CLI où vous pouvez vous authentifier. Vos informations d'identification sont stockées de manière sécurisée et sont valables pour 1 an.",
@@ -826,12 +825,6 @@
 		"footer": "Le compte sera disponible une fois que vous aurez complété l'authentification."
 	},
 	"roadmapGeneration": {
-		"progress": "Progrès",
-		"elapsed": "Écoulé : {{time}}",
-		"stillWorking": "En cours de travail...",
-		"stopping": "Arrêt...",
-		"stop": "Arrêter",
-		"stopTooltip": "Arrêter la génération",
 		"phases": {
 			"analyzing": {
 				"label": "Analyse",
@@ -886,10 +879,6 @@
 		}
 	},
 	"roadmapProgress": {
-		"elapsedTime": "Écoulé",
-		"lastActivity": "Dernière activité",
-		"staleWarning": "Pas d'activité depuis un moment",
-		"staleWarningTooltip": "Cette tâche n'a pas eu d'activité depuis {{minutes}} minutes",
 		"phases": {
 			"analyzing": {
 				"label": "Analyse",
@@ -955,10 +944,7 @@
 	"update": "Mise à jour",
 	"install": "Installer",
 	"common": {
-		"noProjectSelected": "Aucun projet sélectionné",
-		"injectionGuardComingSoon": "Injection Guard - À venir",
-		"envSnapshotComingSoon": "Snapshots d'environnement - À venir",
-		"offlineModeComingSoon": "Mode hors-ligne - À venir"
+		"noProjectSelected": "Aucun projet sélectionné"
 	},
 	"noProject": {
 		"greeting": "Bienvenue dans WorkPilot AI !",
@@ -992,7 +978,6 @@
 			"database": "Base de données",
 			"cloud": "Cloud",
 			"security": "Sécurité",
-			"analytics": "Analytique",
 			"ai": "IA & ML",
 			"testing": "Navigateur et tests",
 			"web": "Recherche web"
@@ -1168,11 +1153,13 @@
 				"recent": "Dernière version il y a {{days}} jours.",
 				"stale": "Aucune version depuis {{days}} jours : peut-être abandonné.",
 				"deprecated": "Déprécié par son éditeur.",
-				"vulnerable": "{{count}} vulnérabilités connues pour cette version.",
+				"vulnerable_one": "{{count}} vulnérabilité connue pour cette version.",
+				"vulnerable_other": "{{count}} vulnérabilités connues pour cette version.",
 				"noKnownVulnerability": "Aucune vulnérabilité connue pour la version {{version}}.",
 				"changed": "Nouveaux mainteneurs depuis la première vérification : {{names}}.",
 				"noSource": "Le paquet ne nomme aucun dépôt source.",
-				"stable": "Les mêmes {{count}} mainteneurs qu'à la première vérification.",
+				"stable_one": "Le même mainteneur qu'à la première vérification.",
+				"stable_other": "Les mêmes {{count}} mainteneurs qu'à la première vérification.",
 				"codeUnknown": "Son code n'a pas encore été lu.",
 				"codeClean": "Rien de risqué dans les {{files}} fichiers source de la version {{version}}.",
 				"undeclaredCommands": "Son code lance d'autres programmes, alors qu'aucun de ses outils ne dit lancer de commandes.",
@@ -1320,19 +1307,19 @@
 		"loadingAria": "Chargement des terminaux...",
 		"defaultTitle": "Terminal"
 	},
-	"agnosticUsage": {
-		"genericError": "Une erreur s'est produite"
-	},
 	"pluginMarketplace": {
 		"title": "Marketplace de Plugins",
 		"subtitle": "Des skills prêts à l'emploi pour vos agents : installé, un plugin arrive dans le .agents/skills du projet (et .claude/skills), utilisable en commande / dans le Kanban et par Codex, Claude Code et pi.",
-		"installedBadge": "{{count}} installé(s)",
+		"installedBadge_one": "{{count}} installé",
+		"installedBadge_other": "{{count}} installés",
 		"searchPlaceholder": "Rechercher des plugins...",
 		"noResults": "Aucun plugin ne correspond à votre recherche",
-		"resultsCount": "{{count}} plugins",
+		"resultsCount_one": "{{count}} plugin",
+		"resultsCount_other": "{{count}} plugins",
 		"noInstalledPlugins": "Aucun plugin installé",
 		"browseToInstall": "Parcourez le catalogue pour installer votre premier plugin dans ce projet",
-		"installedCount": "{{count}} plugins installés",
+		"installedCount_one": "{{count}} plugin installé",
+		"installedCount_other": "{{count}} plugins installés",
 		"tabs": {
 			"catalog": "Catalogue",
 			"installed": "Installés",
@@ -1363,8 +1350,6 @@
 		"sdk": {
 			"title": "SDK de Plugins",
 			"description": "Créez et publiez vos propres plugins pour étendre WorkPilot AI. Le SDK prend en charge les agents, intégrations, modèles de spec, thèmes et prompts personnalisés.",
-			"readDocs": "Lire la documentation",
-			"viewExamples": "Voir les exemples",
 			"gettingStarted": "Démarrage rapide",
 			"gettingStartedDesc": "Installez le SDK WorkPilot Plugin et créez votre premier plugin en quelques minutes.",
 			"pluginStructure": "Structure d'un plugin",
@@ -1459,7 +1444,8 @@
 		"deleteFailed": "La conversation n'a pas pu être supprimée.",
 		"today": "Aujourd'hui",
 		"yesterday": "Hier",
-		"daysAgo": "Il y a {{count}} jours",
+		"daysAgo_one": "Il y a {{count}} jour",
+		"daysAgo_other": "Il y a {{count}} jours",
 		"messageCount_one": "{{count}} message",
 		"messageCount_other": "{{count}} messages",
 		"rename": "Renommer",
@@ -1570,21 +1556,9 @@
 				"label": "Ouvrir les réglages du planificateur",
 				"description": "Planification de tâches façon cron, chaînes, files de priorité"
 			},
-			"toggle_theme": {
-				"label": "Changer de thème",
-				"description": "Basculer entre thème clair et sombre"
-			},
 			"new_terminal": {
 				"label": "Nouveau terminal",
 				"description": "Ouvrir un nouvel onglet de terminal"
-			},
-			"keyboard_shortcuts": {
-				"label": "Raccourcis clavier",
-				"description": "Afficher tous les raccourcis clavier"
-			},
-			"export_report": {
-				"label": "Exporter un rapport",
-				"description": "Exporter le rapport du projet en JSON ou CSV"
 			}
 		},
 		"beta": "bêta"
@@ -1775,7 +1749,6 @@
 		"noIssues": "Aucune issue trouvée",
 		"loadFailed": "Impossible de charger les issues",
 		"loadMoreFailed": "Impossible de charger plus d'issues",
-		"importFailed": "Impossible de créer les tâches depuis les issues",
 		"createCardFailed": "Impossible de créer la carte",
 		"unknownError": "Erreur inconnue",
 		"selectIssue": "Choisissez une issue pour voir son détail",
@@ -1790,7 +1763,8 @@
 		"notConnectedDescription": "Configurez votre jeton GitHub et votre dépôt dans les paramètres du projet pour synchroniser les issues."
 	},
 	"prLogs": {
-		"entries": "({{count}} entrées)",
+		"entries_one": "({{count}} entrée)",
+		"entries_other": "({{count}} entrées)",
 		"live": "En direct",
 		"pending": "En attente",
 		"complete": "Terminé",

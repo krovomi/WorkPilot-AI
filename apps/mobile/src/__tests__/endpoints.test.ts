@@ -14,6 +14,41 @@ function recorder() {
 }
 
 describe("server routes", () => {
+	it("lists, resumes and sets aside the runs a server restart interrupted", async () => {
+		const client = {
+			request: jest.fn(async (method: string, path: string, body?: unknown) =>
+				method === "GET" ? { runs: [{ run_id: "r1" }] } : { method, path, body },
+			),
+		} as unknown as ServerClient;
+		const routes = api(client);
+		expect(await routes.interruptedRuns()).toEqual([{ run_id: "r1" }]);
+		await routes.resumeRun("p 1", "s1", "r/1");
+		await routes.setInterruptedRunsAside(["r1", "r2"]);
+		expect((client.request as jest.Mock).mock.calls).toEqual([
+			["GET", "/users/me/interrupted-runs"],
+			["POST", "/projects/p%201/specs/s1/runs/r%2F1/resume"],
+			["POST", "/users/me/interrupted-runs/later", { run_ids: ["r1", "r2"] }],
+		]);
+	});
+
+	it("reads, looks up, links and unlinks a card's tickets", async () => {
+		const { calls, routes } = recorder();
+		await routes.trackerLinks("p 1", "004-x");
+		await routes.lookupTicket("p1", "jira", "WP-1");
+		await routes.linkTicket("p1", "004-x", "jira", "WP-1", true, "fr");
+		await routes.unlinkTicket("p1", "004-x", "jira");
+		expect(calls).toEqual([
+			{ method: "GET", path: "/api/board/cards/004-x/tracker-links?project_id=p%201", body: undefined },
+			{ method: "POST", path: "/api/board/tracker-links/jira/lookup?project_id=p1", body: { key: "WP-1" } },
+			{
+				method: "PUT",
+				path: "/api/board/cards/004-x/tracker-links/jira?project_id=p1",
+				body: { key: "WP-1", comment: true, language: "fr" },
+			},
+			{ method: "DELETE", path: "/api/board/cards/004-x/tracker-links/jira?project_id=p1", body: undefined },
+		]);
+	});
+
 	it("registers and forgets this phone for push", async () => {
 		const { calls, routes } = recorder();
 		await routes.registerDevice("tok", "android", "fr");

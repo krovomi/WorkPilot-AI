@@ -142,6 +142,22 @@ def is_ci_file(path: str) -> bool:
     return matches_any(path, _CI_GLOBS)
 
 
+def is_test_path(path: str) -> bool:
+    """A test by its stack's naming convention, or inside a test directory.
+
+    ``test_x.py``, ``x.test.ts``, ``FooTests.cs``, ``x_test.go``, or any file
+    under ``tests/``, ``__tests__/``, ``spec/``... (``foundation`` decides, for
+    every stack). A test does not change what the product does: it is not
+    counted in the size of a change, and a sensitive one is N2, not N3.
+    """
+    from foundation.test_conventions import is_test_dir
+    from foundation.touched_tests import is_test_file
+
+    normalised = path.replace("\\", "/")
+    parts = normalised.split("/")
+    return is_test_file(normalised) or any(is_test_dir(p) for p in parts[:-1])
+
+
 def title_type(title: str, kind: str | None = None) -> tuple[str, bool]:
     """The conventional type of ``title`` and whether it is breaking.
 
@@ -319,25 +335,28 @@ def changed_files(
     )
     if merge_base.returncode != 0 or not merge_base.stdout.strip():
         return None
+    # -z: each path whole and unquoted; a rename is "added\tdeleted\t" then
+    # its old and new paths as two more fields.
     diff = run_git(
-        ["diff", "--numstat", "-M", merge_base.stdout.strip(), head_ref],
+        ["diff", "--numstat", "-M", "-z", merge_base.stdout.strip(), head_ref],
         cwd=project_dir,
         timeout=60,
     )
     if diff.returncode != 0:
         return None
     files: list[ChangedFile] = []
-    for row in diff.stdout.splitlines():
-        parts = row.split("\t")
+    fields = iter(diff.stdout.split("\0"))
+    for row in fields:
+        parts = row.split("\t", 2)
         if len(parts) < 3:
             continue
-        added, deleted = parts[0], parts[1]
-        # A rename prints "old\tnew" with -z off as "a => b"; both names count.
-        names = parts[2:]
-        if len(names) == 1 and " => " in names[0]:
-            names = [n.strip("{} ") for n in names[0].split(" => ")]
+        added, deleted, path = parts
+        # A rename: both names count, its lines once.
+        names = [path] if path else [next(fields, ""), next(fields, "")]
         binary = added == "-" or deleted == "-"
-        for index, name in enumerate(names):
+        if not binary and not (added.isdigit() and deleted.isdigit()):
+            continue
+        for index, name in enumerate(n for n in names if n):
             files.append(
                 ChangedFile(
                     path=name.replace("\\", "/"),
@@ -357,6 +376,7 @@ __all__ = [
     "code_areas",
     "is_ci_file",
     "is_dependency_file",
+    "is_test_path",
     "matches_any",
     "title_type",
 ]

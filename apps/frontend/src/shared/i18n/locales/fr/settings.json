@@ -11,53 +11,19 @@
 	},
 	"sections": {
 		"accounts": {
-			"alerts": {
-				"sophisticated": {
-					"noProvidersTitle": "Commencez avec votre premier provider",
-					"noProvidersDescription": "Configurez au moins un provider pour commencer à utiliser l'application.",
-					"providersNeedAttention": "{{count}} provider(s) nécessitent votre attention",
-					"checkApiKeys": "Vérifiez vos clés API et réessayez."
-				}
-			},
-			"autoSwitching": {
-				"globalDescription": "Basculer automatiquement entre vos comptes selon l'utilisation et les limites de débit.",
-				"globalTitle": "Basculement automatique de compte",
-				"providerAdded": "Fournisseur ajouté au basculement auto",
-				"providerDescription": "{{providerName}} a été {{action}} à la liste de basculement auto",
-				"providerRemoved": "Fournisseur retiré du basculement auto",
-				"syncError": "Erreur de synchronisation",
-				"syncErrorDescription": "Échec de la synchronisation du fournisseur avec le basculement auto"
-			},
 			"description": "Comptes & endpoints API",
 			"form": {
-				"addAccount": "Ajouter un compte {{provider}}",
-				"apiKey": "Clé API",
-				"apiKeyPlaceholder": "sk-...",
-				"baseUrl": "URL de base",
-				"baseUrlPlaceholder": "https://api.example.com",
-				"cancel": "Annuler",
-				"chooseModel": "-- Choisir un modèle --",
-				"llmGatewayUrl": "URL de la passerelle LLM",
-				"llmGatewayUrlPlaceholder": "https://gateway.example.com",
-				"name": "Nom du compte",
-				"namePlaceholder": "Nom du compte",
-				"save": "Enregistrer"
+				"apiKey": "Clé API"
 			},
 			"providerCard": {
-				"authentication": "Authentification",
 				"deleteConfirm": "Êtes-vous sûr de vouloir supprimer cette configuration de fournisseur ?",
 				"keyRenewal_one": "Clé enregistrée il y a {{count}} jour : pensez à la renouveler (plus de {{threshold}} jours)",
 				"keyRenewal_other": "Clé enregistrée il y a {{count}} jours : pensez à la renouveler (plus de {{threshold}} jours)",
-				"oauthCli": "OAuth (CLI)",
-				"statusNested": {
-					"active": "Actif",
-					"error": "Erreur",
-					"notConfigured": "Non configuré"
-				},
 				"testError": "Échec du test",
 				"testErrorDescription": "Le fournisseur {{providerName}} a échoué : {{error}}",
 				"testSuccess": "Test réussi",
-				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement"
+				"testSuccessDescription": "Le fournisseur {{providerName}} fonctionne correctement",
+				"connectionFailed": "Échec de la connexion. Vérifiez vos paramètres."
 			},
 			"providerConfig": {
 				"title": "Configuration",
@@ -71,20 +37,13 @@
 					"claudeCodeAuth": "Utilisez l'authentification OAuth Claude Code pour vous connecter facilement à votre compte Claude.",
 					"connectWithClaude": "Se connecter avec Claude Code",
 					"description": "Détecter automatiquement vos identifiants Windsurf depuis votre installation locale de l'IDE.",
-					"detectFailed": "Impossible de détecter le jeton. Assurez-vous que Windsurf IDE est installé et que vous êtes connecté.",
 					"detectFromIDE": "Détecter depuis Windsurf IDE",
-					"detectSuccess": "Jeton détecté pour {{userName}} !",
 					"detecting": "Détection...",
-					"noConfigRequired": "Aucune configuration manuelle requise. Vous pouvez aussi utiliser l'onglet Clé API avec une Service Key.",
-					"oauthDetected": "Authentification SSO Windsurf détectée",
 					"openWindsurfLogin": "windsurf.com/account",
 					"orManual": "Ou connectez-vous manuellement :",
 					"saveAndConnect": "Enregistrer et connecter",
 					"saveFailed": "Impossible d'enregistrer le jeton Windsurf détecté. Relancez la détection ou collez une clé dans l'onglet Clé API.",
-					"saveSuccess": "Connexion Windsurf enregistrée avec succès !",
 					"terminalInstructions": "Cela ouvrira un terminal où vous pourrez exécuter la commande `/login` pour vous authentifier.",
-					"tokenDetected": "Clé API détectée",
-					"tokenLoaded": "Le jeton SSO Windsurf a été automatiquement chargé depuis votre environnement IDE local.",
 					"tokenReceived": "Jeton Windsurf reçu"
 				},
 				"openaiAuth": {
@@ -130,11 +89,19 @@
 					"terminalStep1": "Appuyez sur Entrée : {{command}}",
 					"terminalStep2": "Suivez les étapes de connexion du CLI",
 					"terminalStep3": "Fermez ce terminal une fois connecté"
+				},
+				"savedDescription": "{{provider}} enregistré et défini comme fournisseur actif.",
+				"savedWithModel": "{{provider}} enregistré (modèle : {{model}}) et défini comme fournisseur actif.",
+				"claudeAuth": {
+					"active": "Authentification OAuth active ({{profile}})",
+					"activeNoProfile": "Authentification OAuth active",
+					"none": "Aucune authentification OAuth détectée. Veuillez vous connecter d'abord."
 				}
 			},
 			"localModels": {
 				"title": "Modèles installés localement",
-				"summary": "{{count}} modèle(s) · {{size}} sur le disque",
+				"summary_one": "{{count}} modèle · {{size}} sur le disque",
+				"summary_other": "{{count}} modèles · {{size}} sur le disque",
 				"empty": "Aucun modèle pour l'instant.",
 				"refresh": "Rafraîchir la liste",
 				"setDefaultHint": "Double-cliquez un modèle pour le définir par défaut.",
@@ -247,7 +214,22 @@
 				"cloudDefault": "Modèle cloud",
 				"cloudChosen": "{{id}} est maintenant le modèle cloud de Hugging Face. Choisissez le moteur Hugging Face sur une tâche pour l’essayer, sans rien télécharger.",
 				"cloudNeedsToken": "Ajoutez d’abord un jeton Hugging Face dans la page du provider Hugging Face.",
-				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré."
+				"cloudSaveFailed": "Le modèle cloud n’a pas pu être enregistré.",
+				"verdict": {
+					"good": "Recommandé",
+					"ok": "Trop petit pour planifier",
+					"uncertain": "Tool-calling à vérifier",
+					"unsuitable": "Inadapté"
+				},
+				"reasons": {
+					"embedding": "Modèle d'embedding : pas pour l'agentique.",
+					"tooSmall": "Trop petit ({{params}}B) pour piloter des outils.",
+					"goodAll": "Assez gros ({{params}} milliards de paramètres) et compatible tool-calling : utilisable pour TOUTES les étapes, planification, codage et validation.",
+					"okSmall": "Compatible tool-calling mais petit ({{params}}B) : ok pour le codage et la validation, DÉCONSEILLÉ pour la planification (trop petit pour produire un plan valide).",
+					"okUnknownSize": "Réglage agentique détecté, mais taille inconnue : vérifiez la carte du modèle (nombre de paramètres).",
+					"uncertain": "Tool-calling non confirmé d'après le nom : ouvrez la carte du modèle et cherchez « tools » ou « function calling » dans ses capacités."
+				},
+				"openCard": "Ouvrir la carte du modèle : {{url}}"
 			},
 			"providers": {
 				"anthropic": "Modèles Anthropic Claude",
@@ -268,7 +250,8 @@
 				"opencode": "Agent de code open source, piloté via le CLI opencode",
 				"antigravity": "Agent de code de Google, piloté via le CLI agy",
 				"pi": "Agent de code minimaliste, piloté via le CLI pi",
-				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP"
+				"gemini-cli": "Gemini CLI, l'agent open source de Google, piloté via le protocole ACP",
+				"azure-openai": "Les modèles OpenAI déployés dans votre propre ressource Azure"
 			},
 			"title": "Comptes",
 			"gatewayCatalog": {
@@ -476,7 +459,8 @@
 				"requirements": "Demande la commande sbx (Windows : winget install -h Docker.sbx ; macOS : brew install docker/tap/sbx) et un compte Docker : lance sbx login une fois. Sous Windows, active la plateforme d'hyperviseur Windows. WorkPilot coupe la télémétrie de sbx ; aucun code ni prompt ne quitte la machine. Dans cette version, les commandes de la boucle WorkPilot (OpenAI, Google, Mistral, Copilot, modèles locaux…) tournent dans la VM ; les agents en CLI gardent le bac à sable de l'OS.",
 				"status": {
 					"unknown": "Pas encore vérifié.",
-					"ready": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_one": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
+					"ready_other": "sbx {{version}} est prêt · {{count}} VM de tâche en ce moment.",
 					"notReady": "sbx est installé mais pas prêt : {{reason}}",
 					"missing": "sbx est introuvable sur cette machine.",
 					"check": "Vérifier"
@@ -564,171 +548,159 @@
 			}
 		}
 	},
-	"tasks": {
-		"title": "Tâches Planifiées",
-		"description": "Tâches récurrentes et ponctuelles gérées par le planificateur.",
-		"addTask": "Ajouter une Tâche",
-		"table": {
-			"task": "Tâche",
-			"cron": "Cron",
-			"priority": "Priorité",
-			"status": "Statut",
-			"nextRun": "Prochaine Exécution"
-		},
-		"settings": {
-			"title": "Paramètres du Planificateur",
-			"description": "Configuration globale pour le planificateur de tâches en arrière-plan.",
+	"planner": {
+		"title": "Tâches planifiées",
+		"description": "Les cartes que vos projets créent selon un horaire : chaque tâche planifiée est une automatisation de son projet. Une chaîne crée plusieurs cartes qui démarrent l'une après l'autre.",
+		"engine": {
+			"title": "Planificateur",
+			"description": "Surveille l'horloge des tâches planifiées des projets de cet ordinateur. Celles d'un projet d'équipe sont lancées par le serveur.",
+			"reading": "Lecture de l'état du planificateur…",
+			"running": "En marche",
+			"stopped": "Arrêté",
+			"lastCheck": "Dernière vérification {{at}}",
+			"noCheckYet": "Pas encore de vérification",
+			"nextCheck": "prochaine {{at}}",
+			"stoppedWarning": "Les tâches planifiées des projets de cet ordinateur ne se lanceront pas tant que le planificateur n'est pas redémarré.",
+			"start": "Démarrer",
+			"stop": "Arrêter",
+			"statusError": "L'état du planificateur n'a pas pu être lu : {{error}}",
 			"autoStart": {
-				"label": "Démarrage automatique du planificateur",
-				"description": "Démarrer le démon du planificateur au lancement de l'application"
+				"label": "Démarrer le planificateur avec l'app",
+				"description": "Désactivé : le planificateur attend « Démarrer » à chaque ouverture de l'app."
 			},
 			"checkInterval": {
-				"label": "Intervalle de vérification (secondes)",
-				"description": "Fréquence à laquelle le planificateur vérifie les tâches à exécuter"
+				"label": "Intervalle de vérification",
+				"value": "{{seconds}} s",
+				"description": "Fréquence à laquelle le planificateur cherche les tâches dues ; relue à chaque vérification une fois les réglages enregistrés. Les autres automatisations des projets gardent leur passage toutes les 5 minutes."
 			}
 		},
-		"chains": {
-			"title": "Chaînes de Tâches",
-			"description": "Pipelines de tâches séquentielles. Quand une tâche se termine, la suivante démarre automatiquement. Optionnellement s'arrêter en cas d'erreur.",
-			"noChains": "Aucune chaîne de tâches configurée"
+		"list": {
+			"title": "Tâches planifiées",
+			"add": "Ajouter une tâche planifiée",
+			"empty": "Aucune tâche planifiée pour l'instant. Ajoutez-en une ici, ou une règle « À une heure de la journée » dans les Automatisations d'un projet.",
+			"noProject": "Ajoutez d'abord un projet : une tâche planifiée crée ses cartes dans un projet.",
+			"loadFailed": "{{project}} : ses tâches planifiées n'ont pas pu être lues ({{error}}).",
+			"columns": {
+				"task": "Tâche",
+				"when": "Quand",
+				"status": "Statut",
+				"runs": "Passages",
+				"actions": "Actions"
+			},
+			"server": "Serveur",
+			"chain_one": "Chaîne de {{count}} carte",
+			"chain_other": "Chaîne de {{count}} cartes",
+			"drafts": "Brouillons",
+			"starts": "Démarre seule",
+			"status": {
+				"active": "Active",
+				"paused": "En pause",
+				"error": "Erreur"
+			},
+			"never": "Jamais lancée",
+			"noNextRun": "Pas de prochain passage",
+			"confirmDelete": {
+				"title": "Supprimer « {{name}} » ?",
+				"description": "La tâche est retirée de {{project}}. Les cartes qu'elle a déjà créées restent sur le tableau."
+			},
+			"nextRun": "Prochain {{at}}",
+			"lastRun": "Dernier {{at}}"
 		},
-		"status": {
-			"pending": "en attente",
-			"running": "en cours",
-			"paused": "en pause",
-			"completed": "terminé",
-			"failed": "échoué"
+		"editor": {
+			"addTitle": "Nouvelle tâche planifiée",
+			"editTitle": "Modifier « {{name}} »",
+			"project": "Projet",
+			"name": "Nom",
+			"when": "Quand",
+			"modes": {
+				"days": "Jours et heure",
+				"cron": "Expression cron"
+			},
+			"cron": "Expression cron",
+			"cronHelp": "Minute, heure, jour du mois, mois, jour de la semaine. Exemple : 0 9 * * 1-5.",
+			"cronInvalid": "Il faut cinq champs valides (minute heure jour-du-mois mois jour-de-la-semaine).",
+			"nextRuns": "Prochains passages : {{list}}",
+			"noNextRun": "Cette expression ne se déclenche pas dans les cinq prochaines années.",
+			"timeZone": "Les heures sont celles de la machine qui lance la tâche : cet ordinateur, ou le serveur pour un projet d'équipe.",
+			"title": "Titre de la carte",
+			"prompt": "Ce que l'agent doit faire",
+			"incomplete": "Pour enregistrer, renseignez le nom, le titre et la description de la carte, un horaire valide et chaque carte de la chaîne.",
+			"chain": {
+				"title": "Puis, dans l'ordre",
+				"description": "Cartes créées avec la première, chacune bloquée par la précédente.",
+				"step": "Carte {{n}}",
+				"stepTitle": "Titre de la carte {{n}}",
+				"stepPrompt": "Description de la carte {{n}}",
+				"moveUp": "Monter la carte {{n}}",
+				"moveDown": "Descendre la carte {{n}}",
+				"remove": "Retirer la carte {{n}}",
+				"add": "Ajouter une carte",
+				"max": "Au plus {{max}} cartes suivent la première.",
+				"drafts": "Brouillons : chaque carte de la chaîne attend que vous la démarriez.",
+				"starts": "La première carte démarre seule, puis chacune quand la précédente est terminée."
+			},
+			"save": "Enregistrer la tâche"
+		},
+		"chains": {
+			"title": "Chaînes en cours",
+			"description": "Le dernier passage de chaque tâche chaînée, carte par carte.",
+			"empty": "Aucune chaîne n'a encore tourné.",
+			"startedAt": "créée {{at}}",
+			"state": {
+				"waiting": "En attente",
+				"running": "En cours",
+				"done": "Terminée",
+				"missing": "Plus sur le tableau"
+			}
 		},
 		"cronReference": {
-			"title": "Référence des Expressions Cron",
-			"description": "Syntaxe cron POSIX standard à 5 champs : minute heure jour-du-mois mois jour-de-la-semaine",
-			"table": {
-				"expression": "Expression",
-				"description": "Description"
-			},
+			"title": "Expressions cron",
+			"description": "Cinq champs : minute heure jour-du-mois mois jour-de-la-semaine (0 ou 7 pour dimanche). Nombres, *, listes, plages et pas ; pas de noms.",
+			"expression": "Expression",
+			"meaning": "Signification",
+			"use": "Utiliser",
+			"useLabel": "Utiliser {{cron}}",
 			"examples": {
 				"daily": "Tous les jours à 22:00",
 				"every15min": "Toutes les 15 minutes",
 				"weekly": "Tous les lundis à 03:00",
-				"monthly": "Premier jour de chaque mois à minuit",
-				"workHours": "Toutes les heures, lun-ven, 9h à 17h"
+				"monthly": "Le premier de chaque mois à minuit",
+				"workHours": "Toutes les heures de 9:00 à 17:00, du lundi au vendredi"
 			}
-		},
-		"sampleTasks": {
-			"dailyScan": {
-				"name": "Scan de sécurité quotidien",
-				"nextRun": "Ce soir 22:00"
-			},
-			"weeklyUpdate": {
-				"name": "Mise à jour hebdomadaire des dépendances",
-				"nextRun": "Lundi 03:00"
-			},
-			"hourlyLog": {
-				"name": "Vérification horaire des logs"
-			},
-			"ciPipeline": "Pipeline CI"
 		}
 	},
 	"accounts": {
-		"alerts": {
-			"authPrepareFailed": "Échec de la préparation de l'authentification : {{error}}",
-			"authStartFailedMessage": "Échec du démarrage de l'authentification. Veuillez réessayer.",
-			"profileCreatedAuthFailed": "Profil créé mais échec de la préparation de l'authentification : {{error}}"
-		},
 		"autoSwitching": {
-			"autoSwitchOnAuthFailure": "Basculement auto en cas d'échec d'auth",
-			"autoSwitchOnAuthFailureDescription": "Basculer automatiquement vers un autre compte authentifié en cas d'échec d'authentification",
 			"description": "Basculer automatiquement entre les comptes pour éviter les interruptions. Configurez la surveillance proactive pour basculer avant d'atteindre les limites.",
-			"enableAutoSwitching": "Activer le basculement automatique",
-			"masterSwitch": "Interrupteur principal pour toutes les fonctions de basculement auto",
-			"proactiveDescription": "Vérifier l'utilisation régulièrement et basculer avant d'atteindre les limites",
-			"proactiveMonitoring": "Surveillance proactive",
-			"reactiveDescription": "Basculement auto en cas de limite de débit inattendue",
-			"reactiveRecovery": "Récupération réactive",
-			"sessionThreshold": "Seuil d'utilisation de session",
-			"sessionThresholdDescription": "Basculer lorsque l'utilisation de session atteint ce niveau (recommandé : 95 %)",
-			"title": "Basculement automatique de compte",
-			"weeklyThreshold": "Seuil d'utilisation hebdomadaire",
-			"weeklyThresholdDescription": "Basculer lorsque l'utilisation hebdomadaire atteint ce niveau (recommandé : 99 %)"
+			"title": "Basculement automatique de compte"
 		},
 		"aiProvider": {
-			"accountNamePlaceholder": "Nom du compte (ex : Travail, Personnel)",
-			"active": "Actif",
-			"authenticate": "Authentifier",
-			"authenticated": "Authentifié",
-			"authenticating": "Authentification...",
-			"default": "Par défaut",
-			"description": "Ajoutez plusieurs abonnements Claude pour basculer automatiquement entre eux lorsque vous atteignez les limites.",
-			"emailPlaceholder": "E-mail (optionnel, pour l'affichage)",
-			"manualTokenEntry": "Saisie manuelle du jeton",
-			"needsAuth": "Auth requise",
-			"noAccountsYet": "Aucun compte configuré",
-			"runSetupToken": "Lancez claude et tapez /login pour vous authentifier",
-			"saveToken": "Enregistrer le jeton",
-			"setActive": "Définir actif",
-			"tokenPlaceholder": "sk-ant-oat01-..."
+			"description": "Ajoutez plusieurs abonnements Claude pour basculer automatiquement entre eux lorsque vous atteignez les limites."
 		},
 		"customEndpoints": {
 			"buttons": {
-				"activate": "Activer",
-				"activating": "Activation...",
-				"deactivate": "Utiliser l'authentification IA",
-				"deactivating": "Basculement...",
-				"delete": "Supprimer",
-				"edit": "Modifier"
+				"activate": "Activer"
 			},
 			"sections": {
 				"customized": {
-					"addButton": "Ajouter un endpoint",
 					"description": "Configurer des endpoints API compatibles Anthropic (OpenAI, Azure, etc.)",
 					"empty": {
 						"description": "Ajoutez des endpoints API personnalisés pour étendre vos options LLM",
 						"title": "Aucun endpoint configuré"
 					},
-					"endpointCount_one": "{{count}} endpoint configuré",
-					"endpointCount_other": "{{count}} endpoints configurés",
 					"title": "Endpoints personnalisés"
 				},
 				"standard": {
-					"addButton": "Ajouter un compte",
 					"description": "Configurer les clés API des fournisseurs LLM standard (OpenAI, Google, Meta, etc.)",
 					"title": "Fournisseurs standard"
 				}
 			}
 		},
-		"form": {
-			"apiKey": "Clé API",
-			"apiKeyPlaceholder": "sk-...",
-			"baseUrl": "URL de base (optionnelle)",
-			"baseUrlPlaceholder": "https://api.example.com",
-			"name": "Nom du compte",
-			"namePlaceholder": "Nom du compte",
-			"oauthToken": "Jeton OAuth",
-			"oauthTokenPlaceholder": "Jeton OAuth (si requis)"
-		},
 		"priority": {
-			"active": "Actif",
-			"apiSection": "Endpoints de secours (quand tous les comptes sont épuisés)",
-			"oauthSection": "Comptes Claude (utilisés en premier)",
-			"status": {
-				"healthy": "Sain",
-				"highUsage": "Utilisation élevée",
-				"moderate": "Modéré",
-				"nearLimit": "Proche de la limite",
-				"rateLimited": "Limite de débit atteinte"
-			},
-			"title": "Ordre de priorité des comptes",
-			"unavailable": "Indisponible",
-			"unlimited": "Illimité"
+			"title": "Ordre de priorité des comptes"
 		},
 		"priorityOrder": {
-			"down": "Descendre",
-			"title": "Ordre de priorité des fournisseurs",
-			"up": "Monter"
-		},
-		"tabs": {
-			"aiProvider": "Authentification IA",
-			"llmProviders": "Fournisseurs LLM"
+			"title": "Ordre de priorité des fournisseurs"
 		}
 	},
 	"actions": {
@@ -744,7 +716,8 @@
 			"utility": "Utilitaires",
 			"ideation": "Idéation"
 		},
-		"agentsCount": "({{count}} agents)",
+		"agentsCount_one": "({{count}} agent)",
+		"agentsCount_other": "({{count}} agents)",
 		"forProject": "pour {{name}}",
 		"availableTools": "Outils disponibles",
 		"textOnly": "Texte uniquement (sans outils)",
@@ -935,7 +908,6 @@
 		},
 		"presets": {
 			"anthropic": "Anthropic",
-			"copilot": "GitHub Copilot",
 			"gemini": "Gemini (Google)",
 			"grok": "Grok (xAI)",
 			"mistral": "Mistral AI",
@@ -972,29 +944,20 @@
 		}
 	},
 	"autoSwitching": {
-		"debug": {
-			"accountsFound": "Debug : {{count}} compte(s) trouvé(s)"
-		},
 		"priorityOrder": {
 			"description": "Définir l'ordre dans lequel les comptes seront utilisés pour le basculement auto"
 		},
 		"title": "Basculement auto"
 	},
 	"azureDevOps": {
-		"addModel": "Ajouter",
-		"addModelsDesc": "Ajouter des modèles manuellement ou utiliser la découverte automatique",
 		"apiKey": "Clé API",
-		"availableModels": "Modèles disponibles",
 		"connectionChecking": "Vérification...",
 		"connectionConnected": "Connecté",
 		"connectionConnectedProject": "Connecté au projet {{projectName}}",
 		"connectionNotConnected": "Non connecté",
 		"connectionStatusTitle": "État de la connexion",
 		"connectionWorkItemCount": "{{count}}+ éléments de travail disponibles à importer",
-		"discoverModels": "Découvrir les modèles",
 		"discovering": "Découverte...",
-		"discoveryFailed": "Échec de la découverte",
-		"discoveryFailedDesc": "Impossible de se connecter à l'API. Vérifiez l'URL et la clé API.",
 		"enableSyncDescription": "Gérer automatiquement les éléments de travail depuis le backlog Azure DevOps",
 		"enableSyncLabel": "Activer la synchronisation Azure DevOps",
 		"autoSyncLabel": "Synchronisation automatique",
@@ -1004,21 +967,6 @@
 		"importPromptButton": "Sélectionner les éléments à importer",
 		"importPromptDescription": "Sélectionnez et importez des éléments de travail depuis votre backlog Azure DevOps pour créer des tâches WorkPilot AI.",
 		"importPromptTitle": "Importer des éléments de travail",
-		"manualModels": "Gestion manuelle des modèles",
-		"modelAdded": "Modèle ajouté",
-		"modelAddedDesc": "{{name}} a été ajouté aux modèles disponibles.",
-		"modelId": "ID du modèle",
-		"modelInfoRequired": "Informations requises",
-		"modelInfoRequiredDesc": "Veuillez saisir le nom et l'ID du modèle.",
-		"modelName": "Nom du modèle",
-		"modelRemoved": "Modèle supprimé",
-		"modelRemovedDesc": "Le modèle a été retiré de la liste.",
-		"modelTier": "Niveau",
-		"modelsDiscovered": "Modèles découverts",
-		"modelsDiscoveredDesc": "{{count}} modèles ont été découverts et ajoutés automatiquement.",
-		"noModelsConfigured": "Aucun modèle configuré",
-		"noModelsFound": "Aucun modèle trouvé",
-		"noModelsFoundDesc": "L'API n'a retourné aucun modèle. Vérifiez le format de la réponse.",
 		"orgUrlDescription": "L'URL de votre organisation Azure DevOps (ex : https://dev.azure.com/votre-org)",
 		"orgUrlLabel": "URL de l'organisation",
 		"orgUrlPlaceholder": "https://dev.azure.com/votre-org",
@@ -1035,13 +983,7 @@
 		"repositoryLoading": "Chargement des dépôts...",
 		"repositoryPlaceholder": "Sélectionner un dépôt...",
 		"repositoryRefresh": "Actualiser la liste",
-		"repositorySelectManual": "Saisir manuellement",
 		"supportsThinking": "Supporte le raisonnement",
-		"tierFast": "Rapide",
-		"tierFlagship": "Flagship",
-		"tierStandard": "Standard",
-		"urlRequired": "URL requise",
-		"urlRequiredDesc": "Veuillez saisir l'URL de votre API avant de découvrir les modèles.",
 		"integrationTitle": "Intégration Azure DevOps",
 		"integrationDescription": "Configurer et gérer la synchronisation des éléments de travail Azure DevOps",
 		"enableDescription": "Activez l'intégration Azure DevOps pour synchroniser les éléments de travail avec votre backlog"
@@ -1049,8 +991,6 @@
 	"azureDevOpsImport": {
 		"cancel": "Annuler",
 		"configureButton": "Configurer Azure DevOps",
-		"configureFirst": "Configurez Azure DevOps dans les paramètres du projet",
-		"connectionError": "Erreur de connexion Azure DevOps",
 		"description": "Sélectionnez les éléments de travail Azure DevOps à importer dans WorkPilot AI",
 		"done": "Terminé",
 		"dragInstructions": "Sélectionnez les éléments puis glissez-les vers une colonne",
@@ -1059,7 +999,6 @@
 		"errorCheckConnectionFailed": "Échec de la vérification de connexion",
 		"errorImportFailed": "Échec de l'import",
 		"errorLoadWorkItemsFailed": "Échec du chargement des éléments de travail",
-		"errorNoProject": "Aucun projet sélectionné",
 		"errorNotConfigured": "Azure DevOps non configuré",
 		"errorUnknown": "Erreur inconnue",
 		"filterStateAll": "Tous les états",
@@ -1068,25 +1007,27 @@
 		"filterTypeLabel": "Type d'élément de travail",
 		"importButton_one": "Importer {{count}} élément",
 		"importButton_other": "Importer {{count}} éléments",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} élément(s) de travail",
-		"importSuccess": "{{count}} élément(s) de travail importé(s) avec succès",
+		"importConfirmTitle_one": "Importer {{count}} élément de travail",
+		"importConfirmTitle_other": "Importer {{count}} éléments de travail",
+		"importSuccess_one": "{{count}} élément de travail importé",
+		"importSuccess_other": "{{count}} éléments de travail importés",
 		"importSuccessSingle": "Élément de travail \"{{title}}\" importé avec succès",
 		"importing": "Import en cours...",
-		"loadingWorkItems": "Chargement des éléments...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
-		"noWorkItems": "Aucun élément de travail trouvé",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des éléments de travail...",
 		"searchingById": "Recherche de l'élément de travail…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"selectionCount": "{{selected}} sur {{total}} sélectionné(s)",
-		"sidePanelDescription": "Glissez-déposez les éléments dans les colonnes Kanban",
-		"sidePanelTitle": "Importer depuis Azure DevOps",
 		"successCount_one": "{{count}} élément de travail importé.",
 		"successCount_other": "{{count}} éléments de travail importés.",
-		"successFailedSuffix": "{{count}} échoué(s).",
+		"successFailedSuffix_one": "{{count}} échoué.",
+		"successFailedSuffix_other": "{{count}} échoués.",
 		"successTitle": "Import réussi !",
 		"title": "Importer les éléments Azure DevOps",
 		"titleWithRepository": "Importer les éléments de {{repository}}",
@@ -1127,6 +1068,11 @@
 			"since": "Compté depuis le {{date}}.",
 			"neverOpenedTitle": "Pages expérimentales jamais ouvertes",
 			"allOpened": "Chaque page expérimentale a été ouverte au moins une fois."
+		},
+		"errors": {
+			"loadFailed": "Échec du chargement des informations de débogage",
+			"openLogsFailed": "Impossible d'ouvrir le dossier des journaux",
+			"copyFailed": "Impossible de copier les informations de débogage"
 		}
 	},
 	"devtools": {
@@ -1141,28 +1087,27 @@
 		"detecting": "Détection des outils installés...",
 		"ide": {
 			"customPath": "Chemin IDE personnalisé",
-			"customPathPlaceholder": "/chemin/vers/votre/ide",
 			"description": "WorkPilot AI ouvrira les arbres de travail dans cet éditeur",
 			"label": "IDE préféré",
 			"placeholder": "Sélectionner un IDE..."
 		},
 		"noToolsDetected": "Aucun outil supplémentaire détecté (VS Code et le terminal système seront utilisés)",
 		"notInstalled": "Non installé",
-		"tabTerminalFonts": "Polices de terminal",
-		"tabTools": "Outils",
 		"terminal": {
 			"customPath": "Chemin terminal personnalisé",
-			"customPathPlaceholder": "/chemin/vers/votre/terminal",
 			"description": "WorkPilot AI ouvrira les sessions terminal ici",
 			"label": "Terminal préféré",
-			"placeholder": "Sélectionner un terminal..."
+			"placeholder": "Sélectionner un terminal...",
+			"system": "Terminal du système"
 		},
 		"title": "Outils de développement",
 		"yoloMode": {
 			"description": "Démarrer Claude avec le flag --dangerously-skip-permissions, contournant toutes les demandes de sécurité. À utiliser avec précaution.",
 			"label": "Mode YOLO",
 			"warning": "Ce mode contourne le système de permissions de Claude. N'activez que si vous avez entièrement confiance dans le code exécuté."
-		}
+		},
+		"detectFailed": "Impossible de détecter les outils",
+		"custom": "Personnalisé…"
 	},
 	"general": {
 		"agentFramework": "Framework d'agent",
@@ -1253,6 +1198,22 @@
 		"gitlabCLIPathPlaceholder": "glab (par défaut)",
 		"model": "Modèle",
 		"notDetected": "Non détecté",
+		"interruptedTasks": {
+			"title": "Tâches interrompues à l'ouverture",
+			"description": "Ce que fait WorkPilot des tâches Kanban qui tournaient quand il s'est fermé ou a planté. Une tâche arrêtée par « Arrêter tous les agents » ne reprend jamais toute seule.",
+			"ask": {
+				"label": "Me demander",
+				"description": "Un dialogue les liste au démarrage, avec l'étape où chacune reprendra. Recommandé."
+			},
+			"always": {
+				"label": "Tout reprendre",
+				"description": "Chaque tâche interrompue par l'app reprend, dans la limite « En cours » ; une notification les liste."
+			},
+			"never": {
+				"label": "Ne rien reprendre",
+				"description": "Les cartes restent en pause, chacune avec son bouton Reprendre."
+			}
+		},
 		"otherAgentSettings": "Autres paramètres d'agent",
 		"otherAgentSettingsDescription": "Options de configuration supplémentaires des agents",
 		"paths": "Chemins",
@@ -1270,10 +1231,11 @@
 		"sourceUserConfig": "Configuration utilisateur",
 		"sourceVenv": "Environnement virtuel",
 		"thinkingLevel": "Niveau de réflexion",
-		"detecting": "Détection..."
+		"detecting": "Détection...",
+		"saveFailed": "Échec de l'enregistrement des paramètres",
+		"saveUnknownError": "Erreur inconnue"
 	},
 	"instructions": {
-		"authCloseWarning": "Le terminal est en cours d'authentification. Êtes-vous sûr de vouloir fermer ?",
 		"authTerminal": {
 			"authError": "Erreur d'authentification",
 			"authenticate": "Authentifier : {{profileName}}",
@@ -1283,148 +1245,53 @@
 			"connecting": "Connexion...",
 			"authMethod": {
 				"title": "Méthode d'authentification",
-				"description": "Choisissez votre méthode d'authentification préférée pour GitHub Copilot",
-				"selectLabel": "Méthode d'authentification",
-				"selectPlaceholder": "Sélectionnez une méthode",
-				"terminal": "Terminal GitHub CLI",
-				"token": "Jeton manuel"
+				"description": "Choisissez votre méthode d'authentification préférée pour GitHub Copilot"
 			}
 		},
-		"authTerminalTitle": "Terminal d'authentification GitHub Copilot",
 		"authenticate": "Authentifier",
 		"authentication": {
-			"authenticated": "Authentifié ({{username}})",
-			"authenticatedAs": "Authentifié en tant que {{username}}",
 			"installed": "Installé ({{version}})",
-			"notAuthenticated": "Non authentifié",
-			"step1": "Ouvrez un terminal et lancez 'gh auth login'",
-			"step2": "Suivez les instructions dans le navigateur qui s'ouvre",
-			"step3": "Configurez les permissions nécessaires",
 			"title": "Authentification"
 		},
 		"description": "Guide d'authentification GitHub Copilot",
 		"errors": {
-			"authFailed": "Échec de l'authentification",
-			"logoutFailed": "Échec de la déconnexion",
-			"removeFailed": "Échec de la suppression",
-			"saveFailed": "Échec de l'enregistrement",
-			"tokenRequired": "Jeton requis",
-			"tokenRequiredDescription": "Veuillez saisir un jeton GitHub Copilot valide",
 			"unknownError": "Erreur inconnue"
 		},
 		"instructions": {
 			"authentication": {
-				"step1": "Ouvrez un terminal et lancez 'gh auth login'",
-				"step2": "Suivez les instructions dans le navigateur qui s'ouvre",
-				"step3": "Configurez les permissions nécessaires",
 				"title": "Authentification"
 			},
 			"description": "Guide d'authentification GitHub Copilot",
 			"title": "Instructions GitHub Copilot",
 			"token": {
-				"step1": "Générez un jeton personnel GitHub depuis https://github.com/settings/tokens",
-				"step2": "Copiez le jeton (commence par ghp_, gho_ ou ghu_)",
-				"step3": "Configurez le jeton dans les paramètres",
 				"title": "Jeton GitHub Copilot"
 			}
 		},
 		"logout": "Déconnexion",
-		"logoutSuccess": "Déconnexion réussie",
-		"logoutSuccessDescription": "Vous avez été déconnecté de GitHub Copilot",
 		"testError": "Erreur de test",
 		"testFailed": "Échec du test",
 		"testSuccess": "Test réussi",
 		"title": "Instructions GitHub Copilot",
 		"token": {
-			"configured": "Jeton configuré et prêt à l'utilisation",
-			"currentStatus": "Statut actuel du jeton",
 			"description": "Jeton personnel GitHub pour l'authentification Copilot (commence par ghp_, gho_ ou ghu_)",
-			"inputLabel": "Jeton GitHub Copilot",
-			"inputPlaceholder": "ghp_... ou gho_... ou ghu_...",
 			"label": "Jeton GitHub Copilot pour l'authentification",
-			"placeholder": "ghp_...",
-			"remove": "Supprimer le jeton",
-			"save": "Enregistrer le jeton",
 			"title": "Jeton GitHub Copilot"
-		},
-		"tokenRemoved": "Jeton supprimé",
-		"tokenRemovedDescription": "Le jeton GitHub Copilot a été supprimé",
-		"tokenSaved": "Jeton enregistré",
-		"tokenSavedDescription": "Le jeton GitHub Copilot a été enregistré"
+		}
 	},
 	"integrations": {
-		"accountNamePlaceholder": "Nom du compte (ex : Travail, Personnel)",
 		"active": "Actif",
-		"alerts": {
-			"authPrepareFailed": "Échec de la préparation de l'authentification : {{error}}",
-			"authStartFailedMessage": "Échec du démarrage de l'authentification. Veuillez réessayer.",
-			"profileCreatedAuthFailed": "Profil créé mais échec de la préparation de l'authentification : {{error}}"
-		},
-		"apiKeys": "Clés API",
-		"apiKeysInfo": "Les clés définies ici sont utilisées par défaut. Les projets individuels peuvent les remplacer dans leurs paramètres.",
 		"authenticate": "Authentifier",
 		"authenticated": "Authentifié",
 		"authenticating": "Authentification...",
 		"autoSwitchOnAuthFailure": "Basculement auto en cas d'échec d'auth",
-		"autoSwitchOnAuthFailureDescription": "Basculer automatiquement vers un autre compte authentifié en cas d'échec d'authentification",
-		"autoSwitching": "Basculement automatique de compte",
-		"autoSwitchingDescription": "Basculer automatiquement entre les comptes Claude pour éviter les interruptions. Configurez la surveillance proactive pour basculer avant d'atteindre les limites.",
-		"checkUsageEvery": "Vérifier l'utilisation toutes les",
-		"claudeAccounts": "Comptes Claude",
-		"claudeAccountsDescription": "Ajoutez plusieurs abonnements Claude pour basculer automatiquement entre eux lorsque vous atteignez les limites.",
-		"claudeAccountsWarning": "Lors de l'authentification, assurez-vous d'être connecté au bon compte Claude dans votre navigateur. Chaque profil doit utiliser un abonnement différent.",
 		"default": "Par défaut",
 		"description": "Gérer les comptes Claude et les clés API",
 		"disabled": "Désactivé",
-		"emailPlaceholder": "E-mail (optionnel, pour l'affichage)",
-		"enableAutoSwitching": "Activer le basculement automatique",
-		"manualTokenEntry": "Saisie manuelle du jeton",
-		"masterSwitch": "Interrupteur principal pour toutes les fonctions de basculement auto",
-		"minute1": "1 minute",
 		"needsAuth": "Auth requise",
-		"noAccountsYet": "Aucun compte configuré",
-		"openaiKey": "Clé API OpenAI",
-		"proactiveDescription": "Vérifier l'utilisation régulièrement et basculer avant d'atteindre les limites",
-		"proactiveMonitoring": "Surveillance proactive",
-		"reactiveDescription": "Basculement auto en cas de limite de débit inattendue",
-		"reactiveRecovery": "Récupération réactive",
-		"runSetupToken": "Lancez claude et tapez /login pour vous authentifier",
-		"saveToken": "Enregistrer le jeton",
-		"seconds15": "15 secondes",
-		"seconds30": "30 secondes (recommandé)",
 		"sessionThreshold": "Seuil d'utilisation de session",
-		"sessionThresholdDescription": "Basculer lorsque l'utilisation de session atteint ce niveau (recommandé : 95 %)",
 		"setActive": "Définir actif",
 		"title": "Intégrations",
-		"toast": {
-			"addProfileFailed": "Échec de l'ajout du profil",
-			"authProcessFailed": "Échec du démarrage du processus d'authentification",
-			"authProcessFailedDescription": "Le terminal d'authentification n'a pas pu être créé. Veuillez réessayer ou consulter les logs pour plus de détails.",
-			"authStartFailed": "Échec de l'authentification",
-			"authSuccess": "Profil authentifié",
-			"authSuccessGeneric": "Authentification terminée. Vous pouvez maintenant utiliser ce profil.",
-			"authSuccessWithEmail": "Connecté en tant que {{email}}",
-			"deleteProfileFailed": "Échec de la suppression du profil",
-			"loadProfilesFailed": "Échec du chargement des profils",
-			"maxTerminalsReached": "Nombre maximum de terminaux atteint",
-			"maxTerminalsReachedDescription": "Veuillez fermer certains terminaux et réessayer. Vous pouvez avoir jusqu'à 12 terminaux ouverts.",
-			"profileCreatedAuthFailed": "Profil créé - Authentification requise",
-			"profileCreatedAuthFailedDescription": "Le profil a été ajouté mais l'authentification n'a pas pu démarrer. Cliquez sur le bouton de connexion pour vous authentifier.",
-			"renameProfileFailed": "Échec du renommage du profil",
-			"setActiveProfileFailed": "Échec de la définition du profil actif",
-			"settingsUpdateFailed": "Échec de la mise à jour des paramètres",
-			"terminalCreationFailed": "Échec de la création du terminal d'authentification",
-			"terminalCreationFailedDescription": "Impossible de démarrer le processus d'authentification. {{error}}",
-			"terminalError": "Erreur de terminal",
-			"terminalErrorDescription": "Échec de la création du terminal : {{error}}",
-			"tokenSaveFailed": "Échec de l'enregistrement du jeton",
-			"tokenSaved": "Jeton enregistré",
-			"tokenSavedDescription": "Votre jeton a été enregistré avec succès.",
-			"tryAgain": "Veuillez réessayer."
-		},
-		"tokenPlaceholder": "sk-ant-oat01-...",
 		"weeklyThreshold": "Seuil d'utilisation hebdomadaire",
-		"weeklyThresholdDescription": "Basculer lorsque l'utilisation hebdomadaire atteint ce niveau (recommandé : 99 %)",
 		"github": {
 			"defaultBranch": {
 				"label": "Branche par défaut",
@@ -1443,15 +1310,13 @@
 			"apiKeyLink": "Paramètres Linear",
 			"realtimeSync": "Synchronisation en temps réel",
 			"realtimeSyncDescription": "Importer automatiquement les nouvelles tâches créées dans Linear",
-			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans AutoBuild. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
+			"realtimeSyncWarning": "Lorsque cette option est activée, les nouvelles issues Linear seront automatiquement importées dans WorkPilot AI. Pensez à configurer vos filtres d'équipe/projet ci-dessous pour contrôler quelles issues sont importées.",
 			"importTasksTitle": "Importer les tâches existantes",
-			"importTasksDescription": "Sélectionnez les issues Linear à importer dans AutoBuild en tant que tâches.",
+			"importTasksDescription": "Sélectionnez les issues Linear à importer dans WorkPilot AI en tant que tâches.",
 			"importTasksButton": "Importer les tâches depuis Linear",
 			"teamId": "ID d'équipe (Optionnel)",
-			"teamIdDescription": "L'identifiant unique de votre équipe Linear",
 			"teamIdPlaceholder": "Détecté automatiquement",
 			"projectId": "ID de projet (Optionnel)",
-			"projectIdDescription": "L'identifiant unique du projet Linear à synchroniser",
 			"projectIdPlaceholder": "Créé automatiquement"
 		},
 		"figma": {
@@ -1475,22 +1340,18 @@
 		"apiTokenDescription": "Générez un jeton sur",
 		"apiTokenLink": "Jetons API Atlassian",
 		"apiTokenPlaceholder": "Entrez votre jeton API Jira",
-		"authenticationFailed": "Échec de l'authentification. Vérifiez que votre e-mail Jira et votre jeton API sont valides.",
-		"autoSync": "Synchronisation auto des tickets",
-		"autoSyncDescription": "Synchroniser automatiquement les tickets Jira à l'ouverture du projet",
 		"connected": "Connecté",
 		"connectionFailed": "Échec de la connexion",
-		"description": "Configurer et gérer la synchronisation des tickets Jira Cloud",
+		"description": "Connecter un projet Jira pour importer ses tickets dans le Kanban",
 		"email": "E-mail",
-		"emailDescription": "L'adresse e-mail associée à votre compte Atlassian",
+		"emailDescription": "L'adresse e-mail de votre compte Atlassian (Jira Cloud seulement)",
 		"emailPlaceholder": "utilisateur@exemple.com",
 		"enable": "Activer l'intégration Jira",
-		"enableDescription": "Synchroniser les tickets avec Jira Cloud pour un suivi bidirectionnel des tâches",
-		"fillAllFields": "Veuillez remplir tous les champs requis (URL de l'instance, E-mail, Jeton API)",
+		"enableDescription": "Importer des tickets Jira dans le Kanban, avec leurs images et leurs critères d'acceptation",
 		"bridgeUnavailable": "Le test de connexion n'est pas disponible dans cet environnement",
 		"instance": "Instance",
 		"instanceUrl": "URL de l'instance Jira",
-		"instanceUrlDescription": "L'URL de votre instance Jira Cloud (ex : https://votre-org.atlassian.net)",
+		"instanceUrlDescription": "L'adresse de votre Jira : Jira Cloud (https://votre-org.atlassian.net) ou Jira Data Center / Server (https://jira.votre-entreprise.com)",
 		"instanceUrlPlaceholder": "https://votre-org.atlassian.net",
 		"projectKey": "Clé de projet par défaut",
 		"projectKeyDescription": "La clé du projet Jira depuis lequel synchroniser les tickets (ex : PROJ, DEV, TEAM)",
@@ -1500,7 +1361,41 @@
 		"title": "Intégration Jira",
 		"instanceLabel": "Instance : {{url}}",
 		"projectSuffix": " • Projet : {{project}}",
-		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog"
+		"initGuardDescription": "Activez l'intégration Jira pour synchroniser les tickets avec votre backlog",
+		"deployment": "Type d'instance",
+		"deploymentAuto": "Détecter depuis l'adresse",
+		"deploymentCloud": "Jira Cloud",
+		"deploymentDatacenter": "Jira Data Center / Server",
+		"deploymentDetected": "Détecté depuis l'adresse : {{deployment}}",
+		"deploymentDescription": "Jira Cloud se connecte avec votre e-mail et un jeton d'API ; Data Center et Server avec un jeton d'accès personnel",
+		"apiTokenExpiry": "Un jeton d'API Atlassian expire au plus tard au bout d'un an : si la connexion échoue soudain, créez-en un nouveau. Un jeton avec portées (scopes) fonctionne aussi, à condition d'inclure la lecture de Jira.",
+		"personalToken": "Jeton d'accès personnel",
+		"personalTokenDescription": "Créez-le dans Jira : votre profil, puis Jetons d'accès personnels. Il remplace l'e-mail et le mot de passe.",
+		"personalTokenPlaceholder": "Entrez votre jeton d'accès personnel",
+		"writeBack": {
+			"title": "Retour vers Jira",
+			"description": "Ce qu'une carte importée de Jira écrit sur son ticket une fois qu'elle a une pull request.",
+			"comment": "Commenter le ticket avec le lien de la PR",
+			"commentDescription": "La PR est toujours liée depuis le ticket (liens web) ; ceci ajoute aussi un commentaire avec son adresse.",
+			"statusOnPr": "À l'ouverture de la PR, passer le ticket à",
+			"statusOnMerge": "À la fusion de la PR, passer le ticket à",
+			"leaveStatus": "Ne pas changer son statut",
+			"statusById": "Statut {{id}} (lisez les statuts pour voir son nom)",
+			"loadStatuses": "Lire les statuts",
+			"statusesHint": "Les statuts des workflows du projet. Un ticket ne change que là où son workflow mène depuis son statut actuel.",
+			"statusesNeedProject": "Renseignez l'adresse, le jeton et la clé de projet pour lire les statuts.",
+			"mcpTitle": "Serveur MCP Jira des agents",
+			"mcpAuto": "Automatique (Atlassian pour Cloud, mcp-atlassian pour Data Center)",
+			"mcpOfficial": "Serveur MCP d'Atlassian (Jira Cloud)",
+			"mcpCommunity": "mcp-atlassian (communautaire, Cloud et Data Center)",
+			"mcpOff": "Aucun",
+			"mcpDescription": "Un agent auquel vous ajoutez « jira » (Outils des agents) atteint le Jira de ce projet avec ces réglages, sans rien ressaisir.",
+			"mcpOfficialHint": "Atlassian n'accepte ici un jeton d'API que s'il a été créé avec des portées (read:jira-work au moins) et si l'administrateur de votre organisation a autorisé l'authentification par jeton d'API. Sinon, choisissez mcp-atlassian.",
+			"mcpOfficialCloudOnly": "Le serveur MCP d'Atlassian ne sert que Jira Cloud : choisissez mcp-atlassian pour Data Center.",
+			"mcpCommunityHint": "Lancé par uv (uvx), dans une version figée par WorkPilot. Installez uv s'il n'est pas sur cet ordinateur.",
+			"mcpWrite": "Autoriser les agents à modifier Jira",
+			"mcpWriteDescription": "Désactivé : les agents ne font que lire (tickets, commentaires, sprints). Activé : ils peuvent aussi créer, modifier, commenter et déplacer des tickets. Un ticket est un contenu externe : laissez désactivé sauf besoin."
+		}
 	},
 	"channelNotifications": {
 		"navLabel": "Notifications (Teams, Slack…)",
@@ -1537,7 +1432,8 @@
 			}
 		},
 		"triggerMemoryConflict": "Quand la synchronisation d'un coéquipier apporte une mémoire qui en contredit une autre",
-		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail)."
+		"triggerMemoryConflictHint": "Sur demande : publie le titre des deux notes, un court aperçu nettoyé et le nom de leurs auteurs (jamais un e-mail).",
+		"webhookUrl": "URL du webhook ({{channel}})"
 	},
 	"cicd": {
 		"title": "Pipeline CI/CD",
@@ -1595,6 +1491,7 @@
 			"github_token": "Jeton GitHub",
 			"gitlab_token": "Jeton GitLab",
 			"jira_token": "Jeton d'API Jira",
+			"jira_email": "E-mail Jira (compte Atlassian, s'il n'est pas votre adresse de connexion)",
 			"linear_api_key": "Clé d'API Linear",
 			"azure_pat": "Jeton d'accès personnel Azure DevOps",
 			"sentry_token": "Jeton Sentry"
@@ -1602,6 +1499,7 @@
 		"stored": "Enregistré",
 		"placeholder": "Collez un jeton",
 		"replacePlaceholder": "Collez un nouveau jeton pour le remplacer",
+		"emailPlaceholder": "nom@entreprise.fr",
 		"save": "Enregistrer",
 		"remove": "Retirer du serveur",
 		"unavailable": "Le serveur est injoignable"
@@ -1736,43 +1634,29 @@
 	"jiraImport": {
 		"cancel": "Annuler",
 		"configureButton": "Configurer Jira",
-		"configureFirst": "Configurez Jira dans les paramètres du projet",
-		"connectionError": "Erreur de connexion Jira",
 		"description": "Sélectionnez les tickets Jira à importer dans WorkPilot AI",
 		"done": "Terminé",
-		"dragInstructions": "Sélectionnez les éléments puis glissez-les vers une colonne",
-		"dropToColumn": "Déposer dans la colonne {{column}}",
-		"dropZone": "Déposer les éléments ici",
-		"dropZoneItems": "{{count}} élément(s) à importer",
 		"emptySubtitle": "Essayez d'ajuster vos filtres",
 		"emptyTitle": "Aucun ticket trouvé",
 		"errorCheckConnectionFailed": "Échec de la vérification de connexion",
-		"errorImportFailed": "Échec de l'import",
 		"errorLoadIssuesFailed": "Échec du chargement des tickets",
-		"errorNoProject": "Aucun projet sélectionné",
 		"errorNotConfigured": "Jira non configuré",
 		"errorUnknown": "Erreur inconnue",
-		"filterStateAll": "Tous les états",
-		"filterStateLabel": "État",
 		"filterTypeAll": "Tous les types",
-		"filterTypeLabel": "Type de ticket",
-		"importConfirmButton": "Importer {{count}} élément(s)",
+		"importConfirmButton_one": "Importer {{count}} élément",
+		"importConfirmButton_other": "Importer {{count}} éléments",
 		"importConfirmDescription": "Les éléments suivants seront importés dans la colonne {{column}}.",
-		"importConfirmTitle": "Importer {{count}} ticket(s)",
-		"importSuccess": "{{count}} ticket(s) importé(s) avec succès",
+		"importConfirmTitle_one": "Importer {{count}} ticket",
+		"importConfirmTitle_other": "Importer {{count}} tickets",
 		"importing": "Import en cours...",
-		"loadingIssues": "Chargement des éléments...",
-		"moreItems": "+{{count}} élément(s) supplémentaire(s)",
+		"moreItems_one": "+{{count}} élément supplémentaire",
+		"moreItems_other": "+{{count}} éléments supplémentaires",
 		"noIssues": "Aucun ticket trouvé",
 		"projectLabel": "Projet :",
 		"searchPlaceholder": "Rechercher des tickets...",
 		"searchingByKey": "Recherche du ticket…",
-		"selectedItems": "{{count}} élément(s) sélectionné(s)",
-		"selectionCount": "{{selected}} sur {{total}} sélectionné(s)",
-		"sidePanelDescription": "Glissez-déposez les éléments dans les colonnes Kanban",
-		"sidePanelTitle": "Importer depuis Jira",
-		"successFailedSuffix": "{{count}} échoué(s).",
-		"successTitle": "Import réussi !",
+		"selectedItems_one": "{{count}} élément sélectionné",
+		"selectedItems_other": "{{count}} éléments sélectionnés",
 		"title": "Importer les tickets Jira",
 		"titleWithProject": "Importer les tickets de {{project}}",
 		"assignee": "Assigné : {{name}}",
@@ -1783,7 +1667,38 @@
 		"allStatuses": "Tous les statuts",
 		"dragHint": "Glissez les tickets sélectionnés dans une colonne du Kanban pour les importer",
 		"resize": "Redimensionner",
-		"sidePanelAriaLabel": "Panneau d'import Jira"
+		"sidePanelAriaLabel": "Panneau d'import Jira",
+		"quickFilters": "Filtres rapides exécutés par Jira",
+		"filters": {
+			"mine": "Mes tickets",
+			"currentSprint": "Sprint en cours",
+			"openOnly": "Non terminés"
+		},
+		"jqlToggle": "JQL",
+		"jqlLabel": "Votre propre JQL",
+		"jqlPlaceholder": "labels = backend AND priority = High ORDER BY rank",
+		"jqlHint": "Combiné aux filtres ci-dessus ; une JQL qui nomme project choisit ses projets.",
+		"jqlApply": "Appliquer",
+		"jqlClear": "Effacer",
+		"loadMore": "Charger plus",
+		"alreadyImported": "Importé",
+		"alreadyImportedHint": "Ce ticket est déjà une carte du tableau : le déposer de nouveau n'importe rien.",
+		"points_one": "{{points}} pt",
+		"points_other": "{{points}} pts",
+		"epic": "Épopée : {{key}} · {{summary}}",
+		"parent": "Parent : {{key}} · {{summary}}",
+		"refreshCards_one": "Actualiser {{count}} carte",
+		"refreshCards_other": "Actualiser {{count}} cartes",
+		"refreshCardsHint": "Relit les tickets des cartes importées : statut, sprint, story points et épopée tels que Jira les a maintenant. La colonne et les champs du tableau ne changent pas.",
+		"refreshDone_one": "{{count}} carte actualisée depuis Jira",
+		"refreshDone_other": "{{count}} cartes actualisées depuis Jira",
+		"refreshMissing_one": "{{count}} ticket n'existe plus ou n'est plus accessible.",
+		"refreshMissing_other": "{{count}} tickets n'existent plus ou ne sont plus accessibles.",
+		"refreshNotSaved_one": "{{count}} carte n'a pas pu être enregistrée.",
+		"refreshNotSaved_other": "{{count}} cartes n'ont pas pu être enregistrées.",
+		"refreshFailed": "Jira n'a pas pu être lu",
+		"skippedAlreadyImported_one": "{{count}} ticket était déjà sur le tableau : pas importé de nouveau.",
+		"skippedAlreadyImported_other": "{{count}} tickets étaient déjà sur le tableau : pas importés de nouveau."
 	},
 	"language": {
 		"description": "Sélectionnez la langue de l'interface de l'application",
@@ -1901,7 +1816,7 @@
 			},
 			"jira": {
 				"name": "Jira",
-				"description": "Suivi des issues Jira & Confluence. Nécessite les variables d'env JIRA_URL, JIRA_USERNAME et JIRA_API_TOKEN."
+				"description": "Jira avec les réglages Jira du projet : serveur MCP d'Atlassian pour Cloud, mcp-atlassian pour Data Center. En lecture seule sauf si les réglages Jira autorisent l'écriture."
 			},
 			"azureDevops": {
 				"name": "Azure DevOps",
@@ -1928,7 +1843,8 @@
 				"description": "Lance l'app, lit ses logs, la pilote dans un navigateur et trace ses performances pendant la vérification"
 			}
 		},
-		"serversEnabled": "{{count}} serveurs activés",
+		"serversEnabled_one": "{{count}} serveur activé",
+		"serversEnabled_other": "{{count}} serveurs activés",
 		"status": {
 			"checking": "Vérification...",
 			"healthy": "Le serveur répond",
@@ -2011,8 +1927,6 @@
 	"projectSections": {
 		"agentConfiguration": {
 			"title": "Configuration de l'agent",
-			"model": "Modèle Claude",
-			"modelGeneric": "Modèle",
 			"summary": "Profil : {{profile}} · Modèle phare : {{model}}",
 			"managedInSettings": "Géré dans Paramètres → Agent. Cliquez pour modifier."
 		},
@@ -2046,30 +1960,12 @@
 		},
 		"azure-devops": {
 			"description": "Éléments de travail Azure DevOps",
-			"integrationDescription": "Connecter à Azure DevOps pour la gestion des éléments de travail",
-			"integrationTitle": "Intégration Azure DevOps",
-			"syncDescription": "Synchroniser avec le backlog Azure DevOps",
 			"title": "Azure DevOps"
 		},
 		"claude": {
 			"description": "Authentification Claude",
-			"title": "Auth Claude",
-			"override": "(Remplacement)",
-			"connected": "Connecté",
-			"notConnected": "Non connecté",
-			"authTitle": "Authentification Claude",
-			"loadingConfig": "Chargement de la configuration...",
-			"usingGlobalToken": "Jeton global utilisé",
-			"usingGlobalTokenDescription": "Le jeton des paramètres de l'application est utilisé. Saisissez ci-dessous un jeton propre au projet pour le remplacer.",
-			"pasteTokenFrom": "Collez un jeton obtenu avec",
-			"authenticatedOAuth": "Authentifié via OAuth",
-			"notAuthenticated": "Non authentifié",
-			"statusUnknown": "Statut inconnu",
-			"reauthenticate": "Se réauthentifier",
-			"setupOAuth": "Configurer OAuth"
+			"title": "Auth Claude"
 		},
-		"customModelPlaceholder": "Saisir le nom du modèle (ex : llama3.3:latest)",
-		"flagshipModel": "Modèle flagship : {{model}}",
 		"general": {
 			"title": "Général",
 			"description": "Configuration WorkPilot AI et agent",
@@ -2115,23 +2011,15 @@
 		"github": {
 			"authenticatedAs": "Authentifié en tant que {{username}}",
 			"checking": "Vérification...",
-			"connectedTo": "Connecté à {{repo}}",
 			"connectedViaCLI": "Connecté via GitHub CLI",
 			"connectionStatus": "État de la connexion",
-			"connectionString": "https://api.github.com/graphql",
 			"defaultBranch": {
-				"autoDetect": "Détection auto (main/master)",
 				"description": "Branche de base pour la création des arbres de travail des tâches",
-				"label": "Branche par défaut",
-				"noBranchesFound": "Aucune branche trouvée",
-				"searchPlaceholder": "Rechercher des branches...",
-				"selectedBranchHelp": "Toutes les nouvelles tâches seront créées à partir de {{branch}}"
+				"label": "Branche par défaut"
 			},
 			"description": "Synchronisation des issues GitHub",
 			"integrationDescription": "Connecter à GitHub pour le suivi des issues",
 			"integrationTitle": "Intégration GitHub",
-			"notConnected": "Non connecté",
-			"personalAccessToken": "YOUR_GITHUB_PERSONAL_ACCESS_TOKEN",
 			"syncDescription": "Synchroniser avec les issues GitHub",
 			"title": "GitHub",
 			"useDifferentToken": "Utiliser un autre jeton",
@@ -2164,17 +2052,7 @@
 			"notConnectedToGitHub": "Non connecté à GitHub",
 			"failedToLoadBranches": "Échec du chargement des branches",
 			"failedToLoadRepositories": "Échec du chargement des dépôts",
-			"authenticatedViaOAuth": "Authentifié via OAuth GitHub (gh CLI)",
-			"tokenPlaceholder": "ghp_xxxxxxxx ou github_pat_xxxxxxxx",
-			"projectSpecificTitle": "Configuration propre au projet",
-			"projectSpecificBefore": "Ce dépôt GitHub est configuré uniquement pour",
-			"projectSpecificAfter": ". Chaque projet peut avoir son propre dépôt GitHub.",
-			"mainBranch": "Branche principale",
-			"mainBranchDescription": "La branche de base des worktrees de tâche. Toutes les nouvelles tâches partiront d'ici.",
-			"loadingBranches": "Chargement des branches...",
-			"selectMainBranch": "Choisir la branche principale",
-			"branchHintBefore": "Les tâches seront créées sur des branches comme",
-			"branchHintFrom": "à partir de"
+			"tokenPlaceholder": "ghp_xxxxxxxx ou github_pat_xxxxxxxx"
 		},
 		"gitlab": {
 			"description": "Synchronisation des issues GitLab",
@@ -2184,12 +2062,10 @@
 			"title": "GitLab"
 		},
 		"linear": {
-			"apiKey": "YOUR_LINEAR_API_KEY",
 			"checking": "Vérification...",
 			"connected": "Connecté",
 			"connectedTo": "Connecté à {{team}}",
 			"connectionStatus": "État de la connexion",
-			"connectionString": "https://api.linear.app/graphql",
 			"description": "Intégration Linear",
 			"integrationDescription": "Connecter à Linear pour le suivi des issues et l'import de tâches",
 			"integrationTitle": "Intégration Linear",
@@ -2198,7 +2074,6 @@
 			"tasksAvailable": "{{count}}+ tâches disponibles à importer",
 			"title": "Linear"
 		},
-		"phaseConfigNoteProvider": "Ces paramètres de modèle s'appliquent au fournisseur {{provider}}. Ils sont enregistrés indépendamment et restaurés lorsque vous revenez à ce fournisseur.",
 		"phases": {
 			"coding": {
 				"description": "Implémentation du code",
@@ -2217,9 +2092,6 @@
 				"label": "Création de spec"
 			}
 		},
-		"resetToProviderDefaults": "Réinitialiser aux valeurs par défaut du fournisseur",
-		"supportsThinking": "Raisonnement",
-		"tierFlagship": "Flagship",
 		"repository": {
 			"title": "Dépôt",
 			"name": "Nom du projet",
@@ -2278,27 +2150,25 @@
 		"presets": "Presets d'échelle",
 		"presetsDescription": "Options d'échelle rapides pour les préférences courantes",
 		"resetToDefault": "Revenir à la valeur par défaut (100 %)",
-		"applyChanges": "Appliquer le changement d'échelle"
+		"applyChanges": "Appliquer le changement d'échelle",
+		"decrease": "Réduire l'échelle de {{step}} %",
+		"increase": "Augmenter l'échelle de {{step}} %"
 	},
 	"terminalFonts": {
 		"configActions": "Configuration :",
 		"copy": "Copier dans le presse-papiers",
 		"cursorConfig": {
 			"blinkStatus": "Statut :",
-			"currentStyle": "Actuel :",
 			"cursorAccentColor": "Couleur d'accentuation du curseur",
 			"cursorAccentColorDescription": "Choisir la couleur du curseur du terminal",
 			"cursorBlink": "Clignotement du curseur",
 			"cursorBlinkDescription": "Activer ou désactiver l'animation de clignotement du curseur",
-			"cursorColorDescription": "Couleur actuelle : {{color}}",
-			"cursorColorLabel": "Couleur d'accentuation du curseur",
 			"cursorStyle": "Style du curseur",
 			"cursorStyleDescription": "Choisir l'apparence du curseur du terminal",
 			"description": "Personnaliser le style du curseur, le clignotement et la couleur d'accentuation",
 			"disabled": "Désactivé",
 			"enabled": "Activé",
 			"pickColor": "Cliquez pour choisir une couleur",
-			"preview": "Aperçu :",
 			"reset": "Réinitialiser",
 			"resetColor": "Réinitialiser à noir",
 			"selectStyle": "Sélectionner un style de curseur...",
@@ -2353,20 +2223,14 @@
 			"description": "Ajuster la limite de scrollback et autres paramètres liés aux performances",
 			"increaseScrollback": "Augmenter le scrollback de {{step}}",
 			"kValue": "{{value}}K",
-			"lines": "lignes",
 			"presetExtended": "Étendu",
-			"presetExtendedDescription": "Historique étendu (50K lignes)",
 			"presetMaximum": "Maximum",
-			"presetMaximumDescription": "Historique maximum (100K lignes)",
 			"presetMinimal": "Minimal",
-			"presetMinimalDescription": "Historique minimal (1K lignes)",
 			"presetStandard": "Standard",
-			"presetStandardDescription": "Historique standard (10K lignes)",
 			"presets": "Presets rapides",
 			"presetsDescription": "Limites de scrollback courantes pour différents cas d'utilisation",
 			"scrollback": "Limite de scrollback",
 			"scrollbackDescription": "Nombre maximum de lignes à conserver dans l'historique du terminal",
-			"scrollbackPresets": "Presets rapides",
 			"scrollbackValue": "{{value}} lignes",
 			"title": "Paramètres de performance"
 		},
@@ -2398,7 +2262,6 @@
 			"title": "Presets rapides",
 			"ubuntu": "Ubuntu Mono 13px, curseur bloc",
 			"ubuntuName": "Terminal Ubuntu",
-			"unknownFont": "Inconnu",
 			"vscode": "Consolas 14px, curseur bloc",
 			"vscodeName": "VS Code"
 		},
@@ -2407,11 +2270,6 @@
 			"description": "Aperçu de vos paramètres de terminal en temps réel (mise à jour sous 300ms)",
 			"infoText": "Cet aperçu se met à jour sous 300ms après chaque modification pour montrer l'apparence dans les terminaux réels.",
 			"title": "Aperçu en direct"
-		},
-		"slider": {
-			"currentValue": "Valeur actuelle : {{value}}",
-			"decrease": "Diminuer {{label}} de {{step}}",
-			"increase": "Augmenter {{label}} de {{step}}"
 		},
 		"title": "Polices de terminal"
 	},
@@ -2444,7 +2302,6 @@
 		"betaUpdates": "Mises à jour bêta",
 		"betaUpdatesDescription": "Recevoir les versions bêta pré-release avec de nouvelles fonctionnalités (peut être moins stable)",
 		"checkForUpdates": "Vérifier les mises à jour",
-		"checkingForUpdates": "Recherche de mises à jour...",
 		"description": "Gérer les mises à jour de WorkPilot AI",
 		"downloadError": "Échec du téléchargement de la mise à jour",
 		"downloadStableVersion": "Télécharger la version stable",
@@ -2454,7 +2311,6 @@
 		"latestVersion": "Vous utilisez la dernière version.",
 		"loading": "Chargement...",
 		"newVersion": "Nouvelle version",
-		"newVersionAvailable": "Nouvelle version disponible :",
 		"readOnlyVolumeDescription": "WorkPilot AI s'exécute depuis une image disque en lecture seule (DMG). Veuillez glisser l'application dans votre dossier Applications et la relancer depuis là pour installer les mises à jour.",
 		"readOnlyVolumeTitle": "Impossible d'installer depuis l'image disque",
 		"released": "Publiée",
@@ -2462,10 +2318,8 @@
 		"stableDowngradeDescription": "Vous utilisez actuellement une version bêta. Puisque vous avez désactivé les mises à jour bêta, vous pouvez revenir à la dernière version stable.",
 		"stableVersion": "Version stable",
 		"title": "Mises à jour",
-		"unableToCheck": "Impossible de vérifier les mises à jour",
 		"updateDownloaded": "Mise à jour téléchargée ! Cliquez sur Installer pour redémarrer et appliquer la mise à jour.",
 		"version": "Version",
-		"viewRelease": "Voir la version complète sur GitHub",
 		"unknownVersion": "Inconnue"
 	},
 	"workspace": {
@@ -2484,25 +2338,11 @@
 		"versionUnknown": "version inconnue",
 		"active": "Actif",
 		"viewCopilotCliDocs": "Voir la documentation Copilot CLI",
-		"updateCopilotCli": "Mettre à jour Copilot CLI ?",
-		"updateDescription": "Cela mettra à niveau le GitHub Copilot CLI. Un nouveau terminal s'ouvrira dans la page \"Terminaux Agent\" pour exécuter la commande de mise à niveau.",
 		"updateAvailable": "Mise à jour Copilot CLI disponible",
 		"copilotCliUpdateAvailable": "Mise à jour Copilot CLI disponible",
-		"autoUpdateDescription": "Une nouvelle version de GitHub Copilot CLI est disponible. Voulez-vous ouvrir un terminal et la mettre à jour automatiquement ?",
-		"openTerminalAndUpdate": "Ouvrir le terminal et mettre à jour",
 		"switchGhCliInstallation": "Changer l'installation gh CLI ?",
 		"switchDescription": "Le changement d'installation utilisera un autre binaire gh pour Copilot CLI.",
 		"switch": "Changer",
-		"checkingInstallationMethod": "Vérification de la méthode d'installation...",
-		"updatingViaNpm": "Mise à jour via npm...",
-		"updatingViaHomebrew": "Mise à jour via Homebrew...",
-		"updatingViaWinget": "Mise à jour via WinGet...",
-		"updatingViaChocolatey": "Mise à jour via Chocolatey...",
-		"updatingViaScoop": "Mise à jour via Scoop...",
-		"installingViaScript": "Installation via script...",
-		"updatingGitHubCli": "Mise à jour GitHub CLI...",
-		"updatingGitHubCopilotCli": "Mise à jour GitHub Copilot CLI...",
-		"manualDownloadRequired": "Téléchargement manuel requis. Veuillez visiter https://cli.github.com/",
 		"checkingCopilotCli": "Vérification Copilot CLI...",
 		"copilotCliUpToDate": "Copilot CLI est à jour",
 		"copilotCliExtensionNotInstalled": "Extension Copilot CLI non installée",
@@ -2543,41 +2383,26 @@
 		},
 		"authMethod": {
 			"title": "Méthode d'authentification",
-			"description": "Choisissez entre une connexion via le terminal GitHub CLI ou la saisie directe d'un Personal Access Token.",
-			"selectLabel": "Méthode",
-			"selectPlaceholder": "Sélectionner une méthode",
-			"terminal": "Terminal (gh auth login)",
-			"token": "Personal Access Token (PAT)"
+			"description": "Choisissez entre une connexion via le terminal GitHub CLI ou la saisie directe d'un Personal Access Token."
 		},
 		"token": {
 			"inputLabel": "Personal Access Token",
 			"inputPlaceholder": "ghp_...",
 			"save": "Enregistrer le token",
 			"remove": "Supprimer",
-			"currentStatus": "Statut :",
-			"configured": "Configuré",
 			"useInstead": "Utiliser un Personal Access Token à la place",
-			"hide": "Masquer",
-			"description": "Un Personal Access Token GitHub avec accès à Copilot."
+			"hide": "Masquer"
 		},
 		"instructions": {
 			"title": "Instructions",
 			"authentication": {
-				"title": "Authentification via terminal",
-				"step1": "Cliquez sur \"Se connecter\" pour ouvrir un terminal intégré.",
-				"step2": "Suivez les instructions de GitHub CLI pour vous authentifier dans votre navigateur.",
-				"step3": "Le statut sera mis à jour automatiquement une fois l'authentification terminée."
+				"title": "Authentification via terminal"
 			},
 			"token": {
-				"title": "Authentification via Personal Access Token",
-				"step1": "Générez un PAT sur https://github.com/settings/tokens avec les scopes nécessaires.",
-				"step2": "Collez le token dans le champ ci-dessus.",
-				"step3": "Cliquez sur \"Enregistrer le token\" pour le valider."
+				"title": "Authentification via Personal Access Token"
 			}
 		},
 		"errors": {
-			"tokenRequired": "Token requis",
-			"tokenRequiredDescription": "Veuillez saisir un Personal Access Token.",
 			"saveFailed": "Échec de l'enregistrement",
 			"removeFailed": "Échec de la suppression",
 			"authFailed": "Échec de l'authentification",
@@ -2590,63 +2415,19 @@
 		"description": "Déclencher automatiquement des pipelines de déploiement après la création d'une PR par l'agent",
 		"provider": "Fournisseur",
 		"enabled": "Déclenchement automatique activé",
-		"triggerOnPr": "Déclencher à la création de PR",
-		"triggerOnMerge": "Déclencher à la fusion",
-		"recentRuns": "Exécutions récentes",
-		"triggerNow": "Déclencher maintenant",
-		"noRuns": "Aucune exécution de pipeline pour l'instant",
-		"providers": {
-			"github": "GitHub Actions",
-			"gitlab": "GitLab CI",
-			"azure": "Azure DevOps",
-			"jenkins": "Jenkins"
-		},
-		"runStatus": {
-			"pending": "En attente",
-			"triggered": "Déclenché",
-			"running": "En cours",
-			"success": "Succès",
-			"failed": "Échec"
-		}
+		"recentRuns": "Exécutions récentes"
 	},
 	"crossLangTranslation": {
 		"title": "Traduction Cross-Langage",
-		"description": "Traduction de code assistée par IA entre langages de programmation",
-		"sourceLang": "Langage source",
-		"targetLang": "Langage cible",
-		"inputCode": "Code source",
-		"outputCode": "Code traduit",
-		"translate": "Traduire",
-		"cancel": "Annuler",
-		"history": "Historique de traductions",
-		"clearHistory": "Effacer l'historique",
-		"preserveComments": "Conserver les commentaires",
-		"generateTests": "Générer des tests",
-		"noHistory": "Aucune traduction pour l'instant",
-		"status": {
-			"pending": "En attente",
-			"complete": "Terminé",
-			"failed": "Échec"
-		}
+		"description": "Traduction de code assistée par IA entre langages de programmation"
 	},
 	"specApproval": {
 		"title": "Workflow d'Approbation de Spec",
 		"description": "Réviser et approuver les spécifications générées par l'IA avant exécution",
-		"pendingSpecs": "En attente d'approbation",
 		"history": "Historique d'approbation",
 		"approve": "Approuver",
 		"reject": "Rejeter",
-		"requestChanges": "Demander des modifications",
-		"amendments": "Amendements (facultatif)",
-		"feedback": "Retour",
-		"noPending": "Aucune spec en attente d'approbation",
-		"specContent": "Contenu de la spec",
-		"status": {
-			"pending": "En attente",
-			"approved": "Approuvée",
-			"rejected": "Rejetée",
-			"changes_requested": "Modifications demandées"
-		}
+		"feedback": "Retour"
 	},
 	"guardrails": {
 		"title": "Garde-fous des agents",
@@ -2715,7 +2496,8 @@
 		"refuse": "Refuser",
 		"activityTitle": "Ce que les règles ont fait",
 		"noActivity": "Aucune règle ne s'est déclenchée pour l'instant.",
-		"noisy": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_one": "{{count}} action bloquée ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
+		"noisy_other": "{{count}} actions bloquées ces 10 dernières minutes : une règle empêche peut-être les agents de travailler au lieu de les guider.",
 		"outcomes": {
 			"warn": "Averti",
 			"deny": "Refusé",
@@ -2899,7 +2681,8 @@
 			"base": "Branche de base",
 			"sentryOrg": "Organisation Sentry",
 			"sentryProject": "Projet Sentry",
-			"sentryHost": "Hôte Sentry"
+			"sentryHost": "Hôte Sentry",
+			"cron": "Expression cron"
 		},
 		"triggers": {
 			"issue_labeled": "Une issue reçoit une étiquette (GitHub ou GitLab)",
@@ -2917,7 +2700,9 @@
 			"dailyCap": "Les événements au-delà du plafond attendent le lendemain ; aucun n'est perdu.",
 			"pr_opened": "Seulement les PR ouvertes après la création de la règle, par quelqu'un d'autre que toi et pas par un bot. Une PR en brouillon attend d'être prête pour la revue. Laisse la branche vide pour toutes les branches de base.",
 			"review": "La règle lance la revue de GitHub PRs, avec le moteur de cette page. La revue n'est jamais publiée : elle t'attend dans GitHub PRs jusqu'à ce que tu la publies, la modifies ou l'écartes. Personne n'est assigné. Le plafond du jour compte les revues.",
-			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes."
+			"prod_incident": "Chaque incident devient une carte bug-fix : d'abord un test de régression qui le reproduit et échoue, puis le correctif, sur la branche et dans la PR de la carte. La règle lit les fichiers déposés dans .workpilot/incidents/ après sa création (Sentry, Datadog, CloudWatch, New Relic, PagerDuty, Grafana, OpsGenie) et, si vous nommez un projet Sentry, les issues non résolues que Sentry voit pour la première fois après elle. Le jeton Sentry est SENTRY_AUTH_TOKEN dans le .env du projet (comme pour sentry-cli) ; sur le serveur, votre jeton Sentry dans Réglages › Mes jetons sur le serveur. Laissez l'hôte vide pour sentry.io. Rien n'écoute sur cette machine : la règle lit les sources toutes les 5 minutes.",
+			"chainKept_one": "Puis {{count}} autre carte, qui attend la précédente. La chaîne se modifie dans Réglages › Planificateur.",
+			"chainKept_other": "Puis {{count}} autres cartes, chacune attend la précédente. La chaîne se modifie dans Réglages › Planificateur."
 		},
 		"summary": {
 			"issue_labeled": "Issue étiquetée « {{label}} »",
@@ -2925,7 +2710,10 @@
 			"schedule": "{{days}} à {{time}}",
 			"pr_opened": "PR ouverte vers {{base}}",
 			"prod_incident": "Incident de production du dossier d'incidents",
-			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents"
+			"prod_incident_sentry": "Incident de production de Sentry {{project}} et du dossier d'incidents",
+			"scheduleCron": "Cron {{cron}}",
+			"withChain_one": "{{when}}, une chaîne de {{count}} carte",
+			"withChain_other": "{{when}}, une chaîne de {{count}} cartes"
 		},
 		"status": {
 			"never": "Pas encore lancée",
@@ -2964,7 +2752,8 @@
 			"incident_predates_rule": "l'incident était là avant la règle",
 			"incident_too_large": "le fichier d'incident dépasse 256 Ko",
 			"incident_unreadable": "le fichier d'incident n'est pas un objet JSON",
-			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur"
+			"sentry_token_missing": "pas de jeton Sentry : SENTRY_AUTH_TOKEN dans le .env du projet, ou votre jeton Sentry dans Réglages › Mes jetons sur le serveur",
+			"chain_open": "la chaîne précédente a encore des cartes à terminer"
 		},
 		"anyBranch": "n'importe quelle branche",
 		"reviewDrafts": "les revues t'attendent",
@@ -3012,7 +2801,14 @@
 	"apiKeyConfig": {
 		"apiUrl": "URL de l'API",
 		"defaultModel": "Modèle par défaut",
-		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc."
+		"modelPlaceholder": "gpt-5.3, claude-4.6-opus, etc.",
+		"azure": {
+			"keyPlaceholder": "Clé 1 ou clé 2 de la ressource",
+			"endpoint": "Point de terminaison de la ressource",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"deploymentsHelp": "Les noms des déploiements de votre ressource (Azure AI Foundry > Déploiements), séparés par des virgules. Le premier est celui par défaut ; les autres sont proposés dans les listes de modèles."
+		}
 	},
 	"customProvider": {
 		"modelNamePlaceholder": "Nom du modèle personnalisé",
@@ -3021,12 +2817,11 @@
 		"apiConfig": "Configuration de l'API",
 		"apiUrl": "URL de l'API",
 		"apiKey": "Clé API",
-		"urlRequired": "URL requise",
-		"urlRequiredDesc": "Saisissez l'URL de l'API avant de rechercher les modèles.",
 		"discoverModels": "Rechercher les modèles",
 		"discovering": "Recherche…",
 		"modelsDiscovered": "Modèles trouvés",
-		"modelsDiscoveredDesc": "{{count}} modèles trouvés.",
+		"modelsDiscoveredDesc_one": "{{count}} modèle trouvé.",
+		"modelsDiscoveredDesc_other": "{{count}} modèles trouvés.",
 		"noModelsFound": "Aucun modèle trouvé",
 		"noModelsFoundDesc": "Le point d'accès n'a renvoyé aucun modèle. Ajoutez-les à la main ci-dessous.",
 		"discoveryFailed": "Échec de la recherche",
@@ -3048,7 +2843,11 @@
 		"modelRemovedDesc": "Le modèle a été retiré de la liste.",
 		"availableModels": "Modèles disponibles",
 		"noModelsConfigured": "Aucun modèle configuré",
-		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main."
+		"addModelsDesc": "Recherchez les modèles du point d'accès ou ajoutez-les à la main.",
+		"saveFailed": "Modèles non enregistrés",
+		"saveFailedDesc": "La liste des modèles n'a pas pu être enregistrée. Réessayez.",
+		"removeModel": "Retirer {{name}}",
+		"unnamedModel": "Modèle {{index}}"
 	},
 	"customThemes": {
 		"title": "Thèmes personnalisés",
@@ -3063,7 +2862,15 @@
 		"create": "Créer le thème",
 		"export": "Exporter",
 		"empty": "Aucun thème personnalisé pour l'instant",
-		"emptyHint": "Créez un thème ou importez-en un pour commencer"
+		"emptyHint": "Créez un thème ou importez-en un pour commencer",
+		"colors": {
+			"bg": "Fond clair",
+			"accent": "Accent clair",
+			"darkBg": "Fond sombre",
+			"darkAccent": "Accent sombre"
+		},
+		"invalidFile": "Ce fichier n'est pas un thème : il lui faut un nom et quatre couleurs #rrggbb (bg, accent, darkBg, darkAccent).",
+		"parseFailed": "Le fichier de thème n'a pas pu être lu. Vérifiez que c'est du JSON valide."
 	},
 	"projectSelector": {
 		"placeholder": "Sélectionner un projet...",
@@ -3077,6 +2884,7 @@
 		"edit": "Modifier"
 	},
 	"insightsModel": {
+		"trigger": "Modèle : {{model}}",
 		"custom": "Personnalisé...",
 		"customDescription": "Choisir le modèle et le niveau de réflexion"
 	},
@@ -3084,7 +2892,7 @@
 		"importButton_one": "Importer {{count}} tâche",
 		"importButton_other": "Importer {{count}} tâches",
 		"title": "Importer des tâches Linear",
-		"description": "Sélectionnez les tâches Linear à importer dans AutoBuild",
+		"description": "Sélectionnez les tâches Linear à importer dans WorkPilot AI",
 		"imported_one": "{{count}} tâche importée",
 		"imported_other": "{{count}} tâches importées",
 		"processing": "Les tâches sont en cours de traitement. Suivez leur avancement sur le tableau Kanban.",
@@ -3237,7 +3045,8 @@
 		},
 		"noneConnected": "Aucun provider n'est encore connecté. Connectez-en un pour lancer des tâches.",
 		"toast": {
-			"testOkModels": "{{name}} répond ({{count}} modèles disponibles)."
+			"testOkModels_one": "{{name}} répond ({{count}} modèle disponible).",
+			"testOkModels_other": "{{name}} répond ({{count}} modèles disponibles)."
 		},
 		"card": {
 			"status": {
@@ -3324,7 +3133,8 @@
 			"cancel": "Annuler",
 			"test": "Tester",
 			"testOk": "Le compte répond.",
-			"testOkModels": "Le compte répond ({{count}} modèles disponibles).",
+			"testOkModels_one": "Le compte répond ({{count}} modèle disponible).",
+			"testOkModels_other": "Le compte répond ({{count}} modèles disponibles).",
 			"testFailed": "Échec du test : {{error}}",
 			"edit": "Modifier {{name}}",
 			"rename": "Renommer {{name}}",
@@ -3369,6 +3179,10 @@
 			"secretPlaceholder": "Collez la clé d'accès secrète du compte",
 			"secretKeep": "Laisser vide pour garder le secret enregistré",
 			"region": "Région",
+			"endpoint": "Endpoint de la ressource Azure OpenAI",
+			"deployments": "Déploiements",
+			"deploymentsPlaceholder": "gpt-5, gpt-5-mini",
+			"endpointHelp": "La clé ne part que vers cette ressource : un nouvel endpoint demande une nouvelle clé. Le premier déploiement est celui par défaut ; sans déploiement, ceux de la page Azure OpenAI servent.",
 			"testUnchecked": "Clé enregistrée. {{provider}} n'offre aucune vérification que WorkPilot puisse lancer avec elle : la première tâche dira si elle marche."
 		},
 		"spend": {
@@ -3415,7 +3229,8 @@
 		"budgetLine": "{{spent}} jetons sur {{limit}} dans la dernière heure",
 		"taskBudgetLine": "Au plus {{limit}} jetons par tâche",
 		"loopTitle": "Coupe-circuit",
-		"loopLine": "Met un agent en pause après {{count}} appels d'outil identiques",
+		"loopLine_one": "Met un agent en pause après {{count}} appel d'outil identique",
+		"loopLine_other": "Met un agent en pause après {{count}} appels d'outil identiques",
 		"noLoop": "La limite propre à l'app",
 		"metricsBlocked_one": "{{count}} action d'agent arrêtée dans les dernières 24 h",
 		"metricsBlocked_other": "{{count}} actions d'agent arrêtées dans les dernières 24 h",
@@ -3466,17 +3281,21 @@
 		"mismatchTitle": "Ce projet pointe sur {{saved}}, qui n'est aucun de ses remotes",
 		"mismatchDescription": "Ce dépôt vient peut-être d'un autre projet. Utiliser le dépôt du remote de ce projet :",
 		"mismatchNoRemote": "Aucun remote de ce projet n'est sur cette forge : ce dépôt appartient sans doute à un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"noRemoteTitle": "Ce projet pointe sur {{saved}}, mais il n'a aucun remote git",
+		"noRemoteDescription": "Rien n'indique que ce dépôt est celui du projet : il a peut-être été recopié depuis un autre projet. Vérifiez-le, ou désactivez cette intégration pour ce projet.",
+		"clearSaved": "Effacer le dépôt",
+		"clearSavedAzureDevOps": "Effacer le projet et le dépôt",
 		"useRemote": "Utiliser {{repo}}",
 		"detected": "Aucun dépôt enregistré : ce projet utilise celui de son remote git, {{repo}}.",
 		"saveDetected": "L'enregistrer dans les réglages"
 	},
 	"forgeAccounts": {
-		"navLabel": "Comptes des forges",
-		"title": "Comptes des forges",
-		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps et Bitbucket (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
-		"empty": "Aucun compte de forge enregistré.",
+		"navLabel": "Comptes des forges et Jira",
+		"title": "Comptes des forges et Jira",
+		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps, Bitbucket et Jira (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
+		"empty": "Aucun compte enregistré.",
 		"add": "Ajouter un compte",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Nom",
 		"labelPlaceholder": "Travail, Perso, Client X…",
 		"gitlabHost": "Instance GitLab",
@@ -3502,10 +3321,12 @@
 			"ownToken": "Le jeton propre à ce projet",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Compte supprimé",
-			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges.",
-			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges.",
+			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges et Jira.",
+			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges et Jira.",
 			"missingHint": "Le compte qu'utilisait ce projet a été supprimé : choisissez-en un autre ou saisissez un jeton pour ce projet."
-		}
+		},
+		"jiraHost": "Adresse du site Jira",
+		"jiraEmail": "E-mail du compte Atlassian"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Liens de rejeu",
@@ -3552,5 +3373,63 @@
 		"visibleTo": "Lisible par : {{roles}}, et les administrateurs de la plateforme du serveur.",
 		"rights": "Vous pouvez les consulter et télécharger tout ce qui est conservé sur vous dans Paramètres, Mon usage. Pour faire effacer votre compte, demandez à un administrateur de la plateforme.",
 		"understood": "J'ai compris"
+	},
+	"captures": {
+		"navLabel": "Captures des PR",
+		"title": "Captures pour les pull requests",
+		"description": "Les écrans qu'une tâche prend avant et après ses changements, montrés dans sa pull request avec les données personnelles remplacées par des fausses.",
+		"groups": {
+			"when": {
+				"title": "Quand",
+				"description": "Une carte peut toujours choisir « toujours » ou « jamais » pour elle-même, dans son onglet Captures."
+			},
+			"privacy": {
+				"title": "Données personnelles",
+				"description": "Vérifiées sur cet ordinateur avant qu'une capture le quitte."
+			},
+			"publish": {
+				"title": "Dans la pull request",
+				"description": "GitHub, GitLab et Bitbucket gardent les images sur une branche à part ; Azure DevOps en pièces jointes de la PR."
+			}
+		},
+		"modeLabel": "Prendre des captures",
+		"modeHint": "Automatique : seulement pour une tâche dont les changements touchent un écran (toutes piles).",
+		"mode": {
+			"auto": "Automatique",
+			"always": "Toujours",
+			"never": "Jamais"
+		},
+		"compare": "Prendre l'« avant » sur la branche de base",
+		"compareHint": "Rejoue les pages capturées sur la branche de base, pour une paire avant/après.",
+		"mask": "Remplacer les données personnelles par des fausses",
+		"maskHint": "E-mail, téléphone, IBAN, carte, nom, adresse : une fausse du même type et du même format. Coupé : l'image est publiée telle quelle.",
+		"selectors": "Éléments privés en plus",
+		"selectorsHint": "Sélecteurs CSS séparés par des virgules (30 au plus), en plus de [data-private], [data-pii] et [data-sensitive].",
+		"selectorsPlaceholder": ".nom-client, #compte",
+		"publishUnchecked": "Publier les captures que rien n'a pu vérifier",
+		"publishUncheckedHint": "Une fenêtre ou un écran de téléphone sans OCR local. Coupé : elles restent sur la tâche.",
+		"publishLabel": "Publication",
+		"publishHint": "Automatique : dans la PR dès qu'elle existe. Après relecture : quelqu'un appuie sur « Publier » dans la tâche.",
+		"publish": {
+			"auto": "Automatique",
+			"review": "Après relecture",
+			"never": "Jamais (garder sur la tâche)"
+		},
+		"retention": "Jours de conservation",
+		"retentionHint": "Après leur dernière mise à jour, sur la branche des captures. 0 : sans limite.",
+		"branch": "Branche des captures",
+		"branchHint": "Jamais fusionnée, sans historique commun avec le code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira n'est pas configuré pour ce projet : renseignez l'URL, l'e-mail et le jeton API dans les réglages du projet.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Indiquez la clé du projet Jira (par exemple PROJ) dans les réglages du projet.",
+		"JIRA_AUTH_FAILED": "Jira refuse ces identifiants : vérifiez l'e-mail et le jeton API (un jeton expire au bout d'un an au plus).",
+		"JIRA_PROJECT_NOT_FOUND": "Ce projet Jira n'existe pas ou ce compte ne le voit pas : vérifiez la clé du projet.",
+		"JIRA_ISSUE_NOT_FOUND": "Ce ticket n'existe pas ou ce compte ne le voit pas.",
+		"JIRA_UNREACHABLE": "Impossible de joindre Jira à cette adresse : vérifiez l'URL et la connexion réseau.",
+		"JIRA_INVALID_PROJECT_KEY": "Clé de projet Jira invalide : une lettre suivie de lettres, de chiffres ou de « _ ».",
+		"JIRA_INVALID_ISSUE_KEY": "Clé de ticket invalide : elle s'écrit PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez.",
+		"JIRA_INVALID_QUERY": "Cette recherche ne peut pas être envoyée à Jira : raccourcissez-la ou retirez des types ou des statuts."
 	}
 }

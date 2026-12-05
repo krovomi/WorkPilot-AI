@@ -8,7 +8,6 @@ the merge system.
 
 Covers:
 - Content hashing (compute_content_hash)
-- Path sanitization (sanitize_path_for_storage)
 - SemanticChange properties and methods
 - FileAnalysis properties
 - TaskSnapshot serialization
@@ -29,7 +28,7 @@ from merge import (
     SemanticChange,
     TaskSnapshot,
 )
-from merge.types import compute_content_hash, sanitize_path_for_storage
+from merge.types import compute_content_hash
 
 
 class TestContentHashing:
@@ -50,28 +49,6 @@ class TestContentHashing:
         hash2 = compute_content_hash("World")
 
         assert hash1 != hash2
-
-
-class TestPathSanitization:
-    """Tests for path sanitization."""
-
-    def test_sanitize_path_for_storage(self):
-        """Path sanitization removes special characters."""
-        path = "src/components/App.tsx"
-        safe = sanitize_path_for_storage(path)
-
-        assert "/" not in safe
-        assert "." not in safe
-        assert safe == "src_components_App_tsx"
-
-    def test_sanitize_nested_paths(self):
-        """Nested paths are properly sanitized."""
-        path = "deeply/nested/path/to/file.test.ts"
-        safe = sanitize_path_for_storage(path)
-
-        assert "/" not in safe
-        assert "." not in safe
-        assert "_" in safe
 
 
 class TestSemanticChange:
@@ -96,33 +73,6 @@ class TestSemanticChange:
 
         assert add_import.is_additive is True
         assert modify_func.is_additive is False
-
-    def test_semantic_change_overlaps_with(self):
-        """SemanticChange correctly detects overlapping changes."""
-        change1 = SemanticChange(
-            change_type=ChangeType.MODIFY_FUNCTION,
-            target="App",
-            location="function:App",
-            line_start=5,
-            line_end=20,
-        )
-        change2 = SemanticChange(
-            change_type=ChangeType.ADD_HOOK_CALL,
-            target="useAuth",
-            location="function:App",
-            line_start=6,
-            line_end=6,
-        )
-        change3 = SemanticChange(
-            change_type=ChangeType.ADD_IMPORT,
-            target="lodash",
-            location="file_top",
-            line_start=1,
-            line_end=1,
-        )
-
-        assert change1.overlaps_with(change2) is True  # Same location
-        assert change1.overlaps_with(change3) is False  # Different location
 
     def test_semantic_change_with_content(self):
         """SemanticChange can store content_after."""

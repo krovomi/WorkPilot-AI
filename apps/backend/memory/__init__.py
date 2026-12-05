@@ -28,18 +28,17 @@ learned.
 Public API (unchanged):
     - get_project_memory(spec_dir, project_dir=None) -> ProjectMemory | None
     - is_memory_enabled() -> bool
-    - save_session_insights / load_all_insights
-    - update_codebase_map / load_codebase_map
+    - save_session_insights
+    - load_codebase_map
     - append_pattern / load_patterns / append_gotcha / load_gotchas
-    - get_memory_summary
-    - get_memory_dir / get_session_insights_dir / clear_memory (legacy path only)
+    - get_memory_dir / clear_memory (legacy path only)
 """
 
 # Codebase map
-from .codebase_map import load_codebase_map, update_codebase_map
+from .codebase_map import load_codebase_map
 
 # Directory management
-from .paths import clear_memory, get_memory_dir, get_session_insights_dir
+from .paths import clear_memory, get_memory_dir
 
 # Patterns and gotchas
 from .patterns import (
@@ -50,11 +49,8 @@ from .patterns import (
 )
 
 # Session insights
-from .sessions import load_all_insights, save_session_insights
+from .sessions import save_session_insights
 from .store import get_project_memory, is_memory_enabled
-
-# Summary utilities
-from .summary import get_memory_summary
 
 __all__ = [
     # The store
@@ -62,19 +58,14 @@ __all__ = [
     "is_memory_enabled",
     # Directory management
     "get_memory_dir",
-    "get_session_insights_dir",
     "clear_memory",
     # Session insights
     "save_session_insights",
-    "load_all_insights",
     # Codebase map
-    "update_codebase_map",
     "load_codebase_map",
     # Patterns and gotchas
     "append_pattern",
     "load_patterns",
     "append_gotcha",
     "load_gotchas",
-    # Summary
-    "get_memory_summary",
 ]

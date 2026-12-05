@@ -13,7 +13,7 @@
 import type { BrowserWindow } from "electron";
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants";
-import type { IPCResult, TaskPipelineStatus } from "../../shared/types";
+import type { IPCResult, } from "../../shared/types";
 import type { AgentManager } from "../agent";
 import { ciPipelineService } from "../ci-pipeline-service";
 
@@ -23,24 +23,6 @@ export function registerPipelineHandlers(
 ): void {
 	// Start the background polling loop (no-op for projects without CI config)
 	ciPipelineService.start(getMainWindow, agentManager);
-
-	ipcMain.handle(
-		IPC_CHANNELS.TASK_PIPELINE_STATUS_GET,
-		async (
-			_,
-			taskId: string,
-			options?: { refresh?: boolean },
-		): Promise<IPCResult<TaskPipelineStatus | null>> => {
-			try {
-				const status = options?.refresh
-					? await ciPipelineService.refreshTask(taskId)
-					: ciPipelineService.getStatus(taskId);
-				return { success: true, data: status };
-			} catch (err) {
-				return { success: false, error: String(err) };
-			}
-		},
-	);
 
 	ipcMain.handle(
 		IPC_CHANNELS.TASK_PIPELINE_FIX,

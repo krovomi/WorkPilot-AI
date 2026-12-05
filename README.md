@@ -77,10 +77,12 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 
 ## How it works
 
+<a href=".github/assets/showcase/how-it-works-light.png">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/showcase/how-it-works-dark.png">
   <img alt="How it works: plan (you describe a task, spec, planner, you approve), build and check (coder, QA reviewer and QA fixer until QA approves), prove and ship (verify, you review the diff, merge or pull request)" src=".github/assets/showcase/how-it-works-light.png" width="100%">
 </picture>
+</a>
 
 - **Isolated**: every task runs in its own git worktree, so your branch stays untouched until you merge; the worktree is removed once the task's pull request is merged.
 - **Reviewed, always**: pages that write code (test studio, Import Design, changelog, pair programming, the Kanban's quick commands) put it on the branch of a « Generated code » card in Human Review; it reaches your project only through a pull request you review ([generated code](docs/architecture/generated-review.md)).
@@ -97,6 +99,35 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 
 **Kanban board** (above): describe a task and follow it from planning to the pull request. Each card shows its phase, its progress, the provider at work and what it is about; the parts of a split task share a colour and a « Part k/N » mark. Columns follow the pipeline: Planning, Queue, In Progress, AI Review, Human Review, Open PR (while a pull request waits to be merged), Done, plus Red Build when the project's CI fails on a task branch. The toolbar holds on one line; its « ⋯ » menu has **Multi-repo** (one change across several repositories) and **Purge** (frees the disk space held by the worktrees of finished cards). Each card takes the colour of its type (feature, bug fix, refactoring, security… 14 types, no field to fill) and shows a preview on hover; a finished card tells the agents' time, tokens and cost, who created it and who started it. Cards are added quickly from Planning, Queue or In Progress (one per pasted line; « + » in In Progress creates and starts it), edited from a right-click menu, selected with Ctrl or Shift for bulk actions and dragged together, renamed in place (F2), and a delete can be taken back with Ctrl+Z. Each column header is a band in the column's colour with its count, a capacity gauge and a one-line summary. Before a card first starts, the machine is checked (git, commit, account) and a short card is read once by the AI, which may ask up to three questions and never blocks the start ([quick edit](docs/architecture/kanban-quick-edit.md), [card colours](docs/architecture/kanban-card-colors.md), [columns](docs/architecture/kanban-columns.md), [run facts](docs/architecture/task-run-facts.md), [readiness](docs/architecture/task-readiness.md)).
 
+**Resume what a close or a crash interrupted** ([pause and resume](docs/architecture/pause-resume.md)): closing WorkPilot pauses the builds that run, and the next launch asks which to resume. Each one shows its project, its provider and model, how it stopped (closed, crashed, or stopped by you with « Stop all agents ») and where it picks up: the phase, and while coding the next subtask. What the app interrupted is ticked; what you stopped is not; a build whose resume would fail at once (Claude sign-in expired for a Claude build, spec folder gone) is unticked with the reason. Resumes keep each project's In Progress limit, the others start when a slot frees up. « Later » leaves them paused: their card reads **Interrupted**, never « Stuck », with a Resume button, and the toolbar's « N interrupted tasks · Resume… » brings the list back. Settings > Agent Settings chooses Ask me (default), Resume all or Resume none.
+
+**With a team server.** A run that was going when the team server restarted reads **Interrupted**, not failed, and the same prompt lists it: in the desktop app at launch or at sign-in, and in the mobile app once signed in. Your own runs are ticked; a project owner also sees the team's, unticked, with who started them. Resume starts the same phase with the same model and the same rights as Start (a build that started approved keeps its approval); Later sets them aside on the server, so no other device offers them again.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/interrupted-tasks.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/interrupted-tasks-light.png">
+  <img alt="At launch: the interrupted tasks, each with its engine, how it stopped and the step it resumes at, ticked by default" src=".github/assets/showcase/interrupted-tasks.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/interrupted-cards.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/interrupted-cards-light.png">
+  <img alt="The board: Interrupted cards with Resume, « 2 interrupted » on the In Progress band and the toolbar's « 3 interrupted tasks · Resume… »" src=".github/assets/showcase/interrupted-cards.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
 **Agile board, as in Jira** ([sprints](docs/architecture/kanban-sprints.md), [swimlanes](docs/architecture/kanban-swimlanes.md), [list](docs/architecture/kanban-list-view.md), [timeline](docs/architecture/kanban-timeline.md), [reports](docs/architecture/kanban-reports.md)): tasks that end without success get their own columns, **Failed** and **Abandoned** (with why: duplicate, won't do, PR closed…), and a task can be flagged **Blocked** with its reason. Plan in **sprints** (start, close with carry-over, points from Smart Estimation, never a duration), cut the board into **swimlanes** by sprint, sub-project, priority, type, source or parent, and switch between **Board**, **List** (sortable columns) and **Timeline** (each task from its start to its end, the sprints along the top). **Reports** draw the burndown, velocity, cumulative flow, cycle time, throughput and unsuccessful ends. **Labels**, quick filters (Blocked, Changed this week, My tasks on a team server) and saved views keep a board readable; finished tasks can archive themselves after 7, 14 or 30 days.
 
 **Plan and propose a sprint** ([planning](docs/architecture/kanban-sprints.md), [proposal](docs/architecture/sprint-proposal.md)): « Plan » puts the backlog and the sprint side by side, with a capacity gauge in points against the velocity of the last 3 sprints (team availability in %, a 20-point target for a first sprint). Drag tasks across or press → / ←, undo the last move, filter the backlog (urgent, bugs, not estimated) and « Estimate » a task without points; carried-over tasks and tasks waiting on one left in the backlog are marked. **Propose the sprint** fills it up to its capacity: the rules rank the backlog and add a task's blockers first, the selected provider's model composes the sprint and gives a reason per task, and the best tasks that don't fit stay below the line. Variants: Balanced, More careful (80 %), Bugs first, Around the goal; a goal is suggested when the sprint has none. Nothing moves until you add the tasks, and it works without a model too. The model only reads a task's title, the start of its description, priority, type, points, labels and dependencies, never who works on it.
@@ -105,18 +136,22 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 <tr>
 <td width="50%" valign="top">
 
+<a href=".github/assets/showcase/sprint-planning.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-planning-light.png">
   <img alt="Plan a sprint: the capacity gauge against the velocity of the last 3 sprints, the backlog and the sprint side by side" src=".github/assets/showcase/sprint-planning.png">
 </picture>
+</a>
 
 </td>
 <td width="50%" valign="top">
 
+<a href=".github/assets/showcase/sprint-proposal.png">
 <picture>
   <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-proposal-light.png">
   <img alt="Propose the sprint: the cards offered in dashed violet with their reason, the capacity line and what falls below it" src=".github/assets/showcase/sprint-proposal.png">
 </picture>
+</a>
 
 </td>
 </tr>
@@ -151,11 +186,65 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 </tr>
 </table>
 
+**Jira, and tickets linked to tasks** ([Jira](docs/architecture/jira-integration.md), [linked tickets](docs/architecture/tracker-links.md)): Jira Cloud, Data Center and Server, with an API token (scoped ones too) or a personal access token, saved once in Settings > Forge and Jira accounts and picked per project. The import panel lets Jira run the search (your words, « My tickets », « Current sprint », « Unfinished », your own JQL, « Load more »); an imported ticket keeps its story points, sprint, epic, parent, labels and component, a ticket already on the board reads « Imported », and « Refresh from Jira » reads it again. When the task's PR opens, the ticket gets the PR's link, an optional comment and the status you chose, and another at the merge. Any task can also be linked by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue: the ticket is read before the link, a comment on it names the task (removed when you unlink), and the card shows its key. The same works on a team server, with each member's own token, and from the phone; agents given « jira » get the project's Jira as an MCP server, read-only unless the settings allow writes.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Task detail**: the plan split into subtasks with the files each touches, logs, changed files, visual proofs and the emulator.
+<a href=".github/assets/showcase/jira-import.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/jira-import-light.png">
+  <img alt="The Jira panel beside the board: Jira's own search, quick filters, and each ticket's points, sprint and epic; the card that came from SHOP-142 reads « Imported »" src=".github/assets/showcase/jira-import.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/tracker-link.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/tracker-link-light.png">
+  <img alt="Link a task to a ticket: Jira, GitHub or Azure DevOps, the ticket read before the link, and the comment that will name the task on it" src=".github/assets/showcase/tracker-link.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+**Right now, and scheduled tasks** ([task panel](docs/architecture/frontend-task-panel.md), [automations](docs/architecture/automations.md)): while a task runs, its Overview opens on « Right now »: the phase and since when, what the agent is working on, the subtasks done, and a way to its logs or to « Guide the agent »; its linked tickets sit below. Settings > Scheduling lists the scheduled tasks of every project: days and a time or a five-field cron expression (with its next three runs), paused or deleted from there, and a **chain of cards** (Lint, then Test, then Build…) where each card waits for the previous one, with its progress. The scheduler can start with the app or by hand and checks the clock every 5 to 120 seconds; on a team server, the server runs a project's schedules.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/task-now.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-now-light.png">
+  <img alt="A running task's Overview: « Right now » says the phase, the subtask at work and the subtasks done, with its linked Jira and GitHub tickets below" src=".github/assets/showcase/task-now.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/scheduler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/scheduler-light.png">
+  <img alt="Settings › Scheduling: the scheduler running, and the scheduled tasks of every project, one a chain of three cards" src=".github/assets/showcase/scheduler.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Task detail**: the plan split into subtasks with the files each touches, the « Right now » card while it runs, the « Guide the agent » box to steer the running agent, its linked tickets, logs, changed files, the change graph, the before/after captures and the emulator.
 
 ![Task detail with its subtasks](.github/assets/showcase/task-detail.png)
 
@@ -243,9 +332,9 @@ The code is then rendered, compared with the mockup and corrected until it match
 </td>
 <td valign="top">
 
-**Sandbox**: a snapshot of the task's worktree before each agent session, restored when the anomaly watch stops a session; restricted write mode and limits per session.
+**Sandbox**: a snapshot of the task's worktree before each agent session, restored when the anomaly watch stops a session; an optional Docker microVM per task; restricted write mode and limits per session.
 
-![Sandbox settings: snapshots and rollback, write mode, limits per session](.github/assets/showcase/sandbox.png)
+![Sandbox settings: snapshots and rollback, Docker microVM per task, write mode](.github/assets/showcase/sandbox.png)
 
 </td>
 </tr>
@@ -278,7 +367,7 @@ The code is then rendered, compared with the mockup and corrected until it match
 The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**. Views marked _experimental_ (a flask on their icon) have no design document or test yet; they are gathered in the menu's **Labo**, the flask at the foot of the rail, and one button hides them all.
 
 **Build pipeline**
-- **Kanban board** with spec approval, pause and resume, per-phase re-run, steering messages while the agent works, and a guided review with line comments sent back to the fixer; diffs in git colours, with syntax highlighting for every stack, changed words marked and an Auto side-by-side layout; cards coloured by type with a preview on hover, quick add, right-click menus, multi-select with bulk actions and Ctrl+Z, a capacity gauge per column, the agents' time, tokens and cost on finished cards, and a short pre-start review by the AI.
+- **Kanban board** with spec approval, pause and resume (and, at launch, the choice of which builds a close or a crash interrupted to resume), per-phase re-run, steering messages while the agent works, and a guided review with line comments sent back to the fixer; diffs in git colours, with syntax highlighting for every stack, changed words marked and an Auto side-by-side layout; cards coloured by type with a preview on hover, quick add, right-click menus, multi-select with bulk actions and Ctrl+Z, a capacity gauge per column, the agents' time, tokens and cost on finished cards, and a short pre-start review by the AI.
 - **Agile board**: Failed and Abandoned columns, Blocked flag, sprints with points, swimlanes, Board / List / Timeline layouts, reports (burndown, velocity, cumulative flow, cycle time, throughput, unsuccessful ends), labels, quick filters and auto-archive, in local and server mode; every status change of a card is kept in its `status_history.json`.
 - **Sprint planning** with a capacity gauge (velocity, availability), drag and drop, undo, and **Propose the sprint**: rules plus the selected provider's model fill the sprint up to its capacity in points, blockers first, with a reason per task and a goal when there is none; rules alone without a model ([sprint proposal](docs/architecture/sprint-proposal.md)).
 - **Ask the board** in any language: every related ticket, roadmap item, idea and merged change, ranked by meaning with a local embeddings model first, and a check of a planned feature against what is already there, on the desktop, a team server and the phone ([board ask](docs/architecture/board-ask.md)).
@@ -290,6 +379,7 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 - **Plan rehearsal** replays a spec's plan over the base branch before the build; after QA, a **red team** agent tries to break what the task built, and the **migration guard** says what the task's migrations would do to a production database, for every stack.
 - **Goal mode** (done when a command says so, e.g. `dotnet test` exits 0), **cross review** by a second engine, **spec by example** for ASP.NET Core Web APIs, **.NET upgrades** one release at a time up to .NET 11.
 - **Runtime verification** with proof videos and a comparison against the base branch; **hard gates** for invented packages, toothless tests and formal proofs; [REA](docs/architecture/rea.md) reads the build a task leaves, without running it, and reports what it exposes, and on .NET flags a public API the task broke.
+- **Captures in the pull request**: a task that changes a screen (any stack: web, Razor, XAML, SwiftUI, Flutter, Android layouts, server templates, WinDev) takes its screens before (base branch) and after (the task), replaces every personal value with a fake of the same kind and format (email, phone, IBAN, card, name, address, secret) before the image leaves the machine, and shows them in a « Captures » section of its pull request on GitHub, GitLab, Azure DevOps and Bitbucket; images live on a separate branch never merged (or as Azure DevOps attachments), kept 30 days after their last update; publish on its own, after a person's review, or never. On a team server, the phone shows each screen before and after and a reviewer publishes or withdraws them ([captures](docs/architecture/pr-captures.md), [what is processed, for the GDPR register](docs/pr-captures-data.md)).
 - **Device matrix** in the App Emulator: the page shown, rendered on several phones, tablets, desktops and a TV at once (viewport, pixel ratio, user agent, touch), side by side, optionally on a throttled network (4G, Fast 3G, Slow 3G) and a slowed-down CPU, with the classic responsive bugs flagged on each: sideways scrolling, oversized media, touch targets under 44 px, text under 12 px, overlapping elements, cut-off text, unreachable mobile navigation, each boxed on the capture; phones and tablets also in landscape, optionally with the preview's cookies for a signed-in page, opened by itself on four devices when a card whose changes touch the interface is under review; the grid exports as a PNG or a PDF; live views of the checked devices that navigate and scroll together, your own devices, saved personas (encrypted cookies) and a scan of the page around each of its breakpoints ([device matrix](docs/architecture/device-matrix.md)).
 - **Browser Agent recorder**: drive a page by hand (hovers, scrolls, drag and drop and dialogs you answer in the app included) and get a Playwright (TypeScript or Python), Cypress, Selenium (Python, Java, C#, Ruby or JavaScript) or WebdriverIO (JavaScript or TypeScript) test that goes into iframes and shadow roots and waits for what each action caused, with robust selectors, secrets read from environment variables, proposed on a review branch. Run it there, replay the recording to update the selectors that changed, and let the provider's fast model name the test and rank the checks.
 - **WinDev, WebDev and WinDev Mobile** projects saved in text format: agents edit only the WLangage code, a QA gate sends back anything only the editor may write, and WLangage is coloured in the diff viewer ([WinDev](docs/architecture/windev.md)).
@@ -318,15 +408,17 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 - **Visual to Code**, **Import Design**, **pipeline generator** (GitHub Actions, GitLab CI, Azure Pipelines, Bitbucket, CircleCI) and a **voice assistant** (Ctrl+Shift+Space, a foot pedal on F13–F24, or an optional wake word) that can listen continuously, answer aloud with your system's voices, follow a running task and pass your spoken guidance to its agent, and stop the running agents after their current step when you say “stop”.
 
 **Integrations**
+- **Jira** Cloud, Data Center and Server (API token, scoped token or personal access token): an account saved once and picked per project, Jira's own search in the import panel (words, my tickets, current sprint, unfinished, JQL, more pages), imported tickets that keep their points, sprint, epic, parent, labels and component and are never imported twice, « Refresh from Jira », the PR's link, a comment and a status change sent back to the ticket when the PR opens and when it merges, and an MCP server built from the project's Jira for the agents (read-only unless allowed). The same on a team server, with each member's token, and on the phone ([Jira](docs/architecture/jira-integration.md)).
+- **Linked tickets**: link a Kanban task by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue (its key, number or address), read before the link; a comment on the ticket names the task and goes away when you unlink; the card shows a badge per ticket and the board's search finds it by key; on the desktop, a team server and the phone ([linked tickets](docs/architecture/tracker-links.md)).
 - GitHub, GitLab, Azure DevOps, Bitbucket Cloud, Jira and Linear: import issues, investigate them, review pull requests. Several accounts per forge, registered once, each project naming its own, and each project reads the repository of its own git remotes; GitHub triage compares issues by meaning with Hugging Face embeddings ([forge accounts](docs/architecture/forge-accounts.md), [Bitbucket](docs/architecture/bitbucket.md)).
 - **AI PR review that learns**: accept, reject or mark each finding not applicable, with a reason; a kind of remark your project keeps rejecting is downgraded, then no longer raised, on every provider, in follow-up reviews too; security and critical findings never are. A per-project view shows the acceptance rate by category, resets a learned rule and writes `.workpilot/review-conventions.md`. On a server project, a member's rejection waits for the project owner. Before its verdict, a review merges a remark it made twice at one place ([review feedback](docs/architecture/review-feedback.md)).
-- **Automations** turn an event (an issue labelled, CI red, a time of day, a production incident from Sentry) into a draft card; **CI/CD Triggers** start your pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) when an agent opens a task's PR or the PR is merged, then **watch the deployment** (health check and Prometheus metrics against their level before it) and offer, or start, a **rollback** to the last run that succeeded; a bad verdict brings an **incident report** (the numbers, then a few sentences from your model), a notification, and on request a **revert PR** of the deployed commit on your forge.
+- **Automations** turn an event (an issue labelled, CI red, a time of day or a cron expression, a production incident from Sentry) into a draft card, or a chain of cards that start one after the other, all scheduled ones gathered in Settings > Scheduling; **CI/CD Triggers** start your pipeline (GitHub Actions, GitLab CI, Azure Pipelines, Jenkins) when an agent opens a task's PR or the PR is merged, then **watch the deployment** (health check and Prometheus metrics against their level before it) and offer, or start, a **rollback** to the last run that succeeded; a bad verdict brings an **incident report** (the numbers, then a few sentences from your model), a notification, and on request a **revert PR** of the deployed commit on your forge.
 - MCP marketplace and custom MCP servers with pinned tool descriptions; each catalog server shows a **security score** out of 100 (publisher, tool permissions, pinned version, release date, known vulnerabilities from OSV, maintainer changes, a static scan of the code it runs), installed servers are checked again daily with alerts to acknowledge, and a project can restrict what may be installed (`.workpilot/mcp-policy.json`) and run a low-score server **confined** in the OS sandbox, with only the hosts it lists on the network, whatever the provider; on a server project the team leaves its own reviews of each catalog server; the **workpilot-board** MCP server gives Claude Code, Codex, Gemini CLI, Copilot, Cursor and others your Kanban.
 - Notifications on Slack, Teams, Discord, Google Chat, webhooks, ntfy and Telegram.
 
 **Team**
 - **Server mode**: one server for the team, every feature shared live, organisations isolated, roles, groups and admins, JWT, Microsoft Entra or any OpenID Connect sign-in (Okta, Google, Keycloak...), a forgotten password reset from the sign-in screen (by email, or a link an administrator issues), spec approval by someone other than the card's author, by as many approvers as the card's criticality needs, approvals lent for a holiday, a second group of approvers told when a plan waits too long, and each audited action tied to the sign-in it was made under, refused sign-ins and started jobs included; each person's token use and active days kept for a configurable time, then erased, and page activity (off until an organization turns it on) ([what is kept, for the GDPR register](docs/server-usage-data.md)); hosted where each team can (a VPS with HTTPS, a machine of the local network, or one computer, chosen by `deploy/configure.py`), with per-organisation quotas including a monthly token budget, a health page for the operator, Prometheus metrics and OpenTelemetry request spans (no person in either) ([setup and usage guide](docs/server-guide.md), [operations guide](docs/server-operations.md)).
-- **Mobile app** for iOS and Android: project tabs, a « For you » inbox across projects, board search, filters and quick actions, a tablet layout, team chat, ask the board, your default AI account and usage, the organization's overview for administrators, invitation-only sign-up.
+- **Mobile app** for iOS and Android: project tabs, a « For you » inbox across projects, board search, filters and quick actions, a tablet layout, team chat, ask the board, a card's captures before and after, Jira search and import, a task's linked tickets, the runs a server restart interrupted to resume, your default AI account and usage, the organization's overview for administrators, invitation-only sign-up.
 
 **Cost and monitoring**
 - Cost budgets enforced while tasks run: a project budget per period and a limit per task, checked before every agent session on every provider; the task pauses at its limit, can step down to a lighter model of the same provider, and a task that spends without progress is paused too.
@@ -354,10 +446,11 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 | **GitHub Copilot** | GitHub sign-in (Copilot subscription) |
 | **Windsurf** | API key, or the key of the installed Windsurf IDE |
 | **OpenRouter**, **Hugging Face** | API key: hundreds of models behind one gateway, the live list limited to models that call tools, price and context read from the gateway ([gateways](docs/architecture/gateway-providers.md)) |
+| **Azure OpenAI** | The resource's endpoint, its key and the names of its deployments; one account per resource, the key only ever sent to its own endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Local models** | Ollama, LM Studio or llama.cpp, no key |
 | **Agent CLIs** | Codex, OpenCode, Antigravity, pi, Hermes: installed and updated in one click from the **CLI Tools** sidebar |
 
-Several accounts per provider can be registered: several keys for each API-key provider (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf; AWS as a key pair and region), Claude's sign-in profiles, and one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account, switched from its popover; each account shows its spend against an optional monthly budget, and a project or a single Kanban card can pin its own account. On a team server, each member keeps their own accounts ([AI accounts](docs/architecture/ai-accounts.md)). With automatic failover on, a task stopped by a rate limit, a spent quota, a refused key or a lost connection first resumes on the other accounts of its provider, then on the next entry of the chain you order (Claude accounts, API profiles, Copilot, OpenAI, Mistral, Ollama…), at the phase where it stopped. The usage breakdown names each account's plan as the provider reports it (Claude Pro or Max, ChatGPT Plus or Pro, Copilot…) or says it is billed by API key. Keys are stored in the OS keyring and shown masked; the interface never receives their value. Meta, AWS and Cursor can be configured but have no agent client yet: their builds run on Claude, and the task says so. Variables and defaults: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
+Several accounts per provider can be registered: several keys for each API-key provider (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI with its endpoint; AWS as a key pair and region), Claude's sign-in profiles, and one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account, switched from its popover; each account shows its spend against an optional monthly budget, and a project or a single Kanban card can pin its own account. On a team server, each member keeps their own accounts ([AI accounts](docs/architecture/ai-accounts.md)). With automatic failover on, a task stopped by a rate limit, a spent quota, a refused key or a lost connection first resumes on the other accounts of its provider, then on the next entry of the chain you order (Claude accounts, API profiles, Copilot, OpenAI, Mistral, Ollama…), at the phase where it stopped. The usage breakdown names each account's plan as the provider reports it (Claude Pro or Max, ChatGPT Plus or Pro, Copilot…) or says it is billed by API key. Keys are stored in the OS keyring and shown masked; the interface never receives their value. Meta, AWS and Cursor can be configured but have no agent client yet: their builds run on Claude, and the task says so. Variables and defaults: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 
 ---
 
@@ -365,10 +458,12 @@ Several accounts per provider can be registered: several keys for each API-key p
 
 How the pieces talk to each other:
 
+<a href=".github/assets/showcase/architecture-light.png">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset=".github/assets/showcase/architecture-dark.png">
   <img alt="Architecture: on your machine the desktop app and the Python engine work on your git repository, one worktree per task; the engine talks to AI providers, forges and trackers, and other AI clients; an optional team server shares the board with the mobile app" src=".github/assets/showcase/architecture-light.png" width="100%">
 </picture>
+</a>
 
 Where they live in the repository:
 
@@ -411,7 +506,7 @@ Full reference: [docs/CLI-USAGE.md](docs/CLI-USAGE.md).
 3. **Dynamic command allowlist**: only the commands of the detected stack are allowed.
 4. **Snapshots and trust score**: before each agent session the task's worktree is saved as a hidden git commit; each session starts with a trust score of 100 that anomalies lower, and below a threshold the task pauses, or the session stops and its snapshot is restored. Restricted mode and per-session limits are in Settings > Sandbox; restore a snapshot from the card.
 
-API keys and tokens are encrypted at rest with the OS keyring; Settings > Accounts shows how long ago each API key was saved and suggests renewing it after 90 days. Every release ships SHA256 checksums, a CycloneDX SBOM and a build provenance attestation per file.
+API keys and tokens are encrypted at rest with the OS keyring (under WSL without one, with Windows DPAPI); Settings > Accounts shows how long ago each API key was saved and suggests renewing it after 90 days. Every release ships SHA256 checksums, a CycloneDX SBOM and a build provenance attestation per file.
 
 To report a vulnerability, follow [docs/SECURITY.md](docs/SECURITY.md), never a public issue. The rules contributors and coding agents follow are in [docs/rules/security.md](docs/rules/security.md).
 

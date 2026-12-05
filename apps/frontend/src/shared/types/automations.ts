@@ -21,16 +21,42 @@ export interface CiFailedTrigger {
 	branch?: string;
 }
 
-export interface ScheduleTrigger {
+/** A card of a chain: created with the first one, it waits for the previous card. */
+export interface ScheduleChainStep {
+	title: string;
+	prompt: string;
+}
+
+interface ScheduleTriggerBase {
 	type: "schedule";
+	/** The (first) card's title and description. */
+	title: string;
+	prompt: string;
+	/**
+	 * Further cards, in order, created with the first one. Each waits for the
+	 * previous (`blockedBy`); a rule that is not a draft starts the next once
+	 * the previous is done. See docs/architecture/automations.md.
+	 */
+	chain?: ScheduleChainStep[];
+}
+
+/** Every chosen day of the week, at one time. */
+export interface ScheduleDaysTrigger extends ScheduleTriggerBase {
 	/** Local time, `HH:MM`. */
 	time: string;
 	/** Days of the week it fires on, 0 = Sunday. */
 	days: number[];
-	/** The card's title and description. */
-	title: string;
-	prompt: string;
+	cron?: undefined;
 }
+
+/** A five-field cron expression, in local time (`shared/utils/cron.ts`). */
+export interface ScheduleCronTrigger extends ScheduleTriggerBase {
+	cron: string;
+	time?: undefined;
+	days?: undefined;
+}
+
+export type ScheduleTrigger = ScheduleDaysTrigger | ScheduleCronTrigger;
 
 export interface PrOpenedTrigger {
 	type: "pr_opened";
@@ -124,7 +150,9 @@ export type AutomationReason =
 	| "incident_too_large"
 	| "incident_unreadable"
 	/** No Sentry token: the project's `SENTRY_AUTH_TOKEN`, or « My tokens on the server ». */
-	| "sentry_token_missing";
+	| "sentry_token_missing"
+	/** The rule's previous chain still has cards to finish: no second chain on top of it. */
+	| "chain_open";
 
 export interface AutomationActivity {
 	at: string;
@@ -140,8 +168,22 @@ export interface AutomationActivity {
 	detail?: string;
 }
 
+/** Where a card of a chain stands on the board. */
+export type ChainStepState = "waiting" | "running" | "done" | "missing";
+
+/** The latest chain a rule created, card by card, in order. */
+export interface AutomationChainProgress {
+	/** When the chain was created. */
+	at: string;
+	steps: Array<{ specId: string; title: string; state: ChainStepState }>;
+}
+
 export interface AutomationsState {
 	rules: AutomationRule[];
+	/** Per rule with a chain, its latest chain. */
+	chains?: Record<string, AutomationChainProgress>;
+	/** Per enabled scheduled rule, its next slot (ISO), on the clock that runs it. */
+	nextRuns?: Record<string, string>;
 	statuses: Record<string, AutomationRuleStatus>;
 	activity: AutomationActivity[];
 	/**
@@ -160,3 +202,12 @@ export interface AutomationsEvent {
 	reviews: number;
 }
 
+
+/** The automations' scheduler of this computer (Settings › Planner). */
+export interface SchedulerStatus {
+	running: boolean;
+	/** Seconds between two looks at the clock for scheduled rules. */
+	checkSeconds: number;
+	lastCheckAt?: string;
+	nextCheckAt?: string;
+}

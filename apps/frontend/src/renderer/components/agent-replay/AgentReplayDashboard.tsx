@@ -85,13 +85,16 @@ import { formatAppDateTime } from "@/lib/date-format";
 // Helpers
 // ---------------------------------------------------------------------------
 
-const formatDuration = (ms: number) => {
+// A comparison shows differences, so both read a negative value by its size.
+const formatDuration = (ms: number): string => {
+	if (ms < 0) return `-${formatDuration(-ms)}`;
 	if (ms < 1000) return `${Math.round(ms)}ms`;
 	if (ms < 60000) return `${(ms / 1000).toFixed(1)}s`;
 	return `${(ms / 60000).toFixed(1)}m`;
 };
 
-const formatTokens = (tokens: number) => {
+const formatTokens = (tokens: number): string => {
+	if (tokens < 0) return `-${formatTokens(-tokens)}`;
 	if (tokens < 1000) return tokens.toString();
 	if (tokens < 1000000) return `${(tokens / 1000).toFixed(1)}K`;
 	return `${(tokens / 1000000).toFixed(1)}M`;
@@ -363,7 +366,10 @@ const TokenTimeline: React.FC<{
 					<div
 						key={entry.step_index}
 						className="flex-1 min-w-[3px] relative group"
-						title={`Step ${entry.step_index}: ${formatTokens(total)} tokens`}
+						title={t("replay:controls.stepTokens", {
+							index: entry.step_index,
+							tokens: formatTokens(total),
+						})}
 					>
 						<div
 							className={`w-full rounded-t-sm transition-colors ${
@@ -415,7 +421,12 @@ const ComparisonPanel: React.FC<{
 						<GitCompare className="h-5 w-5" />
 						{t("replay:abComparison")}
 					</CardTitle>
-					<Button variant="ghost" size="sm" onClick={onClose}>
+					<Button
+						variant="ghost"
+						size="sm"
+						onClick={onClose}
+						aria-label={t("replay:controls.closeComparison")}
+					>
 						<X className="h-4 w-4" />
 					</Button>
 				</div>
@@ -632,7 +643,12 @@ const DebugPanel: React.FC<{
 									</Badge>
 								)}
 							</div>
-							<Button variant="ghost" size="sm" onClick={() => onRemove(bp.id)}>
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={() => onRemove(bp.id)}
+								aria-label={t("replay:controls.removeBreakpoint")}
+							>
 								<X className="h-3 w-3" />
 							</Button>
 						</div>
@@ -729,8 +745,18 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 		return steps;
 	}, [activeSession, stepFilter, stepSearch]);
 
+	if (activeSessionLoading) {
+		return (
+			<ModuleStage scroll="page" className={className} data-testid="agent-replay-view">
+				<Page>
+					<ScanLine label={t("replay:loadingSession")} />
+				</Page>
+			</ModuleStage>
+		);
+	}
+
 	// --- Session list view ---
-	if (!activeSession && !activeSessionLoading) {
+	if (!activeSession) {
 		return (
 			<ModuleStage scroll="page" className={className} data-testid="agent-replay-view">
 				<ModuleHeader
@@ -771,18 +797,6 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 			</ModuleStage>
 		);
 	}
-
-	if (activeSessionLoading) {
-		return (
-			<ModuleStage scroll="page" className={className} data-testid="agent-replay-view">
-				<Page>
-					<ScanLine label={t("replay:loadingSession")} />
-				</Page>
-			</ModuleStage>
-		);
-	}
-
-	if (!activeSession) return null;
 
 	// --- Replay viewer ---
 	return (
@@ -829,6 +843,10 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 						variant="outline"
 						size="sm"
 						onClick={() => setIsFullscreen(!isFullscreen)}
+						aria-label={t(
+							isFullscreen ? "replay:controls.exitFullscreen" : "replay:controls.enterFullscreen",
+						)}
+						aria-pressed={isFullscreen}
 					>
 						{isFullscreen ? (
 							<Minimize2 className="h-3.5 w-3.5" />
@@ -848,10 +866,15 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 					size="sm"
 					onClick={stepBackward}
 					disabled={currentStepIndex === 0}
+					aria-label={t("replay:controls.stepBackward")}
 				>
 					<SkipBack className="h-3.5 w-3.5" />
 				</Button>
-				<Button size="sm" onClick={isPlaying ? pause : play}>
+				<Button
+					size="sm"
+					onClick={isPlaying ? pause : play}
+					aria-label={t(isPlaying ? "replay:controls.pause" : "replay:controls.play")}
+				>
 					{isPlaying ? (
 						<Pause className="h-3.5 w-3.5" />
 					) : (
@@ -863,10 +886,16 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 					size="sm"
 					onClick={stepForward}
 					disabled={currentStepIndex >= activeSession.steps.length - 1}
+					aria-label={t("replay:controls.stepForward")}
 				>
 					<SkipForward className="h-3.5 w-3.5" />
 				</Button>
-				<Button variant="outline" size="sm" onClick={stop}>
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={stop}
+					aria-label={t("replay:controls.restart")}
+				>
 					<RotateCcw className="h-3.5 w-3.5" />
 				</Button>
 
@@ -881,6 +910,7 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 						max={activeSession.steps.length - 1}
 						value={currentStepIndex}
 						onChange={(e) => goToStep(Number.parseInt(e.target.value, 10))}
+						aria-label={t("replay:controls.position")}
 						className="flex-1"
 					/>
 				</div>
@@ -890,7 +920,7 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 					value={playbackSpeed.toString()}
 					onValueChange={(v) => setPlaybackSpeed(Number.parseFloat(v))}
 				>
-					<SelectTrigger className="w-16 h-8 text-xs">
+					<SelectTrigger className="w-16 h-8 text-xs" aria-label={t("replay:controls.speed")}>
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
@@ -927,7 +957,7 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 							/>
 						</div>
 						<Select value={stepFilter} onValueChange={setStepFilter}>
-							<SelectTrigger className="w-28 h-7 text-xs">
+							<SelectTrigger className="w-28 h-7 text-xs" aria-label={t("replay:type")}>
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
@@ -958,12 +988,11 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 					<ScrollArea className="flex-1">
 						<div className="p-1">
 							{filteredSteps.map((step) => (
-								// biome-ignore lint/a11y/noStaticElementInteractions: interactive handler is intentional
-								// biome-ignore lint/a11y/useKeyWithClickEvents: keyboard events handled elsewhere
-								// biome-ignore lint/a11y/noNoninteractiveElementInteractions: selectable step row
-								<div
+								<button
+									type="button"
 									key={step.id}
-									className={`p-2 rounded cursor-pointer transition-colors text-xs mb-0.5 ${
+									aria-current={currentStepIndex === step.step_index ? "step" : undefined}
+									className={`block w-full text-left p-2 rounded cursor-pointer transition-colors text-xs mb-0.5 ${
 										currentStepIndex === step.step_index
 											? "bg-primary/10 border border-primary"
 											: "hover:bg-muted border border-transparent"
@@ -999,7 +1028,7 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 											</span>
 										)}
 									</div>
-								</div>
+								</button>
 							))}
 						</div>
 					</ScrollArea>
@@ -1007,11 +1036,8 @@ export const AgentReplayDashboard: React.FC<AgentReplayDashboardProps> = ({
 
 				{/* Right: Detail panel with tabs */}
 				<div className="flex-1 flex flex-col overflow-hidden">
-					<Tabs
-						value={activeTab}
-						onValueChange={(v) => setActiveTab(v as typeof activeTab)}
-						className="flex flex-col h-full"
-					>
+					{/* The charter tabs below pick the view; these Radix tabs only show it. */}
+					<Tabs value={activeTab} className="flex flex-col h-full">
 						<CharterTabs
 							className="mx-4 mt-2 shrink-0"
 							label={t("replay:viewerTabs")}

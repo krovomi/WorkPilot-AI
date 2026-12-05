@@ -219,12 +219,10 @@ async def test_an_erased_account_cannot_read_or_export(world, used):
         await db.delete(await db.get(User, world.users["contributor_a"]))
         await db.commit()
     headers = {"Authorization": f"Bearer {token}"}
-    export = await world.client.get("/users/me/usage/export", headers=headers)
-    assert (export.status_code, export.json()["detail"]) == (404, "Account not found")
-    # No membership left either: no organization to read the usage of.
-    assert (
-        await world.client.get("/users/me/usage", headers=headers)
-    ).status_code == 400
+    # Its token names no account any more: it opens nothing.
+    for path in ("/users/me/usage/export", "/users/me/usage"):
+        answer = await world.client.get(path, headers=headers)
+        assert answer.status_code == 401, path
 
 
 async def test_the_notice_is_due_until_read_and_again_once_pages_count(world, used):

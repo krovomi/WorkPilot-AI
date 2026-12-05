@@ -33,7 +33,7 @@ import jwt as pyjwt
 from server.auth.oidc import OidcError
 from server.config import get_settings, oidc_url
 from server.db.models import IdentityProvider, User, UserIdentity
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
@@ -58,6 +58,8 @@ DISCOVERY_TTL_SECONDS = 3600
 MAX_DISCOVERY_BYTES = 512_000
 #: ``user_identities.subject`` holds the issuer and the subject together.
 MAX_SUBJECT = 320
+#: Refusal of a second single sign-on identity for one account.
+LINKED_ELSEWHERE = "This account is linked to another single sign-on identity"
 
 _lock = threading.Lock()
 
@@ -191,7 +193,8 @@ async def provision_oidc_user(db: AsyncSession, claims: dict[str, Any]) -> User:
     """Find or create the person behind an identity of the configured provider.
 
     1. The identity (issuer and subject) is known -> its person.
-    2. A verified email names an existing account -> the identity is attached.
+    2. A verified email names an existing account that has no other identity
+       of this provider -> the identity is attached.
     3. A verified email and no account -> a new active member.
     """
     subject = f"{get_settings().oidc_issuer}|{claims['sub']}"
@@ -213,9 +216,12 @@ async def provision_oidc_user(db: AsyncSession, claims: dict[str, Any]) -> User:
     if not email:
         raise OidcError("The identity provider gave no verified email")
     user = await db.scalar(select(User).where(User.email == email))
-    if user is not None and not user.is_active:
-        raise OidcError("Account is disabled")
-    if user is None:
+    if user is not None:
+        if not user.is_active:
+            raise OidcError("Account is disabled")
+        if await _first_oidc_subject(db, user.id) is not None:
+            raise OidcError(LINKED_ELSEWHERE)
+    else:
         name = claims.get("name")
         display_name = name.strip() if isinstance(name, str) and name.strip() else email
         user = User(email=email, display_name=display_name[:200])
@@ -228,4 +234,28 @@ async def provision_oidc_user(db: AsyncSession, claims: dict[str, Any]) -> User:
         )
     )
     await db.commit()
+    # Two first sign-ins for the same account may pass the check above at the
+    # same time: the earliest link stays and the other is taken back.
+    if await _first_oidc_subject(db, user.id) != subject:
+        await db.execute(
+            delete(UserIdentity).where(
+                UserIdentity.provider == IdentityProvider.OIDC.value,
+                UserIdentity.subject == subject,
+            )
+        )
+        await db.commit()
+        raise OidcError(LINKED_ELSEWHERE)
     return user
+
+
+async def _first_oidc_subject(db: AsyncSession, user_id: str) -> str | None:
+    """The single sign-on identity an account was linked to first, if any."""
+    return await db.scalar(
+        select(UserIdentity.subject)
+        .where(
+            UserIdentity.user_id == user_id,
+            UserIdentity.provider == IdentityProvider.OIDC.value,
+        )
+        .order_by(UserIdentity.created_at, UserIdentity.id)
+        .limit(1)
+    )

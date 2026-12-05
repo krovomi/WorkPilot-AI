@@ -122,51 +122,6 @@ class FigmaConnector:
             response.raise_for_status()
             return response.json()
 
-    async def get_file_nodes(
-        self, file_key: str, node_ids: list[str]
-    ) -> dict[str, Any]:
-        """
-        Get specific nodes from a Figma file.
-
-        Args:
-            file_key: The Figma file key.
-            node_ids: List of node IDs to retrieve.
-
-        Returns:
-            Node data for the requested IDs.
-        """
-        import httpx
-
-        ids_param = ",".join(node_ids)
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.get(
-                f"{FIGMA_API_BASE}/files/{file_key}/nodes",
-                headers=self._headers,
-                params={"ids": ids_param},
-            )
-            response.raise_for_status()
-            return response.json()
-
-    async def get_file_styles(self, file_key: str) -> dict[str, Any]:
-        """
-        Get all styles defined in a Figma file.
-
-        Args:
-            file_key: The Figma file key.
-
-        Returns:
-            Style data including colors, typography, effects.
-        """
-        import httpx
-
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.get(
-                f"{FIGMA_API_BASE}/files/{file_key}/styles",
-                headers=self._headers,
-            )
-            response.raise_for_status()
-            return response.json()
-
     # =========================================================================
     # IMAGE EXPORT
     # =========================================================================
@@ -225,138 +180,9 @@ class FigmaConnector:
                 scale=scale,
             )
 
-    async def export_multiple_nodes(
-        self,
-        file_key: str,
-        node_ids: list[str],
-        format: str = "png",
-        scale: float = 2.0,
-    ) -> list[FigmaExportResult]:
-        """Export multiple Figma nodes as images."""
-        import httpx
-
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.get(
-                f"{FIGMA_API_BASE}/images/{file_key}",
-                headers=self._headers,
-                params={
-                    "ids": ",".join(node_ids),
-                    "format": format,
-                    "scale": str(scale),
-                },
-            )
-            response.raise_for_status()
-            data = response.json()
-
-            results = []
-            images = data.get("images", {})
-            for nid in node_ids:
-                url = images.get(nid, "")
-                results.append(
-                    FigmaExportResult(
-                        node_id=nid,
-                        image_url=url,
-                        format=format,
-                        scale=scale,
-                    )
-                )
-            return results
-
     # =========================================================================
     # DESIGN TOKEN EXTRACTION
     # =========================================================================
-
-    async def extract_design_tokens(self, file_key: str) -> list[FigmaDesignToken]:
-        """
-        Extract design tokens from a Figma file's styles.
-
-        Extracts colors, typography, effects, and grids.
-
-        Args:
-            file_key: The Figma file key.
-
-        Returns:
-            List of extracted design tokens.
-        """
-        tokens: list[FigmaDesignToken] = []
-
-        try:
-            styles_data = await self.get_file_styles(file_key)
-            meta_styles = styles_data.get("meta", {}).get("styles", [])
-
-            for style in meta_styles:
-                style_type = style.get("style_type", "")
-                name = style.get("name", "unknown")
-                key = style.get("key", "")
-
-                if style_type == "FILL":
-                    tokens.append(
-                        FigmaDesignToken(
-                            name=self._to_token_name(name),
-                            value="",  # Will be resolved from node data
-                            category="color",
-                            figma_style_key=key,
-                        )
-                    )
-                elif style_type == "TEXT":
-                    tokens.append(
-                        FigmaDesignToken(
-                            name=self._to_token_name(name),
-                            value="",
-                            category="typography",
-                            figma_style_key=key,
-                        )
-                    )
-                elif style_type == "EFFECT":
-                    tokens.append(
-                        FigmaDesignToken(
-                            name=self._to_token_name(name),
-                            value="",
-                            category="effect",
-                            figma_style_key=key,
-                        )
-                    )
-                elif style_type == "GRID":
-                    tokens.append(
-                        FigmaDesignToken(
-                            name=self._to_token_name(name),
-                            value="",
-                            category="spacing",
-                            figma_style_key=key,
-                        )
-                    )
-
-            # Resolve token values from the file data
-            if tokens:
-                tokens = await self._resolve_token_values(file_key, tokens)
-
-        except Exception as e:
-            logger.error(f"Failed to extract Figma design tokens: {e}")
-
-        logger.info(f"Extracted {len(tokens)} design tokens from Figma file {file_key}")
-        return tokens
-
-    async def _resolve_token_values(
-        self, file_key: str, tokens: list[FigmaDesignToken]
-    ) -> list[FigmaDesignToken]:
-        """Resolve actual values for design tokens by reading the file."""
-        try:
-            file_data = await self.get_file(file_key)
-            styles = file_data.get("styles", {})
-
-            # Build a map of style keys to their definitions
-            for token in tokens:
-                if token.figma_style_key and token.figma_style_key in styles:
-                    style_info = styles[token.figma_style_key]
-                    # The actual value requires traversing the document tree
-                    # For now, store the style name as reference
-                    if not token.value:
-                        token.value = f"figma:{style_info.get('name', token.name)}"
-
-        except Exception as e:
-            logger.warning(f"Could not resolve Figma token values: {e}")
-
-        return tokens
 
     # =========================================================================
     # COMMENTS (Bidirectional Sync)
@@ -397,56 +223,13 @@ class FigmaConnector:
             response.raise_for_status()
             return response.json()
 
-    async def get_comments(self, file_key: str) -> list[dict[str, Any]]:
-        """Get all comments on a Figma file."""
-        import httpx
-
-        async with httpx.AsyncClient(timeout=30) as client:
-            response = await client.get(
-                f"{FIGMA_API_BASE}/files/{file_key}/comments",
-                headers=self._headers,
-            )
-            response.raise_for_status()
-            data = response.json()
-            return data.get("comments", [])
-
     # =========================================================================
     # COMPONENT LISTING
     # =========================================================================
 
-    async def get_file_components(self, file_key: str) -> list[dict[str, Any]]:
-        """
-        Get all components defined in a Figma file.
-
-        Returns:
-            List of component metadata (name, id, description, etc.).
-        """
-        import httpx
-
-        async with httpx.AsyncClient(timeout=60) as client:
-            response = await client.get(
-                f"{FIGMA_API_BASE}/files/{file_key}/components",
-                headers=self._headers,
-            )
-            response.raise_for_status()
-            data = response.json()
-            return data.get("meta", {}).get("components", [])
-
     # =========================================================================
     # HELPERS
     # =========================================================================
-
-    @staticmethod
-    def _to_token_name(figma_name: str) -> str:
-        """Convert a Figma style name to a design token name."""
-        # Figma names: "Color/Primary/500" → "color-primary-500"
-        return (
-            figma_name.lower()
-            .replace("/", "-")
-            .replace(" ", "-")
-            .replace("_", "-")
-            .strip("-")
-        )
 
     @staticmethod
     def parse_figma_url(url: str) -> dict[str, str] | None:

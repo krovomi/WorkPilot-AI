@@ -47,7 +47,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from foundation.git_executable import run_git
+from foundation.git_executable import get_isolated_git_env, run_git
+from server.services.clone_git import hardened_env, server_clone_refusal
 from shared_features import build_compare_quality as quality
 from shared_features import build_compare_segments as segments
 from shared_features import usage_ledger
@@ -223,7 +224,14 @@ def size_bucket(project_dir: Path) -> str:
     """The project's size, by the files git tracks; "unknown" without git."""
     if not project_dir.is_dir():
         return "unknown"
-    result = run_git(["ls-files", "-z"], cwd=project_dir, timeout=GIT_TIMEOUT)
+    if server_clone_refusal(project_dir) is not None:
+        return "unknown"
+    result = run_git(
+        ["ls-files", "-z"],
+        cwd=project_dir,
+        timeout=GIT_TIMEOUT,
+        env=hardened_env(get_isolated_git_env()),
+    )
     if result.returncode != 0:
         return "unknown"
     return _size_name(result.stdout.count("\0"))

@@ -43,10 +43,6 @@ export interface EnvSnapshotAPI {
 		label?: string;
 	}) => Promise<{ snapshot: EnvSnapshot }>;
 	listEnvSnapshots: (projectPath: string) => Promise<{ snapshots: EnvSnapshot[] }>;
-	getEnvSnapshot: (
-		projectPath: string,
-		snapId: string,
-	) => Promise<{ snapshot: EnvSnapshot }>;
 	replayEnvSnapshot: (
 		projectPath: string,
 		snapId: string,
@@ -63,8 +59,6 @@ export const createEnvSnapshotAPI = (): EnvSnapshotAPI => ({
 	captureEnvSnapshot: (args) => invokeIpc(IPC_CHANNELS.ENV_SNAPSHOT_CAPTURE, args),
 	listEnvSnapshots: (projectPath) =>
 		invokeIpc(IPC_CHANNELS.ENV_SNAPSHOT_LIST, { projectPath }),
-	getEnvSnapshot: (projectPath, snapId) =>
-		invokeIpc(IPC_CHANNELS.ENV_SNAPSHOT_GET, { projectPath, snapId }),
 	replayEnvSnapshot: (projectPath, snapId, format) =>
 		invokeIpc(IPC_CHANNELS.ENV_SNAPSHOT_REPLAY, { projectPath, snapId, format }),
 	exportEnvSnapshot: (projectPath, snapId, format) =>

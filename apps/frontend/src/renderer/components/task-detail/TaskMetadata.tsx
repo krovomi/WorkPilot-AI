@@ -33,7 +33,7 @@ import {
 import { useTranslation } from "react-i18next";
 import ReactMarkdown from "react-markdown";
 import rehypeRaw from "rehype-raw";
-import rehypeSanitize, { defaultSchema } from "rehype-sanitize";
+import rehypeSanitize, { defaultSchema, type Options as SanitizeSchema } from "rehype-sanitize";
 import remarkGfm from "remark-gfm";
 import { useToast } from "../../hooks/use-toast";
 import { persistUpdateTask, useTaskStore } from "../../stores/task-store";
@@ -57,9 +57,15 @@ import {
 } from "./acceptance-criteria-draft";
 import { extractAcceptanceCriteriaFromDescription } from "../../../shared/utils/acceptance-criteria";
 import { TaskBlockers } from "./TaskBlockers";
+import { TrackerLinksSection } from "../tracker-links/TrackerLinksSection";
 import { TaskCicdRun } from "./TaskCicdRun";
 import { TaskStack } from "./TaskStack";
 import { TaskKindBadge } from "./TaskKindBadge";
+
+// Le schéma par défaut porte toujours ses listes d'attributs et de balises :
+// elles sont étendues ici, pas remplacées.
+const defaultAttributes = defaultSchema.attributes as NonNullable<SanitizeSchema["attributes"]>;
+const defaultTagNames = defaultSchema.tagNames as string[];
 
 // Schéma de sanitization personnalisé permettant les styles inline
 const customSanitizeSchema = {
@@ -67,13 +73,13 @@ const customSanitizeSchema = {
 	attributes: {
 		...defaultSchema.attributes,
 		"*": [
-			...(defaultSchema.attributes?.["*"] || []),
+			...defaultAttributes["*"],
 			"style",
 			"className",
 			"class",
 			"dir",
 		],
-		a: [...(defaultSchema.attributes?.a || []), "href", "target", "rel"],
+		a: [...defaultAttributes.a, "href", "target", "rel"],
 		span: ["style", "className", "class"],
 		div: ["style", "className", "class"],
 		p: ["style", "className", "class", "dir"],
@@ -85,7 +91,7 @@ const customSanitizeSchema = {
 		code: ["style", "className", "class"],
 		pre: ["style", "className", "class"],
 	},
-	tagNames: [...(defaultSchema.tagNames || []), "span", "div", "br", "hr"],
+	tagNames: [...defaultTagNames, "span", "div", "br", "hr"],
 };
 
 import { useFormatRelativeTime } from "@/hooks/useFormatRelativeTime";
@@ -194,9 +200,8 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 		setIsEditingDescription(false);
 	}, [task.id]);
 
-	const startEditingDescription = () => {
-		if (canEditDescription) setIsEditingDescription(true);
-	};
+	// Only the buttons shown when the description can be edited call it.
+	const startEditingDescription = () => setIsEditingDescription(true);
 
 	// Un clic sur l'encart ouvre l'éditeur — sauf s'il visait un lien, le
 	// bouton « Afficher plus », ou s'il terminait une sélection de texte :
@@ -309,8 +314,6 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 
 	// Transformer le HTML pour appliquer les styles du thème
 	const transformHtmlStyles = (html: string): string => {
-		if (!html) return "";
-
 		// Utiliser DOMParser pour manipuler le HTML de manière sécurisée
 		const parser = new DOMParser();
 		const doc = parser.parseFromString(html, "text/html");
@@ -627,7 +630,7 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 									// biome-ignore lint/security/noDangerouslySetInnerHtml: content is sanitized before use
 									dangerouslySetInnerHTML={{
 										__html: DOMPurify.sanitize(
-											transformHtmlStyles(htmlToRender || ""),
+											transformHtmlStyles(htmlToRender as string),
 											{
 												ADD_TAGS: [
 													"span",
@@ -891,6 +894,9 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 							</div>
 						)}
 
+					{/* Tickets of the trackers the card is linked to (Jira, Azure DevOps, forges) */}
+					<TrackerLinksSection task={task} editable={editable} />
+
 					{/* Pull Request */}
 					{task.metadata.prUrl && (
 						<div>
@@ -900,11 +906,9 @@ export function TaskMetadata({ task, editable = true }: TaskMetadataProps) {
 							</h3>
 							<button
 								type="button"
-								onClick={() => {
-									if (task.metadata?.prUrl) {
-										globalThis.electronAPI.openExternal(task.metadata.prUrl);
-									}
-								}}
+								onClick={() =>
+									globalThis.electronAPI.openExternal(task.metadata?.prUrl as string)
+								}
 								className="text-sm text-info hover:underline flex items-center gap-1.5 bg-transparent border-none cursor-pointer p-0 text-left"
 							>
 								{task.metadata.prUrl}
@@ -975,17 +979,16 @@ function DescriptionEditor({ initial, onSave, onCancel }: DescriptionEditorProps
 	const [saving, setSaving] = useState(false);
 	const area = useRef<HTMLTextAreaElement>(null);
 
+	// The textarea is attached before layout effects run.
 	useLayoutEffect(() => {
-		const node = area.current;
-		if (!node) return;
+		const node = area.current as HTMLTextAreaElement;
 		node.focus();
 		node.setSelectionRange(node.value.length, node.value.length);
 	}, []);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the height follows the text
 	useLayoutEffect(() => {
-		const node = area.current;
-		if (!node) return;
+		const node = area.current as HTMLTextAreaElement;
 		node.style.height = "auto";
 		node.style.height = `${Math.min(node.scrollHeight + 2, 480)}px`;
 	}, [draft]);
@@ -1000,15 +1003,9 @@ function DescriptionEditor({ initial, onSave, onCancel }: DescriptionEditorProps
 			return;
 		}
 		setSaving(true);
-		let ok = false;
-		try {
-			ok = await onSave(trimmed);
-		} catch {
-			ok = false;
-		} finally {
-			// Réussi, l'éditeur se referme ; refusé, il reste ouvert et éditable.
-			if (!ok) setSaving(false);
-		}
+		// `onSave` reports a failure as `false`, it does not throw. Réussi,
+		// l'éditeur se referme ; refusé, il reste ouvert et éditable.
+		if (!(await onSave(trimmed))) setSaving(false);
 	};
 
 	const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {

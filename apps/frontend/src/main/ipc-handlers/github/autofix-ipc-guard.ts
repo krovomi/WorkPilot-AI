@@ -44,7 +44,6 @@ const isBatch = (batch: unknown) =>
 const CHECKS: ArgChecks = {
 	[IPC_CHANNELS.GITHUB_AUTOFIX_SAVE_CONFIG]: ([config]) => isConfig(config),
 	[IPC_CHANNELS.GITHUB_AUTOFIX_START]: ([issueNumber]) => isNumber(issueNumber),
-	[IPC_CHANNELS.GITHUB_AUTOFIX_BATCH]: ([issueNumbers]) => issueNumbers === undefined || isNumberList(issueNumbers),
 	[IPC_CHANNELS.GITHUB_AUTOFIX_ANALYZE_PREVIEW]: ([issueNumbers, maxIssues]) =>
 		(issueNumbers === undefined || isNumberList(issueNumbers)) && (maxIssues === undefined || isNumber(maxIssues)),
 	[IPC_CHANNELS.GITHUB_AUTOFIX_APPROVE_BATCHES]: ([batches]) =>

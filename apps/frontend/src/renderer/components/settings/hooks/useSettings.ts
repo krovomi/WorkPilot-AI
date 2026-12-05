@@ -79,11 +79,11 @@ export function useSettings() {
 					? t("general.toolPathRefused", { field: t(`general.${field}`) })
 					: result.error === BACKEND_PATH_REFUSED
 						? t("general.backendPathRefused")
-						: "Failed to save settings",
+						: t("general.saveFailed"),
 			);
 			return false;
 		} catch (err) {
-			setError(err instanceof Error ? err.message : "Unknown error");
+			setError(err instanceof Error ? err.message : t("general.saveUnknownError"));
 			return false;
 		} finally {
 			setIsSaving(false);

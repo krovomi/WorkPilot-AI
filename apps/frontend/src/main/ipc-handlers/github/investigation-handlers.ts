@@ -199,6 +199,8 @@ export function registerInvestigateIssue(
 					issue.number,
 					specData.specDir,
 				);
+				// The board reads its cards through a short cache: the new one is on it now.
+				projectStore.invalidateTasksCache(project.id);
 
 				// NOTE: We intentionally do NOT call agentManager.startSpecCreation() here
 				// This allows the task to stay in "backlog" status until the user manually starts it

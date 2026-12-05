@@ -8,7 +8,7 @@ caller writes it once, at the end.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime
 from typing import Any, Protocol
 
@@ -44,14 +44,19 @@ class Deps(Protocol):
     ) -> SourceResult:
         """The events of the rule's source not yet seen in its ledger."""
 
-    async def create_card(self, rule: dict[str, Any], event: Event) -> str:
-        """Create the card for an event; returns its id."""
+    async def create_card(
+        self, rule: dict[str, Any], event: Event, link: dict[str, Any] | None = None
+    ) -> str:
+        """Create the card for an event (a card of a chain with ``link``); its id."""
 
     async def start_card(self, rule: dict[str, Any], card_id: str) -> None:
         """Start the spec run of a card the rule created."""
 
     def is_card_open(self, card_id: str) -> bool:
         """Whether the card is still on the board and not done."""
+
+    def card_state(self, card_id: str) -> str:
+        """``waiting``, ``running``, ``done`` or ``missing``: a chain's card."""
 
     def issue_numbers_on_board(self, forge: str) -> set[int]:
         """The issue numbers of that forge already linked to a card."""
@@ -125,13 +130,103 @@ class _Book:
             self.log("error", subject, reason=reason, detail=detail)
 
 
+def chain_open(chain: Any, deps: Deps) -> bool:
+    """Whether the chain still has a card to finish: one waiting or running."""
+    if not isinstance(chain, dict):
+        return False
+    return any(
+        deps.card_state(card_id) in ("waiting", "running")
+        for card_id in chain.get("specIds", [])
+    )
+
+
+def next_chain_step(chain: dict[str, Any], deps: Deps) -> int:
+    """The card of the chain to start now: waiting, right after a done one; -1."""
+    ids = chain.get("specIds", [])
+    for index in range(1, len(ids)):
+        if (
+            deps.card_state(ids[index - 1]) == "done"
+            and deps.card_state(ids[index]) == "waiting"
+        ):
+            return index
+    return -1
+
+
+async def _advance_chain(
+    rule: dict[str, Any], chain: dict[str, Any], book: _Book, deps: Deps
+) -> None:
+    """The chain moves on: the card after a done one starts."""
+    index = next_chain_step(chain, deps)
+    if index < 0:
+        return
+    ids, titles = chain["specIds"], chain.get("titles", [])
+    title = titles[index] if index < len(titles) else ids[index]
+    subject = f"{title} ({index + 1}/{len(ids)})"
+    try:
+        await deps.start_card(rule, ids[index])
+    except EXPECTED as error:
+        # Still waiting: the next pass tries again, and logs the same failure once.
+        book.fail("not_started", _message(error), subject)
+        return
+    book.log("started", subject, specId=ids[index])
+
+
+async def _create_chain(
+    rule: dict[str, Any],
+    event: Event,
+    first: str,
+    book: _Book,
+    ledger: dict[str, Any],
+    deps: Deps,
+) -> None:
+    """The cards after the first one, each waiting for the previous."""
+    steps = rule["trigger"].get("chain") or []
+    total = len(steps) + 1
+    made = {
+        "at": book.at,
+        "key": event.key,
+        "specIds": [first],
+        "titles": [event.title],
+    }
+    for index, step in enumerate(steps):
+        link = {"step": index + 2, "total": total, "after": made["specIds"][-1]}
+        try:
+            card_id = await deps.create_card(
+                rule,
+                replace(event, title=step["title"], description=step["prompt"]),
+                link,
+            )
+        except EXPECTED as error:
+            # The chain stops at the card that could not be written.
+            book.fail(
+                _reason(error, "card_failed"),
+                _message(error),
+                f"{step['title']} ({index + 2}/{total})",
+            )
+            break
+        made["specIds"].append(card_id)
+        made["titles"].append(step["title"])
+    ledger["chains"][rule["id"]] = made
+
+
 async def run_rules(
-    rules: list[dict[str, Any]], ledger: dict[str, Any], deps: Deps
+    rules: list[dict[str, Any]],
+    ledger: dict[str, Any],
+    deps: Deps,
+    scope: str = "all",
 ) -> Summary:
+    """One pass; ``scope="schedule"`` reads only the scheduled rules."""
     summary = Summary()
-    rules = [rule for rule in rules if rule.get("enabled")]
+    rules = [
+        rule
+        for rule in rules
+        if rule.get("enabled")
+        and (scope == "all" or rule["trigger"]["type"] == "schedule")
+    ]
     if not rules:
         return summary
+    # A ledger written before chains existed has no such key.
+    chains = ledger.setdefault("chains", {})
     now = deps.now()
     at = now.isoformat()
     today = local_date(now)
@@ -155,6 +250,15 @@ async def run_rules(
 
         book = _Book(ledger, rule, status, previous, at, summary)
         log, remember, fail = book.log, book.remember, book.fail
+
+        chain = chains.get(rule_id)
+        if isinstance(chain, dict) and not rule.get("draft", True):
+            await _advance_chain(rule, chain, book, deps)
+        steps = (
+            rule["trigger"].get("chain") or []
+            if rule["trigger"]["type"] == "schedule"
+            else []
+        )
 
         try:
             source = await deps.read_source(rule, ledger)
@@ -208,6 +312,11 @@ async def run_rules(
                     reason="streak_open",
                 )
                 continue
+            if steps and chain_open(chain, deps):
+                # The previous chain is the answer until its last card is done.
+                remember(event.key, "duplicate")
+                log("duplicate", event.subject, reason="chain_open")
+                continue
             if status["createdToday"] >= rule["dailyCap"]:
                 # Not remembered: it comes back tomorrow, under tomorrow's cap.
                 status["deferred"] += 1
@@ -230,10 +339,14 @@ async def run_rules(
                 continue
 
             try:
-                card_id = await deps.create_card(rule, event)
+                card_id = await deps.create_card(
+                    rule, event, {"step": 1, "total": len(steps) + 1} if steps else None
+                )
             except EXPECTED as error:
                 fail(_reason(error, "card_failed"), _message(error), event.subject)
                 continue
+            if steps:
+                await _create_chain(rule, event, card_id, book, ledger, deps)
             status["createdToday"] += 1
             created[today] = status["createdToday"]
             summary.created += 1

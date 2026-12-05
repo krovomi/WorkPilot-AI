@@ -1,6 +1,7 @@
 import { ipcRenderer } from "electron";
 import type { PlaygroundResult } from "../../../main/code-playground-service";
 import { IPC_CHANNELS } from "../../../shared/constants/ipc";
+import { createIpcListener } from "./ipc-utils";
 
 export interface CodePlaygroundAPI {
 	/**
@@ -37,10 +38,6 @@ export interface CodePlaygroundAPI {
 		callback: (result: PlaygroundResult) => void,
 	) => () => void;
 
-	/**
-	 * Cancel active playground generation
-	 */
-	cancelCodePlayground: () => void;
 }
 
 export function createCodePlaygroundAPI(): CodePlaygroundAPI {
@@ -59,41 +56,19 @@ export function createCodePlaygroundAPI(): CodePlaygroundAPI {
 			});
 		},
 
-		onCodePlaygroundStreamChunk: (callback: (chunk: string) => void) => {
-			const subscription = ipcRenderer.on(
-				IPC_CHANNELS.CODE_PLAYGROUND_STREAM_CHUNK,
-				(_, chunk) => callback(chunk),
-			);
-			return () => subscription.removeAllListeners();
-		},
+		// `ipcRenderer.on` hands back `ipcRenderer` itself: calling
+		// `removeAllListeners()` on it dropped every listener of the window
+		// (task progress, terminals…), not just this one.
+		onCodePlaygroundStreamChunk: (callback: (chunk: string) => void) =>
+			createIpcListener(IPC_CHANNELS.CODE_PLAYGROUND_STREAM_CHUNK, callback),
 
-		onCodePlaygroundStatus: (callback: (status: string) => void) => {
-			const subscription = ipcRenderer.on(
-				IPC_CHANNELS.CODE_PLAYGROUND_STATUS,
-				(_, status) => callback(status),
-			);
-			return () => subscription.removeAllListeners();
-		},
+		onCodePlaygroundStatus: (callback: (status: string) => void) =>
+			createIpcListener(IPC_CHANNELS.CODE_PLAYGROUND_STATUS, callback),
 
-		onCodePlaygroundError: (callback: (error: string) => void) => {
-			const subscription = ipcRenderer.on(IPC_CHANNELS.CODE_PLAYGROUND_ERROR, (_, error) =>
-				callback(error),
-			);
-			return () => subscription.removeAllListeners();
-		},
+		onCodePlaygroundError: (callback: (error: string) => void) =>
+			createIpcListener(IPC_CHANNELS.CODE_PLAYGROUND_ERROR, callback),
 
-		onCodePlaygroundComplete: (
-			callback: (result: PlaygroundResult) => void,
-		) => {
-			const subscription = ipcRenderer.on(
-				IPC_CHANNELS.CODE_PLAYGROUND_COMPLETE,
-				(_, result) => callback(result),
-			);
-			return () => subscription.removeAllListeners();
-		},
-
-		cancelCodePlayground: () => {
-			ipcRenderer.send(IPC_CHANNELS.CODE_PLAYGROUND_CANCEL);
-		},
+		onCodePlaygroundComplete: (callback: (result: PlaygroundResult) => void) =>
+			createIpcListener(IPC_CHANNELS.CODE_PLAYGROUND_COMPLETE, callback),
 	};
 }

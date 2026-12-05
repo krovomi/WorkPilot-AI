@@ -183,6 +183,17 @@ describe("TASK_LOGS_WATCH", () => {
 		expect(state.service.startWatching).not.toHaveBeenCalled();
 	});
 
+	it("answers an unknown project", async () => {
+		state.project = undefined;
+		const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+
+		const result = await invoke(IPC_CHANNELS.TASK_LOGS_WATCH, "nope", SPEC_ID);
+
+		expect(result).toEqual({ success: false, error: "Project not found" });
+		expect(state.service.startWatching).not.toHaveBeenCalled();
+		errors.mockRestore();
+	});
+
 	it("does not watch a spec that is not there", async () => {
 		const result = await invoke(IPC_CHANNELS.TASK_LOGS_WATCH, "p3", "004-missing");
 
@@ -228,16 +239,13 @@ describe("TASK_LOGS_UNWATCH", () => {
 });
 
 describe("log service events", () => {
-	it("forwards changes and stream chunks to the window", () => {
+	it("forwards log changes to the window", () => {
 		const logs = { phases: {} };
-		const chunk = { type: "text", content: "hi" };
 
 		(state.service as EventEmitter).emit("logs-changed", SPEC_ID, logs);
-		(state.service as EventEmitter).emit("stream-chunk", SPEC_ID, chunk);
 
 		expect(send.mock.calls).toEqual([
 			[IPC_CHANNELS.TASK_LOGS_CHANGED, SPEC_ID, logs],
-			[IPC_CHANNELS.TASK_LOGS_STREAM, SPEC_ID, chunk],
 		]);
 	});
 
@@ -245,7 +253,6 @@ describe("log service events", () => {
 		window = null;
 
 		(state.service as EventEmitter).emit("logs-changed", SPEC_ID, {});
-		(state.service as EventEmitter).emit("stream-chunk", SPEC_ID, {});
 
 		expect(send).not.toHaveBeenCalled();
 	});

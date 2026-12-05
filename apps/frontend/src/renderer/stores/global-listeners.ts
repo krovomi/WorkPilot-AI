@@ -34,9 +34,11 @@ import { setupExecutionWavesListeners } from "./execution-waves-store";
 import { setupFlakyTestsListeners } from "./flaky-tests-store";
 import { setupMRReviewListeners } from "./gitlab/mr-review-store";
 import { setupGitSurgeonListeners } from "./git-surgeon-store";
+import { setupI18nAgentListeners } from "./i18n-agent-store";
 import { setupIdeationListeners } from "./ideation-store";
 import { setupInjectionGuardListeners } from "./injection-guard-store";
 import { setupInsightsListeners } from "./insights-store";
+import { setupInterruptedTasksListeners } from "./interrupted-tasks-store";
 import { setupGitHubInvestigationListeners } from "./github";
 import { setupGitLabInvestigationListeners } from "./gitlab-store";
 import { setupLearningLoopListeners } from "./learning-loop-store";
@@ -56,6 +58,7 @@ import { setupPromptOptimizerListeners } from "./prompt-optimizer-store";
 import { setupRegressionGuardianListeners } from "./regression-guardian-store";
 import { setupReleaseCoordinatorListeners } from "./release-coordinator-store";
 import { setupSandboxListeners } from "./sandbox-store";
+import { setupTaskRunFactsListeners } from "./task-run-facts-refresh";
 import { setupTaskSandboxListeners } from "./task-sandbox-store";
 import { setupSecureStorageListeners } from "./secure-storage-store";
 import { setupSelfHealingListeners } from "./self-healing-store";
@@ -124,9 +127,13 @@ const SETUPS: ReadonlyArray<readonly [string, ListenerSetup]> = [
 	// A GitLab MR review finishing while the merge-request page is closed.
 	["GitLabMRReview", setupMRReviewListeners],
 	["GitSurgeon", setupGitSurgeonListeners],
+	// A scan goes on with the page closed: its result must still reach the store.
+	["I18nAgent", setupI18nAgentListeners],
 	["Ideation", setupIdeationListeners],
 	["InjectionGuard", setupInjectionGuardListeners],
 	["Insights", setupInsightsListeners],
+	// The launch offers the builds the last exit interrupted, before any page opens.
+	["InterruptedTasks", setupInterruptedTasksListeners],
 	["GitHubInvestigation", setupGitHubInvestigationListeners],
 	["GitLabInvestigation", setupGitLabInvestigationListeners],
 	["LearningLoop", setupLearningLoopListeners],
@@ -148,6 +155,9 @@ const SETUPS: ReadonlyArray<readonly [string, ListenerSetup]> = [
 	["Sandbox", setupSandboxListeners],
 	// Whether each task's commands run in the OS sandbox, for its card.
 	["TaskSandbox", setupTaskSandboxListeners],
+	// Not an IPC listener: a card's bilan (history, people, spend) read again
+	// when its status changes, so a card finished in this session shows it.
+	["TaskRunFacts", setupTaskRunFactsListeners],
 	// Not a page's feature: the sidebar's warning that stored API keys are
 	// not protected by the OS keyring.
 	["SecureStorage", setupSecureStorageListeners],

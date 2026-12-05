@@ -100,13 +100,6 @@ export class AgentState {
 	}
 
 	/**
-	 * Get all processes
-	 */
-	getAllProcesses(): Map<string, AgentProcess> {
-		return this.processes;
-	}
-
-	/**
 	 * Clear all state (for testing or cleanup)
 	 */
 	clear(): void {

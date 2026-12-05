@@ -13,6 +13,17 @@ export interface AiAccount {
 	has_key: boolean;
 	created_at: string;
 	key_set_at: string;
+	/** An Azure OpenAI account: its resource's v1 root, the only URL its key goes to. */
+	endpoint?: string | null;
+	/** An Azure OpenAI account: its deployments, the default first. */
+	deployments?: string[];
+}
+
+/** What an Azure OpenAI account names beside its key. */
+export interface AccountTarget {
+	endpoint?: string;
+	/** Deployment names, comma-separated. */
+	deployments?: string;
 }
 
 export interface AiAccounts {
@@ -26,6 +37,15 @@ export interface AiAccounts {
 /** The longest name and key the server keeps (`services/ai_accounts.py`). */
 export const MAX_NAME_LENGTH = 80;
 export const MAX_KEY_LENGTH = 4096;
+export const MAX_ENDPOINT_LENGTH = 2048;
+
+/** Providers whose account names its resource and deployments (Azure OpenAI). */
+export const ENDPOINT_PROVIDERS: readonly string[] = ["azure-openai"];
+
+/** The host of an endpoint the server normalized (`https://host/openai/v1`). */
+export function endpointHost(endpoint: string): string {
+	return endpoint.replace(/^https:\/\//, "").replace(/\/openai\/v1$/, "");
+}
 
 /** The providers that have accounts, in the server's order, then any other. */
 export function providersWithAccounts(data: AiAccounts): string[] {

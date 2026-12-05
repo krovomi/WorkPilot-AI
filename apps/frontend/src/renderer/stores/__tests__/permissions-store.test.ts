@@ -9,7 +9,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { hasPermission, usePermissionsStore } from "../permissions-store";
+import { usePermissionsStore } from "../permissions-store";
 
 const INITIAL = {
 	loaded: false,
@@ -159,7 +159,7 @@ describe("permissions store", () => {
 				unrestricted: false,
 				permissions: new Set(["task.merge"]),
 			});
-			expect(hasPermission("task.merge")).toBe(true);
+			expect(usePermissionsStore.getState().can("task.merge")).toBe(true);
 
 			usePermissionsStore.getState().reset();
 			const state = usePermissionsStore.getState();
@@ -168,15 +168,4 @@ describe("permissions store", () => {
 		});
 	});
 
-	describe("canAny", () => {
-		it("is true when at least one permission is held", async () => {
-			usePermissionsStore.setState({
-				unrestricted: false,
-				permissions: new Set(["audit.read"]),
-			});
-			const state = usePermissionsStore.getState();
-			expect(state.canAny("org.role.read", "audit.read")).toBe(true);
-			expect(state.canAny("org.role.read", "org.quota.read")).toBe(false);
-		});
-	});
 });

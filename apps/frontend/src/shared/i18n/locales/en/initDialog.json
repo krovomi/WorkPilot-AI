@@ -4,14 +4,12 @@
 		"description": "Describe what you want to build."
 	},
 	"step2": {
-		"description": "Set up the basic project settings.",
-		"placeholder": "Project name..."
+		"description": "Set up the basic project settings."
 	},
 	"step3": {
 		"description": "Review and confirm your project setup."
 	},
 	"projectName": "Project Name",
-	"selectedModel": "Selected Model",
 	"actions": {
 		"creating": "Creating...",
 		"createProject": "Create Project"

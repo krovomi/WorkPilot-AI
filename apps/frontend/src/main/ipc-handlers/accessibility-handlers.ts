@@ -146,7 +146,7 @@ export function registerAccessibilityHandlers(): void {
 
 			return new Promise((resolve, reject) => {
 				child.on("close", (code) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					if (code === 0 && result) {
 						broadcast(IPC_CHANNELS.ACCESSIBILITY_RESULT, result);
 						resolve(result);
@@ -159,7 +159,7 @@ export function registerAccessibilityHandlers(): void {
 				});
 
 				child.on("error", (err) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					const message = `Failed to start accessibility runner: ${err.message}`;
 					broadcast(IPC_CHANNELS.ACCESSIBILITY_ERROR, message);
 					reject(new Error(message));

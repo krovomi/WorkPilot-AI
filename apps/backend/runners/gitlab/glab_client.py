@@ -20,6 +20,17 @@ from pathlib import Path
 from typing import Any
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """A redirect is answered as it came, never followed: urllib would copy
+    the request's headers, ``PRIVATE-TOKEN`` included, onto the new address."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect())
+
+
 @dataclass
 class GitLabConfig:
     """GitLab configuration loaded from project."""
@@ -152,7 +163,7 @@ class GitLabClient:
             )
 
             try:
-                with urllib.request.urlopen(
+                with _OPENER.open(
                     req, timeout=timeout or self.default_timeout
                 ) as response:
                     if response.status == 204:
@@ -195,16 +206,6 @@ class GitLabClient:
             f"/projects/{encoded_project}/merge_requests/{mr_iid}/changes"
         )
 
-    def get_mr_diff(self, mr_iid: int) -> str:
-        """Get the full diff for an MR."""
-        changes = self.get_mr_changes(mr_iid)
-        diffs = []
-        for change in changes.get("changes", []):
-            diff = change.get("diff", "")
-            if diff:
-                diffs.append(diff)
-        return "\n".join(diffs)
-
     def get_mr_commits(self, mr_iid: int) -> list[dict]:
         """Get commits for an MR."""
         encoded_project = encode_project_path(self.config.project)
@@ -215,68 +216,3 @@ class GitLabClient:
     def get_current_user(self) -> dict:
         """Get current authenticated user."""
         return self._fetch("/user")
-
-    def post_mr_note(self, mr_iid: int, body: str) -> dict:
-        """Post a note (comment) to an MR."""
-        encoded_project = encode_project_path(self.config.project)
-        return self._fetch(
-            f"/projects/{encoded_project}/merge_requests/{mr_iid}/notes",
-            method="POST",
-            data={"body": body},
-        )
-
-    def approve_mr(self, mr_iid: int) -> dict:
-        """Approve an MR."""
-        encoded_project = encode_project_path(self.config.project)
-        return self._fetch(
-            f"/projects/{encoded_project}/merge_requests/{mr_iid}/approve",
-            method="POST",
-        )
-
-    def merge_mr(self, mr_iid: int, squash: bool = False) -> dict:
-        """Merge an MR."""
-        encoded_project = encode_project_path(self.config.project)
-        data = {}
-        if squash:
-            data["squash"] = True
-        return self._fetch(
-            f"/projects/{encoded_project}/merge_requests/{mr_iid}/merge",
-            method="PUT",
-            data=data if data else None,
-        )
-
-    def assign_mr(self, mr_iid: int, user_ids: list[int]) -> dict:
-        """Assign users to an MR."""
-        encoded_project = encode_project_path(self.config.project)
-        return self._fetch(
-            f"/projects/{encoded_project}/merge_requests/{mr_iid}",
-            method="PUT",
-            data={"assignee_ids": user_ids},
-        )
-
-
-def load_gitlab_config(project_dir: Path) -> GitLabConfig | None:
-    """Load GitLab config from project's .workpilot/gitlab/config.json."""
-    config_path = project_dir / ".workpilot" / "gitlab" / "config.json"
-
-    if not config_path.exists():
-        return None
-
-    try:
-        with open(config_path, encoding="utf-8") as f:
-            data = json.load(f)
-
-        token = data.get("token")
-        project = data.get("project")
-        instance_url = data.get("instance_url", "https://gitlab.com")
-
-        if not token or not project:
-            return None
-
-        return GitLabConfig(
-            token=token,
-            project=project,
-            instance_url=instance_url,
-        )
-    except Exception:
-        return None

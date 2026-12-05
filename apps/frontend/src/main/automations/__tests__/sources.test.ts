@@ -13,7 +13,9 @@ import {
 	prKey,
 	prOpenedEvents,
 	SourceError,
+	nextScheduleSlot,
 	scheduleEvents,
+	scheduleSlot,
 } from "../sources";
 
 const CREATED = "2026-10-20T00:00:00.000Z";
@@ -79,6 +81,22 @@ describe("issueLabeledEvents", () => {
 		expect(result.events).toEqual([]);
 		expect(result.ignored).toEqual([{ key: issueKey("acme/app", 3), subject: "#3", reason: "label_predates_rule" }]);
 		expect(source.fetch.mock.calls.some(([e]) => e.includes("/issues/4/"))).toBe(false);
+	});
+
+	it("reads five full pages of events at most, and an events answer that is not a list as no label", async () => {
+		const full = Array.from({ length: 100 }, () => labeled("2026-10-01T00:00:00Z"));
+		const source = github({
+			"/repos/acme/app/issues?": [
+				{ number: 5, title: "Busy", html_url: "u", labels: [] },
+				{ number: 6, title: "Odd", html_url: "u", labels: [] },
+			],
+			"/repos/acme/app/issues/5/events": full,
+			"/repos/acme/app/issues/6/events": { message: "Not Found" },
+		});
+		const result = await issueLabeledEvents(rule(trigger), source, () => false);
+		expect(result.events).toEqual([]);
+		expect(result.ignored.map((i) => i.subject)).toEqual(["#5", "#6"]);
+		expect(source.fetch.mock.calls.filter(([e]) => e.includes("/issues/5/events"))).toHaveLength(5);
 	});
 
 	it("does not re-read an issue the ledger already answered", async () => {
@@ -227,5 +245,42 @@ describe("scheduleEvents", () => {
 		expect(scheduleEvents(rule(trigger), new Date(2026, 9, 27, 10)).events).toEqual([]);
 		const late = { ...rule(trigger), createdAt: at(9, 30).toISOString() };
 		expect(scheduleEvents(late, at(10)).events).toEqual([]);
+	});
+});
+
+describe("cron schedules", () => {
+	const cron: ScheduleTrigger = { type: "schedule", cron: "*/15 9-17 * * 1-5", title: "Sweep", prompt: "Sweep it" };
+	const at = (day: number, h: number, m = 0) => new Date(2026, 9, day, h, m);
+
+	it("fires the latest slot of the day once, keyed by its minute", () => {
+		expect(scheduleEvents(rule(cron), at(26, 8, 59)).events).toEqual([]);
+		expect(scheduleEvents(rule(cron), at(26, 10, 44)).events).toEqual([
+			{
+				key: "schedule:r-000000000001:2026-10-26T10:30",
+				subject: "2026-10-26 10:30",
+				title: "Sweep",
+				description: "Sweep it",
+			},
+		]);
+		// Saturday is not a day of the expression.
+		expect(scheduleEvents(rule(cron), at(31, 10)).events).toEqual([]);
+		const late = { ...rule(cron), createdAt: at(26, 10, 40).toISOString() };
+		expect(scheduleEvents(late, at(26, 10, 44)).events).toEqual([]);
+	});
+
+	it("has no slot for an expression it cannot read", () => {
+		const broken = { ...cron, cron: "not cron" };
+		expect(scheduleSlot(broken, at(26, 10))).toBeNull();
+		expect(nextScheduleSlot(broken, at(26, 10))).toBeNull();
+	});
+
+	it("names the next slot of a cron rule and of a rule of days", () => {
+		expect(nextScheduleSlot(cron, at(26, 10, 44))).toEqual(at(26, 10, 45));
+		const days: ScheduleTrigger = { type: "schedule", time: "09:00", days: [1, 3], title: "A", prompt: "B" };
+		// Monday 26 at 10:00: Wednesday 28, then Monday 2 November.
+		expect(nextScheduleSlot(days, at(26, 10))).toEqual(at(28, 9));
+		expect(nextScheduleSlot(days, at(26, 8))).toEqual(at(26, 9));
+		expect(nextScheduleSlot(days, at(28, 9))).toEqual(new Date(2026, 10, 2, 9));
+		expect(nextScheduleSlot({ ...days, days: [] }, at(26, 10))).toBeNull();
 	});
 });

@@ -44,13 +44,6 @@ export function markSettingsLoaded(): void {
 }
 
 /**
- * Check if settings have been loaded
- */
-export function areSettingsLoaded(): boolean {
-	return settingsLoaded;
-}
-
-/**
  * Initialize Sentry for renderer process
  * Should be called early in renderer startup
  *
@@ -117,13 +110,6 @@ export async function initSentryRenderer(): Promise<void> {
 	});
 
 	sentryInitialized = true;
-}
-
-/**
- * Check if Sentry has been initialized
- */
-export function isSentryInitialized(): boolean {
-	return sentryInitialized;
 }
 
 /**

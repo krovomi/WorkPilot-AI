@@ -2,12 +2,15 @@
  * The Azure DevOps connector, called through
  * `apps/backend/runners/azure_devops/connector_call.py`: the runner is a file
  * of the backend, and every value (project folder, operation, parameters)
- * reaches it as an argument, never as part of its source. Its environment
- * holds no credential but the project's own Azure DevOps settings.
+ * reaches it as an argument, never as part of its source. It runs with the
+ * backend's Python (the one that has the Azure DevOps SDK), and its
+ * environment holds no credential but the project's own Azure DevOps settings.
  */
 
 import { spawn } from "node:child_process";
 import path from "node:path";
+import { getConfiguredPythonPath } from "../python-env-manager";
+import { parsePythonCommand } from "../python-detector";
 import { getEffectiveSourcePath } from "../updater/path-resolver";
 import { envWithoutCredentials } from "../utils/child-env";
 import { connectorsRoot } from "../utils/connectors-path";
@@ -21,7 +24,9 @@ export type AzureDevOpsOperation =
 	| "list_work_items"
 	| "get_work_item"
 	| "list_repositories"
-	| "detect_repository";
+	| "detect_repository"
+	| "add_comment"
+	| "delete_comment";
 
 /** The arguments of one call: the runner, then values only. */
 export function azureDevOpsCallArgs(
@@ -49,7 +54,8 @@ export function callAzureDevOpsPython(
 	envOverrides: Record<string, string> = {},
 ): Promise<unknown> {
 	return new Promise((resolve, reject) => {
-		const proc = spawn("python", azureDevOpsCallArgs(projectDir, operation, params), {
+		const [command, baseArgs] = parsePythonCommand(getConfiguredPythonPath());
+		const proc = spawn(command, [...baseArgs, ...azureDevOpsCallArgs(projectDir, operation, params)], {
 			cwd: projectDir,
 			env: envWithoutCredentials(process.env, { PYTHONIOENCODING: "utf-8", ...envOverrides }),
 		});

@@ -8,16 +8,13 @@
  * than beside the memory handlers they were born next to.
  */
 
-import { execFileSync, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { app, BrowserWindow, ipcMain } from "electron";
 import {
-	getOllamaExecutablePaths,
 	getOllamaInstallCommand as getPlatformOllamaInstallCommand,
-	getWhichCommand,
 } from "../platform";
-
 
 import { IPC_CHANNELS } from "../../shared/constants";
 import type { IPCResult } from "../../shared/types";
@@ -30,10 +27,8 @@ import {
 	deleteModel as deleteOllamaModelFromServer,
 	type EnsureProgress,
 	ensureOllamaReady,
-	resolveOllamaBinary,
 } from "../services/ollama-portable";
-import { openTerminalWithCommand } from "./claude-code-handlers";
-
+import { openTerminalWithCommand } from "./open-terminal-command";
 
 /**
  * A model download running in the main process.
@@ -82,17 +77,6 @@ function broadcastPullProgress(payload: {
 }
 
 /**
- * Ollama Service Status
- * Contains information about Ollama service availability and configuration
- */
-interface OllamaStatus {
-	running: boolean; // Whether Ollama service is currently running
-	url: string; // Base URL of the Ollama API
-	version?: string; // Ollama version (if available)
-	message?: string; // Additional status message
-}
-
-/**
  * Ollama Model Information
  * Metadata about a model available in Ollama
  */
@@ -104,18 +88,6 @@ interface OllamaModel {
 	is_embedding: boolean; // Whether this is an embedding model
 	embedding_dim?: number | null; // Embedding dimension (only for embedding models)
 	description?: string; // Model description
-}
-
-/**
- * Ollama Embedding Model Information
- * Specialized model info for semantic search models
- */
-interface OllamaEmbeddingModel {
-	name: string; // Model name
-	embedding_dim: number | null; // Embedding vector dimension
-	description: string; // Model description
-	size_bytes: number;
-	size_gb: number;
 }
 
 /**
@@ -139,124 +111,6 @@ interface OllamaPullResult {
 	model: string; // Model name that was pulled
 	status: "completed" | "failed"; // Final status
 	output: string[]; // Log messages from pull operation
-}
-
-/**
- * Ollama Installation Status
- * Information about whether Ollama is installed on the system
- */
-interface OllamaInstallStatus {
-	installed: boolean; // Whether Ollama binary is found on the system
-	path?: string; // Path to Ollama binary (if found)
-	version?: string; // Installed version (if available)
-}
-
-/**
- * Check if Ollama is installed on the system by looking for the binary.
- * Checks common installation paths and PATH environment variable.
- *
- * @returns {OllamaInstallStatus} Installation status with path if found
- */
-function checkOllamaInstalled(): OllamaInstallStatus {
-	// Get platform-specific paths from the platform module
-	const pathsToCheck = getOllamaExecutablePaths();
-
-	// Check each path
-	// SECURITY NOTE: ollamaPath values come from the platform module's hardcoded paths,
-	// not from user input or environment variables. These are known system installation paths.
-	for (const ollamaPath of pathsToCheck) {
-		if (fs.existsSync(ollamaPath)) {
-			// Try to get version - use execFileSync to avoid shell injection
-			let version: string | undefined;
-			try {
-				const versionOutput = execFileSync(ollamaPath, ["--version"], {
-					encoding: "utf-8",
-					timeout: 5000,
-					windowsHide: true,
-				})
-					.toString()
-					.trim();
-				// Parse version from output like "ollama version 0.1.23"
-				const match = versionOutput.match(/(\d+\.\d+\.\d+)/);
-				if (match) {
-					version = match[1];
-				}
-			} catch {
-				// Couldn't get version, but binary exists
-			}
-
-			return {
-				installed: true,
-				path: ollamaPath,
-				version,
-			};
-		}
-	}
-
-	// Also check if ollama is in PATH using where/which command
-	// Use execFileSync with explicit command to avoid shell injection
-	try {
-		const whichCmd = getWhichCommand();
-		const ollamaPath = execFileSync(whichCmd, ["ollama"], {
-			encoding: "utf-8",
-			timeout: 5000,
-			windowsHide: true,
-		})
-			.toString()
-			.trim()
-			.split("\n")[0]; // Get first result on Windows
-
-		if (ollamaPath && fs.existsSync(ollamaPath)) {
-			let version: string | undefined;
-			try {
-				// Use the discovered path directly with execFileSync
-				const versionOutput = execFileSync(ollamaPath, ["--version"], {
-					encoding: "utf-8",
-					timeout: 5000,
-					windowsHide: true,
-				})
-					.toString()
-					.trim();
-				const match = versionOutput.match(/(\d+\.\d+\.\d+)/);
-				if (match) {
-					version = match[1];
-				}
-			} catch {
-				// Couldn't get version
-			}
-
-			return {
-				installed: true,
-				path: ollamaPath,
-				version,
-			};
-		}
-	} catch {
-		// Not in PATH
-	}
-
-	// Finally, count the app-managed portable binary as "installed" so the
-	// portable auto-install path is reflected in every status check.
-	const portable = resolveOllamaBinary();
-	if (portable?.managed) {
-		let version: string | undefined;
-		try {
-			const versionOutput = execFileSync(portable.path, ["--version"], {
-				encoding: "utf-8",
-				timeout: 5000,
-				windowsHide: true,
-			})
-				.toString()
-				.trim();
-			const match = versionOutput.match(/(\d+\.\d+\.\d+)/);
-			if (match) version = match[1];
-		} catch {
-			// binary exists but version probe failed — still installed
-		}
-		return { installed: true, path: portable.path, version };
-	}
-
-	return { installed: false };
 }
 
 /**
@@ -320,15 +174,18 @@ async function executeOllamaDetector(
 	const promise = executeOllamaDetectorImpl(command, baseUrl);
 	ollamaDetectorCache.set(cacheKey, { promise, timestamp: Date.now() });
 
-	// Clean up cache entry after TTL
-	promise.finally(() => {
+	// Clean up cache entry after TTL. On both outcomes, and without a
+	// `.finally()` chain: that one would reject too when `promise` does, and
+	// nothing would handle it (the caller handles `promise` itself).
+	const forget = () => {
 		setTimeout(() => {
 			const entry = ollamaDetectorCache.get(cacheKey);
 			if (entry && entry.promise === promise) {
 				ollamaDetectorCache.delete(cacheKey);
 			}
 		}, OLLAMA_CACHE_TTL_MS);
-	});
+	};
+	promise.then(forget, forget);
 
 	return promise;
 }
@@ -456,57 +313,6 @@ async function executeOllamaDetectorImpl(
  * @returns {void}
  */
 export function registerOllamaHandlers(): void {
-	// Check if Ollama is running
-	ipcMain.handle(
-		IPC_CHANNELS.OLLAMA_CHECK_STATUS,
-		async (_, baseUrl?: string): Promise<IPCResult<OllamaStatus>> => {
-			try {
-				const result = await executeOllamaDetector("check-status", baseUrl);
-
-				if (!result.success) {
-					return {
-						success: false,
-						error: result.error || "Failed to check Ollama status",
-					};
-				}
-
-				return {
-					success: true,
-					data: result.data as OllamaStatus,
-				};
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error
-							? error.message
-							: "Failed to check Ollama status",
-				};
-			}
-		},
-	);
-
-	// Check if Ollama is installed (binary exists on system)
-	ipcMain.handle(
-		IPC_CHANNELS.OLLAMA_CHECK_INSTALLED,
-		async (): Promise<IPCResult<OllamaInstallStatus>> => {
-			try {
-				const installStatus = checkOllamaInstalled();
-				return {
-					success: true,
-					data: installStatus,
-				};
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error
-							? error.message
-							: "Failed to check Ollama installation",
-				};
-			}
-		},
-	);
 
 	// Install Ollama (opens terminal with official install command)
 	ipcMain.handle(
@@ -563,27 +369,6 @@ export function registerOllamaHandlers(): void {
 				};
 			}
 			return { success: false, error: res.error || "Échec de la préparation d'Ollama." };
-		},
-	);
-
-	// Back-compat alias: start the server (auto-installing the portable build if
-	// needed). Delegates to the same portable manager, without progress events.
-	ipcMain.handle(
-		IPC_CHANNELS.OLLAMA_START_SERVER,
-		async (
-			_,
-			baseUrl?: string,
-		): Promise<IPCResult<{ running: boolean; url: string }>> => {
-			const res = await ensureOllamaReady(
-				baseUrl?.trim() || "http://localhost:11434",
-				() => {
-					/* back-compat alias: no progress stream */
-				},
-			);
-			if (res.success) {
-				return { success: true, data: { running: res.running, url: res.url } };
-			}
-			return { success: false, error: res.error || "Échec du démarrage d'Ollama." };
 		},
 	);
 
@@ -659,60 +444,6 @@ export function registerOllamaHandlers(): void {
 						error instanceof Error
 							? error.message
 							: "Failed to list Ollama models",
-				};
-			}
-		},
-	);
-
-	/**
-	 * List only embedding models from Ollama.
-	 * Filters the model list to show only models suitable for semantic search.
-	 * Includes dimension info for model compatibility verification.
-	 *
-	 * @async
-	 * @param {string} [baseUrl] - Optional custom Ollama base URL
-	 * @returns {Promise<IPCResult<{ embedding_models, count }>>} Filtered embedding models
-	 */
-	ipcMain.handle(
-		IPC_CHANNELS.OLLAMA_LIST_EMBEDDING_MODELS,
-		async (
-			_,
-			baseUrl?: string,
-		): Promise<
-			IPCResult<{ embedding_models: OllamaEmbeddingModel[]; count: number }>
-		> => {
-			try {
-				const result = await executeOllamaDetector(
-					"list-embedding-models",
-					baseUrl,
-				);
-
-				if (!result.success) {
-					return {
-						success: false,
-						error: result.error || "Failed to list Ollama embedding models",
-					};
-				}
-
-				const data = result.data as {
-					embedding_models: OllamaEmbeddingModel[];
-					count: number;
-					url: string;
-				};
-				return {
-					success: true,
-					data: {
-						embedding_models: data.embedding_models,
-						count: data.count,
-					},
-				};
-			} catch (error) {
-				return {
-					success: false,
-					error:
-						error instanceof Error
-							? error.message
-							: "Failed to list embedding models",
 				};
 			}
 		},

@@ -72,6 +72,9 @@ export function withoutCredentials(env: NodeJS.ProcessEnv): Record<string, strin
 	return kept;
 }
 
+/** The app's first render, within the 90 s a test has (playwright.config.ts). */
+const FIRST_RENDER_MS = 60_000;
+
 export async function launchIsolatedApp(
 	options: LaunchOptions = {},
 ): Promise<IsolatedApp> {
@@ -108,10 +111,12 @@ export async function launchIsolatedApp(
 		},
 	});
 	const page = await mainWindow(app);
+	// The first Electron start on a fresh CI runner is cold (binary, caches):
+	// it once needed more than 30 s to render, where later starts take 2 s.
 	await page.waitForFunction(
 		() => (document.getElementById("root")?.childElementCount ?? 0) > 0,
 		null,
-		{ timeout: 30_000 },
+		{ timeout: FIRST_RENDER_MS },
 	);
 	return {
 		app,

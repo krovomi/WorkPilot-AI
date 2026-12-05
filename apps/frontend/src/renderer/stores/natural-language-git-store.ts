@@ -236,9 +236,3 @@ export async function executeGitCommand(projectId: string) {
 	}
 }
 
-// Helper function to open dialog
-export const openNaturalLanguageGitDialog = () => {
-	const store = useNaturalLanguageGitStore.getState();
-	store.reset();
-	store.openDialog("");
-};

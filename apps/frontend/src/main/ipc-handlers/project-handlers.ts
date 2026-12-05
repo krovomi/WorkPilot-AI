@@ -110,10 +110,12 @@ async function getGitBranches(projectPath: string): Promise<string[]> {
 			// Fetch may fail if offline or no remote, continue with local refs
 		}
 
-		// Get all branches (local + remote) using --all flag
+		// Get all branches (local + remote) using --all flag. `lstrip=2` rather
+		// than `short`: git shortens `refs/remotes/origin/HEAD` to a bare
+		// "origin", which the HEAD filter below would not recognise.
 		const { stdout: result } = await execFileAsync(
 			getToolPath("git"),
-			["branch", "--all", "--format=%(refname:short)"],
+			["branch", "--all", "--format=%(refname:lstrip=2)"],
 			{
 				cwd: projectPath,
 				encoding: "utf-8",
@@ -219,7 +221,8 @@ async function getGitBranchesWithInfo(
 		try {
 			const { stdout: remoteResult } = await execFileAsync(
 				getToolPath("git"),
-				["branch", "-r", "--format=%(refname:short)"],
+				// `lstrip=2`: see getGitBranches, `short` turns origin/HEAD into "origin"
+				["branch", "-r", "--format=%(refname:lstrip=2)"],
 				{
 					cwd: projectPath,
 					encoding: "utf-8",

@@ -7,16 +7,26 @@ import type { Edge, EdgeChange, Node, NodeChange } from "reactflow";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom";
 
-vi.mock("react-i18next", () => ({
-	useTranslation: () => ({
-		t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
-			const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
-			const raw = typeof fallback === "string" && fallback ? fallback : key;
-			return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
-		},
-		i18n: { language: "fr" },
-	}),
-}));
+// A key without a French fallback is read from the French pack, with the
+// plural the real `t` picks (French « one » covers 0 and 1).
+vi.mock("react-i18next", async () => {
+	const fr: Record<string, unknown> = (await import("../../../../shared/i18n/locales/fr/visualProgramming.json"))
+		.default;
+	const fromPack = (key: string, count: unknown) => {
+		const plural = typeof count === "number" ? fr[`${key}_${count < 2 ? "one" : "other"}`] : undefined;
+		return typeof plural === "string" ? plural : key;
+	};
+	return {
+		useTranslation: () => ({
+			t: (key: string, fallback?: string | Record<string, unknown>, opts?: Record<string, unknown>) => {
+				const vars = (typeof fallback === "object" ? fallback : opts) ?? {};
+				const raw = typeof fallback === "string" && fallback ? fallback : fromPack(key, vars.count);
+				return raw.replace(/\{\{(\w+)\}\}/g, (_m, n: string) => String(vars[n] ?? ""));
+			},
+			i18n: { language: "fr" },
+		}),
+	};
+});
 
 /**
  * ReactFlow needs a measured pane; here it is a list of the blocks it was
@@ -111,6 +121,7 @@ const API = {
 	deleteArchitectureVersion: vi.fn(),
 	deleteArchitectureHistory: vi.fn(),
 	runVisualProgramming: vi.fn(),
+	getPathForFile: vi.fn(),
 	saveJsonFile: vi.fn(),
 	selectDirectory: vi.fn(),
 	getDefaultProjectLocation: vi.fn(),
@@ -719,16 +730,34 @@ describe("CanvasPanel — AI runs", () => {
 		pickFile(input, null);
 		expect(API.runVisualProgramming).not.toHaveBeenCalled();
 		const file = new File(["x"], "orders.ts");
-		Object.defineProperty(file, "path", { value: "/src/orders.ts" });
+		API.getPathForFile.mockReturnValue("/src/orders.ts");
 		pickFile(input, file);
 		await waitFor(() =>
 			expect(API.runVisualProgramming).toHaveBeenCalledWith({ action: "code-to-visual", filePath: "/src/orders.ts" }),
 		);
-		pickFile(input, new File(["x"], "plain.ts"));
-		await waitFor(() =>
-			expect(API.runVisualProgramming).toHaveBeenLastCalledWith({ action: "code-to-visual", filePath: "plain.ts" }),
-		);
+		expect(API.getPathForFile).toHaveBeenCalledWith(file);
 	});
+
+	it("never sends a bare file name: a file with no path on disk is refused in the app's language", () => {
+		render(<CanvasPanel />);
+		const input = document.querySelector('input[accept^=".js"]') as HTMLElement;
+		// Electron 32+ leaves `File.path` undefined; the old fallback sent "plain.ts".
+		API.getPathForFile.mockReturnValue("");
+		pickFile(input, new File(["x"], "plain.ts"));
+		expect(API.runVisualProgramming).not.toHaveBeenCalled();
+		expect(lastToast()).toMatchObject({
+			title: "Fichier illisible",
+			description: "Ce fichier n'a pas de chemin sur le disque.",
+		});
+		expect(useVisualToCodeStore.getState().phase).not.toBe("generating");
+	});
+
+	it("offers source files of every supported stack, not only JavaScript and Python", () => {
+		render(<CanvasPanel />);
+		const accept = (document.querySelector('input[accept^=".js"]') as HTMLInputElement).accept.split(",");
+		expect(accept).toEqual(expect.arrayContaining([".cs", ".java", ".kt", ".go", ".rs", ".php", ".swift", ".dart", ".wl", ".py", ".tsx"]));
+	});
+
 
 	it("lays out the diagram a reverse run answered, keeping the model's ids", () => {
 		render(<CanvasPanel />);
@@ -749,7 +778,7 @@ describe("CanvasPanel — AI runs", () => {
 		);
 		expect(blocks()).toEqual(["API", "Web"]);
 		expect(flow.props.edges).toEqual([expect.objectContaining({ source: "imported-1", target: "api" })]);
-		expect(lastToast()).toMatchObject({ title: "Diagramme généré !", description: "Deux blocs — 1 connexion(s) ignorée(s)" });
+		expect(lastToast()).toMatchObject({ title: "Diagramme généré !", description: "Deux blocs — 1 connexion ignorée" });
 
 		act(() =>
 			useVisualToCodeStore.setState({ pendingDiagram: { nodes: [], edges: [], summary: "Vide" } } as never),

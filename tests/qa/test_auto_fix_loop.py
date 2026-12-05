@@ -346,6 +346,26 @@ class TestTheRun:
         assert (result.executed, result.passed) == (True, False)
         assert result.error == "Timeout after 0.5s"
 
+    async def test_the_suite_runs_without_the_backends_credentials(
+        self, loop, project, monkeypatch
+    ):
+        monkeypatch.setenv(
+            "CLAUDE_CODE_OAUTH_TOKEN", "sk-test-0000"
+        )  # pragma: allowlist secret
+        monkeypatch.setenv("GITHUB_TOKEN", "sk-test-0000")  # pragma: allowlist secret
+        monkeypatch.setenv("WORKPILOT_PROBE", "kept")
+        (project / "env.py").write_text(
+            "import os\n"
+            "names = ('CLAUDE_CODE_OAUTH_TOKEN', 'GITHUB_TOKEN', 'WORKPILOT_PROBE')\n"
+            "print([os.environ.get(n) for n in names])\n",
+            encoding="utf-8",
+        )
+        loop.test_info = _discovered(_command("env.py"))
+
+        result = await loop._run_tests()
+
+        assert "[None, None, 'kept']" in result.output
+
     async def test_a_suite_that_cannot_start_is_reported(self, loop, monkeypatch):
         loop.project_dir = loop.project_dir / "missing"
 

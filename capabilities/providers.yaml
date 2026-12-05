@@ -254,6 +254,22 @@ huggingface:
     mcp: bridged
     instructions: injected
 
+# Azure OpenAI: a deployment of the person's own Azure resource, on its v1
+# API (azure_openai_provider.py). The model is the deployment's name; the
+# effort goes as `reasoning_effort`, dropped by a deployment that refuses it.
+
+azure-openai:
+  adapter: CompatibleProviderAgentClient
+  subagents: emulated
+  effort: reasoning_effort
+  degrades_to: null
+  context:
+    compact: emulated
+    usage: reported
+  standards:
+    mcp: bridged
+    instructions: injected
+
 # ---------------------------------------------------------------------------
 # Coding-agent CLIs driven as subprocesses (core/agent_clients/cli_subprocess.py).
 # They bring their own tools, sessions and login; WorkPilot hands the prompt

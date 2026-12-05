@@ -18,6 +18,7 @@ import { findTaskWorktree } from "../../worktree-paths";
 import { persistPlanStatus } from "./plan-file-utils";
 import { clearPauseState } from "./pause-state-utils";
 import { resumeTaskWithProvider } from "./resume-with-provider";
+import { hotSwapMarkerBody } from "./hot-swap-marker";
 import { findTaskAndProject } from "./shared";
 import {
 	allSpecDirs,
@@ -295,17 +296,13 @@ export function registerTaskResumeHandlers(ctx: ExecutionHandlerContext): void {
 					(d, i, arr): d is string =>
 						!!d && existsSync(d) && arr.indexOf(d) === i,
 				);
-				const payload = JSON.stringify({
-					phase: configPhase,
-					provider: change.provider ?? null,
-					model: change.model ?? null,
-					effort: change.effort ?? null,
-					requested_at: new Date().toISOString(),
-				});
 				let wrote = false;
 				for (const dir of specDirs) {
 					try {
-						atomicWriteFileSync(path.join(dir, "HOT_SWAP.json"), payload);
+						const marker = path.join(dir, "HOT_SWAP.json");
+						// A pending request of the same phase keeps the fields this one leaves out.
+						const payload = hotSwapMarkerBody(configPhase, change, safeReadFileSync(marker));
+						atomicWriteFileSync(marker, payload);
 						wrote = true;
 					} catch (err) {
 						appLog.warn(
@@ -378,88 +375,6 @@ export function registerTaskResumeHandlers(ctx: ExecutionHandlerContext): void {
 			}
 		}
 	}
-
-	/**
-	 * Reset the persisted conversation log for a task.
-	 *
-	 * Use case: the LLM returned a "prompt too long" error (HTTP 400) and
-	 * the task is parked in human_review with reviewReason="prompt_too_long".
-	 * Retrying with the same conversation log will fail identically, so the
-	 * user explicitly wipes the transcript and the halt marker, then restarts
-	 * the task with a fresh context.
-	 *
-	 * Removed:
-	 *   - {spec_dir}/conversation.jsonl  (the replay log)
-	 *   - {spec_dir}/PROMPT_TOO_LONG_HALT (the backend halt marker)
-	 *
-	 * The user's plan, subtasks, code, etc. are left untouched.
-	 */
-	ipcMain.handle(
-		IPC_CHANNELS.TASK_RESET_CONVERSATION,
-		async (_, taskId: string): Promise<IPCResult> => {
-			const { task, project } = findTaskAndProject(taskId);
-			if (!task || !project) {
-				return { success: false, error: "Task not found" };
-			}
-
-			const specsBaseDir = getSpecsDir(project.autoBuildPath);
-			const specDir =
-				task.specsPath || path.join(project.path, specsBaseDir, task.specId);
-
-			try {
-				const conversationLog = path.join(specDir, "conversation.jsonl");
-				const haltMarker = path.join(specDir, "PROMPT_TOO_LONG_HALT");
-				const localNoToolsMarker = path.join(
-					specDir,
-					"LOCAL_MODEL_NO_TOOLS_HALT",
-				);
-				let removed = 0;
-				for (const target of [
-					conversationLog,
-					haltMarker,
-					localNoToolsMarker,
-				]) {
-					if (existsSync(target)) {
-						unlinkSync(target);
-						removed++;
-					}
-				}
-				// Per-model conversation logs (conversation.<model>.jsonl) + the
-				// .migrated marker — the model is in the filename, so glob them.
-				if (existsSync(specDir)) {
-					for (const name of readdirSync(specDir)) {
-						if (
-							/^conversation\..+\.jsonl$/.test(name) ||
-							name === "conversation.jsonl.migrated"
-						) {
-							try {
-								unlinkSync(path.join(specDir, name));
-								removed++;
-							} catch {
-								/* best-effort */
-							}
-						}
-					}
-				}
-				appLog.info(
-					`[TASK_RESET_CONVERSATION] task=${taskId} removed=${removed} files in ${specDir}`,
-				);
-				return { success: true };
-			} catch (err) {
-				appLog.error(
-					`[TASK_RESET_CONVERSATION] failed for task ${taskId}:`,
-					err,
-				);
-				return {
-					success: false,
-					error:
-						err instanceof Error
-							? err.message
-							: "Failed to reset conversation log",
-				};
-			}
-		},
-	);
 
 	/**
 	 * Handle writing RESUME file to worktree if it exists

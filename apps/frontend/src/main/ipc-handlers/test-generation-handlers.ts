@@ -292,21 +292,3 @@ export function setupTestGenerationHandlers(
 		}
 	});
 }
-
-/**
- * Cleanup IPC handlers for test generation.
- * Call this during app shutdown.
- */
-export function cleanupTestGenerationHandlers(): void {
-	ipcMain.removeHandler("test-generation:analyze-coverage");
-	ipcMain.removeHandler("test-generation:resolve-destination");
-	ipcMain.removeHandler("test-generation:resolve-libraries");
-	ipcMain.removeHandler("test-generation:add-packages");
-	ipcMain.removeHandler("test-generation:generate-unit");
-	ipcMain.removeHandler("test-generation:generate-e2e");
-	ipcMain.removeHandler("test-generation:generate-tdd");
-	ipcMain.removeHandler("test-generation:cancel");
-
-	testGenerationService.removeAllListeners();
-	testGenerationService.cancel();
-}

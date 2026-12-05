@@ -8,13 +8,20 @@ stdout, line by line, with the markers the app reads: ``__TOOL_START__`` and
 ``__TASK_SUGGESTION__`` the model writes itself. Every provider goes through
 ``create_agent_client``. A chat that cannot be answered says why on stderr
 and exits with 1: the app shows that, never a made-up answer.
+
+Only the answer and the markers reach stdout. What the client and its
+provider print for a log (a local model's session line, the sandbox event,
+the model it fell back to) goes to stderr, and so do the status messages the
+session streams: the app shows every stdout line as the answer.
 """
 
 import argparse
 import asyncio
+import contextlib
 import json
 import sys
 from pathlib import Path
+from typing import TextIO
 
 # Add auto-claude to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
@@ -169,7 +176,9 @@ def _tool_input(inp: object) -> str:
     return ""
 
 
-def _explain(learning_mode: LearningMode, tool_name: str, tool_input: str) -> None:
+def _explain(
+    learning_mode: LearningMode, tool_name: str, tool_input: str, out: TextIO
+) -> None:
     """Learning Mode's explanation of a tool call, as an ``__EXPLANATION__`` line."""
     explanation = learning_mode.explain_tool_use(
         tool_name=tool_name,
@@ -186,7 +195,7 @@ def _explain(learning_mode: LearningMode, tool_name: str, tool_input: str) -> No
                 "difficulty": explanation.difficulty.value,
             }
         )
-        print(f"__EXPLANATION__:{explanation_json}", flush=True)
+        print(f"__EXPLANATION__:{explanation_json}", file=out, flush=True)
 
 
 def _record_usage(
@@ -231,7 +240,33 @@ async def run_chat(
     provider failing): the caller reports it. The chat never moves to another
     provider than the one the project uses.
     """
-    from core.agent_client import ContentBlockType
+    # The answer's stream; everything else printed during the chat is a log.
+    answer = sys.stdout
+    with contextlib.redirect_stdout(sys.stderr):
+        await _answer(
+            answer,
+            project_dir,
+            message,
+            history,
+            model,
+            thinking_level,
+            learning_mode_enabled,
+            explanation_level,
+        )
+
+
+async def _answer(
+    answer: TextIO,
+    project_dir: str,
+    message: str,
+    history: list,
+    model: str,
+    thinking_level: str,
+    learning_mode_enabled: bool,
+    explanation_level: str,
+) -> None:
+    """The chat turn of :func:`run_chat`, writing the answer to ``answer``."""
+    from core.agent_client import ContentBlockType, MessageRole
     from core.client import create_agent_client, peek_active_provider
 
     project_path = Path(project_dir).resolve()
@@ -264,26 +299,32 @@ async def run_chat(
     async with client:
         await client.query(_build_full_prompt(message, history))
         async for msg in client.receive_response():
+            # A status line of the session (context size, a model loading) is
+            # for the log, not part of what the model answered.
+            status = getattr(msg, "role", None) == MessageRole.SYSTEM
             for block in getattr(msg, "content", None) or []:
                 btype = getattr(block, "type", None)
                 if btype == ContentBlockType.TEXT and getattr(block, "text", None):
-                    print(block.text, flush=True)
+                    if status:
+                        print(block.text, file=sys.stderr, flush=True)
+                        continue
+                    print(block.text, file=answer, flush=True)
                     ends_with_newline = block.text.endswith("\n")
                 elif btype == ContentBlockType.TOOL_USE:
                     tool_name = getattr(block, "tool_name", "") or ""
                     tool_input = _tool_input(getattr(block, "tool_input", None))
                     current_tool = tool_name
                     marker = json.dumps({"name": tool_name, "input": tool_input})
-                    print(f"__TOOL_START__:{marker}", flush=True)
+                    print(f"__TOOL_START__:{marker}", file=answer, flush=True)
                     if learning_mode:
-                        _explain(learning_mode, tool_name, tool_input)
+                        _explain(learning_mode, tool_name, tool_input, answer)
                 elif btype == ContentBlockType.TOOL_RESULT and current_tool:
                     marker = json.dumps({"name": current_tool})
-                    print(f"__TOOL_END__:{marker}", flush=True)
+                    print(f"__TOOL_END__:{marker}", file=answer, flush=True)
                     current_tool = None
 
     if not ends_with_newline:
-        print()
+        print(file=answer)
     _record_usage(client, spec_dir, project_path, model, provider)
 
 

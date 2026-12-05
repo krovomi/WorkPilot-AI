@@ -8,9 +8,11 @@ import {
 	Gauge,
 	GitMerge,
 	IterationCw,
+	Link2,
 	Pause,
 	Pencil,
 	Play,
+	RefreshCw,
 	Shapes,
 	Tag,
 	Trash2,
@@ -43,6 +45,8 @@ export interface TaskCardMenuActions {
 	onSetSprint?: (sprintId: string | null) => void;
 	/** Opens the labels dialog (the board's labels: an agent's run neither reads nor changes them). */
 	onEditLabels?: () => void;
+	/** Opens the link dialog: the card linked to a ticket of a tracker the project has. */
+	onLinkTicket?: () => void;
 	/** The columns the card can be moved to by hand, and the move. */
 	moves?: {
 		targets: readonly TaskStatus[];
@@ -53,6 +57,8 @@ export interface TaskCardMenuActions {
 	onPause?: () => void;
 	onResume?: () => void;
 	onSyncFromBranch?: () => void;
+	/** Reads the card's Jira issue again (status, sprint, points, epic); imported cards only. */
+	onRefreshFromJira?: () => void;
 	/** Flags the task « Bloquée » (asks why), or lifts the flag. */
 	onFlag?: () => void;
 	onUnflag?: () => void;
@@ -82,12 +88,14 @@ export function TaskCardMenuItems({
 	onSetPriority,
 	onSetSprint,
 	onEditLabels,
+	onLinkTicket,
 	moves,
 	onEstimate,
 	onDuplicate,
 	onPause,
 	onResume,
 	onSyncFromBranch,
+	onRefreshFromJira,
 	onFlag,
 	onUnflag,
 	onAbandon,
@@ -98,11 +106,11 @@ export function TaskCardMenuItems({
 	currentSprint,
 	isLocked,
 }: TaskCardMenuItemsProps) {
-	const { t } = useTranslation(["tasks"]);
+	const { t } = useTranslation(["tasks", "trackerLinks"]);
 	const hasMoves = !!moves && moves.targets.length > 0;
-	const hasEditGroup = !!(onOpen || onEdit || onSetType || onSetPriority || onSetSprint || onEditLabels || hasMoves);
+	const hasEditGroup = !!(onOpen || onEdit || onSetType || onSetPriority || onSetSprint || onEditLabels || onLinkTicket || hasMoves);
 	const hasWorkGroup = !!(
-		onEstimate || onDuplicate || onPause || onResume || onSyncFromBranch || onFlag || onUnflag || onAbandon || onUnabandon
+		onEstimate || onDuplicate || onPause || onResume || onSyncFromBranch || onRefreshFromJira || onFlag || onUnflag || onAbandon || onUnabandon
 	);
 
 	return (
@@ -167,6 +175,12 @@ export function TaskCardMenuItems({
 					{t("tasks:cardLabels.cardMenu")}
 				</DropdownMenuItem>
 			)}
+			{onLinkTicket && (
+				<DropdownMenuItem onSelect={onLinkTicket}>
+					<Link2 className="mr-2 h-4 w-4" />
+					{t("trackerLinks:menu.link")}
+				</DropdownMenuItem>
+			)}
 			{moves && hasMoves && (
 				<DropdownMenuSub>
 					<DropdownMenuSubTrigger>
@@ -214,6 +228,12 @@ export function TaskCardMenuItems({
 				<DropdownMenuItem onSelect={onSyncFromBranch}>
 					<GitMerge className="mr-2 h-4 w-4" />
 					{t("tasks:actions.syncFromBranch")}
+				</DropdownMenuItem>
+			)}
+			{onRefreshFromJira && (
+				<DropdownMenuItem onSelect={onRefreshFromJira}>
+					<RefreshCw className="mr-2 h-4 w-4" />
+					{t("tasks:actions.refreshFromJira")}
 				</DropdownMenuItem>
 			)}
 			{onFlag && (
@@ -279,7 +299,7 @@ export function SelectionMenuItems({
 	return (
 		<>
 			<DropdownMenuLabel>
-				{t("tasks:kanban.selectedCountOther", { count })}
+				{t("tasks:kanban.selectedTasks", { count })}
 			</DropdownMenuLabel>
 			<DropdownMenuSeparator />
 			<DropdownMenuSub>

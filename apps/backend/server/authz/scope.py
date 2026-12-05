@@ -21,7 +21,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 
-from fastapi import Depends, HTTPException, Query, Request
+from fastapi import Depends, HTTPException, Query
 from server.authz.groups import group_project_role, highest_role
 from server.authz.principal import Principal, get_principal
 from server.db.engine import get_db
@@ -91,32 +91,14 @@ async def load_project_scope(
 
 
 async def resolve_project_scope(
-    request: Request,
     project_id: str = Query(..., description="Id of the project to act on"),
     principal: Principal = Depends(get_principal),
     db: AsyncSession = Depends(get_db),
 ) -> ProjectScope:
-    """Dependency: the authorized project scope for this request.
-
-    The resolved path is also stashed on ``request.state`` so a legacy endpoint
-    body can pick it up through :func:`project_path_from_request` without having
-    its signature changed.
-    """
+    """Dependency: the authorized project scope for this request."""
     if principal.is_local:
         raise HTTPException(
             status_code=400,
             detail="project_id scoping is only meaningful in server mode",
         )
-    scope = await load_project_scope(db, principal, project_id)
-    request.state.project_scope = scope
-    request.state.project_path = str(scope.path)
-    return scope
-
-
-def project_path_from_request(request: Request) -> str | None:
-    """The checkout resolved for this request, if any.
-
-    The shim a legacy endpoint uses instead of the ``project_dir`` it used to
-    trust, so its body need not change.
-    """
-    return getattr(request.state, "project_path", None)
+    return await load_project_scope(db, principal, project_id)

@@ -208,77 +208,6 @@ async def test_a_subtask_whose_start_fails_is_reported_failed(
     assert not result.all_succeeded
 
 
-@pytest.mark.asyncio
-async def test_cancelling_kills_the_running_subtasks(world: dict[str, Path]) -> None:
-    _plan(world, one=["hang"], two=["hang"])
-    executor = _executor(world)
-    nodes = _nodes("one", "two")
-    run = asyncio.create_task(
-        executor.execute_wave(Wave(index=0, subtask_ids=["one", "two"]), nodes)
-    )
-    for _ in range(200):
-        if len(executor._running_processes) == 2:
-            break
-        await asyncio.sleep(0.05)
-    assert nodes["one"].process_pid is not None
-
-    assert await executor.cancel_subtask("one") is True
-    assert await executor.cancel_subtask("never-started") is False
-    await executor.cancel_all()
-    result = await asyncio.wait_for(run, timeout=30)
-
-    assert executor._running_processes == {}
-    assert [(r.subtask_id, r.success) for r in result.results] == [
-        ("one", False),
-        ("two", False),
-    ]
-    # A killed process exits on SIGKILL on POSIX; Windows' TerminateProcess
-    # leaves exit code 1.
-    killed = "Exit code 1" if is_windows() else "Exit code -9"
-    assert all(r.error and r.error.startswith(killed) for r in result.results)
-
-
-@pytest.mark.asyncio
-async def test_a_subtask_cancelled_then_swept_reports_its_kill(
-    world: dict[str, Path],
-) -> None:
-    _plan(world, one=["hang"])
-    executor = _executor(world)
-    run = asyncio.create_task(
-        executor.execute_wave(Wave(index=0, subtask_ids=["one"]), _nodes("one"))
-    )
-    for _ in range(200):
-        if executor._running_processes:
-            break
-        await asyncio.sleep(0.05)
-
-    assert await executor.cancel_subtask("one") is True
-    # The child dies before the loop runs again; sweeping the wave then must
-    # not touch it, or its exit is reaped where the loop cannot see it.
-    time.sleep(0.5)
-    await executor.cancel_all()
-    result = await asyncio.wait_for(run, timeout=30)
-
-    killed = "Exit code 1" if is_windows() else "Exit code -9"
-    [only] = result.results
-    assert only.error and only.error.startswith(killed)
-
-
-@pytest.mark.asyncio
-async def test_a_process_that_already_exited_is_not_an_error_to_cancel(
-    world: dict[str, Path],
-) -> None:
-    executor = _executor(world)
-    process = await asyncio.create_subprocess_exec(sys.executable, "-c", "pass")
-    await process.wait()
-    # It exited between being listed as running and being killed.
-    executor._running_processes["late"] = process
-
-    assert await executor.cancel_subtask("late") is False
-    await executor.cancel_all()
-    assert executor._running_processes == {}
-
-
 def test_an_event_is_dropped_when_stdout_is_gone(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -312,3 +241,24 @@ async def test_a_worker_error_reads_the_same_on_every_os(
 
     [failed] = result.results
     assert failed.error == "Traceback\nboom: the real error\n"
+
+
+@pytest.mark.asyncio
+async def test_a_process_already_reaped_is_skipped_by_the_sweep(
+    world: dict[str, Path],
+) -> None:
+    class _Reaped:
+        """What asyncio's process answers once its transport is closed."""
+
+        pid = 4242
+
+        def kill(self) -> None:
+            raise ProcessLookupError
+
+    executor = _executor(world)
+    executor._running_processes["gone"] = _Reaped()
+    executor._running_processes["also-gone"] = _Reaped()
+
+    await executor.cancel_all()
+
+    assert executor._running_processes == {}

@@ -9,10 +9,19 @@
 import type { BrowserWindow } from "electron";
 import { ipcMain } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants";
-import type { AutomationsState, IPCResult, Project } from "../../shared/types";
+import type {
+	AutomationChainProgress,
+	AutomationsState,
+	IPCResult,
+	Project,
+	SchedulerStatus,
+} from "../../shared/types";
+import { schedulerAutoStart } from "../../shared/utils/scheduler-settings";
 import type { AgentManager } from "../agent";
 import { isRuleId, MAX_RULES, parseRule } from "../automations/rules";
+import { chainStepState, findCard } from "../automations/chain-state";
 import { AutomationScheduler, liveDeps } from "../automations/scheduler";
+import { nextScheduleSlot } from "../automations/sources";
 import { forgetRule, readLedger, readRules, writeLedger, writeRules } from "../automations/store";
 import { projectStore } from "../project-store";
 import {
@@ -22,8 +31,7 @@ import {
 	saveServerAutomation,
 } from "../server-automations";
 import { getServerProject } from "../server-projects";
-
-let scheduler: AutomationScheduler | null = null;
+import { readSettingsFile } from "../settings-utils";
 
 function projectFor(projectId: unknown): Project | string {
 	if (typeof projectId !== "string") return "Unknown project";
@@ -33,12 +41,33 @@ function projectFor(projectId: unknown): Project | string {
 	return project;
 }
 
-export function automationsState(project: Project): AutomationsState {
+export function automationsState(project: Project, now: Date = new Date()): AutomationsState {
 	const ledger = readLedger(project);
+	const rules = readRules(project);
+	const tasks = projectStore.getTasks(project.id);
+	const chains: Record<string, AutomationChainProgress> = {};
+	for (const [ruleId, chain] of Object.entries(ledger.chains)) {
+		chains[ruleId] = {
+			at: chain.at,
+			steps: chain.specIds.map((specId, index) => ({
+				specId,
+				title: chain.titles[index] ?? specId,
+				state: chainStepState(findCard(tasks, specId)),
+			})),
+		};
+	}
+	const nextRuns: Record<string, string> = {};
+	for (const rule of rules) {
+		if (!rule.enabled || rule.trigger.type !== "schedule") continue;
+		const next = nextScheduleSlot(rule.trigger, now);
+		if (next) nextRuns[rule.id] = next.toISOString();
+	}
 	return {
-		rules: readRules(project),
+		rules,
 		statuses: ledger.statuses,
 		activity: [...ledger.activity].reverse(),
+		chains,
+		nextRuns,
 	};
 }
 
@@ -48,8 +77,20 @@ export function registerAutomationsHandlers(
 	createScheduler: () => AutomationScheduler = () =>
 		new AutomationScheduler(liveDeps(agentManager, getMainWindow), getMainWindow),
 ): void {
-	scheduler = createScheduler();
-	scheduler.start();
+	const active = createScheduler();
+	// Settings › Planner: off means nothing runs until the person starts it.
+	if (schedulerAutoStart(readSettingsFile()?.schedulerAutoStart)) active.start();
+
+	const status = (): IPCResult<SchedulerStatus> => ({ success: true, data: active.status() });
+	ipcMain.handle(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_STATUS, async () => status());
+	ipcMain.handle(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_START, async () => {
+		active.start();
+		return status();
+	});
+	ipcMain.handle(IPC_CHANNELS.AUTOMATIONS_SCHEDULER_STOP, async () => {
+		active.stop();
+		return status();
+	});
 
 	ipcMain.handle(
 		IPC_CHANNELS.AUTOMATIONS_GET,
@@ -119,8 +160,7 @@ export function registerAutomationsHandlers(
 			if (server) return runServerAutomations(server);
 			const project = projectFor(projectId);
 			if (typeof project === "string") return { success: false, error: project };
-			if (!scheduler) return { success: false, error: "Automations are not running" };
-			await scheduler.run(project);
+			await active.run(project);
 			return { success: true, data: automationsState(project) };
 		},
 	);

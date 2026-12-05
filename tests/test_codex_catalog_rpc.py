@@ -110,3 +110,76 @@ def test_windows_wrapper_quotes_are_not_backslash_escaped(monkeypatch):
         rpc._command("C:\\Program Files\\codex.cmd")
         == 'cmd.exe /d /s /c ""C:\\Program Files\\codex.cmd" app-server"'
     )
+
+
+def _server_answering(pages: str) -> str:
+    """A server that answers the handshake, then each model/list from `pages`."""
+    return f"""
+import json, sys
+def read(): return json.loads(sys.stdin.readline())
+def send(value): print(json.dumps(value), flush=True)
+init = read()
+send({{"id": init["id"], "result": {{}}}})
+read()
+for page in {pages}:
+    ask = read()
+    send({{"id": ask["id"], "result": page}})
+sys.stdin.read()
+"""
+
+
+@pytest.mark.parametrize(
+    ("pages", "error"),
+    [
+        ('[{"data": "nope"}]', "Invalid Codex model list"),
+        (
+            '[{"data": [{"model": " "}, {"model": 3}], "nextCursor": None}]',
+            "no visible models",
+        ),
+        (
+            '[{"data": [], "nextCursor": "a"}, {"data": [], "nextCursor": "a"}]',
+            "pagination",
+        ),
+        ('[{"data": [], "nextCursor": 7}]', "pagination"),
+        ('[{"data": [], "nextCursor": f"c{i}"} for i in range(30)]', "limit exceeded"),
+    ],
+)
+def test_a_model_list_that_cannot_be_trusted(monkeypatch, tmp_path, pages, error):
+    fake_server(monkeypatch, tmp_path, _server_answering(pages))
+    with pytest.raises(ValueError, match=error):
+        rpc.discover_models()
+
+
+def test_tiers_from_the_model_names(monkeypatch, tmp_path):
+    fake_server(
+        monkeypatch,
+        tmp_path,
+        _server_answering(
+            '[{"data": [{"model": "gpt-6-mini"}, {"model": "gpt-6", "displayName": "GPT-6 Pro"},'
+            ' {"model": "gpt-6"}], "nextCursor": None}]'
+        ),
+    )
+    tiers = {m["value"]: m["tier"] for m in rpc.discover_models()}
+    assert tiers == {"gpt-6-mini": "fast", "gpt-6": "standard"}
+
+
+def test_a_server_that_exits_mid_discovery(monkeypatch, tmp_path):
+    fake_server(monkeypatch, tmp_path, "import sys\nsys.stdin.readline()\n")
+    with pytest.raises(ValueError, match="closed its discovery stream"):
+        rpc.discover_models()
+
+
+def test_the_deadline_is_checked_before_each_wait(monkeypatch, tmp_path):
+    fake_server(monkeypatch, tmp_path, "import sys\nsys.stdin.read()\n")
+    clock = iter([0.0, 1_000.0])
+    monkeypatch.setattr(rpc.time, "monotonic", lambda: next(clock, 1_000.0))
+    with pytest.raises(TimeoutError):
+        rpc.discover_models()
+
+
+def test_elsewhere_the_command_is_the_argument_list(monkeypatch):
+    monkeypatch.setattr(rpc, "is_windows", lambda: False)
+    assert rpc._command("/usr/local/bin/codex") == [
+        "/usr/local/bin/codex",
+        "app-server",
+    ]

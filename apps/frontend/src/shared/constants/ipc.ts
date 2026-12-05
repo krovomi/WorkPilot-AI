@@ -13,6 +13,7 @@ export const IPC_CHANNELS = {
 	// Secrets at rest: is the OS keyring protecting stored API keys / tokens?
 	SECURE_STORAGE_STATUS: "secureStorage:status",
 	SECURE_STORAGE_STATUS_CHANGED: "secureStorage:statusChanged", // main → renderer
+	SECURE_STORAGE_FIX: "secureStorage:fix",
 	// Project operations
 	PROJECT_ADD: "project:add",
 	PROJECT_REMOVE: "project:remove",
@@ -51,9 +52,7 @@ export const IPC_CHANNELS = {
 	TASK_RECOVER_STUCK: "task:recoverStuck",
 	TASK_CHECK_RUNNING: "task:checkRunning",
 	TASK_RESUME_PAUSED: "task:resumePaused", // Resume a rate-limited or auth-paused task
-	TASK_RESUME_SESSION: "task:resumeSession", // Resume a Claude SDK session (uses .session.json)
 	TASK_RESUME_WITH_PROVIDER: "task:resumeWithProvider", // Resume a paused task under a different LLM provider (Niveau 3b)
-	TASK_RESET_CONVERSATION: "task:resetConversation", // Clear conversation.jsonl + PROMPT_TOO_LONG_HALT marker so the task can restart with a fresh context
 	TASK_STEERING_LIST: "task:steeringList", // Messages sent to a running task, with the session each was delivered to
 	TASK_STEERING_SEND: "task:steeringSend", // Queue a message for the next session of a running task (steering.jsonl)
 	TASK_PREVIEW_POINT_START: "task:previewPointStart", // Turn on the DevTools element picker in the task preview and describe the element clicked (F10)
@@ -86,11 +85,14 @@ export const IPC_CHANNELS = {
 	TASK_CHECK_PLAN_CONFLICTS: "task:checkPlanConflicts", // Detect file overlaps between this task's plan and other active tasks (parallel worktrees)
 
 	// CI/CD pipeline loop (« Build rouge » column) — provider-agnostic (Azure DevOps, GitHub Actions, GitLab CI, Jenkins)
-	TASK_PIPELINE_STATUS_GET: "task:pipelineStatusGet", // On-demand fetch of the latest build for a task's branch
 	TASK_PIPELINE_FIX: "task:pipelineFix", // Launch the agent to repair a red build (writes BUILD_FAILURE.md + fix subtask)
 	TASK_PIPELINE_STATUS_EVENT: "task:pipelineStatus", // Event (main -> renderer): pipeline status changed for a task
 	TASK_UPDATED_EVENT: "task:updated", // Event (main -> renderer): fields of a task changed in main (PR URL, visual proof)
 	TASK_SPLIT_EVENT: "task:split", // Event (main -> renderer): a task too big for one PR became its parts, or a part's PR was merged (task_split); reload the board and start the queue
+	TASK_INTERRUPTED_OFFER: "task:interruptedOffer", // Event (main -> renderer): the builds the last exit interrupted, at launch (ask, or resumed by the « Tout reprendre » setting)
+	TASK_INTERRUPTED_GET: "task:interruptedGet", // The offer still unanswered, for a renderer that loaded after it was sent
+	TASK_INTERRUPTED_LIST: "task:interruptedList", // One project's interrupted builds, put off ones included, offered again from the board
+	TASK_INTERRUPTED_RESOLVE: "task:interruptedResolve", // The ids the person ticked: resumed (within « En cours »), the rest deferred
 	TASK_CHECK_READINESS: "task:checkReadiness", // Pre-analysis before a card starts: machine checks, AI review of a short card
 	TASK_SPEC_INTERVIEW: "task:specInterview", // Generate 3-5 clarifying questions about the spec before planning (answers are appended to the description)
 	TASK_LOAD_IMAGE_THUMBNAIL: "task:loadImageThumbnail",
@@ -114,6 +116,9 @@ export const IPC_CHANNELS = {
 	TASK_VISUAL_PROOF_RUN: "task:visualProofRun", // Run emulator + screenshot proof (PR optional)
 	TASK_VISUAL_PROOF_SYNC: "task:visualProofSync", // Detect a PR on the branch and publish stored captures to it
 	TASK_VISUAL_PROOF_STATUS: "task:visualProofStatus", // Query whether a visual proof run is in progress for a task
+	TASK_CAPTURES_GET: "task:capturesGet", // The task's PR captures (publication.json + pr-sync.json), read again
+	TASK_CAPTURES_IMAGE: "task:capturesImage", // One published copy (captures/published/*.png) of the task's captures
+	TASK_CAPTURES_ACTION: "task:capturesAction", // Publish, withdraw or sync the task's captures in its PR (runner)
 	TASK_PR_FOLLOWUP_START: "task:prFollowupStart", // Drive the task's PR to merge: fix red checks and review threads
 	TASK_PR_FOLLOWUP_STOP: "task:prFollowupStop",
 	TASK_PR_FOLLOWUP_STATUS: "task:prFollowupStatus", // Running or not, and the last look at the PR
@@ -138,7 +143,6 @@ export const IPC_CHANNELS = {
 	WORKTREE_PURGE_LIST: "worktreePurge:list", // Worktrees whose work is over, with their size
 	WORKTREE_PURGE: "worktreePurge:purge", // Remove them and their local branch
 	TASK_ARCHIVE: "task:archive",
-	TASK_UNARCHIVE: "task:unarchive",
 	TASK_CLEAR_STAGED_STATE: "task:clearStagedState",
 
 	// Task events (main -> renderer)
@@ -158,7 +162,6 @@ export const IPC_CHANNELS = {
 	TASK_LOGS_WATCH: "task:logsWatch", // Start watching for log changes
 	TASK_LOGS_UNWATCH: "task:logsUnwatch", // Stop watching for log changes
 	TASK_LOGS_CHANGED: "task:logsChanged", // Event: logs changed (main -> renderer)
-	TASK_LOGS_STREAM: "task:logsStream", // Event: streaming log chunk (main -> renderer)
 	TASK_MERGE_PROGRESS: "task:mergeProgress", // Event: merge progress update (main -> renderer)
 
 	// Terminal operations
@@ -232,7 +235,6 @@ export const IPC_CHANNELS = {
 	USAGE_REQUEST: "claude:usageRequest", // Request current usage snapshot
 	ALL_PROFILES_USAGE_REQUEST: "claude:allProfilesUsageRequest", // Request all profiles usage immediately
 	ALL_PROFILES_USAGE_UPDATED: "claude:allProfilesUsageUpdated", // Event: all profiles usage data (main -> renderer)
-	PROACTIVE_SWAP_NOTIFICATION: "claude:proactiveSwapNotification", // Event: proactive swap occurred
 
 	// Settings
 	SETTINGS_GET: "settings:get",
@@ -290,14 +292,11 @@ export const IPC_CHANNELS = {
 	ROADMAP_STOPPED: "roadmap:stopped",
 
 	// Roadmap progress persistence (per-project state)
-	ROADMAP_PROGRESS_SAVE: "roadmap:progressSave",
 	ROADMAP_PROGRESS_LOAD: "roadmap:progressLoad",
-	ROADMAP_PROGRESS_CLEAR: "roadmap:progressClear",
 
 	// Context operations
 	CONTEXT_GET: "context:get",
 	CONTEXT_REFRESH_INDEX: "context:refreshIndex",
-	CONTEXT_MEMORY_STATUS: "context:memoryStatus",
 	CONTEXT_SEARCH_MEMORIES: "context:searchMemories",
 	CONTEXT_GET_MEMORIES: "context:getMemories",
 	// The memory's lifecycle (journal, trash, pins, sync conflicts): /api/brain/memory/*
@@ -325,7 +324,6 @@ export const IPC_CHANNELS = {
 	IDEATION_GENERATE: "ideation:generate",
 	IDEATION_REFRESH: "ideation:refresh",
 	IDEATION_STOP: "ideation:stop",
-	IDEATION_UPDATE_IDEA: "ideation:updateIdea",
 	IDEATION_CONVERT_TO_TASK: "ideation:convertToTask",
 	IDEATION_DISMISS: "ideation:dismiss",
 	IDEATION_DISMISS_ALL: "ideation:dismissAll",
@@ -366,15 +364,23 @@ export const IPC_CHANNELS = {
 	JIRA_CHECK_CONNECTION: "jira:checkConnection",
 	JIRA_TEST_CONNECTION: "jira:testConnection",
 	JIRA_GET_ATTACHMENTS: "jira:getAttachments",
+	JIRA_LIST_STATUSES: "jira:listStatuses",
+	JIRA_SEARCH_ISSUES: "jira:searchIssues",
+	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
+	JIRA_GET_PROJECT_META: "jira:getProjectMeta",
+
+	// A card linked to a ticket of any tracker (shared/tracker-links.ts)
+	TRACKER_LINKS_AVAILABLE: "trackerLinks:available",
+	TRACKER_LINKS_LOOKUP: "trackerLinks:lookup",
+	TRACKER_LINKS_LINK: "trackerLinks:link",
+	TRACKER_LINKS_UNLINK: "trackerLinks:unlink",
 
 	// Figma: the token is written, never read back
 	FIGMA_TOKEN_STATUS: "figma:tokenStatus",
 	FIGMA_SET_TOKEN: "figma:setToken",
 
 	// GitHub integration
-	GITHUB_GET_REPOSITORIES: "github:getRepositories",
 	GITHUB_GET_ISSUES: "github:getIssues",
-	GITHUB_GET_ISSUE: "github:getIssue",
 	GITHUB_GET_ISSUE_COMMENTS: "github:getIssueComments",
 	GITHUB_CHECK_CONNECTION: "github:checkConnection",
 	GITHUB_INVESTIGATE_ISSUE: "github:investigateIssue",
@@ -448,20 +454,14 @@ export const IPC_CHANNELS = {
 	// GitHub Auto-Fix operations
 	GITHUB_AUTOFIX_START: "github:autofix:start",
 	GITHUB_AUTOFIX_GET_QUEUE: "github:autofix:getQueue",
-	GITHUB_AUTOFIX_CHECK_LABELS: "github:autofix:checkLabels",
 	GITHUB_AUTOFIX_CHECK_NEW: "github:autofix:checkNew",
 	GITHUB_AUTOFIX_GET_CONFIG: "github:autofix:getConfig",
 	GITHUB_AUTOFIX_SAVE_CONFIG: "github:autofix:saveConfig",
-	GITHUB_AUTOFIX_BATCH: "github:autofix:batch",
-	GITHUB_AUTOFIX_GET_BATCHES: "github:autofix:getBatches",
 
 	// GitHub Auto-Fix events (main -> renderer)
 	GITHUB_AUTOFIX_PROGRESS: "github:autofix:progress",
 	GITHUB_AUTOFIX_COMPLETE: "github:autofix:complete",
 	GITHUB_AUTOFIX_ERROR: "github:autofix:error",
-	GITHUB_AUTOFIX_BATCH_PROGRESS: "github:autofix:batchProgress",
-	GITHUB_AUTOFIX_BATCH_COMPLETE: "github:autofix:batchComplete",
-	GITHUB_AUTOFIX_BATCH_ERROR: "github:autofix:batchError",
 
 	// GitHub Issue Analysis Preview (proactive batch workflow)
 	GITHUB_AUTOFIX_ANALYZE_PREVIEW: "github:autofix:analyzePreview",
@@ -482,7 +482,6 @@ export const IPC_CHANNELS = {
 	GITHUB_PR_GET_REVIEW: "github:pr:getReview",
 	GITHUB_PR_GET_REVIEWS_BATCH: "github:pr:getReviewsBatch", // Batch load reviews for multiple PRs
 	GITHUB_PR_POST_REVIEW: "github:pr:postReview",
-	GITHUB_PR_DELETE_REVIEW: "github:pr:deleteReview",
 	GITHUB_PR_MERGE: "github:pr:merge",
 	GITHUB_PR_ASSIGN: "github:pr:assign",
 	GITHUB_PR_POST_COMMENT: "github:pr:postComment",
@@ -522,14 +521,10 @@ export const IPC_CHANNELS = {
 
 
 	// Ollama model detection and management
-	OLLAMA_CHECK_STATUS: "ollama:checkStatus",
-	OLLAMA_CHECK_INSTALLED: "ollama:checkInstalled",
 	OLLAMA_INSTALL: "ollama:install",
-	OLLAMA_START_SERVER: "ollama:startServer",
 	OLLAMA_ENSURE: "ollama:ensure",
 	OLLAMA_INSTALL_PROGRESS: "ollama:installProgress",
 	OLLAMA_LIST_MODELS: "ollama:listModels",
-	OLLAMA_LIST_EMBEDDING_MODELS: "ollama:listEmbeddingModels",
 	OLLAMA_PULL_MODEL: "ollama:pullModel",
 	OLLAMA_PULL_PROGRESS: "ollama:pullProgress",
 	OLLAMA_CANCEL_PULL: "ollama:cancelPull",
@@ -537,13 +532,11 @@ export const IPC_CHANNELS = {
 	OLLAMA_DELETE_MODEL: "ollama:deleteModel",
 
 	// WorkPilot AI source environment configuration
-	AUTOBUILD_SOURCE_ENV_GET: "autobuild:source:env:get",
 	AUTOBUILD_SOURCE_ENV_UPDATE: "autobuild:source:env:update",
 	AUTOBUILD_SOURCE_ENV_CHECK_TOKEN: "autobuild:source:env:checkToken",
 
 	// Changelog operations
 	CHANGELOG_GET_DONE_TASKS: "changelog:getDoneTasks",
-	CHANGELOG_LOAD_TASK_SPECS: "changelog:loadTaskSpecs",
 	CHANGELOG_GENERATE: "changelog:generate",
 	CHANGELOG_SAVE: "changelog:save",
 	CHANGELOG_READ_EXISTING: "changelog:readExisting",
@@ -628,7 +621,6 @@ export const IPC_CHANNELS = {
 
 	// LLM Provider operations
 	PROVIDER_SELECT: "provider:select",
-	PROVIDER_GET_SELECTED: "provider:getSelected",
 
 	// App auto-update operations
 	APP_UPDATE_CHECK: "app-update:check",
@@ -646,40 +638,26 @@ export const IPC_CHANNELS = {
 	APP_UPDATE_STABLE_DOWNGRADE: "app-update:stable-downgrade", // Stable version available for downgrade from beta
 	APP_UPDATE_READONLY_VOLUME: "app-update:readonly-volume", // App running from read-only volume (DMG), needs to be moved
 
-	// Release operations
-	RELEASE_SUGGEST_VERSION: "release:suggestVersion",
-
 	// Debug operations
 	DEBUG_GET_INFO: "debug:getInfo",
 	DEBUG_OPEN_LOGS_FOLDER: "debug:openLogsFolder",
 	DEBUG_COPY_DEBUG_INFO: "debug:copyDebugInfo",
-	DEBUG_GET_RECENT_ERRORS: "debug:getRecentErrors",
-	DEBUG_LIST_LOG_FILES: "debug:listLogFiles",
 
 	// Claude Code CLI operations
 	CLAUDE_CODE_CHECK_VERSION: "claudeCode:checkVersion",
 	CLAUDE_CODE_INSTALL: "claudeCode:install",
 	CLAUDE_CODE_INSTALL_SILENT: "claudeCode:installSilent",
 	CLAUDE_CODE_GET_VERSIONS: "claudeCode:getVersions",
-	CLAUDE_CODE_INSTALL_VERSION: "claudeCode:installVersion",
 	CLAUDE_CODE_GET_INSTALLATIONS: "claudeCode:getInstallations",
 	CLAUDE_CODE_SET_ACTIVE_PATH: "claudeCode:setActivePath",
 
 	// Copilot CLI operations (mirrors Claude Code CLI pattern)
 	COPILOT_CLI_CHECK_VERSION: "copilotCli:checkVersion",
-	COPILOT_CLI_INSTALL: "copilotCli:install",
 	COPILOT_CLI_INSTALL_SILENT: "copilotCli:installSilent",
 	COPILOT_CLI_GET_INSTALLATIONS: "copilotCli:getInstallations",
 	COPILOT_CLI_SET_ACTIVE_PATH: "copilotCli:setActivePath",
 	COPILOT_CLI_CHECK_AUTH: "copilotCli:checkAuth",
-	COPILOT_CLI_START_AUTH: "copilotCli:startAuth",
 	COPILOT_CLI_GET_STATUS: "copilotCli:getStatus", // Get GitHub CLI status for AuthStatusIndicator
-
-	// Copilot OAuth operations (web-based authentication)
-	COPILOT_OAUTH_START: "copilotOAuth:start",
-	COPILOT_OAUTH_CALLBACK: "copilotOAuth:callback",
-	COPILOT_OAUTH_STATUS: "copilotOAuth:status",
-	COPILOT_OAUTH_REVOKE: "copilotOAuth:revoke",
 
 	// MCP Server health checks
 	MCP_CHECK_HEALTH: "mcp:checkHealth", // Quick connectivity check
@@ -704,7 +682,6 @@ export const IPC_CHANNELS = {
 
 	// Sentry error reporting
 	SENTRY_STATE_CHANGED: "sentry:state-changed", // Notify main process when setting changes
-	GET_SENTRY_DSN: "sentry:get-dsn", // Get DSN from main process (env var)
 	GET_SENTRY_CONFIG: "sentry:get-config", // Get full Sentry config (DSN + sample rates)
 
 	// Spell check
@@ -713,18 +690,6 @@ export const IPC_CHANNELS = {
 	// Screenshot capture
 	SCREENSHOT_GET_SOURCES: "screenshot:getSources", // Get available screens/windows
 	SCREENSHOT_CAPTURE: "screenshot:capture", // Capture screenshot from source
-
-	// Queue routing (rate limit recovery)
-	QUEUE_GET_RUNNING_TASKS_BY_PROFILE: "queue:getRunningTasksByProfile",
-	QUEUE_GET_BEST_PROFILE_FOR_TASK: "queue:getBestProfileForTask",
-	QUEUE_ASSIGN_PROFILE_TO_TASK: "queue:assignProfileToTask",
-	QUEUE_UPDATE_TASK_SESSION: "queue:updateTaskSession",
-	QUEUE_GET_TASK_SESSION: "queue:getTaskSession",
-
-	// Queue routing events (main -> renderer)
-	QUEUE_PROFILE_SWAPPED: "queue:profileSwapped", // Task switched to different profile
-	QUEUE_SESSION_CAPTURED: "queue:sessionCaptured", // Session ID captured from running task
-	QUEUE_BLOCKED_NO_PROFILES: "queue:blockedNoProfiles", // All profiles unavailable
 
 	// Prompt Optimizer operations
 	PROMPT_OPTIMIZER_OPTIMIZE: "promptOptimizer:optimize", // Request prompt optimization
@@ -765,7 +730,6 @@ export const IPC_CHANNELS = {
 
 	// Multi-Repo Orchestration operations
 	MULTI_REPO_CREATE: "multiRepo:create",
-	MULTI_REPO_GET: "multiRepo:get",
 	MULTI_REPO_LIST: "multiRepo:list",
 	MULTI_REPO_START: "multiRepo:start",
 	MULTI_REPO_STOP: "multiRepo:stop",
@@ -776,26 +740,16 @@ export const IPC_CHANNELS = {
 	// Self-Healing Codebase + Incident Responder
 	SELF_HEALING_GET_DASHBOARD: "selfHealing:getDashboard",
 	SELF_HEALING_GET_INCIDENTS: "selfHealing:getIncidents",
-	SELF_HEALING_GET_OPERATIONS: "selfHealing:getOperations",
-	SELF_HEALING_GET_FRAGILITY: "selfHealing:getFragility",
-	SELF_HEALING_CICD_ENABLE: "selfHealing:cicd:enable",
-	SELF_HEALING_CICD_DISABLE: "selfHealing:cicd:disable",
 	SELF_HEALING_CICD_CONFIG: "selfHealing:cicd:config",
-	SELF_HEALING_PRODUCTION_CONNECT: "selfHealing:production:connect",
-	SELF_HEALING_PRODUCTION_DISCONNECT: "selfHealing:production:disconnect",
 	SELF_HEALING_PRODUCTION_CONFIG: "selfHealing:production:config",
 	SELF_HEALING_PROACTIVE_SCAN: "selfHealing:proactive:scan",
 	SELF_HEALING_PROACTIVE_CONFIG: "selfHealing:proactive:config",
 	SELF_HEALING_TRIGGER_FIX: "selfHealing:triggerFix",
-	SELF_HEALING_CANCEL_OPERATION: "selfHealing:cancelOperation",
 	SELF_HEALING_DISMISS_INCIDENT: "selfHealing:dismissIncident",
 	SELF_HEALING_RETRY_INCIDENT: "selfHealing:retryIncident",
 	/** Find the first bad commit of a CI/CD incident (#375); one event per tested commit. */
 	SELF_HEALING_BISECT: "selfHealing:bisect",
 	SELF_HEALING_BISECT_PROGRESS: "selfHealing:bisectProgress",
-	// Events (main -> renderer)
-	SELF_HEALING_OPERATION_PROGRESS: "selfHealing:operationProgress",
-	SELF_HEALING_OPERATION_COMPLETE: "selfHealing:operationComplete",
 
 	// Browser Agent
 	BROWSER_AGENT_GET_DASHBOARD: "browserAgent:getDashboard",
@@ -985,14 +939,11 @@ export const IPC_CHANNELS = {
 	// Agent Time Travel — Temporal debugger for AI agents
 	TIME_TRAVEL_GENERATE_CHECKPOINTS: "timeTravel:generateCheckpoints",
 	TIME_TRAVEL_GET_CHECKPOINTS: "timeTravel:getCheckpoints",
-	TIME_TRAVEL_GET_CHECKPOINT: "timeTravel:getCheckpoint",
 	TIME_TRAVEL_ADD_CHECKPOINT: "timeTravel:addCheckpoint",
 	TIME_TRAVEL_DELETE_CHECKPOINT: "timeTravel:deleteCheckpoint",
 	TIME_TRAVEL_FORK_SESSION: "timeTravel:forkSession",
-	TIME_TRAVEL_GET_FORK: "timeTravel:getFork",
 	TIME_TRAVEL_GET_FORK_CONTEXT: "timeTravel:getForkContext",
 	TIME_TRAVEL_LIST_FORKS: "timeTravel:listForks",
-	TIME_TRAVEL_UPDATE_FORK_STATUS: "timeTravel:updateForkStatus",
 	TIME_TRAVEL_DELETE_FORK: "timeTravel:deleteFork",
 	TIME_TRAVEL_SCORE_DECISIONS: "timeTravel:scoreDecisions",
 	TIME_TRAVEL_GET_DECISION_SCORES: "timeTravel:getDecisionScores",
@@ -1005,11 +956,6 @@ export const IPC_CHANNELS = {
 	// Longevity Score (#3.8)
 	LONGEVITY_SCORE: "longevity:score",
 	// Agent Health Monitor (#3.11)
-	AGENT_HEALTH_RECORD: "agentHealth:record",
-	AGENT_HEALTH_RECORD_BATCH: "agentHealth:recordBatch",
-	AGENT_HEALTH_SCORE: "agentHealth:score",
-	AGENT_HEALTH_SCORES: "agentHealth:scores",
-	AGENT_HEALTH_RESET: "agentHealth:reset",
 	AGENT_HEALTH_PROJECT: "agentHealth:project",
 	// Adaptive Model Routing (#3.1)
 	MODEL_ROUTER_ROUTE: "modelRouter:route",
@@ -1025,7 +971,6 @@ export const IPC_CHANNELS = {
 	CICD_ANOMALY_ANALYSE: "cicdAnomaly:analyse",
 	// License Governance (#3.7)
 	LICENSE_GOV_SCAN: "licenseGov:scan",
-	LICENSE_GOV_CLASSIFY: "licenseGov:classify",
 	// Architecture Drift (#3.9)
 	ARCH_DRIFT_SCAN: "archDrift:scan",
 	ARCH_DRIFT_SAVE_BASELINE: "archDrift:saveBaseline",
@@ -1040,8 +985,6 @@ export const IPC_CHANNELS = {
 	GEN_TESTS_CANCEL: "genTests:cancel",
 	GEN_TESTS_IMPORT_FILE: "genTests:importFile",
 	// i18n Auto-Scaling (#3.12)
-	I18N_SCALER_DIFF: "i18nScaler:diff",
-	I18N_SCALER_SKELETON: "i18nScaler:skeleton",
 	I18N_SCALER_REPORT_FROM_DIR: "i18nScaler:reportFromDir",
 	I18N_EDITOR_DETECT: "i18nEditor:detect",
 	I18N_EDITOR_NAMESPACES: "i18nEditor:namespaces",
@@ -1050,24 +993,16 @@ export const IPC_CHANNELS = {
 	// Cognitive Context Optimizer (#3.2)
 	COGNITIVE_CONTEXT_OPTIMIZE: "cognitiveContext:optimize",
 	// Audit Trail (#3.3)
-	AUDIT_TRAIL_APPEND: "auditTrail:append",
-	AUDIT_TRAIL_APPEND_DECISION: "auditTrail:appendDecision",
 	AUDIT_TRAIL_EVENTS: "auditTrail:events",
 	AUDIT_TRAIL_REPLAY: "auditTrail:replay",
 	AUDIT_TRAIL_VERIFY: "auditTrail:verify",
-	AUDIT_TRAIL_LIST: "auditTrail:list",
 	// Pair Programming Realtime (#3.5)
 	PAIR_RT_CREATE_ROOM: "pairRT:createRoom",
-	PAIR_RT_LIST_ROOMS: "pairRT:listRooms",
 	PAIR_RT_GET_ROOM: "pairRT:getRoom",
-	PAIR_RT_CLOSE_ROOM: "pairRT:closeRoom",
 	PAIR_RT_JOIN: "pairRT:join",
 	PAIR_RT_LEAVE: "pairRT:leave",
-	PAIR_RT_EDIT: "pairRT:edit",
 	PAIR_RT_CURSOR: "pairRT:cursor",
 	PAIR_RT_CHAT: "pairRT:chat",
-	PAIR_RT_SUGGESTION: "pairRT:suggestion",
-	PAIR_RT_OPS: "pairRT:ops",
 	PAIR_RT_SUBSCRIBE: "pairRT:subscribe",
 	PAIR_RT_UNSUBSCRIBE: "pairRT:unsubscribe",
 	PAIR_RT_ASK_AI: "pairRT:askAi",
@@ -1082,11 +1017,9 @@ export const IPC_CHANNELS = {
 	MOBILE_DETECT: "mobile:detect",
 	// The task form's "Mobile platforms" box: the app found, or how to add one.
 	MOBILE_PROFILE: "mobile:profile",
-	MOBILE_DEVICES: "mobile:devices",
 	MOBILE_LAUNCH: "mobile:launch",
 	MOBILE_SCREENSHOT: "mobile:screenshot",
 	MOBILE_STOP: "mobile:stop",
-	MOBILE_STATUS: "mobile:status",
 	// Mobile events (main -> renderer)
 	MOBILE_PLAN_EVENT: "mobile:plan",
 	MOBILE_PHASE_EVENT: "mobile:phase",
@@ -1128,8 +1061,6 @@ export const IPC_CHANNELS = {
 	AGENT_DEBUGGER_ATTACH: "agentDebugger:attach",
 	AGENT_DEBUGGER_DETACH: "agentDebugger:detach",
 	AGENT_DEBUGGER_GET_STATE: "agentDebugger:getState",
-	AGENT_DEBUGGER_LIST_BREAKPOINTS: "agentDebugger:listBreakpoints",
-	AGENT_DEBUGGER_LIST_FRAMES: "agentDebugger:listFrames",
 	AGENT_DEBUGGER_LIST_SESSIONS: "agentDebugger:listSessions",
 	AGENT_DEBUGGER_REMOVE_BREAKPOINT: "agentDebugger:removeBreakpoint",
 	AGENT_DEBUGGER_RESUME: "agentDebugger:resume",
@@ -1177,18 +1108,14 @@ export const IPC_CHANNELS = {
 	ARENA_GET_BATTLES: "arena:getBattles",
 	ARENA_START_BATTLE: "arena:startBattle",
 	ARENA_VOTE: "arena:vote",
-	AUTO_REFACTOR_CANCEL: "auto-refactor:cancel",
-	AUTO_REFACTOR_COMPLETE: "auto-refactor:complete",
-	AUTO_REFACTOR_ERROR: "auto-refactor:error",
-	AUTO_REFACTOR_EXECUTION_COMPLETE: "auto-refactor:execution-complete",
-	AUTO_REFACTOR_START: "auto-refactor:start",
-	AUTO_REFACTOR_STATUS: "auto-refactor:status",
-	AUTO_REFACTOR_STREAM_CHUNK: "auto-refactor:stream-chunk",
 	AUTOMATIONS_DELETE: "automations:delete",
 	AUTOMATIONS_EVENT: "automations:event",
 	AUTOMATIONS_GET: "automations:get",
 	AUTOMATIONS_RUN: "automations:run",
 	AUTOMATIONS_SAVE: "automations:save",
+	AUTOMATIONS_SCHEDULER_START: "automations:schedulerStart",
+	AUTOMATIONS_SCHEDULER_STATUS: "automations:schedulerStatus",
+	AUTOMATIONS_SCHEDULER_STOP: "automations:schedulerStop",
 	BENCH_CANDIDATES: "bench:candidates",
 	BENCH_DISCARD: "bench:discard",
 	BENCH_EVENT: "bench:event",
@@ -1210,9 +1137,6 @@ export const IPC_CHANNELS = {
 	BOARD_MCP_STATUS: "boardMcp:status",
 	BOUNTY_BOARD_LIST_ARCHIVES: "bountyBoard:listArchives",
 	BOUNTY_BOARD_START: "bountyBoard:start",
-	CANCEL_CONFLICT_PREDICTION: "cancel-conflict-prediction",
-	CANCEL_NATURAL_LANGUAGE_GIT: "cancel-natural-language-git",
-	CANCEL_SMART_ESTIMATION: "cancel-smart-estimation",
 	CARBON_PROFILER_CANCEL: "carbonProfiler:cancel",
 	CARBON_PROFILER_CONFIG: "carbonProfiler:config",
 	CARBON_PROFILER_EVENT: "carbon-profiler-event",
@@ -1229,8 +1153,6 @@ export const IPC_CHANNELS = {
 	CICD_TRIGGERS_SET_CONFIG: "cicdTriggers:setConfig",
 	CICD_TRIGGERS_SET_LINKS: "cicdTriggers:setLinks",
 	CICD_TRIGGERS_TRIGGER: "cicdTriggers:trigger",
-	CLAUDE_PROFILE_CREATE_DIR: "claude:profileCreateDir",
-	CODE_PLAYGROUND_CANCEL: "code-playground:cancel",
 	CODE_PLAYGROUND_COMPLETE: "code-playground:complete",
 	CODE_PLAYGROUND_ERROR: "code-playground:error",
 	CODE_PLAYGROUND_START: "code-playground:start",
@@ -1257,12 +1179,10 @@ export const IPC_CHANNELS = {
 	COSTS_GET_SUMMARY: "costs:getSummary",
 	COSTS_SET_BUDGET: "costs:setBudget",
 	COSTS_SET_TASK_BUDGET: "costs:setTaskBudget",
-	COST_PREDICTOR_RUN: "costPredictor:run",
 	CREDENTIAL_CHECK_CLAUDE_OAUTH: "credential:checkClaudeOAuth",
 	CREDENTIAL_CHECK_OPENAI_CODEX_OAUTH: "credential:checkOpenAICodexOAuth",
 	CREDENTIAL_DETECT_WINDSURF_TOKEN: "credential:detectWindsurfToken",
 	CREDENTIAL_SAVE_DETECTED_WINDSURF_TOKEN: "credential:saveDetectedWindsurfToken",
-	CREDENTIAL_GET_ACTIVE: "credential:getActive",
 	CREDENTIAL_SET_ACTIVE: "credential:setActive",
 	CREDENTIAL_TEST_PROVIDER: "credential:testProvider",
 	CREDENTIAL_UPDATE_CODEX_CLI: "credential:updateCodexCli",
@@ -1298,7 +1218,6 @@ export const IPC_CHANNELS = {
 	DOCUMENTATION_RUN: "documentation:run",
 	ENV_SNAPSHOT_CAPTURE: "envSnapshot:capture",
 	ENV_SNAPSHOT_EXPORT: "envSnapshot:export",
-	ENV_SNAPSHOT_GET: "envSnapshot:get",
 	ENV_SNAPSHOT_LIST: "envSnapshot:list",
 	ENV_SNAPSHOT_REPLAY: "envSnapshot:replay",
 	EXECUTE_NATURAL_LANGUAGE_GIT: "execute-natural-language-git",
@@ -1370,7 +1289,6 @@ export const IPC_CHANNELS = {
 	NOTEBOOK_EVENT: "notebook-event",
 	NOTEBOOK_RESULT: "notebook-result",
 	OFFLINE_MODE_GET_POLICY: "offlineMode:getPolicy",
-	OFFLINE_MODE_LIST_MODELS: "offlineMode:listModels",
 	OFFLINE_MODE_REPORT: "offlineMode:report",
 	OFFLINE_MODE_SCAN_MODELS: "offlineMode:scanModels",
 	OFFLINE_MODE_SET_POLICY: "offlineMode:setPolicy",
@@ -1421,12 +1339,10 @@ export const IPC_CHANNELS = {
 	SANDBOX_RESULT: "sandbox-result",
 	SANDBOX_RUN: "sandbox:run",
 	SERVER_ADMIN_ACTIVATE_USER: "server-admin:activate-user",
-	SERVER_ADMIN_ACTIVE_ORG: "server-admin:active-org",
 	SERVER_ADMIN_ADD_MEMBER: "server-admin:add-member",
 	SERVER_ADMIN_CREATE_ORG: "server-admin:create-org",
 	SERVER_ADMIN_CREATE_ROLE: "server-admin:create-role",
 	SERVER_ADMIN_DEACTIVATE_USER: "server-admin:deactivate-user",
-	SERVER_ADMIN_DELETE_ORG: "server-admin:delete-org",
 	SERVER_ADMIN_DELETE_ROLE: "server-admin:delete-role",
 	SERVER_ADMIN_GET_QUOTAS: "server-admin:get-quotas",
 	SERVER_ADMIN_GROUPS_LIST: "server-admin:groups-list",
@@ -1441,13 +1357,11 @@ export const IPC_CHANNELS = {
 	SERVER_ADMIN_LIST_ORGS: "server-admin:list-orgs",
 	SERVER_ADMIN_LIST_ROLES: "server-admin:list-roles",
 	SERVER_ADMIN_LIST_SESSIONS: "server-admin:list-sessions",
-	SERVER_ADMIN_LIST_USERS: "server-admin:list-users",
 	SERVER_ADMIN_MY_PERMISSIONS: "server-admin:my-permissions",
 	SERVER_ADMIN_OVERVIEW: "server-admin:overview",
 	SERVER_ADMIN_PERMISSIONS: "server-admin:permissions",
 	SERVER_ADMIN_REMOVE_MEMBER: "server-admin:remove-member",
 	SERVER_ADMIN_REVOKE_SESSIONS: "server-admin:revoke-sessions",
-	SERVER_ADMIN_SET_ACTIVE_ORG: "server-admin:set-active-org",
 	SERVER_ADMIN_SET_QUOTAS: "server-admin:set-quotas",
 	SERVER_ADMIN_SWITCH_ORG: "server-admin:switch-org",
 	SERVER_ADMIN_UPDATE_MEMBER_ROLE: "server-admin:update-member-role",
@@ -1514,7 +1428,6 @@ export const IPC_CHANNELS = {
 	SERVER_NEEDS_YOU_SAVE_PREFERENCES: "server-needs-you:save-preferences",
 	// Server mode: register or delete a project on the server, for the team
 	SERVER_PROJECT_CREATE: "server-project:create",
-	SERVER_PROJECT_DELETE: "server-project:delete",
 	// Server mode: follow a shown server board's changes live (main → renderer)
 	SERVER_BOARD_WATCH: "server-board:watch",
 	SERVER_BOARD_UNWATCH: "server-board:unwatch",
@@ -1558,20 +1471,12 @@ export const IPC_CHANNELS = {
 	SPRINTS_PROPOSE: "sprints:propose",
 	SPRINTS_SAVE: "sprints:save",
 	SPRINTS_START: "sprints:start",
-	SWARM_ANALYZE: "swarm:analyze",
-	SWARM_CANCEL: "swarm:cancel",
-	SWARM_EVENT: "swarm:event",
-	SWARM_LOG: "swarm:log",
-	SWARM_START: "swarm:start",
-	SWARM_STATUS: "swarm:status",
 	TASK_PAUSE: "TASK_PAUSE",
 	TASK_RESUME: "TASK_RESUME",
 	TEAM_BOT_GET_CONFIG: "teamBot:getConfig",
 	TEAM_BOT_SAVE_CONFIG: "teamBot:saveConfig",
 	TEAM_BOT_SEND: "teamBot:send",
 	TEAM_BOT_TEST: "teamBot:test",
-	TECH_DEBT_GENERATE_SPEC: "techDebt:generateSpec",
-	TECH_DEBT_GET_TREND: "techDebt:getTrend",
 	TECH_DEBT_LIST_ITEMS: "techDebt:listItems",
 	TECH_DEBT_SCAN: "techDebt:scan",
 	TEST_GENERATION_ADD_PACKAGES: "test-generation:add-packages",
@@ -1591,8 +1496,6 @@ export const IPC_CHANNELS = {
 	USAGE_GET: "usage:get",
 	USAGE_GET_ALL_DATA: "usage:getAllData",
 	USAGE_GET_DATA: "usage:getData",
-	USAGE_UPDATE_DATA: "usage:updateData",
-	VISUAL_PROGRAMMING_CANCEL: "visualProgramming:cancel",
 	VISUAL_PROGRAMMING_COMPLETE: "visualProgramming:complete",
 	VISUAL_PROGRAMMING_ERROR: "visualProgramming:error",
 	VISUAL_PROGRAMMING_FILE: "visualProgramming:file",

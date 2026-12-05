@@ -10,6 +10,7 @@ import type {
 	InsightsSession,
 } from "../../../shared/types";
 import { useInsightsStore } from "../../stores/insights-store";
+import { useTaskStore } from "../../stores/task-store";
 import { Insights } from "../Insights";
 
 const mocks = vi.hoisted(() => ({
@@ -220,6 +221,38 @@ describe("Insights", () => {
 		await act(async () => resolve({ id: "t1" }));
 		expect(screen.getByRole("button", { name: "Task Created" })).toBeDisabled();
 		expect(mocks.loadTasks).toHaveBeenCalledWith("p1");
+	});
+
+	it("shows a suggestion already on the board as created, after the page was left", () => {
+		act(() =>
+			useTaskStore.setState({
+				tasks: [
+					{ id: "t0", title: "Add login page", metadata: { sourceType: "manual" } },
+					{ id: "t1", title: "Add login page", metadata: { sourceType: "insights" } },
+				] as never,
+			}),
+		);
+		setStore({ session: session() });
+		render(<Insights projectId="p1" />);
+
+		expect(screen.getByRole("button", { name: "Task Created" })).toBeDisabled();
+		act(() => useTaskStore.setState({ tasks: [] }));
+	});
+
+	it("offers a suggestion again when only a card of another source has its title", () => {
+		act(() =>
+			useTaskStore.setState({
+				tasks: [
+					{ id: "t0", title: "Add login page", metadata: {} },
+					{ id: "t2", title: "Add login page" },
+				] as never,
+			}),
+		);
+		setStore({ session: session() });
+		render(<Insights projectId="p1" />);
+
+		expect(screen.getByRole("button", { name: "Create Task" })).toBeEnabled();
+		act(() => useTaskStore.setState({ tasks: [] }));
 	});
 
 	it.each([

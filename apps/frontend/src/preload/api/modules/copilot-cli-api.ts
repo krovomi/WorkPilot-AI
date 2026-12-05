@@ -102,12 +102,6 @@ export interface CopilotCliAPI {
 	checkCopilotCliVersion: () => Promise<CopilotCliVersionResult>;
 
 	/**
-	 * Install or update Copilot CLI extension
-	 * Opens the user's terminal with the install/upgrade command
-	 */
-	installCopilotCli: () => Promise<CopilotCliInstallResult>;
-
-	/**
 	 * Install or update Copilot CLI extension silently in the background.
 	 * Runs `gh copilot install` / `gh copilot update` without opening a terminal.
 	 */
@@ -133,11 +127,6 @@ export interface CopilotCliAPI {
 	 */
 	checkCopilotAuth: () => Promise<CopilotCliAuthResult>;
 
-	/**
-	 * Start Copilot CLI authentication
-	 * Opens terminal with `gh auth login`
-	 */
-	startCopilotAuth: () => Promise<CopilotCliStartAuthResult>;
 }
 
 /**
@@ -146,9 +135,6 @@ export interface CopilotCliAPI {
 export const createCopilotCliAPI = (): CopilotCliAPI => ({
 	checkCopilotCliVersion: (): Promise<CopilotCliVersionResult> =>
 		invokeIpc(IPC_CHANNELS.COPILOT_CLI_CHECK_VERSION),
-
-	installCopilotCli: (): Promise<CopilotCliInstallResult> =>
-		invokeIpc(IPC_CHANNELS.COPILOT_CLI_INSTALL),
 
 	installCopilotCliSilent: (): Promise<CopilotCliSilentInstallResult> =>
 		invokeIpc(IPC_CHANNELS.COPILOT_CLI_INSTALL_SILENT),
@@ -164,6 +150,4 @@ export const createCopilotCliAPI = (): CopilotCliAPI => ({
 	checkCopilotAuth: (): Promise<CopilotCliAuthResult> =>
 		invokeIpc(IPC_CHANNELS.COPILOT_CLI_CHECK_AUTH),
 
-	startCopilotAuth: (): Promise<CopilotCliStartAuthResult> =>
-		invokeIpc(IPC_CHANNELS.COPILOT_CLI_START_AUTH),
 });

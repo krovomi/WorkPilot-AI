@@ -690,10 +690,8 @@ describe("usage", () => {
 		initializeUsageMonitorForwarding(window as never);
 		usage.emit("usage-updated", { a: 1 });
 		usage.emit("all-profiles-usage-updated", { b: 2 });
-		usage.emit("show-swap-notification", { c: 3 });
 		await vi.waitFor(() =>
 			expect(window.webContents.send.mock.calls).toEqual([
-				[IPC_CHANNELS.PROACTIVE_SWAP_NOTIFICATION, { c: 3 }],
 				[IPC_CHANNELS.USAGE_UPDATED, { a: 1 }],
 				[IPC_CHANNELS.ALL_PROFILES_USAGE_UPDATED, { b: 2 }],
 			]),

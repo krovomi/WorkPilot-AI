@@ -14,6 +14,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { app, safeStorage } from "electron";
 import { asyncEncryptionUsable } from "./secret-storage";
+import { serverUrlFrom } from "./server-url";
 
 export type ConnectionMode = "local" | "server";
 
@@ -156,23 +157,52 @@ export function getAuthState(): ServerAuthState {
 	};
 }
 
-export function setMode(newMode: ConnectionMode, url?: string): void {
+/**
+ * Switches between the local backend and a server. A session belongs to the
+ * server that opened it: leaving that server, for local mode or another URL,
+ * ends it. Returns false, changing nothing, for an unknown mode or a server URL
+ * that is not http(s).
+ */
+export function setMode(newMode: unknown, url?: unknown): boolean {
+	if (newMode !== "local" && newMode !== "server") return false;
+	let nextUrl = serverUrl;
+	if (newMode === "server" && url !== undefined && url !== "") {
+		nextUrl = serverUrlFrom(url);
+		if (!nextUrl) return false;
+	}
+	if (newMode === "local" || nextUrl !== serverUrl) clearSession();
 	mode = newMode;
-	if (newMode === "server" && url) {
-		serverUrl = url.replace(/\/+$/, "");
-	}
-	if (newMode === "local") {
-		clearSession();
-	}
+	serverUrl = nextUrl;
 	persist();
+	return true;
+}
+
+const signInListeners = new Set<() => void>();
+
+/**
+ * Called each time a session starts: a sign-in, or the session restored at
+ * launch (not a token refresh). Returns the unsubscribe.
+ */
+export function onServerSignedIn(listener: () => void): () => void {
+	signInListeners.add(listener);
+	return () => signInListeners.delete(listener);
 }
 
 function applyTokens(tokens: TokenResponse): void {
+	const startsSession = !accessToken;
 	accessToken = tokens.access_token;
 	refreshToken = tokens.refresh_token;
 	currentUser = tokens.user;
 	persist();
 	scheduleRefresh(tokens.expires_in);
+	if (!startsSession) return;
+	for (const listener of signInListeners) {
+		try {
+			listener();
+		} catch (err) {
+			console.warn("[server-connection] A sign-in listener failed:", err);
+		}
+	}
 }
 
 function scheduleRefresh(expiresInSeconds: number): void {
@@ -667,6 +697,27 @@ export async function switchOrg(orgId: string): Promise<Result<true>> {
 	return { ok: true, data: true };
 }
 
+/** A server id (UUID-shaped): also safe to put in a URL path. */
+const SERVER_ID = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
+/** A role slug as the server defines it (`schemas.py`). */
+const ROLE_SLUG = /^[a-z0-9][a-z0-9-]{1,59}$/;
+
+/**
+ * An admin request about one record: refused before any request when the id
+ * the renderer sent is not a server id.
+ */
+function adminRecord<T>(
+	id: unknown,
+	path: (id: string) => string,
+	method: string,
+	body?: unknown,
+): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
+	if (typeof id !== "string" || !SERVER_ID.test(id)) {
+		return Promise.resolve({ ok: false, error: "Invalid id" });
+	}
+	return authedFetch<T>(path(encodeURIComponent(id)), method, body);
+}
+
 export const adminApi = {
 	permissions: () => authedFetch<PermissionDescriptor[]>("/admin/permissions", "GET"),
 	listRoles: () => authedFetch<RoleSummary[]>("/admin/roles", "GET"),
@@ -680,20 +731,22 @@ export const adminApi = {
 	updateRole: (
 		roleId: string,
 		body: { name?: string; description?: string; permissions?: string[] },
-	) => authedFetch<RoleSummary>(`/admin/roles/${roleId}`, "PATCH", body),
+	) => adminRecord<RoleSummary>(roleId, (id) => `/admin/roles/${id}`, "PATCH", body),
 	deleteRole: (roleId: string) =>
-		authedFetch<{ deleted: boolean }>(`/admin/roles/${roleId}`, "DELETE"),
+		adminRecord<{ deleted: boolean }>(roleId, (id) => `/admin/roles/${id}`, "DELETE"),
 
 	listMembers: () => authedFetch<OrgMemberSummary[]>("/admin/members", "GET"),
 	addMember: (
 		body: { user_id: string; role_slug: string } | { email: string; role_slug: string },
 	) => authedFetch<OrgMemberSummary>("/admin/members", "POST", body),
 	updateMemberRole: (userId: string, roleSlug: string) =>
-		authedFetch<OrgMemberSummary>(`/admin/members/${userId}`, "PATCH", {
-			role_slug: roleSlug,
-		}),
+		typeof roleSlug === "string" && ROLE_SLUG.test(roleSlug)
+			? adminRecord<OrgMemberSummary>(userId, (id) => `/admin/members/${id}`, "PATCH", {
+					role_slug: roleSlug,
+				})
+			: Promise.resolve({ ok: false as const, error: "Invalid role" }),
 	removeMember: (userId: string) =>
-		authedFetch<{ removed: boolean }>(`/admin/members/${userId}`, "DELETE"),
+		adminRecord<{ removed: boolean }>(userId, (id) => `/admin/members/${id}`, "DELETE"),
 
 	listOrgs: () => authedFetch<OrganizationSummary[]>("/admin/orgs", "GET"),
 	createOrg: (body: { name: string; slug: string }) =>
@@ -701,19 +754,19 @@ export const adminApi = {
 	updateOrg: (
 		orgId: string,
 		body: { name?: string; is_active?: boolean; disabled_permissions?: string[] },
-	) => authedFetch<OrganizationSummary>(`/admin/orgs/${orgId}`, "PATCH", body),
+	) => adminRecord<OrganizationSummary>(orgId, (id) => `/admin/orgs/${id}`, "PATCH", body),
 	deleteOrg: (orgId: string) =>
-		authedFetch<{ deleted: boolean }>(`/admin/orgs/${orgId}`, "DELETE"),
+		adminRecord<{ deleted: boolean }>(orgId, (id) => `/admin/orgs/${id}`, "DELETE"),
 
 	listUsers: () => authedFetch<ServerUser[]>("/admin/users", "GET"),
 	deactivateUser: (userId: string) =>
-		authedFetch<ServerUser>(`/admin/users/${userId}/deactivate`, "POST"),
+		adminRecord<ServerUser>(userId, (id) => `/admin/users/${id}/deactivate`, "POST"),
 	activateUser: (userId: string) =>
-		authedFetch<ServerUser>(`/admin/users/${userId}/activate`, "POST"),
+		adminRecord<ServerUser>(userId, (id) => `/admin/users/${id}/activate`, "POST"),
 
 	listSessions: () => authedFetch<SessionSummary[]>("/admin/sessions", "GET"),
 	revokeSessions: (userId: string) =>
-		authedFetch<{ revoked: number }>(`/admin/sessions/${userId}`, "DELETE"),
+		adminRecord<{ revoked: number }>(userId, (id) => `/admin/sessions/${id}`, "DELETE"),
 
 	getQuotas: () => authedFetch<QuotaSummary>("/admin/quotas", "GET"),
 	setQuotas: (body: Partial<Omit<QuotaSummary, "org_id">>) =>

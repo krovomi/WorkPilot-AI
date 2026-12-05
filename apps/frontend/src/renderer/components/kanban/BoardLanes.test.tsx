@@ -102,6 +102,39 @@ describe("BoardLanes", () => {
 		expect(screen.getByRole("region", { name: "Card 001-big" })).toBeInTheDocument();
 	});
 
+	it("cuts the columns into Jira epic lanes, named by key and summary", () => {
+		localStorage.setItem("kanban-lanes-p", JSON.stringify({ grouping: "epic" }));
+		const billing = card("a", { jiraEpic: { key: "WP-9", summary: "Billing" } });
+		useTaskStore.setState({ tasks: [billing] });
+		board([billing, card("b", { jiraEpic: { key: "WP-3", summary: "" } }), card("c")]);
+		expect(screen.getAllByRole("region").map((lane) => lane.getAttribute("aria-label"))).toEqual([
+			"WP-3",
+			"WP-9 · Billing",
+			"No epic",
+		]);
+	});
+
+	it("cuts the columns into type lanes in the types' order, each with its colour", () => {
+		localStorage.setItem("kanban-lanes-p", JSON.stringify({ grouping: "type" }));
+		board([card("b", { category: "bug_fix" }), card("f", { category: "feature" }), card("x")]);
+		const lanes = screen.getAllByRole("region");
+		expect(lanes.map((lane) => lane.getAttribute("aria-label"))).toEqual(["Feature", "Bug", "No type yet"]);
+		const dot = lanes[1].querySelector("span[style]") as HTMLElement;
+		expect(dot.style.backgroundColor).not.toBe("");
+	});
+
+	it("shows no sub-project when the project's index cannot be read", async () => {
+		getProjectContext.mockRejectedValue(new Error("no index"));
+		localStorage.setItem("kanban-lanes-p", JSON.stringify({ grouping: "area" }));
+		board([card("a")]);
+		await waitFor(() => expect(getProjectContext).toHaveBeenCalledWith("p"));
+		await waitFor(() =>
+			expect(screen.getAllByRole("region").map((lane) => lane.getAttribute("aria-label"))).toEqual([
+				"No sub-project",
+			]),
+		);
+	});
+
 	it("offers the project's services as sub-projects", async () => {
 		getProjectContext.mockResolvedValue({
 			success: true,
@@ -287,5 +320,9 @@ describe("LaneGroupingMenu", () => {
 		await user.type(name, "mobile");
 		await user.click(screen.getByRole("button", { name: "Add a sub-project" }));
 		expect(screen.getByText("This sub-project is already there, or the name is not valid.")).toBeInTheDocument();
+		// Blanks add nothing and leave the message as it was.
+		await user.clear(name);
+		await user.type(name, "   {Enter}");
+		expect(useKanbanLanesStore.getState().areas).toEqual(["mobile"]);
 	});
 });

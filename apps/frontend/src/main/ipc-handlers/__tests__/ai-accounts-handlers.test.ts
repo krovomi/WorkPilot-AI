@@ -12,7 +12,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const settings = vi.hoisted(() => ({ value: undefined as Record<string, unknown> | undefined }));
+const settings = vi.hoisted(() => ({ value: undefined as Record<string, unknown> | undefined | null }));
 
 vi.mock("electron", () => ({ app: { getPath: () => "/unused" }, ipcMain: { handle: vi.fn() } }));
 vi.mock("../../secret-storage", () => ({
@@ -21,7 +21,12 @@ vi.mock("../../secret-storage", () => ({
 	prepareSecrets: vi.fn(async () => undefined),
 }));
 vi.mock("../../app-logger", () => ({ appLog: { warn: vi.fn() } }));
-vi.mock("../../settings-utils", () => ({ readSettingsFile: () => settings.value }));
+vi.mock("../../settings-utils", () => ({
+	readSettingsFile: () => {
+		if (settings.value === null) throw new Error("settings.json unreadable");
+		return settings.value;
+	},
+}));
 vi.mock("../../services/credential-manager", () => ({
 	credentialManager: { testApiKeyConnection: vi.fn() },
 }));
@@ -59,6 +64,62 @@ afterEach(() => {
 });
 
 describe("AI accounts IPC", () => {
+	it("each channel calls its function with the renderer's arguments", async () => {
+		vi.mocked(ipcMain.handle).mockClear();
+		registerAiAccountsHandlers();
+		const handlers = new Map(vi.mocked(ipcMain.handle).mock.calls.map(([channel, fn]) => [channel, fn as (...args: unknown[]) => unknown]));
+		const call = (channel: string, ...args: unknown[]) => handlers.get(channel)?.({}, ...args);
+		const saved = (await call(IPC_CHANNELS.AI_ACCOUNTS_SAVE, { provider: "cursor", name: "Work", apiKey: KEY })) as {
+			data?: { id: string };
+		};
+		const id = saved.data?.id as string;
+		expect(call(IPC_CHANNELS.AI_ACCOUNTS_SET_DEFAULT, "cursor", id)).toEqual({ success: true });
+		expect((call(IPC_CHANNELS.AI_ACCOUNTS_LIST) as { data: { defaults: unknown } }).data.defaults).toEqual({ cursor: id });
+		expect(await call(IPC_CHANNELS.AI_ACCOUNTS_TEST, id)).toEqual({ success: true, data: { ok: true, unchecked: true } });
+		expect(await call(IPC_CHANNELS.AI_ACCOUNTS_DELETE, id)).toMatchObject({ success: true });
+	});
+
+	it("lists the accounts even when the settings cannot be read", () => {
+		settings.value = null;
+		expect(listAiAccounts()).toMatchObject({ success: true, data: { mainKeys: [] } });
+	});
+
+	it("tests with the credential manager when no test is given", async () => {
+		const { credentialManager } = await import("../../services/credential-manager");
+		vi.mocked(credentialManager.testApiKeyConnection).mockResolvedValueOnce({ success: true, message: "ok" } as never);
+		const saved = await saveAiAccount({ provider: "mistral", name: "Default", apiKey: KEY });
+		expect((await testSavedAiAccount(saved.data?.id)).data).toMatchObject({ ok: true });
+		expect(credentialManager.testApiKeyConnection).toHaveBeenCalledWith("mistral", KEY);
+	});
+
+	it("tests an Azure OpenAI account on its own resource, never on a URL from the renderer", async () => {
+		const fetch = vi.fn(async (_url: string) => new Response(JSON.stringify({ data: [] }), { status: 200 }));
+		vi.stubGlobal("fetch", fetch);
+		try {
+			const saved = await saveAiAccount({
+				provider: "azure-openai",
+				name: "Prod",
+				apiKey: KEY,
+				endpoint: "https://res.openai.azure.com",
+				deployments: "gpt-5",
+			});
+			const id = saved.data?.id as string;
+			expect((await testSavedAiAccount(id)).data).toEqual({ ok: true });
+			expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+				"https://res.openai.azure.com/openai/v1/models",
+				"https://res.openai.azure.com/openai/v1/chat/completions",
+			]);
+			const injected = vi.fn(async () => ({ success: true, message: "ok" }));
+			await testSavedAiAccount(id, injected);
+			expect(injected).toHaveBeenCalledWith("azure-openai", KEY, {
+				endpoint: "https://res.openai.azure.com/openai/v1",
+				deployments: ["gpt-5"],
+			});
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
 	it("registers each channel", () => {
 		registerAiAccountsHandlers();
 		const channels = vi.mocked(ipcMain.handle).mock.calls.map(([channel]) => channel);

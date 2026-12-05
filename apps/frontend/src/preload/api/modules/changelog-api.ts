@@ -14,7 +14,6 @@ import type {
 	GitTagInfo,
 	IPCResult,
 	Task,
-	TaskSpecContent,
 } from "../../../shared/types";
 import {
 	createIpcListener,
@@ -32,10 +31,6 @@ export interface ChangelogAPI {
 		projectId: string,
 		tasks?: Task[],
 	) => Promise<IPCResult<ChangelogTask[]>>;
-	loadTaskSpecs: (
-		projectId: string,
-		taskIds: string[],
-	) => Promise<IPCResult<TaskSpecContent[]>>;
 	generateChangelog: (request: ChangelogGenerationRequest) => void;
 	saveChangelog: (
 		request: ChangelogSaveRequest,
@@ -95,12 +90,6 @@ export const createChangelogAPI = (): ChangelogAPI => ({
 		tasks?: Task[],
 	): Promise<IPCResult<ChangelogTask[]>> =>
 		invokeIpc(IPC_CHANNELS.CHANGELOG_GET_DONE_TASKS, projectId, tasks),
-
-	loadTaskSpecs: (
-		projectId: string,
-		taskIds: string[],
-	): Promise<IPCResult<TaskSpecContent[]>> =>
-		invokeIpc(IPC_CHANNELS.CHANGELOG_LOAD_TASK_SPECS, projectId, taskIds),
 
 	generateChangelog: (request: ChangelogGenerationRequest): void =>
 		sendIpc(IPC_CHANNELS.CHANGELOG_GENERATE, request),

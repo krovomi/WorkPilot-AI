@@ -85,4 +85,25 @@ describe("McpPinsSection", () => {
 		await waitFor(() => expect(api.getMcpPins).toHaveBeenCalled());
 		expect(container).toBeEmptyDOMElement();
 	});
+
+	it("says why the pins could not be read", async () => {
+		api.getMcpPins.mockResolvedValue({ success: false, error: "pins file unreadable" });
+		render(<McpPinsSection projectPath="/repo" />);
+		expect(await screen.findByRole("alert")).toHaveTextContent("pins file unreadable");
+	});
+
+	it("reads nothing without a project", () => {
+		const { container } = render(<McpPinsSection />);
+		expect(api.getMcpPins).not.toHaveBeenCalled();
+		expect(container).toBeEmptyDOMElement();
+	});
+
+	it("says why an approval failed, and keeps the server waiting", async () => {
+		api.approveMcpServer.mockResolvedValue({ success: false, error: "server unreachable" });
+		render(<McpPinsSection projectPath="/repo" />);
+		fireEvent.click(await screen.findByRole("button", { name: "Approve" }));
+		expect(await screen.findByRole("alert")).toHaveTextContent("server unreachable");
+		expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+	});
 });
+

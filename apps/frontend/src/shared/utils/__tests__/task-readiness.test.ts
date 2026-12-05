@@ -1,9 +1,29 @@
 import { describe, expect, it } from "vitest";
 import type { Task } from "../../types";
-import { isFirstStart, isShortCard, SHORT_CARD_CHARS } from "../task-readiness";
+import { cardBody, isFirstStart, isShortCard, SHORT_CARD_CHARS } from "../task-readiness";
 
 const card = (title: string, description: string, subtasks = 0) =>
 	({ title, description, subtasks: Array.from({ length: subtasks }, () => ({})) }) as Task;
+
+describe("cardBody", () => {
+	it("keeps what the card says besides a title it may repeat", () => {
+		expect(cardBody(card("Fix login", " Fix login "))).toBe("");
+		expect(cardBody({ title: "Fix login" } as Task)).toBe("");
+		expect(cardBody(card("Fix login", " The admin page only "))).toBe("The admin page only");
+	});
+
+	it("reads rich text without its tags", () => {
+		expect(cardBody(card("Fix login", "<p>Fix login</p>"))).toBe("");
+		expect(cardBody(card("Fix login", "<p>Only&nbsp;the  <b>admin</b></p><ul><li>page</li></ul><br>"))).toBe(
+			"Only the admin\npage",
+		);
+	});
+
+	it("does not take a long rich-text card for a short one, nor markup for words", () => {
+		expect(isShortCard(card("Fix login", `<p>${"<b>x</b>".repeat(40)}</p>`))).toBe(true);
+		expect(isShortCard(card("Fix login", `<p>${"x".repeat(SHORT_CARD_CHARS)}</p>`))).toBe(false);
+	});
+});
 
 describe("isShortCard", () => {
 	it("calls a card with only a title, or a short description, short", () => {

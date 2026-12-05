@@ -356,14 +356,6 @@ class ProjectAnalyzer:
         detector.detect_cloud_providers()
         self.profile.detected_stack.cloud_providers = detector.stack.cloud_providers
 
-    def _detect_code_quality_tools(self) -> None:
-        """Detect code quality tools (backward compatibility)."""
-        detector = StackDetector(self.project_dir)
-        detector.detect_code_quality_tools()
-        self.profile.detected_stack.code_quality_tools = (
-            detector.stack.code_quality_tools
-        )
-
     def _detect_version_managers(self) -> None:
         """Detect version managers (backward compatibility)."""
         detector = StackDetector(self.project_dir)

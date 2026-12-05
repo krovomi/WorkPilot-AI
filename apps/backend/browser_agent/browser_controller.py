@@ -170,28 +170,6 @@ class BrowserController:
         """Return captured console errors and warnings (capped at MAX)."""
         return list(self._console_errors)
 
-    async def clear_console_errors(self) -> None:
-        """Reset the captured console-error buffer."""
-        self._console_errors.clear()
-
-    async def get_page_html(self) -> str:
-        """Return the current page HTML content."""
-        if not self._page:
-            raise RuntimeError("Browser not launched. Call launch() first.")
-        return await self._page.content()
-
-    async def get_page_title(self) -> str:
-        """Return the current page title."""
-        if not self._page:
-            raise RuntimeError("Browser not launched. Call launch() first.")
-        return await self._page.title()
-
-    async def set_viewport(self, width: int, height: int) -> None:
-        """Set the browser viewport size."""
-        if not self._page:
-            raise RuntimeError("Browser not launched. Call launch() first.")
-        await self._page.set_viewport_size({"width": width, "height": height})
-
     async def close(self) -> None:
         """Close the browser and cleanup resources."""
         if self._page:

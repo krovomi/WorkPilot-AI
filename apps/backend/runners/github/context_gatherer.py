@@ -265,6 +265,38 @@ class PRContext:
         ).text
 
 
+def _cleaned_bodies(items: list[dict], source: str) -> list[dict]:
+    """Copies of GitHub comments or reviews with their ``body`` cleaned."""
+    cleaned = []
+    for item in items:
+        copy = dict(item)
+        if isinstance(copy.get("body"), str):
+            copy["body"] = clean_untrusted(
+                copy["body"], kind="comment", source=f"{source}:{copy.get('id', '')}"
+            ).text
+        cleaned.append(copy)
+    return cleaned
+
+
+def _cleaned_commits(commits: list[dict], source: str) -> list[dict]:
+    """Copies of GitHub commits with their message cleaned."""
+    cleaned = []
+    for item in commits:
+        copy = dict(item)
+        commit = copy.get("commit")
+        if isinstance(commit, dict) and isinstance(commit.get("message"), str):
+            copy["commit"] = {
+                **commit,
+                "message": clean_untrusted(
+                    commit["message"],
+                    kind="comment",
+                    source=f"{source}:commit:{str(copy.get('sha', ''))[:12]}",
+                ).text,
+            }
+        cleaned.append(copy)
+    return cleaned
+
+
 class PRContextGatherer:
     """Gathers all context needed for PR review BEFORE the AI starts."""
 
@@ -1080,6 +1112,17 @@ class FollowupContextGatherer:
                 )
         except Exception as e:
             safe_print(f"[Followup] Could not fetch merge status: {e}")
+
+        # Comments, reviews and commit messages are written by anyone who can
+        # comment on or push to the PR: cleaned here, once, before any
+        # follow-up prompt builder reads them (as AIBotComment and PRContext).
+        source = f"github:pr#{self.pr_number}"
+        commits = _cleaned_commits(commits, source)
+        contributor_comments = _cleaned_bodies(contributor_comments, source)
+        contributor_reviews = _cleaned_bodies(contributor_reviews, source)
+        ai_comments = _cleaned_bodies(ai_comments, source)
+        ai_reviews = _cleaned_bodies(ai_reviews, source)
+        pr_reviews = _cleaned_bodies(pr_reviews, source)
 
         return FollowupReviewContext(
             pr_number=self.pr_number,

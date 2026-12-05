@@ -116,12 +116,51 @@ describe("useGitHubPRs across projects", () => {
 		expect(listPRs).not.toHaveBeenCalledWith("workpilot");
 	});
 
+	it("drops the previous project's pull requests, or its failure, when they arrive after the switch", async () => {
+		let answerList: (value: unknown) => void = () => undefined;
+		let failConnection: (error: unknown) => void = () => undefined;
+		checkGitHubConnection.mockImplementation((projectId: string) => {
+			if (projectId === "late-fail") {
+				return new Promise((_resolve, reject) => {
+					failConnection = reject;
+				});
+			}
+			return Promise.resolve({ success: true, data: { connected: true, repoFullName: `acme/${projectId}` } });
+		});
+		listPRs.mockImplementation((projectId: string) =>
+			projectId === "workpilot"
+				? new Promise((resolve) => {
+						answerList = resolve;
+					})
+				: Promise.resolve({ prs: [pr(3, "Bump the SDK")], hasNextPage: false, endCursor: null }),
+		);
+
+		const { result, rerender } = renderHook(
+			({ projectId }: { projectId: string }) => useGitHubPRs(projectId, { isActive: true }),
+			{ initialProps: { projectId: "workpilot" } },
+		);
+		await waitFor(() => expect(listPRs).toHaveBeenCalledWith("workpilot"));
+		rerender({ projectId: "late-fail" });
+		await waitFor(() => expect(checkGitHubConnection).toHaveBeenCalledWith("late-fail"));
+		rerender({ projectId: "dotnet" });
+		await waitFor(() => expect(result.current.prs.map((p) => p.number)).toEqual([3]));
+
+		await act(async () => {
+			answerList({ prs: [pr(1185, "Browser agent")], hasNextPage: true, endCursor: "x" });
+			failConnection(new Error("socket closed"));
+		});
+		expect(result.current.prs.map((p) => p.number)).toEqual([3]);
+		expect(result.current.error).toBeNull();
+		expect(result.current.isConnected).toBe(true);
+	});
+
 	it("forgets the previous project's repository as soon as the project changes", async () => {
+		const noRemote = { status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] };
 		checkGitHubConnection.mockImplementation((projectId: string) =>
 			projectId === "workpilot"
 				? Promise.resolve({
 						success: true,
-						data: { connected: true, repoFullName: "krovomi/WorkPilot-AI" },
+						data: { connected: true, repoFullName: "krovomi/WorkPilot-AI", repoBinding: noRemote },
 					})
 				: new Promise(() => undefined),
 		);
@@ -133,11 +172,36 @@ describe("useGitHubPRs across projects", () => {
 			{ initialProps: { projectId: "workpilot" } },
 		);
 		await waitFor(() => expect(result.current.repoFullName).toBe("krovomi/WorkPilot-AI"));
+		expect(result.current.repoBinding).toEqual(noRemote);
 
 		rerender({ projectId: "dotnet" });
 
 		expect(result.current.repoFullName).toBeNull();
+		expect(result.current.repoBinding).toBeNull();
 		expect(result.current.prs).toEqual([]);
+	});
+
+	it("forgets the repository check when the connection check fails", async () => {
+		checkGitHubConnection
+			.mockResolvedValueOnce({
+				success: true,
+				data: {
+					connected: true,
+					repoFullName: "acme/site",
+					repoBinding: { status: "mismatch", saved: "acme/site", candidates: [] },
+				},
+			})
+			.mockResolvedValueOnce({ success: false, error: "offline" });
+		listPRs.mockResolvedValue({ prs: [], hasNextPage: false, endCursor: null });
+
+		const { result } = renderHook(() => useGitHubPRs("site", { isActive: true }));
+		await waitFor(() => expect(result.current.repoBinding?.status).toBe("mismatch"));
+
+		await act(async () => {
+			await result.current.refresh();
+		});
+		expect(result.current.repoBinding).toBeNull();
+		expect(result.current.error).toBe("offline");
 	});
 
 	it("loads nothing before a project is selected", async () => {

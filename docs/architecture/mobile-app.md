@@ -495,6 +495,33 @@ remettre tant que la durée de rétention court. Lire demande `insight.read`, ch
 `insight.write` ; un refus du serveur (limite atteinte, souvenir épinglé, délai passé) est dit dans
 la langue de l'app.
 
+## Les runs qu'un redémarrage du serveur a interrompus
+
+Une fois la session ouverte, `src/interrupted/InterruptedRunsGate.tsx` lit
+`GET /users/me/interrupted-runs` et, s'il y en a, ouvre la même invite que le bureau au lancement
+(`InterruptedRunsModal.tsx`) : le projet, le modèle, quand le serveur s'est arrêté, les étapes de la
+phase et l'endroit où elle repartira. Les runs de la personne sont cochés ; ceux d'un coéquipier
+(vus par un `owner` du projet) et ceux qui ne peuvent pas reprendre sont décochés. « Reprendre »
+appelle la route de reprise pour chaque run coché, « Plus tard » ou la fermeture met les autres de
+côté sur le serveur, donc le bureau ne les propose plus non plus. Un run refusé reste dans la liste
+avec la raison du serveur. Sur la carte, un run interrompu se lit « Interrompu ». Conception :
+[pause-resume.md](pause-resume.md).
+
+## Jira
+
+« Plus » → Jira (`projects/[projectId]/jira.tsx`, droit `integration.read`) montre les tickets
+du Jira du projet, lus par le serveur avec le jeton Jira de la personne
+(`shared_features/jira.py`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)),
+par pages (« Plus de tickets »). Les mots tapés filtrent d'abord ce qui est chargé, puis
+« Chercher dans Jira » les envoie à la recherche du bureau ; trois interrupteurs ajoutent mes
+tickets, le sprint en cours et les tickets ouverts. Chaque ticket montre son epic, son sprint
+prévu et ses points. On en coche jusqu'à 20 et « Importer » en fait des cartes (`task.write`) ; un ticket déjà sur le
+tableau ouvre sa carte. Sans jeton enregistré, l'écran le demande (avec l'e-mail Atlassian pour Jira
+Cloud, `jira_email`) et l'envoie une fois au serveur, comme « Jetons ». Un administrateur
+(`integration.write`) y règle le site, son type et la clé du projet ; les choix de retour vers
+Jira du bureau sont gardés tels quels. Un refus connu du serveur arrive avec son code
+(`{"detail": {"code"}}`, `ApiError.code`) et s'affiche par `errors.codes.*`.
+
 ## Ce qui vient
 
 - Le partage vers une carte sur iOS (l'extension d'`expo-sharing`, voir « Créer une carte »), et le partage d'images.

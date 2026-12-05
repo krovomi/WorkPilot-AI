@@ -159,8 +159,6 @@ export type GroupProjectRole = "viewer" | "member" | "owner";
 
 export interface ServerAdminAPI {
 	myPermissions: () => Promise<DataResult<MyPermissions>>;
-	getActiveOrg: () => Promise<DataResult<string | null>>;
-	setActiveOrg: (orgId: string | null) => Promise<DataResult<string | null>>;
 	switchOrg: (orgId: string) => Promise<DataResult<true>>;
 
 	permissions: () => Promise<DataResult<PermissionDescriptor[]>>;
@@ -223,9 +221,7 @@ export interface ServerAdminAPI {
 		orgId: string,
 		body: { name?: string; is_active?: boolean; disabled_permissions?: string[] },
 	) => Promise<DataResult<OrganizationSummary>>;
-	deleteOrg: (orgId: string) => Promise<DataResult<{ deleted: boolean }>>;
 
-	listUsers: () => Promise<DataResult<OrgMemberSummary[]>>;
 	deactivateUser: (userId: string) => Promise<DataResult<unknown>>;
 	activateUser: (userId: string) => Promise<DataResult<unknown>>;
 
@@ -252,8 +248,6 @@ export interface ServerAdminAPI {
 
 export const createServerAdminAPI = (): ServerAdminAPI => ({
 	myPermissions: () => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_MY_PERMISSIONS),
-	getActiveOrg: () => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_ACTIVE_ORG),
-	setActiveOrg: (orgId) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_SET_ACTIVE_ORG, orgId),
 	switchOrg: (orgId) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_SWITCH_ORG, orgId),
 
 	permissions: () => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_PERMISSIONS),
@@ -282,9 +276,7 @@ export const createServerAdminAPI = (): ServerAdminAPI => ({
 	listOrgs: () => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_LIST_ORGS),
 	createOrg: (body) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_CREATE_ORG, body),
 	updateOrg: (orgId, body) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_UPDATE_ORG, orgId, body),
-	deleteOrg: (orgId) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_DELETE_ORG, orgId),
 
-	listUsers: () => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_LIST_USERS),
 	deactivateUser: (userId) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_DEACTIVATE_USER, userId),
 	activateUser: (userId) => invokeIpc(IPC_CHANNELS.SERVER_ADMIN_ACTIVATE_USER, userId),
 

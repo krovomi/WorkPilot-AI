@@ -4,7 +4,6 @@ import type {
 	IdeationConfig,
 	IdeationGenerationStatus,
 	IdeationSession,
-	IdeationStatus,
 	IPCResult,
 	Task,
 } from "../../../shared/types";
@@ -26,11 +25,6 @@ export interface IdeationAPI {
 	generateIdeation: (projectId: string, config: IdeationConfig) => void;
 	refreshIdeation: (projectId: string, config: IdeationConfig) => void;
 	stopIdeation: (projectId: string) => Promise<IPCResult>;
-	updateIdeaStatus: (
-		projectId: string,
-		ideaId: string,
-		status: IdeationStatus,
-	) => Promise<IPCResult>;
 	convertIdeaToTask: (
 		projectId: string,
 		ideaId: string,
@@ -86,13 +80,6 @@ export const createIdeationAPI = (): IdeationAPI => ({
 
 	stopIdeation: (projectId: string): Promise<IPCResult> =>
 		invokeIpc(IPC_CHANNELS.IDEATION_STOP, projectId),
-
-	updateIdeaStatus: (
-		projectId: string,
-		ideaId: string,
-		status: IdeationStatus,
-	): Promise<IPCResult> =>
-		invokeIpc(IPC_CHANNELS.IDEATION_UPDATE_IDEA, projectId, ideaId, status),
 
 	convertIdeaToTask: (
 		projectId: string,

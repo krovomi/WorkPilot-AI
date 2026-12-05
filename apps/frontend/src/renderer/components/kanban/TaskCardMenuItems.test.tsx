@@ -49,12 +49,29 @@ describe("TaskCardMenuItems", () => {
 		expect(onUnflag).toHaveBeenCalled();
 	});
 
+	it("reads an imported card's Jira issue again", async () => {
+		const user = userEvent.setup();
+		const onRefreshFromJira = vi.fn();
+		renderItems({ onRefreshFromJira });
+		await user.click(screen.getByRole("menuitem", { name: "Refresh from Jira" }));
+		expect(onRefreshFromJira).toHaveBeenCalled();
+	});
+
 	it("opens the labels of a task from the edit group", async () => {
 		const user = userEvent.setup();
 		const onEditLabels = vi.fn();
 		renderItems({ onEditLabels, onDelete: vi.fn() });
 		await user.click(screen.getByRole("menuitem", { name: "Labels…" }));
 		expect(onEditLabels).toHaveBeenCalled();
+		expect(separators()).toBe(1);
+	});
+
+	it("links a task to a ticket from the edit group", async () => {
+		const user = userEvent.setup();
+		const onLinkTicket = vi.fn();
+		renderItems({ onLinkTicket, onDelete: vi.fn() });
+		await user.click(screen.getByRole("menuitem", { name: "Link to a ticket…" }));
+		expect(onLinkTicket).toHaveBeenCalled();
 		expect(separators()).toBe(1);
 	});
 

@@ -21,7 +21,8 @@
 		"emptyTitle": "Choisissez un fichier",
 		"emptyHint": "Cliquez sur un fichier à gauche ou saisissez son chemin en bas, puis « Vérifier ».",
 		"meta": "{{pct}} % documenté",
-		"symbols": "{{count}} symboles",
+		"symbols_one": "{{count}} symbole",
+		"symbols_other": "{{count}} symboles",
 		"line": "ligne {{line}}",
 		"existing": "Commentaire actuel",
 		"noExisting": "Aucun commentaire de doc au-dessus de ce symbole."
@@ -87,19 +88,10 @@
 	},
 	"agent": {
 		"phase": {
-			"idle": "Prêt",
-			"analyzing": "Analyse de la couverture documentaire…",
-			"generating": "Génération de la documentation…",
-			"updating": "Mise à jour de la documentation périmée…",
-			"complete": "Terminé",
-			"error": "Erreur"
+			"idle": "Prêt"
 		},
 		"docType": {
-			"readme": "README",
-			"api": "Documentation d'API",
-			"contribution": "Guide de contribution",
-			"docstrings": "Docstrings / JSDoc",
-			"diagrams": "Diagrammes de séquence"
+			"api": "Documentation d'API"
 		}
 	}
 }

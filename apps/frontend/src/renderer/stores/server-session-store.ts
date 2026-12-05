@@ -35,7 +35,6 @@ interface ServerSessionState {
 
 	initialize: () => Promise<void>;
 	openLoginScreen: () => void;
-	closeLoginScreen: () => void;
 	loginLocal: (
 		serverUrl: string,
 		email: string,
@@ -153,7 +152,6 @@ export const useServerSessionStore = create<ServerSessionState>((set, get) => {
 		},
 
 		openLoginScreen: () => set({ isLoginScreenOpen: true }),
-		closeLoginScreen: () => set({ isLoginScreenOpen: false }),
 
 		loginLocal: async (serverUrl, email, password) => {
 			const result = await window.electronAPI.serverAuth.loginLocal(

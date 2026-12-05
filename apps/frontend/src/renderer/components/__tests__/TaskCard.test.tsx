@@ -37,6 +37,7 @@ import { useAbandonRequestStore } from "../../stores/abandon-request-store";
 import { useFlagRequestStore } from "../../stores/flag-request-store";
 import { useKanbanBlockerStore } from "../../stores/kanban-blocker-store";
 import { useLabelRequestStore } from "../../stores/label-request-store";
+import { useTrackerLinkRequestStore } from "../../stores/tracker-link-request-store";
 import { useKanbanConflictStore } from "../../stores/kanban-conflict-store";
 import { useProjectStore } from "../../stores/project-store";
 import { useSmartEstimationStore } from "../../stores/smart-estimation-store";
@@ -255,7 +256,7 @@ describe("TaskCard — content", () => {
 		expect(
 			(await screen.findAllByText("Conflicts with: Other task")).length,
 		).toBeGreaterThan(0);
-		expect(screen.getAllByText("3 file(s) in common").length).toBeGreaterThan(0);
+		expect(screen.getAllByText("3 files in common").length).toBeGreaterThan(0);
 	});
 
 	it("explains the prerequisites that hold a queued card back", async () => {
@@ -455,6 +456,46 @@ describe("TaskCard — status badges", () => {
 		});
 		expect(screen.queryByText("Running")).not.toBeInTheDocument();
 		expect(screen.getByText("Coding")).toBeInTheDocument();
+	});
+
+	it("reads Interrupted, not the stale phase, on a build the app closed on", async () => {
+		const user = userEvent.setup();
+		renderCard({
+			task: makeTask({
+				status: "in_progress",
+				executionProgress: { phase: "coding", phaseProgress: 40 } as never,
+				metadata: {
+					paused: {
+						enabled: true,
+						reason: "app_shutdown",
+						paused_at: "2026-11-28T18:00:00.000Z",
+					},
+				} as never,
+			}),
+		});
+		expect(screen.getByText("Interrupted")).toBeInTheDocument();
+		expect(screen.queryByText("Coding")).not.toBeInTheDocument();
+		expect(screen.queryByText("Running")).not.toBeInTheDocument();
+		// Nothing runs: no Stop, a labelled Resume through the Reprendre path.
+		expect(screen.queryByRole("button", { name: "Stop" })).not.toBeInTheDocument();
+		await user.click(screen.getByTestId("task-interrupted-resume"));
+		await waitFor(() =>
+			expect(api.fn("invoke")).toHaveBeenCalledWith("TASK_RESUME", "task-1"),
+		);
+		await user.hover(screen.getByTestId("task-interrupted-badge"));
+		expect((await screen.findAllByText(/WorkPilot was closed while this build ran \(/))[0]).toBeInTheDocument();
+	});
+
+	it("tells a crash apart from a close in the Interrupted tooltip", async () => {
+		const user = userEvent.setup();
+		renderCard({
+			task: makeTask({
+				status: "ai_review",
+				metadata: { paused: { enabled: true, reason: "app_shutdown", crashed: true } } as never,
+			}),
+		});
+		await user.hover(screen.getByTestId("task-interrupted-badge"));
+		expect((await screen.findAllByText(/WorkPilot stopped without closing/))[0]).toBeInTheDocument();
 	});
 
 	it("names the running phase in the app's language", async () => {
@@ -787,6 +828,10 @@ describe("TaskCard — options menu", () => {
 		await user.click(await screen.findByRole("menuitem", { name: "Labels…" }));
 		expect(useLabelRequestStore.getState().taskId).toBe("task-1");
 		useLabelRequestStore.getState().close();
+		await openMenu();
+		await user.click(await screen.findByRole("menuitem", { name: "Link to a ticket…" }));
+		expect(useTrackerLinkRequestStore.getState().taskId).toBe("task-1");
+		useTrackerLinkRequestStore.getState().close();
 		unmount();
 		useFlagRequestStore.getState().close();
 		useAbandonRequestStore.getState().close();
@@ -812,6 +857,37 @@ describe("TaskCard — options menu", () => {
 				metadata: expect.objectContaining({ abandoned: false }),
 			}),
 		);
+	});
+
+	it("reads an imported card's Jira issue again from its menu", async () => {
+		const user = userEvent.setup();
+		api.restore();
+		api = installRendererApi({
+			getJiraIssuesByKey: vi.fn(async () => ({
+				success: true,
+				data: {
+					items: [{ id: "PROJ-7", title: "t", state: "Done", stateCategory: "done", workItemType: "Story", tags: [] }],
+					missing: [],
+				},
+			})),
+		});
+		renderCard({ task: makeTask({ metadata: { jiraIdentifier: "PROJ-7" } as never }) });
+		await user.click(screen.getByRole("button", { name: "Task actions" }));
+		await user.click(await screen.findByRole("menuitem", { name: "Refresh from Jira" }));
+		await waitFor(() =>
+			expect(api.fn("updateTask")).toHaveBeenCalledWith("task-1", {
+				metadata: expect.objectContaining({ jiraState: "Done", jiraStateCategory: "done" }),
+			}),
+		);
+		expect(api.fn("getJiraIssuesByKey")).toHaveBeenCalledWith("project-1", ["PROJ-7"]);
+	});
+
+	it("offers no Jira refresh on a card that is not from Jira", async () => {
+		const user = userEvent.setup();
+		renderCard({ task: makeTask() });
+		await user.click(screen.getByRole("button", { name: "Task actions" }));
+		await screen.findByRole("menuitem", { name: "Edit…" });
+		expect(screen.queryByRole("menuitem", { name: "Refresh from Jira" })).toBeNull();
 	});
 
 	it("pauses a running task from its menu", async () => {
@@ -989,6 +1065,26 @@ describe("TaskCard — re-render rules", () => {
 			await vi.advanceTimersByTimeAsync(61_000);
 		});
 		expect(api.fn("checkTaskRunning")).not.toHaveBeenCalled();
+	});
+
+	it("never reads a paused build as stuck: it has no process by design", async () => {
+		vi.useFakeTimers({ shouldAdvanceTime: true });
+		api = installRendererApi({
+			checkTaskRunning: vi.fn(async () => ({ success: true, data: false })),
+		});
+		renderCard({
+			task: makeTask({
+				id: "task-paused",
+				status: "in_progress",
+				metadata: { paused: { enabled: true, reason: "kill_switch" } } as never,
+			}),
+		});
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(61_000);
+		});
+		expect(api.fn("checkTaskRunning")).not.toHaveBeenCalled();
+		expect(screen.queryByText("Stuck")).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Recover/ })).not.toBeInTheDocument();
 	});
 
 	it("is not stuck when activity arrives while the process check is in flight", async () => {

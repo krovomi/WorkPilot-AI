@@ -38,7 +38,6 @@ class NotebookHandler:
         handler = NotebookHandler()
         nb = handler.parse(Path("analysis.ipynb"))
         issues = handler.analyze(nb)
-        script = handler.to_script(nb)
     """
 
     def parse(self, path: Path) -> ParsedNotebook:
@@ -92,30 +91,6 @@ class NotebookHandler:
 
         nb.issues = issues
         return issues
-
-    def to_script(self, nb: ParsedNotebook) -> str:
-        """Convert a notebook to a Python/script file."""
-        lines: list[str] = []
-        lines.append(f"# Converted from {nb.path}")
-        lines.append(f"# Kernel: {nb.kernel}\n")
-
-        for cell in nb.cells:
-            if cell.cell_type == CellType.MARKDOWN:
-                for line in cell.source.splitlines():
-                    lines.append(f"# {line}")
-                lines.append("")
-            elif cell.cell_type == CellType.CODE:
-                lines.append(cell.source)
-                lines.append("")
-
-        return "\n".join(lines)
-
-    def clear_outputs(self, nb: ParsedNotebook) -> ParsedNotebook:
-        """Return a copy of the notebook with all outputs cleared."""
-        for cell in nb.cells:
-            cell.outputs = []
-            cell.execution_count = None
-        return nb
 
     # ------------------------------------------------------------------
     # Analysis checks

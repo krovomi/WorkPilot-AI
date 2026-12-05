@@ -26,8 +26,6 @@ export const projectMock = {
 		error: "Not connected to a WorkPilot server",
 	}),
 
-	deleteServerProject: async () => ({ success: true }),
-
 	watchServerBoard: async () => ({ success: false }),
 
 	unwatchServerBoard: async () => ({ success: true }),

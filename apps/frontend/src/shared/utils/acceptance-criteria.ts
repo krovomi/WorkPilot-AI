@@ -175,20 +175,6 @@ export function stripAcceptanceCriteriaSection(html: string): string {
 }
 
 /**
- * Format an acceptance criteria list as a Markdown section appendable to
- * a task description. Returns an empty string if the list is empty so
- * callers can concatenate unconditionally.
- */
-export function formatAcceptanceCriteriaMarkdown(criteria: string[]): string {
-	if (!criteria || criteria.length === 0) return "";
-	const lines = ["", "## Acceptance Criteria", ""];
-	for (const criterion of criteria) {
-		lines.push(`- ${criterion}`);
-	}
-	return lines.join("\n");
-}
-
-/**
  * The acceptance criteria a description states in its own section.
  *
  * A task typed by hand — or imported from a tracker whose dedicated field was

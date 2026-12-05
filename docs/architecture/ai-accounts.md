@@ -2,7 +2,8 @@
 feature: Plusieurs comptes par provider IA
 summary: >-
   Plusieurs comptes par provider à clé API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta,
-  OpenRouter, Hugging Face, Cursor, Windsurf ; AWS : paire et région), clés chiffrées dans le main,
+  OpenRouter, Hugging Face, Cursor, Windsurf ; AWS : paire et région ; Azure : ressource), clés
+  chiffrées dans le main,
   un défaut par provider donné aux tâches ; Claude : ses profils OAuth ; Copilot, Codex CLI,
   Gemini CLI : un dossier par compte ; dépense et budget par compte ; en serveur, chacun les siens.
 ---
@@ -94,7 +95,11 @@ id court et imprimable) et le main cherche le compte dans son propre magasin.
   comptes qui ont une clé, l'actif marqué, un clic pour en faire le défaut. Claude garde sa liste
   de profils avec leur usage. Les pourcentages de Claude sont ceux du profil actif
   (`claude-profile/usage-profile.ts`), jamais du moins utilisé : un compte tout juste ajouté, sans
-  usage, trierait devant. Une connexion expirée y donne « reconnecter », pas « non mesuré ».
+  usage, trierait devant. Une connexion perdue y donne « reconnecter », pas « non mesuré », dans
+  tous les cas (`readClaudeUsage`) : plus de jeton, rafraîchissement refusé (le jeton expiré du
+  trousseau n'est alors pas renvoyé), ou jeton refusé par l'API d'usage (401/403). Le repli
+  `claude usage` tourne dans le dossier du compte (`CLAUDE_CONFIG_DIR`), sinon il lirait le compte
+  par défaut ; une sortie sans chiffre ne vaut pas 0 %.
 
 ## IPC
 
@@ -111,9 +116,7 @@ de modèles ou une raison courte (200 caractères), jamais le corps de la répon
 provider avec leur plan, jamais une clé ni un jeton : `team`, `enterprise`, `max`, `pro` pour un
 profil Claude (le `subscriptionType` que `claude-account-plan.ts` demande à Anthropic puis garde
 dans le profil), `api` pour un compte à clé, `unknown` sinon ; plus `isDefault` et `signedIn`.
-`hasClaudeOrganizationPlan()` dit si un compte Claude connecté est sur une organisation Team ou
-Enterprise : une feature réservée à ces plans s'allume d'elle-même dessus. Le renderer lit le même
-`subscriptionType` dans `getClaudeProfiles`.
+Le renderer lit le même `subscriptionType` dans `getClaudeProfiles`.
 
 ## Les comptes des outils CLI
 
@@ -199,8 +202,8 @@ première d'un provider devient son défaut, une par défaut au plus.
 | Route | Permission | Ce qu'elle fait |
 |---|---|---|
 | `GET /users/me/ai-accounts` | `settings.account.read` | les comptes (sans clé : `has_key`, dates), le défaut de chaque provider, les providers connus |
-| `POST /users/me/ai-accounts` | `settings.account.write` | ajoute un compte (`provider`, `name`, `key`) |
-| `PATCH /users/me/ai-accounts/{id}` | `settings.account.write` | renomme, remplace la clé, ou les deux |
+| `POST /users/me/ai-accounts` | `settings.account.write` | ajoute un compte (`provider`, `name`, `key` ; Azure OpenAI : `endpoint`, `deployments`) |
+| `PATCH /users/me/ai-accounts/{id}` | `settings.account.write` | renomme, remplace la clé, ou les deux (Azure : l'endpoint, avec une nouvelle clé, et les déploiements) |
 | `DELETE /users/me/ai-accounts/{id}` | `settings.account.write` | supprime ; un défaut supprimé n'est remplacé par aucun autre compte |
 | `PUT /users/me/ai-accounts/defaults/{provider}` | `settings.account.write` | `{"account_id": id}` ou `null` (retour aux identifiants du déploiement) |
 
@@ -214,7 +217,11 @@ première d'un provider devient son défaut, une par défaut au plus.
 - **Le run** (`run_manager._build_env`, donc aussi les jobs de `project_jobs`) reçoit la clé du
   défaut de chaque provider de la personne qui l'a lancé, à la place de celle du déploiement
   (`PROVIDER_ENV` : `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `MISTRAL_API_KEY`, `DEEPSEEK_API_KEY`,
-  `GROK_API_KEY`, `META_API_KEY`, `OPENROUTER_API_KEY`, `HUGGINGFACE_API_KEY` et `HF_TOKEN`). Un
+  `GROK_API_KEY`, `META_API_KEY`, `OPENROUTER_API_KEY`, `HUGGINGFACE_API_KEY` et `HF_TOKEN`,
+  `AZURE_OPENAI_API_KEY`). Un compte Azure OpenAI y ajoute son endpoint (`AZURE_OPENAI_BASE_URL`)
+  et ses déploiements (colonnes `endpoint` et `deployments`, révision `0052`) ; sans endpoint,
+  il ne donne rien au run. Le contrôle de l'endpoint est celui du bureau
+  (`azure_openai_provider.normalize_endpoint`), et un nouvel endpoint demande une nouvelle clé. Un
   provider sans défaut garde ce que l'opérateur a posé. `claude` prend un jeton longue durée de
   Claude Code (`claude setup-token`) dans `CLAUDE_CODE_OAUTH_TOKEN`, que `core.auth` lit en premier.
   Une clé que le coffre ne sait plus déchiffrer (clé maîtresse changée) laisse le run sur les
@@ -243,6 +250,19 @@ signe ses requêtes et Cursor ou Windsurf n'ont pas de point d'accès que la cl�
 d'interroger ; l'interface dit que la première tâche le dira. Le mode serveur garde sa propre liste
 de providers (`server/services/ai_accounts.py`), sans ces trois-là pour l'instant.
 
+## Azure OpenAI
+
+Un compte Azure OpenAI (`ENDPOINT_PROVIDERS`) nomme sa ressource et ses déploiements : l'endpoint
+est vérifié et ramené à `/openai/v1` (`normalizeAzureOpenAIEndpoint`, hôtes Azure OpenAI seuls),
+les déploiements filtrés (`parseAzureDeployments`). La clé est **liée à son endpoint** : changer
+l'endpoint d'un compte demande une nouvelle clé, sinon le main refuse. `hasKey` n'est vrai qu'avec
+un endpoint. Une tâche reçoit du compte par défaut, ou du compte épinglé, `AZURE_OPENAI_API_KEY`,
+`AZURE_OPENAI_BASE_URL` et les déploiements (`azure-account-env.ts`) ; un compte sans déploiement
+garde ceux de la page du provider. Le test (`azure-account-test.ts`) essaie la clé sur la
+ressource du compte et sonde son premier déploiement. Les listes de modèles offrent les
+déploiements du compte par défaut, puis ceux de la page et des autres comptes
+([azure-openai.md](azure-openai.md)).
+
 ## Pas encore
 
 Ollama (local) n'a pas de compte : il n'a pas de clé.
@@ -253,6 +273,7 @@ Ollama (local) n'a pas de compte : il n'a pas de clé.
 - `apps/frontend/src/main/ai-accounts/ai-accounts.ts` : le stockage.
 - `apps/frontend/src/main/ai-accounts/ai-account-key.ts` : la clé que reçoit un provider.
 - `apps/frontend/src/main/ai-accounts/account-env.ts` : les variables d'AWS, Cursor et Windsurf.
+- `apps/frontend/src/main/ai-accounts/azure-account-env.ts`, `azure-account-test.ts` : Azure OpenAI.
 - `apps/frontend/src/main/ai-accounts/login-specs.ts`, `login-accounts.ts` : les comptes des outils CLI.
 - `apps/backend/foundation/copilot_gh_env.py` : le dossier GitHub CLI du jeton de Copilot.
 - `apps/frontend/src/main/ipc-handlers/ai-accounts-handlers.ts` : l'IPC.

@@ -3,14 +3,22 @@
  * project at a time. It replaces the continuous-AI daemon: no second
  * process, no action outside the app — a rule only ever creates a card or
  * starts a PR review that stays a draft.
+ *
+ * Two clocks: every five minutes a pass reads every rule (the forges, the
+ * CI); every few seconds (Settings › Planner, `schedulerCheckSeconds`) a
+ * pass reads only the scheduled rules, which cost nothing but a look at the
+ * clock and the board, so a scheduled card appears on time and a chain moves
+ * on as soon as its card is done.
  */
 
 import type { BrowserWindow } from "electron";
 import { IPC_CHANNELS } from "../../shared/constants";
-import type { AutomationsEvent, Project } from "../../shared/types";
+import type { AutomationsEvent, Project, SchedulerStatus } from "../../shared/types";
+import { schedulerCheckSeconds } from "../../shared/utils/scheduler-settings";
 import type { AgentManager } from "../agent";
 import { appLog } from "../app-logger";
 import { readMergedProjectEnv } from "../ci-pipeline-service";
+import { getTaskControl } from "../ipc-handlers/task/execution-handlers";
 import { resolvePipelineProvider } from "../ci-pipeline-providers";
 import {
 	getGitHubConfig,
@@ -24,9 +32,11 @@ import {
 	normalizeProjectReference,
 } from "../ipc-handlers/gitlab/utils";
 import { projectStore } from "../project-store";
+import { readSettingsFile } from "../settings-utils";
 import { createAutomationCard, issueNumbersOnBoard } from "./cards";
+import { chainStepState, findCard } from "./chain-state";
 import { livePRReviews } from "./pr-review";
-import { type RunDeps, type RunSummary, runProjectAutomations } from "./run";
+import { type PassScope, type RunDeps, type RunSummary, runProjectAutomations } from "./run";
 import {
 	ciFailedEvents,
 	type GitHubSource,
@@ -126,6 +136,14 @@ export function liveDeps(
 				card.metadata,
 			);
 		},
+		cardState: (project, specId) =>
+			chainStepState(findCard(projectStore.getTasks(project.id), specId)),
+		async startWaitingCard(project, specId) {
+			const control = getTaskControl();
+			const started = control ? await control.start(specId) : false;
+			if (!started) throw new Error("The card could not start (is the app window open?)");
+			projectStore.invalidateTasksCache(project.id);
+		},
 		isCardOpen(project, specId) {
 			const task = projectStore
 				.getTasks(project.id)
@@ -138,63 +156,115 @@ export function liveDeps(
 	};
 }
 
+interface Pass {
+	scope: PassScope;
+	promise: Promise<RunSummary>;
+}
+
+/** The interval of the clock's pass, read from the settings each time it is armed. */
+function checkSecondsFromSettings(): number {
+	return schedulerCheckSeconds(readSettingsFile()?.schedulerCheckSeconds);
+}
+
 export class AutomationScheduler {
 	private timer: ReturnType<typeof setInterval> | null = null;
 	private firstPass: ReturnType<typeof setTimeout> | null = null;
-	private readonly passes = new Map<string, Promise<RunSummary>>();
+	private clock: ReturnType<typeof setTimeout> | null = null;
+	private nextCheckAt: number | null = null;
+	private lastCheckAt: number | null = null;
+	private readonly passes = new Map<string, Pass>();
 
 	constructor(
 		private readonly deps: RunDeps,
 		private readonly getMainWindow: () => BrowserWindow | null,
+		private readonly checkSeconds: () => number = checkSecondsFromSettings,
 	) {}
 
 	start(): void {
 		if (this.timer) return;
 		this.firstPass = setTimeout(() => void this.runAll(), FIRST_PASS_DELAY_MS);
 		this.timer = setInterval(() => void this.runAll(), PASS_INTERVAL_MS);
+		this.armClock();
 	}
 
 	stop(): void {
 		if (this.firstPass) clearTimeout(this.firstPass);
 		if (this.timer) clearInterval(this.timer);
+		if (this.clock) clearTimeout(this.clock);
 		this.firstPass = null;
 		this.timer = null;
+		this.clock = null;
+		this.nextCheckAt = null;
 	}
 
-	async runAll(): Promise<void> {
+	isRunning(): boolean {
+		return this.timer !== null;
+	}
+
+	status(): SchedulerStatus {
+		return {
+			running: this.isRunning(),
+			checkSeconds: this.checkSeconds(),
+			...(this.lastCheckAt !== null && { lastCheckAt: new Date(this.lastCheckAt).toISOString() }),
+			...(this.nextCheckAt !== null && { nextCheckAt: new Date(this.nextCheckAt).toISOString() }),
+		};
+	}
+
+	/** The next look at the clock; the interval is read again each time, so a new setting applies at once. */
+	private armClock(): void {
+		const delay = this.checkSeconds() * 1000;
+		this.nextCheckAt = Date.now() + delay;
+		this.clock = setTimeout(async () => {
+			this.lastCheckAt = Date.now();
+			await this.runAll("schedule");
+			if (this.timer) this.armClock();
+		}, delay);
+	}
+
+	async runAll(scope: PassScope = "all"): Promise<void> {
 		for (const project of projectStore.getProjects()) {
 			// A server project's rules run on the server, for the whole team.
 			if (project.remote || !project.autoBuildPath) continue;
-			if (!readRules(project).some((rule) => rule.enabled)) continue;
-			await this.run(project);
+			const rules = readRules(project).filter((rule) => rule.enabled);
+			if (!rules.some((rule) => scope === "all" || rule.trigger.type === "schedule")) continue;
+			await this.run(project, scope);
 		}
 	}
 
-	/** One pass for `project`; a pass already running is joined, not doubled. */
-	run(project: Project): Promise<RunSummary> {
+	/**
+	 * One pass for `project`. A pass already running is joined when it reads
+	 * at least what is asked; otherwise the new one follows it, never beside
+	 * it: two passes would each write the whole ledger.
+	 */
+	run(project: Project, scope: PassScope = "all"): Promise<RunSummary> {
 		// Never twice: the server runs a server project's rules.
 		if (project.remote) return Promise.resolve({ created: 0, reviews: 0, errors: 0 });
 		const running = this.passes.get(project.id);
-		if (running) return running;
-		const pass = runProjectAutomations(project, this.deps)
-			.then((summary) => {
-				if (summary.created > 0) projectStore.invalidateTasksCache(project.id);
-				if (summary.created > 0 || summary.reviews > 0 || summary.errors > 0) {
-					const event: AutomationsEvent = {
-						projectId: project.id,
-						created: summary.created,
-						reviews: summary.reviews,
-					};
-					this.getMainWindow()?.webContents.send(IPC_CHANNELS.AUTOMATIONS_EVENT, event);
-				}
-				return summary;
-			})
-			.catch((error) => {
-				appLog.warn(`[Automations] pass failed for ${project.name}:`, error);
-				return { created: 0, reviews: 0, errors: 1 };
-			})
-			.finally(() => this.passes.delete(project.id));
-		this.passes.set(project.id, pass);
-		return pass;
+		if (running && (running.scope === "all" || scope === "schedule")) return running.promise;
+		const pass = () =>
+			runProjectAutomations(project, this.deps, scope)
+				.then((summary) => {
+					if (summary.created > 0) projectStore.invalidateTasksCache(project.id);
+					if (summary.created > 0 || summary.reviews > 0 || summary.errors > 0) {
+						const event: AutomationsEvent = {
+							projectId: project.id,
+							created: summary.created,
+							reviews: summary.reviews,
+						};
+						this.getMainWindow()?.webContents.send(IPC_CHANNELS.AUTOMATIONS_EVENT, event);
+					}
+					return summary;
+				})
+				.catch((error) => {
+					appLog.warn(`[Automations] pass failed for ${project.name}:`, error);
+					return { created: 0, reviews: 0, errors: 1 };
+				});
+		const promise: Promise<RunSummary> = (running ? running.promise.then(pass) : pass()).finally(
+			() => {
+				if (this.passes.get(project.id)?.promise === promise) this.passes.delete(project.id);
+			},
+		);
+		this.passes.set(project.id, { scope, promise });
+		return promise;
 	}
 }

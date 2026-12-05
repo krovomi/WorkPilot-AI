@@ -26,16 +26,6 @@ export const integrationMock = {
 		data: { delivered: true },
 	}),
 
-	// WorkPilot AI Source Environment Operations
-	getSourceEnv: async () => ({
-		success: true,
-		data: {
-			hasClaudeToken: true,
-			envExists: true,
-			sourcePath: "/mock/auto-claude",
-		},
-	}),
-
 	updateSourceEnv: async () => ({
 		success: true,
 	}),
@@ -96,20 +86,9 @@ export const integrationMock = {
 		},
 	}),
 
-	// GitHub Integration Operations
-	getGitHubRepositories: async () => ({
-		success: true,
-		data: [],
-	}),
-
 	getGitHubIssues: async () => ({
 		success: true,
 		data: { issues: [], hasMore: false },
-	}),
-
-	getGitHubIssue: async () => ({
-		success: false,
-		error: "Not available in browser mock",
 	}),
 
 	checkGitHubConnection: async () => ({

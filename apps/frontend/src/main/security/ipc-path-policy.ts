@@ -26,7 +26,7 @@
 
 import type { IpcMain } from "electron";
 import { serverProjectAtPath } from "../server-projects";
-import { resolveInProject } from "./renderer-path";
+import { resolveCreatableDirInProject, resolveInProject } from "./renderer-path";
 
 /** Channel → positions (after the event) of its directory arguments. */
 export const DIRECTORY_ARGS: Readonly<Record<string, readonly number[]>> = {
@@ -100,20 +100,13 @@ export const DIRECTORY_ARGS: Readonly<Record<string, readonly number[]>> = {
 	"liveCompanion:getTakeovers": [0],
 	"liveCompanion:start": [0],
 	"selfHealing:bisect": [0],
-	"selfHealing:cancelOperation": [0],
 	"selfHealing:cicd:config": [0],
-	"selfHealing:cicd:disable": [0],
-	"selfHealing:cicd:enable": [0],
 	"selfHealing:dismissIncident": [0],
 	"selfHealing:getDashboard": [0],
-	"selfHealing:getFragility": [0],
 	"selfHealing:getIncidents": [0],
-	"selfHealing:getOperations": [0],
 	"selfHealing:proactive:config": [0],
 	"selfHealing:proactive:scan": [0],
 	"selfHealing:production:config": [0],
-	"selfHealing:production:connect": [0],
-	"selfHealing:production:disconnect": [0],
 	"selfHealing:retryIncident": [0],
 	"selfHealing:triggerFix": [0],
 	"shell:openTerminal": [0],
@@ -145,6 +138,24 @@ export const DIRECTORY_KEYS = [
 	"project_dir",
 ] as const;
 
+/**
+ * Channel → keys of its object argument that name a directory the backend
+ * reads or writes, besides `DIRECTORY_KEYS`. `existing` must be a directory
+ * of a registered project (or a picked folder); `creatable` may also be one
+ * still to be created there, its closest existing parent inside.
+ */
+export const DIRECTORY_OBJECT_KEYS: Readonly<
+	Record<string, Readonly<Record<string, "existing" | "creatable">>>
+> = {
+	"i18nScaler:reportFromDir": { localesDir: "existing" },
+	"i18nEditor:namespaces": { localesDir: "existing" },
+	"i18nEditor:namespace": { localesDir: "existing" },
+	"i18nEditor:mutate": { localesDir: "existing" },
+	"auditTrail:events": { storageDir: "creatable" },
+	"auditTrail:replay": { storageDir: "creatable" },
+	"auditTrail:verify": { storageDir: "creatable" },
+};
+
 export const PATH_REFUSED =
 	"This folder is not a registered project or a folder you picked";
 
@@ -175,8 +186,18 @@ export function argsAllowed(channel: string, args: readonly unknown[]): boolean 
 		if (value === undefined || value === null || value === "") continue;
 		if (!directoryAllowed(value)) return false;
 	}
+	const objectKeys = Object.entries(DIRECTORY_OBJECT_KEYS[channel] ?? {});
 	for (const value of args) {
 		if (!isPlainObject(value)) continue;
+		for (const [key, kind] of objectKeys) {
+			const dir = value[key];
+			if (dir === undefined || dir === null) continue;
+			const resolved =
+				kind === "creatable"
+					? resolveCreatableDirInProject(dir)
+					: resolveInProject(dir, "directory");
+			if (resolved === null) return false;
+		}
 		for (const key of DIRECTORY_KEYS) {
 			const dir = value[key];
 			if (dir === undefined || dir === null || dir === "") continue;

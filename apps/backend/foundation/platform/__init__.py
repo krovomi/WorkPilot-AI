@@ -85,11 +85,6 @@ def is_linux() -> bool:
     return platform.system() == "Linux"
 
 
-def is_unix() -> bool:
-    """Check if running on a Unix-like system (macOS or Linux)."""
-    return not is_windows()
-
-
 # ============================================================================
 # Path Configuration
 # ============================================================================
@@ -173,28 +168,6 @@ def get_binary_directories() -> dict[str, list[str]]:
     }
 
 
-def get_homebrew_path() -> str | None:
-    """
-    Get Homebrew binary directory (macOS only).
-
-    Returns:
-        Homebrew bin path or None if not on macOS.
-    """
-    if not is_macos():
-        return None
-
-    homebrew_paths = [
-        "/opt/homebrew/bin",  # Apple Silicon
-        HOMEBREW_INTEL_PATH,  # Intel
-    ]
-
-    for brew_path in homebrew_paths:
-        if os.path.exists(brew_path):
-            return brew_path
-
-    return homebrew_paths[0]  # Default to Apple Silicon
-
-
 # ============================================================================
 # Tool Detection
 # ============================================================================
@@ -252,115 +225,6 @@ def find_executable(name: str, additional_paths: list[str] | None = None) -> str
                     return exe_path
 
     return None
-
-
-def get_claude_detection_paths() -> list[str]:
-    """
-    Get platform-specific paths for Claude CLI detection.
-
-    Returns:
-        List of possible Claude CLI executable paths.
-    """
-    home_dir = Path.home()
-    paths = []
-
-    CLAUDE_EXECUTABLE = "claude.exe"
-
-    if is_windows():
-        paths.extend(
-            [
-                # Prioritize npm native install (~/.local/bin) for latest version
-                str(home_dir / LOCAL_DIR / "bin" / CLAUDE_EXECUTABLE),
-                # WinGet installation path (used for updates)
-                str(
-                    home_dir
-                    / "AppData"
-                    / "Local"
-                    / "Microsoft"
-                    / "WinGet"
-                    / "Packages"
-                    / "Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe"
-                    / CLAUDE_EXECUTABLE
-                ),
-                str(
-                    home_dir
-                    / "AppData"
-                    / "Local"
-                    / "Programs"
-                    / "claude"
-                    / CLAUDE_EXECUTABLE
-                ),
-                str(home_dir / "AppData" / "Roaming" / "npm" / "claude.cmd"),
-                rf"C:\Program Files\Claude\{CLAUDE_EXECUTABLE}",
-                rf"C:\Program Files (x86)\Claude\{CLAUDE_EXECUTABLE}",
-            ]
-        )
-    else:
-        paths.extend(
-            [
-                str(home_dir / LOCAL_DIR / "bin" / "claude"),
-                str(home_dir / "bin" / "claude"),
-            ]
-        )
-
-    # Add Homebrew path on macOS
-    if is_macos():
-        brew_path = get_homebrew_path()
-        if brew_path:
-            paths.append(os.path.join(brew_path, "claude"))
-
-    return paths
-
-
-def get_claude_detection_paths_structured() -> dict[str, list[str] | str]:
-    """
-    Get platform-specific paths for Claude CLI detection in structured format.
-
-    Returns a dict with categorized paths for different detection strategies:
-    - 'homebrew': Homebrew installation paths (macOS)
-    - 'platform': Platform-specific standard installation locations
-    - 'nvm_versions_dir': NVM versions directory path for scanning Node installations
-
-    This structured format allows callers to implement custom detection logic
-    for each category (e.g., iterating NVM version directories).
-
-    Returns:
-        Dict with 'homebrew', 'platform', and 'nvm_versions_dir' keys
-    """
-    home_dir = Path.home()
-
-    homebrew_paths = [
-        "/opt/homebrew/bin/claude",  # Apple Silicon
-        "/usr/local/bin/claude",  # Intel Mac
-    ]
-
-    if is_windows():
-        platform_paths = [
-            # Prioritize npm native install (~/.local/bin) for latest version
-            str(home_dir / LOCAL_DIR / "bin" / "claude.exe"),
-            # WinGet installation path (used for updates)
-            str(
-                home_dir
-                / "AppData/Local/Microsoft/WinGet/Packages/Anthropic.ClaudeCode_Microsoft.Winget.Source_8wekyb3d8bbwe/claude.exe"
-            ),
-            str(home_dir / "AppData/Local/Programs/claude/claude.exe"),
-            str(home_dir / "AppData/Roaming/npm/claude.cmd"),
-            r"C:\Program Files\Claude\claude.exe",
-            r"C:\Program Files (x86)\Claude\claude.exe",
-        ]
-    else:
-        platform_paths = [
-            str(home_dir / LOCAL_DIR / "bin" / "claude"),
-            str(home_dir / "bin" / "claude"),
-        ]
-
-    nvm_versions_dir = str(home_dir / ".nvm" / "versions" / "node")
-
-    return {
-        "homebrew": homebrew_paths,
-        "platform": platform_paths,
-        "nvm_versions_dir": nvm_versions_dir,
-    }
 
 
 def get_python_commands() -> list[list[str]]:
@@ -497,6 +361,19 @@ def build_windows_command(cli_path: str, args: list[str]) -> list[str]:
     return [cli_path] + args
 
 
+def windows_command_line(command: list[str]) -> list[str] | str:
+    """What to hand ``subprocess.Popen`` for a ``build_windows_command`` result.
+
+    Popen turns a list into one line with ``list2cmdline``, which escapes the
+    quotes of a ``cmd.exe /d /s /c "..."`` wrapper as backslash-quote, and
+    cmd.exe reads those literally: the ``.cmd``/``.bat`` never starts. That
+    wrapper goes as raw text; any other command stays a list.
+    """
+    if len(command) == 5 and command[1:4] == ["/d", "/s", "/c"]:
+        return subprocess.list2cmdline(command[:4]) + ' "' + command[4] + '"'
+    return command
+
+
 def split_command(command: str, cwd: str | Path | None = None) -> list[str]:
     """A command line as an argv list, without handing it to a shell.
 
@@ -536,27 +413,6 @@ def split_command(command: str, cwd: str | Path | None = None) -> list[str]:
 # ============================================================================
 # Environment Variables
 # ============================================================================
-
-
-def get_env_var(name: str, default: str | None = None) -> str | None:
-    """
-    Get environment variable value with case-insensitive support on Windows.
-
-    Args:
-        name: Environment variable name
-        default: Default value if not found
-
-    Returns:
-        Environment variable value or default
-    """
-    if is_windows():
-        # Case-insensitive lookup on Windows
-        for key, value in os.environ.items():
-            if key.lower() == name.lower():
-                return value
-        return default
-
-    return os.environ.get(name, default)
 
 
 # ============================================================================
@@ -620,18 +476,3 @@ def _windows_pid_is_running(pid: int) -> bool:  # pragma: no cover - Windows leg
 # ============================================================================
 # Platform Description
 # ============================================================================
-
-
-def get_platform_description() -> str:
-    """
-    Get a human-readable platform description.
-
-    Returns:
-        String like "Windows (AMD64)" or "macOS (arm64)"
-    """
-    os_name = {OS.WINDOWS: "Windows", OS.MACOS: "macOS", OS.LINUX: "Linux"}.get(
-        get_current_os(), platform.system()
-    )
-
-    arch = platform.machine()
-    return f"{os_name} ({arch})"

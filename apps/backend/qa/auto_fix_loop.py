@@ -38,6 +38,7 @@ from foundation.debug import (
     debug_warning,
 )
 from phase_config import get_phase_model, get_phase_thinking_budget
+from security.child_env import env_without_credentials
 from task_logger import LogPhase, get_task_logger
 
 from .auto_fix_metrics import record_auto_fix_run
@@ -378,6 +379,7 @@ class AutoFixLoop:
             proc = await asyncio.create_subprocess_shell(
                 test_cmd,
                 cwd=self.project_dir,
+                env=env_without_credentials(),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )

@@ -10,7 +10,8 @@ import "../../../shared/i18n";
 
 const resumeTask = vi.fn();
 vi.mock("../../stores/task-store", () => ({ resumeTask: (id: string) => resumeTask(id) }));
-vi.mock("../../hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+const toast = vi.fn();
+vi.mock("../../hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 
 import type { BudgetPauseDetail, Task } from "../../../shared/types";
 import { budgetPause, suggestedLimit, TaskBudgetPause } from "./TaskBudgetPause";
@@ -26,6 +27,7 @@ function task(reason: string | undefined, budget?: BudgetPauseDetail): Task {
 afterEach(() => {
 	vi.unstubAllGlobals();
 	resumeTask.mockReset();
+	toast.mockReset();
 });
 
 describe("TaskBudgetPause", () => {
@@ -47,6 +49,20 @@ describe("TaskBudgetPause", () => {
 		fireEvent.click(screen.getByRole("button", { name: /raise and resume/i }));
 		await waitFor(() => expect(resumeTask).toHaveBeenCalledWith("t1"));
 		expect(setTaskBudget).toHaveBeenCalledWith("p1", "t1", 8);
+	});
+
+	it("says so and does not resume when the new limit is not saved", async () => {
+		const setTaskBudget = vi.fn().mockResolvedValue({ success: false });
+		vi.stubGlobal("electronAPI", { setTaskBudget });
+		render(<TaskBudgetPause task={task("budget", { scope: "task", spentUsd: 4.2, limitUsd: 4 })} />);
+		fireEvent.click(screen.getByTestId("task-budget-pause"));
+		await screen.findByLabelText(/new limit/i);
+		fireEvent.click(screen.getByRole("button", { name: /raise and resume/i }));
+		await waitFor(() =>
+			expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" })),
+		);
+		expect(resumeTask).not.toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: /raise and resume/i })).toBeEnabled();
 	});
 
 	it("refuses a limit under what is already spent", async () => {

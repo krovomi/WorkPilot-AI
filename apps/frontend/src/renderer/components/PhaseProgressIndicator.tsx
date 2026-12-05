@@ -71,6 +71,11 @@ const PHASE_LABEL_KEYS: Record<ExecutionPhase, string> = {
 	failed: "execution.phases.failed",
 };
 
+/** The `tasks` key of an execution phase's label ("Planification", "Révision"…). */
+export function executionPhaseLabelKey(phase: ExecutionPhase): string {
+	return PHASE_LABEL_KEYS[phase] ?? PHASE_LABEL_KEYS.idle;
+}
+
 /**
  * Smart progress indicator that adapts based on execution phase:
  * - Planning/Validation: Shows animated activity bar with entry count

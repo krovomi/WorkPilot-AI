@@ -99,4 +99,61 @@ describe("the glab sign-in of the GitLab settings", () => {
 		fireEvent.change(screen.getByLabelText("forgeAccounts.picker.label"), { target: { value: "" } });
 		expect(updateEnvConfig).toHaveBeenCalledWith({ gitlabAccountId: "" });
 	});
+
+	it("saves the project typed with a saved account, and the instance typed without one", async () => {
+		const updateEnvConfig = vi.fn();
+		const props = {
+			updateEnvConfig,
+			showGitLabToken: false,
+			setShowGitLabToken: vi.fn(),
+			gitLabConnectionStatus: null,
+			isCheckingGitLab: false,
+		};
+		const { rerender } = render(
+			<GitLabIntegration
+				envConfig={{ gitlabEnabled: true, gitlabAccountId: "acct-1" } as ProjectEnvConfig}
+				{...props}
+			/>,
+		);
+		fireEvent.change(screen.getByDisplayValue(""), { target: { value: "acme/site" } });
+		expect(updateEnvConfig).toHaveBeenLastCalledWith({ gitlabProject: "acme/site" });
+
+		rerender(<GitLabIntegration envConfig={{ gitlabEnabled: true } as ProjectEnvConfig} {...props} />);
+		fireEvent.change(screen.getByDisplayValue("https://gitlab.com"), {
+			target: { value: "https://gitlab.acme.dev" },
+		});
+		expect(updateEnvConfig).toHaveBeenLastCalledWith({ gitlabInstanceUrl: "https://gitlab.acme.dev" });
+	});
+});
+
+describe("a GitLab project that is not the project's own", () => {
+	it("offers to clear a GitLab project saved where the project has no remote", async () => {
+		const getForgeBindings = vi.fn(async () => ({
+			success: true,
+			data: {
+				github: { status: "none", saved: null, candidates: [] },
+				gitlab: { status: "noRemote", saved: "acme/other", candidates: [] },
+				azureDevOps: { status: "none", saved: null, candidates: [] },
+			},
+		}));
+		Object.assign(globalThis.electronAPI, { getForgeBindings });
+		const updateEnvConfig = vi.fn();
+		render(
+			<GitLabIntegration
+				envConfig={
+					{ gitlabEnabled: true, gitlabAccountId: "acct-1", gitlabProject: "acme/other" } as ProjectEnvConfig
+				}
+				updateEnvConfig={updateEnvConfig}
+				showGitLabToken={false}
+				setShowGitLabToken={vi.fn()}
+				gitLabConnectionStatus={null}
+				isCheckingGitLab={false}
+				projectId="p1"
+			/>,
+		);
+
+		fireEvent.click(await screen.findByText("forgeBinding.clearSaved"));
+		expect(updateEnvConfig).toHaveBeenCalledWith({ gitlabProject: "" });
+		expect(getForgeBindings).toHaveBeenCalledWith("p1", expect.objectContaining({ gitlabProject: "acme/other" }));
+	});
 });

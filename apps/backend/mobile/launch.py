@@ -73,7 +73,10 @@ def is_png(path: Path) -> bool:
 
 
 def _run(
-    command: list[str] | str, cwd: Path | None = None, timeout: int = 300
+    command: list[str] | str,
+    cwd: Path | None = None,
+    timeout: int = 300,
+    env: dict[str, str] | None = None,
 ) -> tuple[int, str]:
     # A detected command is a string with no shell syntax: split it rather
     # than hand it to a shell.
@@ -82,6 +85,7 @@ def _run(
         completed = subprocess.run(  # noqa: S603 - commands from our own detector
             argv,
             cwd=str(cwd) if cwd else None,
+            env=env,
             timeout=timeout,
             check=False,
             capture_output=True,
@@ -132,14 +136,22 @@ def boot_device(device, timeout: int = BOOT_TIMEOUT) -> tuple[bool, str]:
 
 
 def build_and_run(
-    stack: MobileStack, platform: MobilePlatform, project_dir: Path
+    stack: MobileStack,
+    platform: MobilePlatform,
+    project_dir: Path,
+    *,
+    env: dict[str, str],
 ) -> tuple[bool, str]:
-    """The stack's own `run` command for ``platform``. ``(ok, output tail)``."""
+    """The stack's own `run` command for ``platform``. ``(ok, output tail)``.
+
+    ``env`` is the build's environment, built by the caller
+    (``security.child_env``): the command runs the project's own build.
+    """
     commands = stack.commands_for(platform)
     if not commands.run:
         return False, f"no run command known for {platform}"
     root = Path(stack.project_dir or project_dir)
-    code, out = _run(commands.run, cwd=root, timeout=BUILD_TIMEOUT)
+    code, out = _run(commands.run, cwd=root, timeout=BUILD_TIMEOUT, env=env)
     return code == 0, out[-6000:]
 
 

@@ -50,8 +50,8 @@ services:
       # (the image runs as the unprivileged user `workpilot`)
       # - ./git-ssh:/home/workpilot/.ssh:ro
     ports:
-      - "9000:9000"   # REST API
-      - "8765:8765"   # Streaming WebSocket
+      - "${WORKPILOT_BIND_ADDRESS:-0.0.0.0}:9000:9000"   # REST API
+      - "${WORKPILOT_BIND_ADDRESS:-0.0.0.0}:8765:8765"   # Streaming WebSocket
 
 volumes:
   pgdata:

@@ -3,18 +3,11 @@
  *
  * Singleton that manages terminal output buffers outside of React state.
  * This prevents React re-renders on every terminal output chunk.
- *
- * Inspired by VS Code's DisposableStore pattern.
  */
-
-interface Disposable {
-	dispose(): void;
-}
 
 class TerminalBufferManager {
 	private static instance: TerminalBufferManager;
 	private buffers = new Map<string, string>();
-	private disposables = new Map<string, Disposable[]>();
 	private readonly MAX_BUFFER_SIZE = 100_000; // 100KB per terminal
 
 	private constructor() {
@@ -91,83 +84,12 @@ class TerminalBufferManager {
 	}
 
 	/**
-	 * Register disposables for proper cleanup (VS Code pattern)
-	 */
-	registerDisposable(id: string, ...disposables: Disposable[]): void {
-		const existing = this.disposables.get(id) || [];
-		this.disposables.set(id, [...existing, ...disposables]);
-	}
-
-	/**
-	 * Full cleanup when terminal is destroyed
+	 * Drop a terminal's buffer when the terminal is destroyed
 	 */
 	dispose(id: string): void {
-		// Dispose all registered resources
-		const disposables = this.disposables.get(id);
-		if (disposables) {
-			for (const disposable of disposables) {
-				try {
-					disposable.dispose();
-				} catch (e) {
-					console.warn(
-						`[TerminalBufferManager] Error disposing resource for ${id}:`,
-						e,
-					);
-				}
-			}
-			this.disposables.delete(id);
-		}
-
-		// Remove buffer
 		this.buffers.delete(id);
 	}
 
-	/**
-	 * For session persistence - get all buffers
-	 */
-	getAll(): Map<string, string> {
-		return new Map(this.buffers);
-	}
-
-	/**
-	 * Get all terminal IDs with buffers
-	 */
-	getAllIds(): string[] {
-		return Array.from(this.buffers.keys());
-	}
-
-	/**
-	 * Get total memory usage across all buffers
-	 */
-	getTotalSize(): number {
-		let total = 0;
-		for (const buffer of this.buffers.values()) {
-			total += buffer.length;
-		}
-		return total;
-	}
-
-	/**
-	 * Get statistics for debugging
-	 */
-	getStats(): {
-		terminalCount: number;
-		totalSizeBytes: number;
-		maxBufferSize: number;
-		buffers: Array<{ id: string; sizeBytes: number }>;
-	} {
-		const buffers = Array.from(this.buffers.entries()).map(([id, buffer]) => ({
-			id,
-			sizeBytes: buffer.length,
-		}));
-
-		return {
-			terminalCount: this.buffers.size,
-			totalSizeBytes: this.getTotalSize(),
-			maxBufferSize: this.MAX_BUFFER_SIZE,
-			buffers,
-		};
-	}
 }
 
 // Export singleton instance

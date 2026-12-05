@@ -54,9 +54,6 @@ class Principal:
     def has_any(self, *permissions: str) -> bool:
         return any(self.has(p) for p in permissions)
 
-    def has_all(self, *permissions: str) -> bool:
-        return all(self.has(p) for p in permissions)
-
     def acting_for(self, project_id: str | None) -> str | None:
         """The approver whose approval this person holds on that project."""
         return next((by for pid, by in self.delegations if pid == project_id), None)

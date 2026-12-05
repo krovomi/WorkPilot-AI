@@ -26,7 +26,6 @@ runs once that gate has been passed.
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import json
 import logging
 import os
@@ -247,8 +246,7 @@ async def _run(
                 process.communicate(), timeout=STEP_TIMEOUT_S
             )
         except TimeoutError:
-            process.kill()
-            await process.wait()
+            await _stop(process)
             return (
                 None,
                 None,
@@ -261,6 +259,38 @@ async def _run(
         process.returncode,
         out.decode("utf-8", errors="replace") if out else "",
     )
+
+
+async def _stop(process) -> None:
+    """Kill a step that did not answer, with everything it started.
+
+    The step is a shell line: killing the shell alone left the command it
+    started running and holding the output pipe, so the run waited for that
+    command to end on its own and the timeout stopped nothing.
+    """
+    from foundation.platform import is_windows
+
+    if is_windows():
+        killer = await asyncio.create_subprocess_exec(
+            "taskkill",
+            "/PID",
+            str(process.pid),
+            "/T",
+            "/F",
+            stdin=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.DEVNULL,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        await killer.wait()
+    else:
+        import signal
+
+        try:
+            # `start_new_session`: the shell leads a group holding all it started.
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    await process.wait()
 
 
 # ---------------------------------------------------------------------------
@@ -483,11 +513,3 @@ async def run_execute_phase(resolved, ctx):
         detail=f"{state.detail} → {journal.name}",
         output_path=journal if journal.is_file() else None,
     )
-
-
-def procedure_digest(spec_dir: Path) -> str | None:
-    """The sha256 of the procedure on disk, for callers that compare."""
-    path = Path(spec_dir) / "workflow" / "procedure.md"
-    if not path.is_file():
-        return None
-    return hashlib.sha256(path.read_bytes()).hexdigest()

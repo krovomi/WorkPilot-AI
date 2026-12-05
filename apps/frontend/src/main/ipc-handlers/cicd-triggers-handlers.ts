@@ -34,6 +34,12 @@ import { getConfiguredPythonPath } from "../python-env-manager";
 import { IPC_CHANNELS } from "../../shared/constants/ipc";
 import { envWithoutCredentials } from "../utils/child-env";
 import { pythonRunnerEnv } from "../utils/python-runner-env";
+import {
+	SECRET_FOR_NEW_ADDRESS,
+	type SecretEndpoint,
+	secretKeptForNewAddress,
+} from "../utils/masked-secret";
+import { parseEnvFile } from "./utils";
 import { getAppLanguage } from "../app-language";
 import { notificationService } from "../notification-service";
 import {
@@ -184,10 +190,20 @@ function withAutoBuildPath(project: Project): Project {
 	return { ...project, autoBuildPath: project.autoBuildPath || ".workpilot" };
 }
 
+/** The CI/CD tokens and the address each is sent to (see `SecretEndpoint`). */
+export const CICD_SECRET_ENDPOINTS: readonly SecretEndpoint[] = [
+	{ secret: "CICD_JENKINS_TOKEN", endpoint: "CICD_JENKINS_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_MONITOR_PROMETHEUS_TOKEN", endpoint: "CICD_MONITOR_PROMETHEUS_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_MONITOR_GRAFANA_TOKEN", endpoint: "CICD_MONITOR_GRAFANA_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_ROLLBACK_FLAG_TOKEN", endpoint: "CICD_ROLLBACK_FLAG_URL" }, // pragma: allowlist secret (a key name)
+	{ secret: "CICD_ALERT_SMTP_PASSWORD", endpoint: "CICD_ALERT_SMTP_HOST" }, // pragma: allowlist secret (a key name)
+];
+
+/** Writes the update, or answers why not: a kept token never moves to a new address. */
 async function writeCicdConfig(
 	project: Project,
 	update: Record<string, string>,
-): Promise<void> {
+): Promise<string | null> {
 	const located = withAutoBuildPath(project);
 	const envPath = getProjectEnvPath(located) as string;
 	let current = "";
@@ -197,8 +213,13 @@ async function writeCicdConfig(
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
 	}
-	writeProjectEnvFile(envPath, applyEnvUpdate(current, update));
+	const next = applyEnvUpdate(current, update);
+	if (secretKeptForNewAddress(CICD_SECRET_ENDPOINTS, parseEnvFile(current), parseEnvFile(next))) {
+		return SECRET_FOR_NEW_ADDRESS;
+	}
+	writeProjectEnvFile(envPath, next);
 	await ensureProjectEnvIgnored(project.path, located.autoBuildPath as string);
+	return null;
 }
 
 async function runRunner(
@@ -246,7 +267,9 @@ function loadRuns(projectDir: string): object[] {
 	const logPath = getRunsLogPath(projectDir);
 	if (!fs.existsSync(logPath)) return [];
 	try {
-		return JSON.parse(fs.readFileSync(logPath, "utf-8"));
+		// A log that is not a list is no log: a trigger must still record its run.
+		const runs: unknown = JSON.parse(fs.readFileSync(logPath, "utf-8"));
+		return Array.isArray(runs) ? runs : [];
 	} catch {
 		return [];
 	}
@@ -513,8 +536,8 @@ export function registerCICDTriggersHandlers(): void {
 			if (!parsed.ok) return { success: false, error: parsed.error };
 			try {
 				// Encrypted in .workpilot/.env (0600 + banner without a keyring).
-				await writeCicdConfig(project, parsed.update);
-				return { success: true };
+				const refusal = await writeCicdConfig(project, parsed.update);
+				return refusal ? { success: false, error: refusal } : { success: true };
 			} catch (err) {
 				return { success: false, error: String(err) };
 			}

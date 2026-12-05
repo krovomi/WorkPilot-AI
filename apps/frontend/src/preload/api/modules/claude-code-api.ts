@@ -122,14 +122,6 @@ export interface ClaudeCodeAPI {
 	getClaudeCodeVersions: () => Promise<ClaudeCodeVersionsResult>;
 
 	/**
-	 * Install a specific version of Claude Code CLI
-	 * Opens the user's terminal with the install command for the specified version
-	 */
-	installClaudeCodeVersion: (
-		version: string,
-	) => Promise<ClaudeCodeInstallVersionResult>;
-
-	/**
 	 * Get all Claude CLI installations found on the system
 	 * Returns list of installations with paths, versions, and sources
 	 */
@@ -159,11 +151,6 @@ export const createClaudeCodeAPI = (): ClaudeCodeAPI => ({
 
 	getClaudeCodeVersions: (): Promise<ClaudeCodeVersionsResult> =>
 		invokeIpc(IPC_CHANNELS.CLAUDE_CODE_GET_VERSIONS),
-
-	installClaudeCodeVersion: (
-		version: string,
-	): Promise<ClaudeCodeInstallVersionResult> =>
-		invokeIpc(IPC_CHANNELS.CLAUDE_CODE_INSTALL_VERSION, version),
 
 	getClaudeCodeInstallations: (): Promise<ClaudeCodeInstallationsResult> =>
 		invokeIpc(IPC_CHANNELS.CLAUDE_CODE_GET_INSTALLATIONS),

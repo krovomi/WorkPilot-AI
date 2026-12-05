@@ -14,14 +14,11 @@ import {
 	unwatchWindowViews,
 	watchServerView,
 } from "../server-live-views";
-import { createServerProject, deleteServerProject } from "../server-projects";
+import { createServerProject, } from "../server-projects";
 
 export function registerServerProjectHandlers(): void {
 	ipcMain.handle(IPC_CHANNELS.SERVER_PROJECT_CREATE, async (_e, input: unknown) =>
 		createServerProject(input),
-	);
-	ipcMain.handle(IPC_CHANNELS.SERVER_PROJECT_DELETE, async (_e, projectId: unknown) =>
-		deleteServerProject(projectId),
 	);
 	// The updates go back to the window that asked, and stop when it closes.
 	ipcMain.handle(IPC_CHANNELS.SERVER_BOARD_WATCH, (event, projectId: unknown) => {

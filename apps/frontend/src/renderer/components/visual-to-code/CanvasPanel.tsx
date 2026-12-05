@@ -92,7 +92,9 @@ import {
 } from "../../lib/canvas-history";
 import { autoLayout } from "../../lib/canvas-layout";
 import { canvasThemeStyle } from "../../lib/canvas-themes";
+import { localFilePath } from "../../lib/local-file-path";
 import { genNodeId } from "../../lib/node-id";
+import { SOURCE_FILE_ACCEPT } from "../../lib/source-file-types";
 import {
 	addProject as registerProject,
 	useProjectStore,
@@ -482,7 +484,7 @@ export const CanvasPanel: React.FC = () => {
 			title: t("codeToVisualDone", "Diagramme généré !"),
 			description:
 				dropped > 0
-					? `${result.summary} — ${t("droppedEdges", "{{count}} connexion(s) ignorée(s)", { count: dropped })}`
+					? `${result.summary} — ${t("droppedEdges", { count: dropped })}`
 					: result.summary,
 		});
 	}, [pendingDiagram, consumePendingDiagram, setEdges, setNodes, t]);
@@ -523,11 +525,19 @@ export const CanvasPanel: React.FC = () => {
 			});
 			return;
 		}
+		const filePath = localFilePath(file);
+		if (!filePath) {
+			toast({
+				title: t("codeToVisualNoPath", "Fichier illisible"),
+				description: t("codeToVisualNoPathDesc", "Ce fichier n'a pas de chemin sur le disque."),
+				variant: "destructive",
+			});
+			return;
+		}
 		startRun("code-to-visual");
 		await globalThis.electronAPI.runVisualProgramming({
 			action: "code-to-visual",
-			// biome-ignore lint/suspicious/noExplicitAny: Electron's File carries `path`
-			filePath: (file as any).path || file.name,
+			filePath,
 		});
 	};
 
@@ -1342,7 +1352,7 @@ export const CanvasPanel: React.FC = () => {
 					type="file"
 					ref={codeToVisualInputRef}
 					style={{ display: "none" }}
-					accept=".js,.ts,.tsx,.jsx,.py,.cs,.java,.go,.rb,.vue,.svelte"
+					accept={SOURCE_FILE_ACCEPT}
 					onChange={handleCodeToVisual}
 				/>
 				<Button

@@ -1,0 +1,80 @@
+{
+	"trackers": {
+		"jira": "Jira",
+		"azure-devops": "Azure DevOps",
+		"github": "GitHub",
+		"gitlab": "GitLab",
+		"bitbucket": "Bitbucket"
+	},
+	"section": {
+		"title": "Tickets liés",
+		"empty": "Aucun ticket lié à cette tâche.",
+		"link": "Lier un ticket",
+		"change": "Changer",
+		"unlink": "Délier",
+		"open": "Ouvrir {{key}} dans {{tracker}}",
+		"imported": "Importé",
+		"commented": "Un commentaire dans {{tracker}} nomme cette tâche.",
+		"notCommented": "Rien dans {{tracker}} ne nomme encore cette tâche.",
+		"comment": "Le signaler dans {{tracker}}"
+	},
+	"dialog": {
+		"title": "Lier la tâche à un ticket",
+		"changeTitle": "Changer le ticket {{tracker}}",
+		"description": "La tâche garde son titre et sa description ; la carte affiche la clé du ticket.",
+		"tracker": "Tracker",
+		"key": "Clé, numéro ou adresse du ticket",
+		"keyHint": {
+			"jira": "Par exemple WP-12, ou l'adresse du ticket.",
+			"azure-devops": "Par exemple 12345, ou l'adresse du work item.",
+			"github": "Par exemple 42 ou #42, ou l'adresse de l'issue.",
+			"gitlab": "Par exemple 42 ou #42, ou l'adresse de l'issue.",
+			"bitbucket": "Par exemple 42 ou #42, ou l'adresse de l'issue."
+		},
+		"invalidKey": "Ce n'est pas une clé de ticket {{tracker}}.",
+		"check": "Vérifier",
+		"checking": "Lecture du ticket…",
+		"found": "{{key}} · {{state}}",
+		"alreadyLinked": "Ce ticket est déjà lié à la tâche « {{title}} ».",
+		"comment": "Écrire un commentaire sur le ticket pour qu'on y retrouve la tâche",
+		"commentPreview": "Le commentaire :",
+		"link": "Lier",
+		"linking": "Liaison…",
+		"cancel": "Annuler",
+		"noTracker": "Aucun tracker n'est configuré pour ce projet. Réglez Jira, Azure DevOps, GitHub ou GitLab dans les réglages du projet."
+	},
+	"unlink": {
+		"title": "Délier {{key}} ?",
+		"body": "La tâche ne sera plus liée au ticket {{tracker}}.",
+		"bodyComment": "La tâche ne sera plus liée au ticket {{tracker}}, et le commentaire écrit sur le ticket sera retiré.",
+		"confirm": "Délier",
+		"cancel": "Annuler"
+	},
+	"comment": {
+		"body": "Ce ticket est lié à la tâche WorkPilot « {{title}} » ({{taskId}}) du projet {{project}}. Pour la retrouver, cherchez {{key}} sur le tableau de WorkPilot."
+	},
+	"toast": {
+		"linked": "Tâche liée à {{key}}",
+		"linkedCommented": "Un commentaire sur le ticket nomme maintenant la tâche.",
+		"commentFailed": "La tâche est liée, mais le commentaire n'a pas pu être écrit : {{error}}",
+		"unlinked": "Tâche déliée de {{key}}",
+		"uncommentFailed": "La tâche est déliée, mais le commentaire n'a pas pu être retiré du ticket : {{error}}",
+		"failed": "Le lien n'a pas pu être fait",
+		"unlinkFailed": "Le ticket n'a pas pu être délié"
+	},
+	"menu": {
+		"link": "Lier à un ticket…"
+	},
+	"errors": {
+		"TRACKER_NOT_CONFIGURED": "Ce tracker n'est pas configuré pour ce projet.",
+		"TRACKER_NOT_SUPPORTED": "Ce tracker ne peut pas encore être lié depuis l'app.",
+		"TRACKER_INVALID_KEY": "Cette clé de ticket n'est pas valide.",
+		"TRACKER_TICKET_NOT_FOUND": "Aucun ticket ne porte ce numéro dans ce tracker, ou ce n'est pas une issue.",
+		"TRACKER_TASK_NOT_FOUND": "La tâche n'existe plus.",
+		"TRACKER_NOT_LINKED": "La tâche n'est pas liée à un ticket de ce tracker.",
+		"TRACKER_SAVE_FAILED": "La tâche n'a pas pu être enregistrée.",
+		"TRACKER_TOKEN_MISSING": "Ajoutez votre jeton pour ce tracker dans vos jetons sur le serveur.",
+		"TRACKER_FORBIDDEN": "Votre rôle sur le serveur, ou votre jeton sur le tracker, ne le permet pas.",
+		"TRACKER_UNREACHABLE": "Le tracker n'a pas répondu comme prévu. Réessayez plus tard."
+	}
+}

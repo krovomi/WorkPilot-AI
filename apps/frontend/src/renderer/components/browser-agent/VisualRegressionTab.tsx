@@ -1,5 +1,6 @@
 import { Bookmark, GitCompareArrows, ScanEye, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { useBrowserAgentStore } from "@/stores/browser-agent-store";
 import { formatAppDate } from "@/lib/date-format";
 import { Bar, CharterButton, Chip, EmptyStage, Panel, Section, type Tone } from "../charter";
@@ -12,7 +13,7 @@ const matchTone = (value: number): Tone => (value >= 95 ? "green" : value >= 85 
 
 /** Screenshots turned into baselines, then compared pixel by pixel. */
 export function VisualRegressionTab({ projectPath }: VisualRegressionTabProps) {
-	const { t } = useTranslation(["browserAgent"]);
+	const { t, i18n } = useTranslation(["browserAgent"]);
 	const {
 		baselines,
 		comparisons,
@@ -22,7 +23,18 @@ export function VisualRegressionTab({ projectPath }: VisualRegressionTabProps) {
 		setBaseline,
 		compareScreenshot,
 		deleteBaseline,
-	} = useBrowserAgentStore();
+	} = useBrowserAgentStore(
+		useShallow((s) => ({
+			baselines: s.baselines,
+			comparisons: s.comparisons,
+			screenshots: s.screenshots,
+			isComparing: s.isComparing,
+			isLoading: s.isLoading,
+			setBaseline: s.setBaseline,
+			compareScreenshot: s.compareScreenshot,
+			deleteBaseline: s.deleteBaseline,
+		})),
+	);
 
 	const handleSetBaseline = async (name: string) => {
 		const screenshot = screenshots.find((s) => s.name === name);
@@ -64,7 +76,7 @@ export function VisualRegressionTab({ projectPath }: VisualRegressionTabProps) {
 									</div>
 									<p className="wp-meta mt-1.5">
 										{t("browserAgent:regression.diffSummary", {
-											pixels: comparison.diffPixels.toLocaleString(),
+											pixels: comparison.diffPixels.toLocaleString(i18n.language),
 											threshold: comparison.threshold,
 										})}
 									</p>

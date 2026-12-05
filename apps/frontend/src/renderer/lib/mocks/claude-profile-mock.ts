@@ -91,10 +91,6 @@ export const claudeProfileMock = {
 		/* noop */
 	},
 
-	onProactiveSwapNotification: () => () => {
-		/* noop */
-	},
-
 	// Returns terminal config for embedded authentication
 	authenticateClaudeProfile: async (profileId: string) => ({
 		success: true,

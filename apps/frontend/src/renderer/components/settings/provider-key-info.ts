@@ -9,6 +9,7 @@ import type { APIProfile } from "@shared/types/profile";
 import { detectProvider } from "@shared/utils/provider-detection";
 import type { ProviderCardData } from "./CleanProviderCard";
 import { gatewayMap } from "@shared/constants/gateway-providers";
+import { AZURE_OPENAI_ID, AZURE_OPENAI_SETTINGS } from "@shared/constants/azure-openai";
 
 type KeyInfo = NonNullable<ProviderCardData["realApiKeyInfo"]>;
 
@@ -26,7 +27,7 @@ const SETTINGS_KEY: Readonly<Record<string, string>> = {
 	windsurf: "globalWindsurfApiKey",
 	cursor: "globalCursorApiKey",
 	aws: "globalAWSApiKey",
-	"azure-openai": "globalOpenAIApiKey",
+	[AZURE_OPENAI_ID]: AZURE_OPENAI_SETTINGS.apiKey,
 };
 
 /** How the registry says a provider signs in. */

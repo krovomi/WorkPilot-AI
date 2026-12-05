@@ -455,20 +455,6 @@ class RateLimiter:
             operation_name=operation_name,
         )
 
-    def check_cost_available(self) -> tuple[bool, str]:
-        """
-        Check if cost budget is available.
-
-        Returns:
-            (available, message) tuple
-        """
-        remaining = self.cost_tracker.remaining_budget()
-
-        if remaining > 0:
-            return True, f"${remaining:.2f} budget remaining"
-
-        return False, f"Cost budget exceeded (${self.cost_tracker.total_cost:.2f})"
-
     def record_github_error(self) -> None:
         """Record a GitHub API error."""
         self.github_errors += 1
@@ -647,28 +633,3 @@ def rate_limited(
             return sync_wrapper  # type: ignore
 
     return decorator
-
-
-# Convenience function for pre-flight checks
-async def check_rate_limit(operation_type: str = "github") -> None:
-    """
-    Pre-flight rate limit check.
-
-    Args:
-        operation_type: Type of operation to check
-
-    Raises:
-        RateLimitExceeded: If rate limit would be exceeded
-        CostLimitExceeded: If cost budget would be exceeded
-    """
-    limiter = RateLimiter.get_instance()
-
-    if operation_type == "github":
-        available, msg = limiter.check_github_available()
-        if not available:
-            raise RateLimitExceeded(f"GitHub API not available: {msg}")
-
-    elif operation_type == "cost":
-        available, msg = limiter.check_cost_available()
-        if not available:
-            raise CostLimitExceeded(f"Cost budget exceeded: {msg}")

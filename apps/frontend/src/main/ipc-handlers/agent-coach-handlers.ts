@@ -126,7 +126,7 @@ export function registerAgentCoachHandlers(): void {
 
 			return new Promise((resolve, reject) => {
 				child.on("close", (code) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					if (code === 0 && result) {
 						broadcast(IPC_CHANNELS.AGENT_COACH_RESULT, result);
 						resolve(result);
@@ -139,7 +139,7 @@ export function registerAgentCoachHandlers(): void {
 				});
 
 				child.on("error", (err) => {
-					currentProcess = null;
+					if (currentProcess === child) currentProcess = null;
 					const message = `Failed to start agent coach runner: ${err.message}`;
 					broadcast(IPC_CHANNELS.AGENT_COACH_ERROR, message);
 					reject(new Error(message));

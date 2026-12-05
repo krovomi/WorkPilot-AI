@@ -484,6 +484,12 @@ describe("generational tests", () => {
 		mock("compareGeneration").mockRejectedValue(new Error("x"));
 		await gen().compare("/p", "g1", "r");
 		expect(gen()).toMatchObject({ phase: "error", error: "x", regression: null });
+		mock("compareGeneration").mockResolvedValue({ success: false });
+		await gen().compare("/p", "g1", "r");
+		expect(gen()).toMatchObject({ phase: "error", error: "Backend error", running: null });
+		mock("compareGeneration").mockResolvedValue({ success: false, error: "no baseline g1" });
+		await gen().compare("/p", "g1", "r");
+		expect(gen()).toMatchObject({ phase: "error", error: "no baseline g1" });
 	});
 
 	it("runs the suite to capture, then rereads the list", async () => {

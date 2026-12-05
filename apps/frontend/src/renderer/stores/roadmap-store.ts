@@ -61,13 +61,8 @@ interface RoadmapState {
 		featureId: string,
 		status: RoadmapFeatureStatus,
 	) => void;
-	markFeatureDoneBySpecId: (specId: string) => void;
 	updateFeatureLinkedSpec: (featureId: string, specId: string) => void;
 	deleteFeature: (featureId: string) => void;
-	clearRoadmap: () => void;
-	// Drag-and-drop actions
-	reorderFeatures: (phaseId: string, featureIds: string[]) => void;
-	updateFeaturePhase: (featureId: string, newPhaseId: string) => void;
 	addFeature: (feature: Omit<RoadmapFeature, "id">) => string;
 }
 
@@ -135,26 +130,6 @@ export const useRoadmapStore = create<RoadmapState>((set) => ({
 			};
 		}),
 
-	// Mark feature as done when its linked task completes
-	markFeatureDoneBySpecId: (specId: string) =>
-		set((state) => {
-			if (!state.roadmap) return state;
-
-			const updatedFeatures = state.roadmap.features.map((feature) =>
-				feature.linkedSpecId === specId
-					? { ...feature, status: "done" as RoadmapFeatureStatus }
-					: feature,
-			);
-
-			return {
-				roadmap: {
-					...state.roadmap,
-					features: updatedFeatures,
-					updatedAt: new Date(),
-				},
-			};
-		}),
-
 	updateFeatureLinkedSpec: (featureId, specId) =>
 		set((state) => {
 			if (!state.roadmap) return state;
@@ -184,61 +159,6 @@ export const useRoadmapStore = create<RoadmapState>((set) => ({
 
 			const updatedFeatures = state.roadmap.features.filter(
 				(feature) => feature.id !== featureId,
-			);
-
-			return {
-				roadmap: {
-					...state.roadmap,
-					features: updatedFeatures,
-					updatedAt: new Date(),
-				},
-			};
-		}),
-
-	clearRoadmap: () =>
-		set({
-			roadmap: null,
-			competitorAnalysis: null,
-			generationStatus: initialGenerationStatus,
-			currentProjectId: null,
-		}),
-
-	// Reorder features within a phase
-	reorderFeatures: (phaseId, featureIds) =>
-		set((state) => {
-			if (!state.roadmap) return state;
-
-			// Get features for this phase in the new order
-			const phaseFeatures = featureIds
-				.map((id) => state.roadmap?.features.find((f) => f.id === id))
-				.filter((f): f is RoadmapFeature => f !== undefined);
-
-			// Get features from other phases (unchanged)
-			const otherFeatures = state.roadmap.features.filter(
-				(f) => f.phaseId !== phaseId,
-			);
-
-			// Combine: other phases first, then reordered phase features
-			const updatedFeatures = [...otherFeatures, ...phaseFeatures];
-
-			return {
-				roadmap: {
-					...state.roadmap,
-					features: updatedFeatures,
-					updatedAt: new Date(),
-				},
-			};
-		}),
-
-	// Move a feature to a different phase
-	updateFeaturePhase: (featureId, newPhaseId) =>
-		set((state) => {
-			if (!state.roadmap) return state;
-
-			const updatedFeatures = state.roadmap.features.map((feature) =>
-				feature.id === featureId
-					? { ...feature, phaseId: newPhaseId }
-					: feature,
 			);
 
 			return {
@@ -439,14 +359,6 @@ export function getFeaturesByPhase(
 ): RoadmapFeature[] {
 	if (!roadmap) return [];
 	return roadmap.features.filter((f) => f.phaseId === phaseId);
-}
-
-export function getFeaturesByPriority(
-	roadmap: Roadmap | null,
-	priority: string,
-): RoadmapFeature[] {
-	if (!roadmap) return [];
-	return roadmap.features.filter((f) => f.priority === priority);
 }
 
 export function getFeatureStats(roadmap: Roadmap | null): {

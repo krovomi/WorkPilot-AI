@@ -141,3 +141,26 @@ it("keeps the tabs outside the scrolling area", () => {
 	expect(screen.getByRole("tablist").closest("[data-radix-scroll-area-viewport]")).toBeNull();
 	expect(screen.getByText("the description").closest("[data-radix-scroll-area-viewport]")).not.toBeNull();
 });
+
+it("says what a running task is doing at the top of Progress, and leads to its tabs", () => {
+	const onOpenLogs = vi.fn();
+	const onOpenSubtasks = vi.fn();
+	render(
+		<TaskOverview
+			task={{ ...task, status: "in_progress", subtasks: [] } as unknown as Task}
+			activity="Add the login form"
+			onOpenLogs={onOpenLogs}
+			onOpenSubtasks={onOpenSubtasks}
+		/>,
+	);
+	const progress = panel("Progress");
+	const slots = [...progress.querySelectorAll("[data-panel-card]")]
+		.filter((slot) => !slot.hasAttribute("hidden"))
+		.map((slot) => slot.getAttribute("data-panel-card"));
+	expect(slots).toEqual(["live", "task", "goal"]);
+	expect(within(progress).getByText("Add the login form")).toBeInTheDocument();
+	fireEvent.click(within(progress).getByRole("button", { name: "View logs" }));
+	fireEvent.click(within(progress).getByRole("button", { name: "Guide the agent" }));
+	expect(onOpenLogs).toHaveBeenCalledOnce();
+	expect(onOpenSubtasks).toHaveBeenCalledOnce();
+});

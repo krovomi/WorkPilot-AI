@@ -1,6 +1,7 @@
 import { Stack } from "expo-router";
 import { useTranslation } from "react-i18next";
 import { LockGate } from "../../auth/LockGate";
+import { InterruptedRunsGate } from "../../interrupted/InterruptedRunsGate";
 import { PushBridge } from "../../push/PushBridge";
 import { PageActivityBridge } from "../../usage/PageActivityBridge";
 import { UsageNoticeGate } from "../../usage/UsageNoticeGate";
@@ -14,6 +15,7 @@ export default function SignedInLayout() {
 			<PushBridge />
 			<PageActivityBridge />
 			<UsageNoticeGate />
+			<InterruptedRunsGate />
 			<Stack
 				screenOptions={{
 					headerStyle: { backgroundColor: theme.surface },
@@ -36,6 +38,7 @@ export default function SignedInLayout() {
 				<Stack.Screen name="projects/[projectId]/cards/[cardId]" options={{ title: "" }} />
 				<Stack.Screen name="projects/[projectId]/cards/[cardId]/logs" options={{ title: "" }} />
 				<Stack.Screen name="projects/[projectId]/cards/[cardId]/files" options={{ title: "" }} />
+				<Stack.Screen name="projects/[projectId]/cards/[cardId]/captures" options={{ title: "" }} />
 				<Stack.Screen name="projects/[projectId]/insights/[sessionId]" options={{ title: "" }} />
 				<Stack.Screen name="projects/[projectId]/roadmap" options={{ title: t("features.roadmap") }} />
 				<Stack.Screen name="projects/[projectId]/ideas" options={{ title: t("features.ideas") }} />
@@ -60,6 +63,7 @@ export default function SignedInLayout() {
 				<Stack.Screen name="admin/audit" options={{ title: t("admin.audit.title") }} />
 				<Stack.Screen name="projects/[projectId]/governance" options={{ title: t("features.governance") }} />
 				<Stack.Screen name="projects/[projectId]/waves" options={{ title: t("features.waves") }} />
+				<Stack.Screen name="projects/[projectId]/jira" options={{ title: t("features.jira") }} />
 				<Stack.Screen name="projects/[projectId]/sessions" options={{ title: t("dashboard.sessions") }} />
 				<Stack.Screen name="projects/[projectId]/analyses/index" options={{ title: t("dashboard.analyses") }} />
 				<Stack.Screen name="projects/[projectId]/analyses/[kind]" options={{ title: "" }} />

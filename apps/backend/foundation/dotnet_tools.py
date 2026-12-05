@@ -12,16 +12,10 @@ from __future__ import annotations
 
 import shutil
 import subprocess
-import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-try:
-    from foundation.platform import is_windows as _is_windows
-except ImportError:
-
-    def _is_windows() -> bool:  # type: ignore[misc]
-        return sys.platform == "win32"
+from foundation.platform import is_windows as _is_windows
 
 
 @dataclass
@@ -80,10 +74,9 @@ def _find_msbuild_via_vswhere() -> str | None:
             ]
         )
         if output:
-            # vswhere may return multiple lines; take the last (highest version)
-            candidates = [line.strip() for line in output.splitlines() if line.strip()]
-            if candidates:
-                return candidates[-1]
+            # vswhere may return multiple lines; take the last (highest version).
+            # `output` is stripped and not empty, so one line at least is not blank.
+            return [line.strip() for line in output.splitlines() if line.strip()][-1]
     return None
 
 
@@ -116,7 +109,7 @@ def _find_dotnet() -> str | None:
     """Return dotnet executable path: prefer PATH, then known locations."""
     if shutil.which("dotnet"):
         return "dotnet"
-    if sys.platform == "win32":
+    if _is_windows():
         candidates = [
             r"C:\Program Files\dotnet\dotnet.exe",
             r"C:\Program Files (x86)\dotnet\dotnet.exe",
@@ -132,6 +125,24 @@ def detect_dotnet_project(project_dir: Path) -> bool:
     for pattern in ("**/*.csproj", "**/*.vbproj", "**/*.fsproj", "*.sln"):
         if any(project_dir.glob(pattern)):
             return True
+    return False
+
+
+def _references_ebp_assemblies(project_dir: Path) -> bool:
+    """True when a project file references an ``EBP.*`` assembly.
+
+    Those assemblies ship only with the vendor's Visual Studio setup, never as
+    NuGet packages, so ``dotnet build`` outside it reports errors that are not
+    the agent's. Other .NET projects get no word about them.
+    """
+    for pattern in ("**/*.csproj", "**/*.vbproj", "**/*.fsproj"):
+        for project in project_dir.glob(pattern):
+            try:
+                text = project.read_text(encoding="utf-8", errors="replace")
+            except OSError:
+                continue
+            if 'include="ebp.' in text.lower():
+                return True
     return False
 
 
@@ -294,8 +305,8 @@ def generate_dotnet_env_section(project_dir: Path) -> str:
             "### Step 2 — Build\n"
             f"```cmd\n{dotnet} build <path\\to\\project.csproj> --no-dependencies -c Debug\n```\n"
             "The `--no-dependencies` flag builds only the specific project without recompiling "
-            "all dependency projects — essential for EBP projects where dependency projects "
-            "may have pre-existing errors in the dotnet SDK context.\n"
+            "all dependency projects, which may have pre-existing errors in the dotnet SDK "
+            "context.\n"
         )
         if info.is_windows and info.msbuild_exe:
             q = f'"{info.msbuild_exe}"'
@@ -307,6 +318,9 @@ def generate_dotnet_env_section(project_dir: Path) -> str:
         lines.append(
             "```cmd\n# dotnet CLI not found — install .NET SDK from https://dot.net\n```\n"
         )
+
+    if not _references_ebp_assemblies(project_dir):
+        return "\n".join(lines)
 
     lines.append(
         "---\n"

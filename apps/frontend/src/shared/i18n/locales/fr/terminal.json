@@ -10,8 +10,7 @@
 		"resumeAllSessions": "Reprendre Tout"
 	},
 	"auth": {
-		"terminalTitle": "Auth: {{profileName}}",
-		"maxTerminalsReached": "Impossible d'ouvrir le terminal d'auth: nombre maximum de terminaux atteint. Fermez un terminal d'abord."
+		"terminalTitle": "Auth: {{profileName}}"
 	},
 	"worktree": {
 		"create": "Arbre de travail",
@@ -36,8 +35,8 @@
 		"useProjectDefault": "Utiliser la valeur par defaut du projet ({{branch}})",
 		"baseBranchHelp": "La branche a partir de laquelle creer l'arbre de travail",
 		"openInIDE": "Ouvrir dans IDE",
-		"maxReached": "Maximum de 12 terminaux d'arbres de travail atteint",
-		"alreadyExists": "Un arbre de travail avec ce nom existe deja",
+		"openInIDEFailed": "Impossible d'ouvrir l'IDE",
+		"openInIDEFailedDescription": "L'IDE n'a pas démarré pour ce worktree.",
 		"searchPlaceholder": "Rechercher des arbres de travail...",
 		"noResults": "Aucun arbre de travail trouvé",
 		"deleteTitle": "Supprimer l'arbre de travail?",

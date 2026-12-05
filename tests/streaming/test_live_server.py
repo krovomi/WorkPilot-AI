@@ -394,6 +394,67 @@ class TestServerModeHelpers:
         assert ws.sent[-1]["event_type"] == "session_confirmed"
 
 
+class TestGrantRecheck:
+    def test_only_a_person_connection_is_checked_again(self):
+        held = ws_server.StreamingWebSocketServer._held_by_person
+        assert held({"claims": {"sub": "user-1"}})
+        assert not held({"claims": {"sub": "service:agent"}})
+        assert not held({"claims": None})
+        assert not held({})
+
+    async def test_a_channel_its_person_lost_is_closed(self, monkeypatch):
+        server = ws_server.StreamingWebSocketServer()
+        monkeypatch.setattr(ws_server, "GRANT_RECHECK_SECONDS", 0)
+        grants = [SimpleNamespace(can_interact=False), None]
+
+        async def ask(_ctx, channel):
+            assert channel == "project:1"
+            return grants.pop(0)
+
+        class Socket:
+            closed: tuple | None = None
+
+            async def close(self, code, reason):
+                self.closed = (code, reason)
+
+        monkeypatch.setattr(server, "_authorize_channel", ask)
+        ws = Socket()
+        ctx = {"session_id": "project:1", "claims": {"sub": "user-1"}}
+
+        await asyncio.wait_for(server._recheck_grant(ws, ctx), timeout=5)
+
+        assert ws.closed == (ws_server.WS_CLOSE_FORBIDDEN, "channel not allowed")
+        assert ctx["grant"].can_interact is False
+        assert grants == []
+
+    async def test_the_check_ends_with_the_connection(self, monkeypatch):
+        server = ws_server.StreamingWebSocketServer()
+        started = asyncio.Event()
+        cancelled = asyncio.Event()
+
+        async def setup(_ws, ctx):
+            ctx.update(session_id="project:1", claims={"sub": "user-1"})
+
+        async def recheck(_ws, _ctx):
+            started.set()
+            try:
+                await asyncio.sleep(3600)
+            except asyncio.CancelledError:
+                cancelled.set()
+                raise
+
+        async def messages(_ws, _ctx):
+            await started.wait()
+
+        monkeypatch.setattr(server, "_setup_client_connection", setup)
+        monkeypatch.setattr(server, "_recheck_grant", recheck)
+        monkeypatch.setattr(server, "_handle_client_messages", messages)
+        monkeypatch.setattr(server, "_cleanup_client", lambda *_a: None)
+
+        await server._handle_client(object())
+        await asyncio.wait_for(cancelled.wait(), timeout=5)
+
+
 class TestPortCleanup:
     class _Proc:
         def __init__(self, waits: list, running: bool = True) -> None:

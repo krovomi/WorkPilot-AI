@@ -1,6 +1,7 @@
 /**
  * The steps every local-mode spec starts from: local mode chosen, the setup
- * wizard skipped, one git project opened and initialized. And the fake
+ * wizard skipped, one git project opened and initialized (or opened as the
+ * spec seeded it). And the fake
  * backend the Kanban flow runs its builds with.
  */
 import { existsSync, lstatSync, symlinkSync } from "node:fs";
@@ -39,6 +40,18 @@ export async function openProject(ctx: IsolatedApp, dir: string): Promise<void> 
 	await expect(initialize).toBeHidden({ timeout: 30_000 });
 	await page.keyboard.press("Escape");
 	await expect(page.getByRole("button", { name: /^New Task$/ })).toBeEnabled();
+}
+
+/**
+ * Opens `dir`, already initialized (its `.workpilot/` written by the spec, as
+ * the app or the backend leaves it); its board is then on screen.
+ */
+export async function openInitializedProject(ctx: IsolatedApp, dir: string): Promise<void> {
+	const { app, page } = ctx;
+	await answerNextFolderPicker(app, dir);
+	await page.getByRole("button", { name: /Open existing project/ }).first().click();
+	await page.getByRole("button", { name: "Open existing project folder" }).click();
+	await expect(page.getByRole("button", { name: /^New Task$/ })).toBeEnabled({ timeout: 30_000 });
 }
 
 /**

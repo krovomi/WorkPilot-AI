@@ -111,15 +111,8 @@ export function GitHubCopilotConfig() {
 		}
 	};
 
+	// The save button stays disabled until a token is typed.
 	const handleSaveToken = async () => {
-		if (!tokenInput.trim()) {
-			toast({
-				variant: "destructive",
-				title: t("githubCopilot.errors.tokenRequired"),
-				description: t("githubCopilot.errors.tokenRequiredDescription"),
-			});
-			return;
-		}
 		try {
 			await setToken(tokenInput.trim());
 			toast({

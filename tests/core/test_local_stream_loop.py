@@ -81,8 +81,10 @@ def _client(session: _FakeSession) -> LocalAgentClient:
     client._http_client = session
     # Cache unknown capabilities so context sizing does not call /api/show.
     client._model_max_ctx = None
+    # An agent that can act: one that only reads ends on a plain answer.
     client._tool_definitions = [
-        {"name": "read_file", "description": "read", "parameters": {}}
+        {"name": "read_file", "description": "read", "parameters": {}},
+        {"name": "write_file", "description": "write", "parameters": {}},
     ]
     return client
 

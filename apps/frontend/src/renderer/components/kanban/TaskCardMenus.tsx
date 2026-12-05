@@ -8,10 +8,12 @@ import {
 } from "../../../shared/constants/card-types";
 import type { Task, TaskPriority, TaskStatus } from "../../../shared/types";
 import { toast } from "../../hooks/use-toast";
+import { refreshJiraCards, refreshOutcomeToast } from "../../lib/jira-card-refresh";
 import { canMoveTaskTo, manualMoveTargets } from "../../lib/kanban-columns";
 import { useAbandonRequestStore } from "../../stores/abandon-request-store";
 import { useFlagRequestStore } from "../../stores/flag-request-store";
 import { useLabelRequestStore } from "../../stores/label-request-store";
+import { useTrackerLinkRequestStore } from "../../stores/tracker-link-request-store";
 import { unflagTask } from "../../stores/task-flag-actions";
 import { extractTextFromHtml } from "../../lib/utils";
 import { openSmartEstimation } from "../../stores/smart-estimation-store";
@@ -70,7 +72,7 @@ export function TaskCardMenus({
 	editOpen,
 	onEditOpenChange,
 }: TaskCardMenusProps) {
-	const { t } = useTranslation(["tasks"]);
+	const { t } = useTranslation(["tasks", "settings"]);
 	const prUrl = task.metadata?.prUrl;
 	const isPaused = !!task.metadata?.paused?.enabled;
 	const currentType = useMemo(
@@ -105,6 +107,7 @@ export function TaskCardMenus({
 			onSetSprint: (sprintId: string | null) =>
 				void save({ sprintId: sprintId ?? undefined }, t("tasks:kanban.sprints.undoLabel")),
 			onEditLabels: () => useLabelRequestStore.getState().request(task.id),
+			onLinkTicket: () => useTrackerLinkRequestStore.getState().request(task.id),
 			moves: onStatusChange && {
 				targets: manualMoveTargets({
 					status: task.status,
@@ -124,6 +127,12 @@ export function TaskCardMenus({
 			onPause: isRunning && !isPaused ? () => void pauseTask(task.id) : undefined,
 			onResume: isPaused ? () => void resumeTask(task.id) : undefined,
 			onSyncFromBranch: onSync,
+			onRefreshFromJira: task.metadata?.jiraIdentifier
+				? () =>
+						void refreshJiraCards(task.projectId, [task], t).then((outcome) =>
+							toast(refreshOutcomeToast(outcome, t)),
+						)
+				: undefined,
 			onFlag:
 				task.metadata?.flagged === true || task.status === "done"
 					? undefined

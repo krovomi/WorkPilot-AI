@@ -249,11 +249,14 @@ Respond with ONLY the Git command, nothing else."""
         # If no explicit git command found, try to find any command
         for line in lines:
             line = line.strip()
+            # A command quoted inside a sentence ends at its closing backtick,
+            # not at the end of the sentence.
+            for quoted in line.split("`")[1::2]:
+                if quoted.strip().startswith("git "):
+                    return quoted.strip()
             if "git " in line:
                 # Extract the git command part
-                parts = line.split("git ")
-                if len(parts) > 1:
-                    return "git " + parts[1].strip().rstrip("`")
+                return "git " + line.split("git ", 1)[1].strip().rstrip("`")
 
         return None
 

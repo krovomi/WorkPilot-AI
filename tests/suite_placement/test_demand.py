@@ -135,3 +135,24 @@ def test_a_block_shorter_than_a_coarse_clock_tick_still_lasts(monkeypatch):
         pass
     assert meter.usage is not None
     assert meter.usage.seconds > 0
+
+
+def test_a_tree_that_cannot_be_read_counts_nothing(monkeypatch):
+    import psutil
+
+    monkeypatch.setattr(demand_module, "_gpu_memory_by_pid", lambda: {})
+
+    class Gone:
+        pid = 4
+
+        def oneshot(self):
+            raise psutil.NoSuchProcess(4)
+
+    def no_children(*_args, **_kwargs):
+        raise psutil.AccessDenied(1)
+
+    meter = Meter(interval=0.2)
+    monkeypatch.setattr(meter, "_children", lambda: [Gone()])
+    assert meter._read() == (0, 0.0, 0)
+    monkeypatch.setattr(demand_module.psutil.Process, "children", no_children)
+    assert Meter(interval=0.2)._children() == []

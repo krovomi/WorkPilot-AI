@@ -167,7 +167,7 @@ export function StreamingSession({
 				case "command":
 				case "command_run":
 					setCurrentStatus(
-						`⚡ ${event.data.command?.slice(0, 60) || "Running command..."}`,
+						`⚡ ${event.data.command?.slice(0, 60) || t("streaming:status.runningCommand")}`,
 					);
 					setSessionStats((prev) => ({
 						...prev,
@@ -178,7 +178,7 @@ export function StreamingSession({
 				case "command_output":
 					// Show command output in the code view
 					if (event.data.output) {
-						setCurrentFile("Terminal output");
+						setCurrentFile(t("streaming:codeView.terminalOutput"));
 						setCurrentCode(event.data.output);
 					}
 					break;

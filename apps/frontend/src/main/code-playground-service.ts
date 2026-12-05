@@ -8,7 +8,9 @@ import type {
 	SandboxType,
 } from "../renderer/stores/code-playground-store";
 import { MODEL_ID_MAP } from "../shared/constants";
+import { lineReader } from "./utils/line-reader";
 import { pythonRunnerEnv } from "./utils/python-runner-env";
+import { killProcessGracefully } from "./platform";
 
 /**
  * Result of code playground generation
@@ -98,7 +100,7 @@ export class CodePlaygroundService extends EventEmitter {
 	 */
 	cancel(): boolean {
 		if (!this.activeProcess) return false;
-		this.activeProcess.kill();
+		killProcessGracefully(this.activeProcess);
 		this.activeProcess = null;
 		return true;
 	}
@@ -171,38 +173,37 @@ export class CodePlaygroundService extends EventEmitter {
 		let stderrOutput = "";
 		let playgroundResult: PlaygroundResult | null = null;
 
-		proc.stdout?.on("data", (data: Buffer) => {
-			const text = data.toString("utf-8");
-			const lines = text.split("\n");
-
-			for (const line of lines) {
-				// Check for the structured result marker
-				if (line.startsWith("__PLAYGROUND_RESULT__:")) {
-					try {
-						const jsonStr = line.substring("__PLAYGROUND_RESULT__:".length);
-						playgroundResult = JSON.parse(jsonStr);
-						this.emit("status", "Playground ready");
-					} catch (parseErr) {
-						console.error("[CodePlayground] Failed to parse result:", parseErr);
-					}
-				} else if (line.startsWith("__TOOL_START__:")) {
-					// Handle tool usage notifications
-					try {
-						const toolInfo = JSON.parse(
-							line.substring("__TOOL_START__:".length),
-						);
-						this.emit("status", `Using ${toolInfo.tool}...`);
-					} catch {
-						// Ignore parse errors for tool notifications
-					}
-				} else if (line.startsWith("__TOOL_END__:")) {
-					// Tool completed, continue
-				} else if (line.trim()) {
-					fullOutput += `${line}\n`;
-					this.emit("stream-chunk", `${line}\n`);
+		const stdoutLines = lineReader((line) => {
+			// Check for the structured result marker
+			if (line.startsWith("__PLAYGROUND_RESULT__:")) {
+				try {
+					const jsonStr = line.substring("__PLAYGROUND_RESULT__:".length);
+					playgroundResult = JSON.parse(jsonStr);
+					this.emit("status", "Playground ready");
+				} catch (parseErr) {
+					console.error("[CodePlayground] Failed to parse result:", parseErr);
 				}
+			} else if (line.startsWith("__TOOL_START__:")) {
+				// Handle tool usage notifications
+				try {
+					const toolInfo = JSON.parse(
+						line.substring("__TOOL_START__:".length),
+					);
+					this.emit("status", `Using ${toolInfo.tool}...`);
+				} catch {
+					// Ignore parse errors for tool notifications
+				}
+			} else if (line.startsWith("__TOOL_END__:")) {
+				// Tool completed, continue
+			} else if (line.trim()) {
+				fullOutput += `${line}\n`;
+				this.emit("stream-chunk", `${line}\n`);
 			}
 		});
+
+		proc.stdout?.on("data", (data: Buffer) =>
+			stdoutLines.push(data.toString("utf-8")),
+		);
 
 		proc.stderr?.on("data", (data: Buffer) => {
 			const text = data.toString("utf-8");
@@ -211,8 +212,12 @@ export class CodePlaygroundService extends EventEmitter {
 			console.error("[CodePlayground]", text);
 		});
 
+		// A run that was cancelled, or replaced by a newer one, ends silently:
+		// its exit is not a failure of the run the user is now looking at.
 		proc.on("close", (code) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
+			stdoutLines.end();
 
 			if (code === 0 && playgroundResult) {
 				this.emit("complete", playgroundResult);
@@ -262,6 +267,7 @@ export class CodePlaygroundService extends EventEmitter {
 		});
 
 		proc.on("error", (err) => {
+			if (this.activeProcess !== proc) return;
 			this.activeProcess = null;
 			this.emit(
 				"error",

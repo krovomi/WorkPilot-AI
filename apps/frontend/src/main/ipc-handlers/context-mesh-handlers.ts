@@ -5,7 +5,7 @@
  * Context Mesh backend service for cross-project intelligence.
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import type { BrowserWindow } from "electron";
@@ -26,10 +26,14 @@ function readMeshJson(filename: string, fallback: unknown = {}): unknown {
 	}
 }
 
+const SAVE_FAILED = {
+	success: false,
+	error: "Could not save the context mesh",
+} as const;
+
 function writeMeshJson(filename: string, data: unknown): boolean {
 	const filePath = path.join(MESH_DIR, filename);
 	try {
-		const { mkdirSync } = require("node:fs");
 		mkdirSync(MESH_DIR, { recursive: true });
 		writeFileSync(filePath, JSON.stringify(data, null, 2), "utf-8");
 		return true;
@@ -91,7 +95,7 @@ export function registerContextMeshHandlers(
 				};
 
 				projects.push(newProject);
-				writeMeshJson("projects.json", { projects });
+				if (!writeMeshJson("projects.json", { projects })) return SAVE_FAILED;
 				return { success: true, data: newProject };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
@@ -109,7 +113,7 @@ export function registerContextMeshHandlers(
 				data.projects = (data.projects || []).filter(
 					(p) => p.project_path !== projectDir,
 				);
-				writeMeshJson("projects.json", data);
+				if (!writeMeshJson("projects.json", data)) return SAVE_FAILED;
 				return { success: true };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
@@ -146,7 +150,7 @@ export function registerContextMeshHandlers(
 				if (data.patterns.length === before) {
 					return { success: false, error: "Pattern not found" };
 				}
-				writeMeshJson("patterns.json", data);
+				if (!writeMeshJson("patterns.json", data)) return SAVE_FAILED;
 				return { success: true };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
@@ -179,7 +183,7 @@ export function registerContextMeshHandlers(
 				data.entries = (data.entries || []).filter(
 					(e) => e.entry_id !== entryId,
 				);
-				writeMeshJson("handbook.json", data);
+				if (!writeMeshJson("handbook.json", data)) return SAVE_FAILED;
 				return { success: true };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
@@ -216,7 +220,7 @@ export function registerContextMeshHandlers(
 					return { success: false, error: "Transfer not found" };
 				}
 				transfer.status = status;
-				writeMeshJson("skill_transfers.json", data);
+				if (!writeMeshJson("skill_transfers.json", data)) return SAVE_FAILED;
 				return { success: true };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };
@@ -260,7 +264,7 @@ export function registerContextMeshHandlers(
 					return { success: false, error: "Recommendation not found" };
 				}
 				rec.status = status;
-				writeMeshJson("recommendations.json", data);
+				if (!writeMeshJson("recommendations.json", data)) return SAVE_FAILED;
 				return { success: true };
 			} catch (error: unknown) {
 				return { success: false, error: (error as Error).message };

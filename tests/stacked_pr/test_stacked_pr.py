@@ -155,7 +155,11 @@ def test_a_failed_link_leaves_bs_pr_created(project, monkeypatch):
 
     fake = _FakeGh(installed=True, link_code=4)
     monkeypatch.setattr(stacked_pr.subprocess, "run", fake)
+    import core.gh_executable as gh_executable
+
     monkeypatch.setattr(worktree_pr, "get_gh_executable", lambda: "gh")
+    # The captures step after the PR looks gh up on its own: the same fake.
+    monkeypatch.setattr(gh_executable, "get_gh_executable", lambda: "gh")
     monkeypatch.setattr(worktree_pr, "detect_git_provider", lambda *_a, **_k: "github")
     _stack_metadata(project, "002-b", "001-a", "x")
     manager = WorktreeManager(project, base_branch="develop")

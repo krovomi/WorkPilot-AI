@@ -36,8 +36,6 @@ import { SuitePlacementBadge, shownSuiteState } from "./suite-placement/SuitePla
 import { TaskLockBadge } from "./collaboration/TaskLockBadge";
 import { useFormatRelativeTime } from "@/hooks/useFormatRelativeTime";
 import { toast } from "../hooks/use-toast";
-import AzureDevOpsLogo from "../assets/logos/azure-devops.svg";
-import JiraLogo from "../assets/logos/jira.svg";
 import {
 	EXECUTION_PHASE_BADGE_COLORS,
 	EXECUTION_PHASE_LABEL_KEYS,
@@ -78,14 +76,19 @@ import { SessionCompactionBadge } from "./SessionCompactionBadge";
 import { StreamingSessionButton } from "./streaming/StreamingSessionButton";
 import { CardLabels } from "./kanban/labels/CardLabels";
 import { CardTypeChip } from "./kanban/CardTypeChip";
+import { InterruptedBadge } from "./interrupted-tasks/InterruptedBadge";
+import { cardInterruption } from "../lib/interrupted-task";
 import { TaskCardPreview } from "./kanban/TaskCardPreview";
 import { sameRunFacts, TaskRunFactsRow } from "./kanban/TaskRunFacts";
+import { sameCaptures } from "./task-captures/captures-state";
+import { TaskCapturesBadge } from "./task-captures/TaskCapturesBadge";
 import {
 	contextMenuPoint,
 	isFromPortal,
 	type MenuPoint,
 } from "./kanban/PointerMenu";
 import { TaskCardMenus } from "./kanban/TaskCardMenus";
+import { TrackerBadges } from "./tracker-links/TrackerBadges";
 import { InlineTitleEditor } from "./kanban/InlineTitleEditor";
 import { TaskPermissionPrompt } from "./task-permission/TaskPermissionPrompt";
 import { SyncFromBranchDialog } from "./task-detail/task-review/SyncFromBranchDialog";
@@ -220,60 +223,6 @@ const PipelineBadge: React.FC<{ task: Task; t: TFunction }> = ({ task, t }) => {
 	);
 };
 
-/**
- * Tracker reference badge — shows the originating work-item number for tasks
- * imported from Azure DevOps or Jira (the "US number" the user asked for).
- * Clicking the badge opens the work item in the external tracker.
- */
-const TrackerBadge: React.FC<{ task: Task; t: TFunction }> = ({ task, t }) => {
-	const m = task.metadata;
-
-	let logo: string;
-	let alt: string;
-	let identifier: string;
-	let url: string | undefined;
-
-	if (m?.azureDevOpsIdentifier) {
-		logo = AzureDevOpsLogo;
-		alt = "Azure DevOps";
-		// Azure work-item ids are bare numbers — prefix with # for readability.
-		identifier = `#${m.azureDevOpsIdentifier}`;
-		url = m.azureDevOpsUrl;
-	} else if (m?.jiraIdentifier) {
-		logo = JiraLogo;
-		alt = "Jira";
-		// Jira keys already read like "PROJ-123".
-		identifier = m.jiraIdentifier;
-		url = m.jiraUrl;
-	} else {
-		return null;
-	}
-
-	const href = url;
-	const open = href
-		? (e: React.MouseEvent) => {
-				e.stopPropagation();
-				// biome-ignore lint/suspicious/noExplicitAny: electronAPI shape is dynamic
-				(globalThis as any).electronAPI?.openExternal?.(href);
-			}
-		: undefined;
-
-	return (
-		<Badge
-			variant="outline"
-			className={cn(
-				"text-3xs px-1.5 py-0.5 flex w-fit items-center gap-1 bg-muted/40 text-muted-foreground border-border font-mono",
-				url && "cursor-pointer hover:bg-muted hover:text-foreground",
-			)}
-			onClick={open}
-			title={t("labels.openInTracker", { tracker: alt })}
-		>
-			<img src={logo} alt={alt} className="h-3 w-3" />
-			{identifier}
-		</Badge>
-	);
-};
-
 // Metadata badges component - extracted to reduce complexity
 interface MetadataBadgesProps {
 	task: Task;
@@ -306,6 +255,8 @@ const MetadataBadges: React.FC<MetadataBadgesProps> = ({
 	// actually holds the task back; neutral elsewhere, where it is context.
 	const blockers = useKanbanBlockerStore((s) => s.blockers[task.id]);
 	const cardType = resolveCardType(task.metadata);
+	// Closed or crashed mid-build: « Interrompue » replaces the status.
+	const interruption = cardInterruption(task);
 
 	// Extract status badge variant and label for non-done tasks
 	let statusBadgeVariant:
@@ -342,6 +293,7 @@ const MetadataBadges: React.FC<MetadataBadgesProps> = ({
 		!!blockers && (blockers.pending.length > 0 || blockers.missing.length > 0);
 	if (
 		!task.metadata &&
+		!interruption &&
 		!isStuck &&
 		!isIncomplete &&
 		!hasActiveExecution &&
@@ -525,6 +477,8 @@ const MetadataBadges: React.FC<MetadataBadgesProps> = ({
 				</Badge>
 			)}
 
+			{interruption && <InterruptedBadge task={task} origin={interruption} />}
+
 			{/* Execution phase badge - shown when actively running */}
 			{hasActiveExecution && executionPhase && !isStuck && !isIncomplete && (
 				<Badge
@@ -541,6 +495,7 @@ const MetadataBadges: React.FC<MetadataBadgesProps> = ({
 
 			{/* Status badge - hide when execution phase badge is showing */}
 			{!hasActiveExecution &&
+				!interruption &&
 				(task.status === "done" ? (
 					<Badge
 						variant={getStatusBadgeVariant(task.status)}
@@ -763,6 +718,22 @@ const ActionButtons: React.FC<ActionButtonsProps> = ({
 	const prUrl = task.metadata?.prUrl;
 	// A cooperatively-paused task (flag on disk) shows Reprendre instead of Pause.
 	const isPaused = task.metadata?.paused?.enabled === true;
+	// A build the app interrupted (closed, crashed) gets a labelled Reprendre:
+	// nothing else on the card applies until it runs again.
+	if (cardInterruption(task)) {
+		return (
+			<Button
+				variant="default"
+				size="sm"
+				className="h-7 px-2.5"
+				onClick={handleResume}
+				data-testid="task-interrupted-resume"
+			>
+				<Play className="mr-1.5 h-3 w-3" />
+				{t("actions.resume")}
+			</Button>
+		);
+	}
 	// Compact Pause / Reprendre toggle reused by the active-task branches below.
 	const pauseResumeButton = (
 		<Button
@@ -1173,6 +1144,10 @@ function taskCardPropsAreEqual(
 		prevTask.metadata?.flaggedReason === nextTask.metadata?.flaggedReason &&
 		// Pause / Reprendre on the card and in its menu.
 		prevTask.metadata?.paused?.enabled === nextTask.metadata?.paused?.enabled &&
+		// « Interrompue » and its tooltip (closed or crashed, and when).
+		prevTask.metadata?.paused?.reason === nextTask.metadata?.paused?.reason &&
+		prevTask.metadata?.paused?.crashed === nextTask.metadata?.paused?.crashed &&
+		prevTask.metadata?.paused?.paused_at === nextTask.metadata?.paused?.paused_at &&
 		// The engine chip: a resume on another LLM changes only these.
 		sameEngineFields(prevTask.metadata, nextTask.metadata) &&
 		prevTask.verification?.status === nextTask.verification?.status &&
@@ -1182,6 +1157,8 @@ function taskCardPropsAreEqual(
 		prevTask.verification?.score === nextTask.verification?.score &&
 		// The finished card's run facts (time, spend, people).
 		sameRunFacts(prevTask, nextTask) &&
+		// The camera badge (captures for the PR).
+		sameCaptures(prevTask, nextTask) &&
 		// Check if any subtask statuses changed (compare all subtasks)
 		prevTask.subtasks.every(
 			(s, i) => s.status === nextTask.subtasks[i]?.status,
@@ -1252,10 +1229,9 @@ export const TaskCard = memo(function TaskCard({
 	// active que lorsque la tâche tourne réellement (in_progress / ai_review).
 	// Sans ce garde-fou, une tâche terminée conservant une phase obsolète
 	// (ex. "qa_review") afficherait à tort le badge "AI Review" animé.
-	const hasActiveExecution = isExecutionPhaseActive(
-		task.status,
-		executionPhase,
-	);
+	const hasActiveExecution =
+		isExecutionPhaseActive(task.status, executionPhase) &&
+		cardInterruption(task) === null;
 
 	// Check if task is in human_review but has no completed subtasks (crashed/incomplete)
 	const isIncomplete = isIncompleteHumanReview(task);
@@ -1308,8 +1284,12 @@ export const TaskCard = memo(function TaskCard({
 	// Catastrophic stuck detection — last-resort safety net.
 	// XState handles all normal transitions via PROCESS_EXITED events.
 	// This only fires if XState somehow fails to transition after 60s with no activity.
+	// A paused build has no process by design (the Pause button, a close of
+	// the app, « Arrêter tous les agents »): it waits for Reprendre, it is never
+	// stuck, and the stuck recovery would reset the subtask it stopped on.
+	const isPausedOnDisk = task.metadata?.paused?.enabled === true;
 	useEffect(() => {
-		if (!isRunning) {
+		if (!isRunning || isPausedOnDisk) {
 			setIsStuck(false);
 			return;
 		}
@@ -1333,7 +1313,7 @@ export const TaskCard = memo(function TaskCard({
 		}, STUCK_CHECK_INTERVAL_MS);
 
 		return () => clearInterval(stuckInterval);
-	}, [task.id, isRunning]);
+	}, [task.id, isRunning, isPausedOnDisk]);
 
 	const handleStartStop = (e: React.MouseEvent) => {
 		e.stopPropagation();
@@ -1572,14 +1552,15 @@ export const TaskCard = memo(function TaskCard({
 					)}
 
 					<div className={cn("flex-1 min-w-0", !isSelectable && "w-full")}>
-						{/* Tracker reference (Azure DevOps / Jira work-item number) */}
-						<TrackerBadge task={task} t={t} />
+						{/* The tickets the card is linked to (Jira, Azure DevOps, forges) */}
+						<TrackerBadges task={task} t={t} />
 						{/* Created by an automation rule (on a server: the Automations account) */}
 						<AutomationBadge task={task} />
 						{/* Server card: whose claim holds it (server mode) */}
 						<TaskLockBadge taskId={task.id} className="ml-1" />
 
-						{/* Title - full width, no wrapper; double-click or F2 renames */}
+						{/* Title - full width, no wrapper; double-click or F2 renames. No native
+						    tooltip here or on the description: the hover preview shows both whole. */}
 						{rename.isRenaming ? (
 							<InlineTitleEditor initial={displayTitle} onDone={rename.finish} />
 						) : (
@@ -1590,7 +1571,6 @@ export const TaskCard = memo(function TaskCard({
 									// Leave room for the hover-only delete cross.
 									onDelete && "pr-5",
 								)}
-								title={displayTitle}
 							>
 								{displayTitle}
 							</h3>
@@ -1600,7 +1580,6 @@ export const TaskCard = memo(function TaskCard({
 						{sanitizedDescription && (
 							<p
 								className="kanban-card-desc mt-1 text-xs text-muted-foreground line-clamp-2"
-								title={sanitizedDescription}
 							>
 								{sanitizedDescription}
 							</p>
@@ -1620,6 +1599,9 @@ export const TaskCard = memo(function TaskCard({
 
 						{/* Once done: agents' time, tokens and cost, creator and launcher */}
 						<TaskRunFactsRow task={task} />
+
+						{/* The task's captures for its PR: how many, and where they stand */}
+						<TaskCapturesBadge task={task} />
 
 						{/* Azure DevOps pipeline badge (CI/CD loop) */}
 						<PipelineBadge task={task} t={t} />

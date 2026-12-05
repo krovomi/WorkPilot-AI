@@ -137,13 +137,6 @@ class ExecutionProfile:
     def phase_ids(self) -> list[str]:
         return [r.id for r in self.run]
 
-    def declared_index(self, phase_id: str) -> int | None:
-        """Position of a phase in the workflow file, run or not."""
-        try:
-            return self.declared.index(phase_id)
-        except ValueError:
-            return None
-
     def will_run(self, phase_id: str) -> bool:
         return any(r.id == phase_id for r in self.run)
 

@@ -162,6 +162,7 @@ async def login(
 
 
 @router.post("/oidc/exchange", response_model=TokenResponse)
+@limiter.limit("10/minute")
 async def oidc_exchange(
     body: OidcExchangeRequest, request: Request, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:
@@ -191,6 +192,7 @@ async def sso_exchange(
 
 
 @router.post("/refresh", response_model=TokenResponse)
+@limiter.limit("30/minute")
 async def refresh(
     body: RefreshRequest, request: Request, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:
@@ -333,8 +335,10 @@ async def create_user(
 
 
 @router.post("/password")
+@limiter.limit("5/minute")
 async def update_password(
     body: ChangePasswordRequest,
+    request: Request,
     user: CurrentUser = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict:

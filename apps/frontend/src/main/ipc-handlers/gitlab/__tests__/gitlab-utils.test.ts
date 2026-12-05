@@ -67,6 +67,7 @@ import { serverHandle } from "../../github/server-relay";
 import {
 	encodeProjectPath,
 	getGitLabConfig,
+	getGitLabProjectBinding,
 	getGlabToken,
 	gitlabFetch,
 	gitlabFetchWithCount,
@@ -205,6 +206,61 @@ describe("the GitLab config of a project", () => {
 	});
 });
 
+describe("whether the GitLab project is the project's own", () => {
+	it("reports a project saved where the project has no remote at all", async () => {
+		await expect(
+			getGitLabProjectBinding(projectWith("GITLAB_PROJECT=https://gitlab.com/acme/other.git")),
+		).resolves.toEqual({ status: "noRemote", saved: "acme/other", candidates: [] });
+	});
+
+	it("compares the saved project with the remotes on the configured instance", async () => {
+		state.remotes = [
+			{ name: "origin", url: "git@gitlab.acme.dev:team/shop.git" },
+			{ name: "mirror", url: "https://gitlab.com/team/shop.git" },
+		];
+		const env = "GITLAB_INSTANCE_URL=https://gitlab.acme.dev\nGITLAB_PROJECT=";
+		await expect(getGitLabProjectBinding(projectWith(`${env}acme/other`))).resolves.toEqual({
+			status: "mismatch",
+			saved: "acme/other",
+			candidates: [{ label: "team/shop", fix: { gitlabProject: "team/shop" } }],
+		});
+		await expect(getGitLabProjectBinding(projectWith(`${env}Team/Shop`))).resolves.toMatchObject({
+			status: "matched",
+		});
+	});
+
+	it("takes the remote when nothing is saved, and cannot check a numeric id", async () => {
+		state.remotes = [{ name: "origin", url: "https://gitlab.com/team/shop.git" }];
+		await expect(getGitLabProjectBinding(projectWith("GITLAB_TOKEN=pat-test-0000"))).resolves.toMatchObject({
+			status: "detected",
+			saved: null,
+		});
+		await expect(getGitLabProjectBinding(projectWith("GITLAB_PROJECT=4242"))).resolves.toMatchObject({
+			status: "unverified",
+		});
+	});
+
+	it("falls back to gitlab.com for an instance URL it cannot read", async () => {
+		state.remotes = [{ name: "origin", url: "https://gitlab.com/team/shop.git" }];
+		await expect(
+			getGitLabProjectBinding(
+				projectWith("GITLAB_INSTANCE_URL=ftp://user:pw@host\nGITLAB_PROJECT=team/shop"),
+			),
+		).resolves.toMatchObject({ status: "matched" });
+	});
+
+	it("names nothing without a settings file, and nothing for a server project", async () => {
+		await expect(getGitLabProjectBinding(projectWith(null, ""))).resolves.toEqual({
+			status: "none",
+			saved: null,
+			candidates: [],
+		});
+		await expect(
+			getGitLabProjectBinding({ id: "s1", remote: { forge: "gitlab" } } as unknown as Project),
+		).resolves.toBeNull();
+	});
+});
+
 describe("the host glab names an instance by", () => {
 	it("is gitlab.com by default, the host of a URL, or the host as sent", () => {
 		expect(glabHost(undefined)).toBe("gitlab.com");
@@ -276,6 +332,13 @@ describe("REST calls", () => {
 			Accept: "x",
 			"PRIVATE-TOKEN": "pat-test-0000",
 		});
+	});
+
+	it("answer null for a call GitLab answers without content", async () => {
+		const json = vi.fn();
+		stubFetch({ status: 204, json });
+		await expect(gitlabFetch("t", "https://gitlab.com", "/projects/1/issues/2/notes/3", { method: "DELETE" })).resolves.toBeNull();
+		expect(json).not.toHaveBeenCalled();
 	});
 
 	it("give the total count of a paginated endpoint, 0 without a number", async () => {

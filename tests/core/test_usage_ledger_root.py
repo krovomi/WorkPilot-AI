@@ -340,3 +340,9 @@ def test_a_spec_session_counts_in_the_project_ledger(tmp_path):
         "spec_writer",
         0.05,
     )
+
+
+def test_a_lock_that_vanished_while_being_read_is_not_stale(tmp_path):
+    from foundation import json_ledger
+
+    assert json_ledger._is_stale(tmp_path / "gone.lock") is False

@@ -69,6 +69,10 @@ ROUTE_OVERRIDES: dict[tuple[str, str], str] = {
     ("PUT", "/api/board/cards/{card_id}/criticality"): "review.approve",
     ("POST", "/api/board/delegations"): "review.approve",
     ("DELETE", "/api/board/delegations/{delegation_id}"): "review.approve",
+    # Publishing a card's captures in its pull request, or withdrawing them,
+    # answers the team's review of those images (``CAPTURES_PUBLISH=review``).
+    ("POST", "/api/board/cards/{card_id}/captures/publish"): "review.approve",
+    ("POST", "/api/board/cards/{card_id}/captures/withdraw"): "review.approve",
     # Asking the board a question (« Interroger le tableau ») reads it: who
     # may see the cards may ask about them, and stop their own question.
     ("POST", "/api/board/ask"): "task.read",
@@ -119,6 +123,15 @@ ROUTE_OVERRIDES: dict[tuple[str, str], str] = {
     # "Execute in optimal order" starts the cards of a wave as the caller.
     ("POST", "/api/features/execution-waves/run"): "agent.execute",
     ("POST", "/api/features/execution-waves/run/step"): "agent.execute",
+    # A server project's Jira: testing the connection and listing its issues
+    # read Jira with the caller's token; importing an issue writes a card
+    # (the route also asks for ``integration.read``).
+    ("POST", "/api/features/jira/test"): "integration.read",
+    ("POST", "/api/features/jira/issues"): "integration.read",
+    ("POST", "/api/features/jira/import"): "task.write",
+    # Reading a ticket before linking a card to it reads the board (the
+    # route also asks for the tracker's own permission).
+    ("POST", "/api/board/tracker-links/{tracker}/lookup"): "task.read",
     # Audit trail is append-only and its exports carry personal data.
     ("GET", "/api/audit-trail/export/soc2"): "audit.export",
     ("GET", "/api/audit-trail/export/gdpr"): "audit.export",

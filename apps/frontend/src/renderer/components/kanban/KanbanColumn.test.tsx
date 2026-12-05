@@ -144,6 +144,13 @@ describe("empty columns", () => {
 		expect(onToggleCollapsed).toHaveBeenCalledOnce();
 	});
 
+	it("N on a collapsed Planification expands it before opening the quick add", async () => {
+		const onToggleCollapsed = vi.fn();
+		renderColumn({ status: "backlog", isCollapsed: true, onAddClick: vi.fn(), onToggleCollapsed });
+		await userEvent.keyboard("n");
+		expect(onToggleCollapsed).toHaveBeenCalledOnce();
+	});
+
 	it("a collapsed column under a drag invites the drop", () => {
 		renderColumn({ isCollapsed: true, isOver: true });
 		expect(screen.getByText("Drop here")).toBeInTheDocument();

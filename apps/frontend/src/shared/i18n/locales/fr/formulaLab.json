@@ -22,11 +22,11 @@
 		"aiBadge": "Estimation affinée par l'IA"
 	},
 	"costBasis": {
-		"measured": "Coûts calculés sur {{count}} exécution(s) réelle(s) de ce projet — tokens mesurés × prix catalogue.",
-		"calibrated": "Coûts calibrés sur {{count}} exécution(s) réelle(s) de ce projet — volumes mesurés × prix catalogue à jour.",
+		"calibrated_one": "Coûts calibrés sur {{count}} exécution réelle de ce projet — volumes mesurés × prix catalogue à jour.",
+		"calibrated_other": "Coûts calibrés sur {{count}} exécutions réelles de ce projet — volumes mesurés × prix catalogue à jour.",
 		"heuristic": "Aucun historique d'exécution — volumes estimés (par défaut) × prix catalogue réels. La précision augmentera après vos premières tâches.",
-		"bench": "Les estimations de réussite comptent aussi {{count}} rejeu(x) jugé(s) par le banc de rejeu sur les tests des cartes.",
-		"measuredTag": "mesuré",
+		"bench_one": "Les estimations de réussite comptent aussi {{count}} rejeu jugé par le banc de rejeu sur les tests des cartes.",
+		"bench_other": "Les estimations de réussite comptent aussi {{count}} rejeux jugés par le banc de rejeu sur les tests des cartes.",
 		"measuredTooltip": "Coût basé sur l'usage réel mesuré de ce modèle dans ce projet"
 	},
 	"local": {
@@ -51,7 +51,8 @@
 		"provider": "Fournisseur",
 		"perTokenOnly": "Payés au token",
 		"searchPlaceholder": "Rechercher un LLM…",
-		"count": "{{count}} formules"
+		"count_one": "{{count}} formule",
+		"count_other": "{{count}} formules"
 	},
 	"table": {
 		"formula": "Fournisseur / LLM",
@@ -59,7 +60,8 @@
 		"tokens": "Tokens",
 		"cost": "Coût",
 		"success": "Réussite",
-		"more": "+{{count}} formules supplémentaires (affinez les filtres pour réduire)"
+		"more_one": "+{{count}} formule supplémentaire (affinez les filtres pour réduire)",
+		"more_other": "+{{count}} formules supplémentaires (affinez les filtres pour réduire)"
 	},
 	"badge": {
 		"estimate": "Estimer",

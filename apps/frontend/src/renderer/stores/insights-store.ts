@@ -29,6 +29,13 @@ interface InsightsState {
 	currentTool: ToolUsage | null; // Currently executing tool
 	toolsUsed: InsightsToolUsage[]; // Tools used during current response
 	isLoadingSessions: boolean;
+	/**
+	 * The person opened another session (a new chat, one from the history)
+	 * while an answer may still be streaming: the rest of that answer belongs
+	 * to the session that asked (main saves it there), not to the one on
+	 * screen. Cleared when this session asks its own question.
+	 */
+	streamLeft: boolean;
 
 	// Learning Mode
 	currentExplanation: LearningExplanation | null; // Currently streaming explanation
@@ -73,6 +80,7 @@ export const useInsightsStore = create<InsightsState>((set, _get) => ({
 	currentTool: null,
 	toolsUsed: [],
 	isLoadingSessions: false,
+	streamLeft: false,
 	currentExplanation: null,
 	learningModeEnabled: false,
 
@@ -259,6 +267,7 @@ export function sendMessage(
 	store.addMessage(userMessage);
 
 	// Clear pending and set status
+	useInsightsStore.setState({ streamLeft: false });
 	store.setPendingMessage("");
 	store.clearStreamingContent();
 	store.clearToolsUsed(); // Clear tools from previous response
@@ -287,9 +296,20 @@ export async function newSession(projectId: string): Promise<void> {
 	const result = await window.electronAPI.newInsightsSession(projectId);
 	if (result.success && result.data) {
 		useInsightsStore.getState().setSession(result.data);
+		leaveStream();
 		// Reload sessions list
 		await loadInsightsSessions(projectId);
 	}
+}
+
+/** The answer streaming on screen stays with its session: drop what is left of it. */
+function leaveStream(): void {
+	const store = useInsightsStore.getState();
+	store.clearStreamingContent();
+	store.clearToolsUsed();
+	store.setCurrentTool(null);
+	store.setStatus({ phase: "idle", message: "" });
+	useInsightsStore.setState({ streamLeft: true });
 }
 
 export async function switchSession(
@@ -303,10 +323,7 @@ export async function switchSession(
 	if (result.success && result.data) {
 		useInsightsStore.getState().setSession(result.data);
 		// Reset streaming state when switching sessions
-		useInsightsStore.getState().clearStreamingContent();
-		useInsightsStore.getState().clearToolsUsed();
-		useInsightsStore.getState().setCurrentTool(null);
-		useInsightsStore.getState().setStatus({ phase: "idle", message: "" });
+		leaveStream();
 	}
 }
 
@@ -393,9 +410,10 @@ export async function createTaskFromSuggestion(
 // IPC listener setup - call this once when the app initializes
 export function setupInsightsListeners(): () => void {
 	const store = useInsightsStore.getState;
-	// A chat keeps streaming after the person opens another project: its chunks
-	// belong to the session of the project that asked, not to the one on screen.
-	const isShown = (projectId: string) => store().projectId === projectId;
+	// A chat keeps streaming after the person opens another project or another
+	// session: its chunks belong to the session that asked, not to the one on screen.
+	const isShown = (projectId: string) =>
+		store().projectId === projectId && !store().streamLeft;
 
 	// Listen for streaming chunks
 	const unsubStreamChunk = window.electronAPI.onInsightsStreamChunk(

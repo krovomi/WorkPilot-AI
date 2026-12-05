@@ -14,7 +14,13 @@ import { JiraSidePanel } from "../../jira-import/JiraSidePanel";
 
 const api = {
 	checkJiraConnection: vi.fn(),
+	/**
+	 * The panel searches through `searchJiraIssues` (below), which answers
+	 * the plain search with this list: the tests script one list per call.
+	 */
 	getJiraIssues: vi.fn(),
+	searchJiraIssues: vi.fn(),
+	getJiraProjectMeta: vi.fn(),
 	getJiraIssue: vi.fn(),
 	checkAzureDevOpsConnection: vi.fn(),
 	getAzureDevOpsWorkItems: vi.fn(),
@@ -77,6 +83,11 @@ beforeEach(() => {
 		data: { connected: true, projectKey: "PROJ", instanceUrl: "https://jira.example.test" },
 	});
 	api.getJiraIssues.mockResolvedValue({ success: true, data: ISSUES });
+	api.searchJiraIssues.mockImplementation(async (projectId: string) => {
+		const answer = await api.getJiraIssues(projectId, 100);
+		return answer?.success && answer.data ? { success: true, data: { items: answer.data, next: null } } : answer;
+	});
+	api.getJiraProjectMeta.mockResolvedValue({ success: true, data: { issueTypes: [], statuses: [] } });
 	api.checkAzureDevOpsConnection.mockResolvedValue({
 		success: true,
 		data: { connected: true, projectName: "Fabrikam" },
@@ -104,7 +115,7 @@ const rows = () => screen.queryAllByRole("button", { pressed: false }).concat(sc
 const shownIds = () =>
 	screen
 		.queryAllByRole("button")
-		.filter((b) => b.hasAttribute("aria-pressed"))
+		.filter((b) => b.hasAttribute("aria-pressed") && b.querySelector(".font-mono"))
 		.map((b) => b.querySelector(".font-mono")?.textContent);
 
 async function openJira(props: Partial<Parameters<typeof JiraSidePanel>[0]> = {}) {
@@ -359,18 +370,17 @@ describe("JiraSidePanel: the list kept for five minutes", () => {
 });
 
 describe("JiraSidePanel: search, filters and selection", () => {
-	it("searches the title, the key and the description", async () => {
+	it("narrows the list by a key at once, and leaves words to Jira", async () => {
 		await openJira();
 		const search = screen.getByLabelText("Search issues...");
-		fireEvent.change(search, { target: { value: "EXPORT" } });
-		expect(shownIds()).toEqual(["PROJ-2"]);
 		fireEvent.change(search, { target: { value: "proj-3" } });
 		expect(shownIds()).toEqual(["PROJ-3"]);
-		fireEvent.change(search, { target: { value: "attachment" } });
-		expect(shownIds()).toEqual(["PROJ-1"]);
-		fireEvent.change(search, { target: { value: "nothing like it" } });
-		expect(screen.getByText("No Jira issues found")).toBeInTheDocument();
-		expect(screen.getByText("Try adjusting your filters")).toBeInTheDocument();
+		// Words are Jira's to search (in comments too): the list read is not narrowed here.
+		fireEvent.change(search, { target: { value: "EXPORT" } });
+		expect(shownIds()).toEqual(["PROJ-1", "PROJ-2", "PROJ-3"]);
+		await waitFor(() =>
+			expect(api.searchJiraIssues).toHaveBeenLastCalledWith("p1", { maxResults: 50, text: "EXPORT" }),
+		);
 	});
 
 	it("filters by type and by status, each offered once and sorted", async () => {
@@ -402,11 +412,11 @@ describe("JiraSidePanel: search, filters and selection", () => {
 		expect(all).toHaveAttribute("aria-checked", "mixed");
 		expect(screen.getByText("1 / 3 selected")).toBeInTheDocument();
 		expect(screen.getByText("Drag selected issues to a Kanban column to import")).toBeInTheDocument();
-		expect(screen.getByText("1 item(s) selected")).toBeInTheDocument();
+		expect(screen.getByText("1 item selected")).toBeInTheDocument();
 
 		fireEvent.click(all);
 		expect(all).toHaveAttribute("aria-checked", "true");
-		expect(screen.getByText("3 item(s) selected")).toBeInTheDocument();
+		expect(screen.getByText("3 items selected")).toBeInTheDocument();
 		fireEvent.click(all);
 		expect(all).toHaveAttribute("aria-checked", "false");
 		expect(screen.queryByText(/item\(s\) selected/)).not.toBeInTheDocument();
@@ -424,8 +434,8 @@ describe("JiraSidePanel: search, filters and selection", () => {
 		jira();
 		await screen.findByText("Login fails");
 		fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-		expect(screen.getByText("5 item(s) selected")).toBeInTheDocument();
-		expect(screen.getByText("+2 more item(s)")).toBeInTheDocument();
+		expect(screen.getByText("5 items selected")).toBeInTheDocument();
+		expect(screen.getByText("+2 more items")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Search issues..."), { target: { value: "PROJ-4" } });
 		expect(screen.getByText("1 / 1 selected")).toBeInTheDocument();
 		expect(screen.getByRole("checkbox", { name: "Select all" })).toHaveAttribute("aria-checked", "true");
@@ -819,7 +829,7 @@ describe("AzureDevOpsSidePanel", () => {
 		azure();
 		await screen.findByText("Item 1");
 		fireEvent.click(screen.getByRole("checkbox", { name: "Select all" }));
-		expect(screen.getByText("+2 more item(s)")).toBeInTheDocument();
+		expect(screen.getByText("+2 more items")).toBeInTheDocument();
 		const transfer = { setData: vi.fn(), setDragImage: vi.fn(), effectAllowed: "" };
 		fireEvent.dragStart(row("#1"), { dataTransfer: transfer });
 		expect(JSON.parse(transfer.setData.mock.calls[0][1])).toEqual({ type: "azure-devops-workitems", workItems: items });

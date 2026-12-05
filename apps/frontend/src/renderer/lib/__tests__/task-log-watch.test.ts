@@ -50,4 +50,12 @@ describe("retainTaskLogWatch", () => {
 		);
 		expect(() => retainTaskLogWatch("p1", "002-b")()).not.toThrow();
 	});
+
+	it("swallows a watch the main refuses", async () => {
+		watchTaskLogs.mockRejectedValueOnce(new Error("no such spec"));
+		const release = retainTaskLogWatch("p1", "003-c");
+		await Promise.resolve();
+		expect(watchTaskLogs).toHaveBeenCalledWith("p1", "003-c");
+		expect(release).not.toThrow();
+	});
 });

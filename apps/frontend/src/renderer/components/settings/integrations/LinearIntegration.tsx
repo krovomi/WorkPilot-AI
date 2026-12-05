@@ -97,6 +97,11 @@ export function LinearIntegration({
 							<button
 								type="button"
 								onClick={() => setShowLinearKey(!showLinearKey)}
+								aria-label={t(
+									showLinearKey
+										? "common:accessibility.hideSecretAriaLabel"
+										: "common:accessibility.showSecretAriaLabel",
+								)}
 								className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 							>
 								{showLinearKey ? (

@@ -374,13 +374,12 @@ const OfflineModeSettings = lazy(() =>
 );
 
 import {
-	COLOR_THEMES,
 	UI_SCALE_DEFAULT,
 	UI_SCALE_MAX,
 	UI_SCALE_MIN,
 } from "@shared/constants";
 import { resolveInterfaceLanguage } from "@shared/constants/i18n";
-import type { ColorTheme, Project, Task } from "@shared/types";
+import type { Project, Task } from "@shared/types";
 import { AlertCircle } from "lucide-react";
 import {
 	useIpcListeners,
@@ -403,6 +402,7 @@ import { ProjectTabBar } from "./components/ProjectTabBar";
 import { ProviderContextProvider } from "./components/ProviderContext";
 import { PageLlmSelector } from "./components/PageLlmSelector";
 import { RateLimitModal } from "./components/RateLimitModal";
+import { InterruptedTasksDialog } from "./components/interrupted-tasks/InterruptedTasksDialog";
 import { SDKRateLimitModal } from "./components/SDKRateLimitModal";
 import { VersionWarningModal } from "./components/VersionWarningModal";
 import { ViewStateProvider } from "./contexts/ViewStateContext";
@@ -415,6 +415,7 @@ import { useNeedsYou } from "./hooks/useNeedsYou";
 import { useTaskNotifications } from "./hooks/useTaskNotifications";
 import type { Activity } from "./stores/activity-store";
 import { setActivityActiveView } from "./stores/activity-store";
+import { applyColorTheme } from "./lib/custom-theme";
 import { noteViewOpened } from "./lib/view-opened";
 import { useCommandPaletteStore } from "./stores/command-palette-store";
 import { setupGlobalListeners } from "./stores/global-listeners";
@@ -1179,19 +1180,12 @@ export function App() {
 			}
 		};
 
-		// Apply color theme via data-theme attribute
-		// Validate colorTheme against known themes, fallback to 'default' if invalid
-		const validThemeIds = COLOR_THEMES.map((t) => t.id);
-		const rawColorTheme = settings.colorTheme ?? "default";
-		const colorTheme: ColorTheme = validThemeIds.includes(rawColorTheme)
-			? rawColorTheme
-			: "default";
-
-		if (colorTheme === "default") {
-			delete root.dataset.theme;
-		} else {
-			root.dataset.theme = colorTheme;
-		}
+		// Apply the colour theme (a custom one over the built-in one) via data-theme
+		applyColorTheme(root, {
+			colorTheme: settings.colorTheme,
+			customThemeId: settings.customThemeId,
+			customThemes: settings.customThemes,
+		});
 
 		applyTheme();
 
@@ -1207,7 +1201,7 @@ export function App() {
 		return () => {
 			mediaQuery.removeEventListener("change", handleChange);
 		};
-	}, [settings.theme, settings.colorTheme]);
+	}, [settings.theme, settings.colorTheme, settings.customThemeId, settings.customThemes]);
 
 	// Apply UI scale
 	useEffect(() => {
@@ -2044,7 +2038,7 @@ export function App() {
 						}
 					/>
 
-					{/* Version warning modal - shown once for reauthentication notice */}
+					<InterruptedTasksDialog />
 					<VersionWarningModal
 						isOpen={isVersionWarningModalOpen}
 						onClose={handleVersionWarningClose}
@@ -2056,7 +2050,6 @@ export function App() {
 						onProjectAdded={handleProjectAdded}
 					/>
 
-					{/* Remove Project Confirmation Dialog */}
 					<Dialog
 						open={showRemoveProjectDialog}
 						onOpenChange={(open) => {

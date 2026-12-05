@@ -10,6 +10,8 @@ import os
 import shutil
 import subprocess
 
+from foundation.platform import is_windows
+
 _cached_glab_path: str | None = None
 
 
@@ -45,22 +47,6 @@ def _verify_glab_executable(path: str) -> bool:
         return False
 
 
-def _run_where_command() -> str | None:
-    """Find glab executable using shutil.which() (cross-platform).
-
-    Returns:
-        Path to glab executable, or None if not found
-    """
-    found_path = shutil.which("glab")
-    if (
-        found_path
-        and os.path.isfile(found_path)
-        and _verify_glab_executable(found_path)
-    ):
-        return found_path
-    return None
-
-
 def get_glab_executable() -> str | None:
     """Find the glab executable, with platform-specific fallbacks.
 
@@ -71,7 +57,6 @@ def get_glab_executable() -> str | None:
     2. shutil.which (if glab is in PATH)
     3. Homebrew paths on macOS
     4. Windows Program Files paths
-    5. Windows 'where' command
 
     Caches the result after first successful find. Use invalidate_glab_cache()
     to force re-detection (e.g., after glab installation/uninstallation).
@@ -98,13 +83,9 @@ def _find_glab_executable() -> str | None:
     if system_path:
         return system_path
 
-    # 3-4. Platform-specific paths
-    platform_path = _check_platform_paths()
-    if platform_path:
-        return platform_path
-
-    # 5. Windows-specific: Try 'where' command
-    return _run_where_command() if os.name == "nt" else None
+    # 3-4. Platform-specific paths. A second PATH lookup on Windows would find
+    # nothing step 2 did not.
+    return _check_platform_paths()
 
 
 def _check_env_path() -> str | None:
@@ -125,10 +106,9 @@ def _check_system_path() -> str | None:
 
 def _check_platform_paths() -> str | None:
     """Check platform-specific installation paths."""
-    if os.name != "nt":  # Unix-like systems (macOS, Linux)
-        return _check_unix_paths()
-    else:  # Windows
+    if is_windows():
         return _check_windows_paths()
+    return _check_unix_paths()  # macOS, Linux
 
 
 def _check_unix_paths() -> str | None:

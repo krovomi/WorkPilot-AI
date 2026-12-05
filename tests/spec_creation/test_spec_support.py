@@ -73,7 +73,7 @@ async def test_a_failed_summary_hands_back_the_raw_output(
     )
 
     summary = await compaction.summarize_phase_output(
-        "planning", "y" * 3000, project_dir=tmp_path, spec_dir=tmp_path
+        "planning", "y" * 4000, project_dir=tmp_path, spec_dir=tmp_path
     )
 
     assert summary.startswith("[Summarization failed: provider down]")
@@ -275,17 +275,6 @@ def test_requirements_round_trip(tmp_path: Path) -> None:
     assert requirements.load_requirements(tmp_path) is None
     requirements.save_requirements(tmp_path, {"task_description": "x"})
     assert requirements.load_requirements(tmp_path) == {"task_description": "x"}
-
-
-def test_plan_stats(tmp_path: Path) -> None:
-    assert writer.get_plan_stats(tmp_path) == {}
-    (tmp_path / "implementation_plan.json").write_text("{bad", encoding="utf-8")
-    assert writer.get_plan_stats(tmp_path) == {}
-    writer.create_minimal_plan(tmp_path, "")
-    assert writer.get_plan_stats(tmp_path) == {"total_subtasks": 1, "total_phases": 1}
-    plan = json.loads((tmp_path / "implementation_plan.json").read_text("utf-8"))
-    assert plan["feature"] == "Unnamed Feature"
-    assert plan["phases"][0]["subtasks"][0]["description"] == "Implement the change"
 
 
 def test_an_unwritable_spec_source_records_nothing(

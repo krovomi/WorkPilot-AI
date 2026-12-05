@@ -18,12 +18,14 @@ import {
 import { ACTION_ICONS } from "../../../../../board/actionIcons";
 import { ACTIVE_COLUMNS, boardColumn } from "../../../../../board/columns";
 import { ApprovalSection } from "../../../../../card/ApprovalSection";
+import { CapturesSection } from "../../../../../card/CapturesSection";
 import { ChangesSection } from "../../../../../card/ChangesSection";
 import { LogsSection } from "../../../../../card/LogsSection";
 import { canEditCard, EditCard } from "../../../../../card/EditCard";
 import { LongText } from "../../../../../card/LongText";
 import { SettingsSection } from "../../../../../card/SettingsSection";
 import { SteeringSection } from "../../../../../card/SteeringSection";
+import { TrackerLinksSection } from "../../../../../card/TrackerLinksSection";
 import { useCard } from "../../../../../board/useCard";
 import { describeError } from "../../../../../i18n";
 import { Button, ErrorBanner, Field, Loading, Section } from "../../../../../ui/components";
@@ -241,6 +243,8 @@ export default function CardScreen() {
 
 			<SettingsSection settings={details.settings} />
 
+			<TrackerLinksSection projectId={projectId} cardId={cardId} canWrite={can("task.write")} />
+
 			<Section title={t("card.spec")} icon="file-text">
 				{details.spec ? (
 					<LongText text={details.spec} showLabel={t("card.showSpec")} hideLabel={t("card.hideSpec")} />
@@ -279,6 +283,18 @@ export default function CardScreen() {
 				}
 			/>
 
+			<CapturesSection
+				key={`captures-${revision}`}
+				projectId={projectId}
+				cardId={cardId}
+				onOpen={() =>
+					router.push({
+						pathname: "/projects/[projectId]/cards/[cardId]/captures",
+						params: { projectId, cardId, specId: card.specId ?? "" },
+					})
+				}
+			/>
+
 			{data.card.column !== "done" ? (
 				<SteeringSection
 					projectId={projectId}
@@ -304,14 +320,20 @@ export default function CardScreen() {
 	);
 }
 
+/** A run's colour and icon: an interrupted run waits to be resumed, it did not fail. */
+function runLook(status: string, theme: ReturnType<typeof useTheme>): { color: string; icon: IconName } {
+	if (status === "succeeded") return { color: theme.success, icon: "check-circle" };
+	if (status === "failed") return { color: theme.danger, icon: "x-circle" };
+	if (status === "interrupted") return { color: theme.warning, icon: "pause-circle" };
+	return { color: theme.textMuted, icon: "loader" };
+}
+
 function RunRow({ run, locale }: { run: AgentRun; locale: string }) {
 	const { t, i18n } = useTranslation();
 	const theme = useTheme();
 	const status = i18n.exists(`runStatus.${run.status}`) ? t(`runStatus.${run.status}`) : run.status;
 	const phase = i18n.exists(`runPhase.${run.phase}`) ? t(`runPhase.${run.phase}`) : run.phase;
-	const color =
-		run.status === "succeeded" ? theme.success : run.status === "failed" ? theme.danger : theme.textMuted;
-	const icon: IconName = run.status === "succeeded" ? "check-circle" : run.status === "failed" ? "x-circle" : "loader";
+	const { color, icon } = runLook(run.status, theme);
 	return (
 		<View style={[styles.run, { borderColor: theme.border }]}>
 			<Icon name={icon} size={18} color={color} />

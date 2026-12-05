@@ -13,7 +13,7 @@ import { getToolPath } from "../../cli-tool-manager";
 import { findExecutable, getAugmentedEnv } from "../../env-utils";
 import { openExternalUrl } from "../../open-external";
 import { getCurrentOS } from "../../platform";
-import { openTerminalWithCommand } from "../claude-code-handlers";
+import { openTerminalWithCommand } from "../open-terminal-command";
 import type { GitLabAuthStartResult } from "./types";
 import { getGlabToken, glabHost, glabHostArgs, runGlab } from "./utils";
 

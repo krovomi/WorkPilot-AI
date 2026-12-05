@@ -58,33 +58,9 @@ export const CHANGELOG_EMOJI_LEVEL_DESCRIPTIONS: Record<string, string> = {
 // Changelog Source Mode
 // ============================================
 
-export const CHANGELOG_SOURCE_MODE_LABELS: Record<string, string> = {
-	tasks: "Completed Tasks",
-	"git-history": "Git History",
-	"branch-diff": "Branch Comparison",
-};
-
-export const CHANGELOG_SOURCE_MODE_DESCRIPTIONS: Record<string, string> = {
-	tasks: "Generate from completed spec tasks",
-	"git-history": "Generate from recent commits or tag range",
-	"branch-diff": "Generate from commits between two branches",
-};
-
 // ============================================
 // Git History Types
 // ============================================
-
-export const GIT_HISTORY_TYPE_LABELS: Record<string, string> = {
-	recent: "Recent Commits",
-	"since-date": "Since Date",
-	"tag-range": "Between Tags",
-};
-
-export const GIT_HISTORY_TYPE_DESCRIPTIONS: Record<string, string> = {
-	recent: "Last N commits from HEAD",
-	"since-date": "All commits since a specific date",
-	"tag-range": "Commits between two tags",
-};
 
 // ============================================
 // Changelog Generation Stages

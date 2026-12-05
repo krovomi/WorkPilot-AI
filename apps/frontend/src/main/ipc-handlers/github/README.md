@@ -46,11 +46,9 @@ github/
 
 **repository-handlers.ts** (127 lines)
 - `GITHUB_CHECK_CONNECTION` - Verify GitHub connection status
-- `GITHUB_GET_REPOSITORIES` - Fetch user's repositories
 
 **issue-handlers.ts** (125 lines)
 - `GITHUB_GET_ISSUES` - Fetch issues with filtering
-- `GITHUB_GET_ISSUE` - Fetch single issue details
 - `transformIssue()` - Transform API response to app format
 
 **investigation-handlers.ts** (211 lines)
@@ -129,11 +127,9 @@ registerGithubHandlers(agentManager, getMainWindow);
 ```
 registerGithubHandlers()
   ├── registerRepositoryHandlers()
-  │   ├── registerCheckConnection()
-  │   └── registerGetRepositories()
+  │   └── registerCheckConnection()
   ├── registerIssueHandlers()
-  │   ├── registerGetIssues()
-  │   └── registerGetIssue()
+  │   └── registerGetIssues()
   ├── registerInvestigationHandlers()
   │   └── registerInvestigateIssue()
   ├── registerImportHandlers()
@@ -147,9 +143,7 @@ registerGithubHandlers()
 All handlers use channels defined in `IPC_CHANNELS`:
 
 - `GITHUB_CHECK_CONNECTION`
-- `GITHUB_GET_REPOSITORIES`
 - `GITHUB_GET_ISSUES`
-- `GITHUB_GET_ISSUE`
 - `GITHUB_INVESTIGATE_ISSUE`
 - `GITHUB_INVESTIGATION_PROGRESS`
 - `GITHUB_INVESTIGATION_COMPLETE`

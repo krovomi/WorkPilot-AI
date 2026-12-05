@@ -9,7 +9,6 @@
 import {
 	copyFileSync,
 	cpSync,
-	existsSync,
 	mkdirSync,
 	unlinkSync,
 } from "node:fs";
@@ -258,19 +257,3 @@ export function migrateSession(
 	}
 }
 
-/**
- * Check if a session exists in a profile's config directory.
- *
- * @param configDir - The profile's CLAUDE_CONFIG_DIR path
- * @param cwd - The working directory where the session was created
- * @param sessionId - The session UUID to check
- * @returns true if the session file exists
- */
-export function sessionExists(
-	configDir: string,
-	cwd: string,
-	sessionId: string,
-): boolean {
-	const sessionFile = getSessionFilePath(configDir, cwd, sessionId);
-	return existsSync(sessionFile);
-}

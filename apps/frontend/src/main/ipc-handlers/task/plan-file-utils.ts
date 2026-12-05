@@ -17,7 +17,7 @@
  * 2. The calling context truly cannot use async/await (e.g., synchronous event handlers)
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { AUTO_BUILD_PATHS, getSpecsDir } from "../../../shared/constants";
 import type {
@@ -29,12 +29,12 @@ import type {
 } from "../../../shared/types";
 import type { TaskEventPayload } from "../../agent/task-event-schema";
 import { projectStore } from "../../project-store";
+import { writeJsonAtomic } from "../../utils/atomic-write";
 import {
 	asReviewReason,
 	asTaskStatus,
 	recordStatusChange,
 } from "../../task-status-history";
-import type { VisualProofRun } from "../../../shared/types";
 import { applyPlanEdit, type SubtaskEdit } from "./plan-edit";
 
 // In-memory locks for plan file operations
@@ -157,7 +157,7 @@ export async function persistPlanStatus(
 			plan.planStatus = mapStatusToPlanStatus(status);
 			plan.updated_at = new Date().toISOString();
 
-			writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+			writeJsonAtomic(planPath, plan);
 			console.warn(
 				`[plan-file-utils] Successfully persisted status: ${status} to implementation_plan.json`,
 			);
@@ -231,7 +231,7 @@ export function persistPlanStatusSync(
 		plan.planStatus = mapStatusToPlanStatus(status);
 		plan.updated_at = new Date().toISOString();
 
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 
 		// Invalidate tasks cache since status changed
 		if (projectId) {
@@ -274,7 +274,7 @@ export function persistPlanLastEventSync(
 		};
 		plan.updated_at = new Date().toISOString();
 
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 		return true;
 	} catch (err) {
 		if (isFileNotFoundError(err)) {
@@ -349,7 +349,7 @@ export function persistPlanStatusAndReasonSync(
 		plan.errorMessage = errorMessage;
 		plan.updated_at = new Date().toISOString();
 
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 		if (historyActor) {
 			recordStatusChange(path.dirname(planPath), {
 				to: status,
@@ -423,7 +423,7 @@ export function persistPlanPhaseSync(
 
 		plan.updated_at = new Date().toISOString();
 
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 
 		if (projectId) {
 			projectStore.invalidateTasksCache(projectId);
@@ -465,7 +465,7 @@ export async function updatePlanFile<T extends Record<string, unknown>>(
 			(updatedPlan as Record<string, unknown>).updated_at =
 				new Date().toISOString();
 
-			writeFileSync(planPath, JSON.stringify(updatedPlan, null, 2), "utf-8");
+			writeJsonAtomic(planPath, updatedPlan);
 			console.warn(
 				`[plan-file-utils] Successfully updated implementation_plan.json`,
 			);
@@ -532,7 +532,7 @@ export async function createPlanIfNotExists(
 		// call created it a moment ago; anything else in the way throws.
 		mkdirSync(path.dirname(planPath), { recursive: true });
 
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 	});
 }
 
@@ -593,7 +593,7 @@ export function updateTaskMetadataPrUrl(
 		mkdirSync(path.dirname(metadataPath), { recursive: true });
 
 		// Write back
-		writeFileSync(metadataPath, JSON.stringify(metadata, null, 2), "utf-8");
+		writeJsonAtomic(metadataPath, metadata);
 		return true;
 	} catch (err) {
 		console.warn(
@@ -602,16 +602,6 @@ export function updateTaskMetadataPrUrl(
 		);
 		return false;
 	}
-}
-
-/**
- * Update task_metadata.json with the latest automated visual proof run.
- */
-export function updateTaskMetadataVisualProof(
-	metadataPath: string,
-	visualProof: VisualProofRun,
-): boolean {
-	return updateTaskMetadataField(metadataPath, "visualProof", visualProof);
 }
 
 /** Sets one field of task_metadata.json, keeping the others. */
@@ -634,7 +624,7 @@ export function updateTaskMetadataField(
 
 		metadata[field] = value;
 		mkdirSync(path.dirname(metadataPath), { recursive: true });
-		writeFileSync(metadataPath, JSON.stringify(metadata, null, 2), "utf-8");
+		writeJsonAtomic(metadataPath, metadata);
 		return true;
 	} catch (err) {
 		console.warn(`[plan-file-utils] Could not update ${field} at ${metadataPath}:`, err);
@@ -721,7 +711,7 @@ export function addChangeRequestSubtaskToPlan(
 			implPhase.subtasks = [];
 		}
 		implPhase.subtasks.push(subtask);
-		writeFileSync(planPath, JSON.stringify(plan, null, 2), "utf-8");
+		writeJsonAtomic(planPath, plan);
 		return true;
 	} catch {
 		return false;

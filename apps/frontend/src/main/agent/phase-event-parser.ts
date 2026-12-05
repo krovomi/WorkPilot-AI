@@ -71,10 +71,6 @@ export function parsePhaseEvent(line: string): PhaseEventPayload | null {
 	}
 }
 
-export function hasPhaseMarker(line: string): boolean {
-	return line.includes(PHASE_MARKER_PREFIX);
-}
-
 /**
  * Extract a JSON object from a string that may have trailing garbage.
  * Finds the matching closing brace for the first opening brace.

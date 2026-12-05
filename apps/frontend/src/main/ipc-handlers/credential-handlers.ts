@@ -13,10 +13,7 @@ import { isWindows } from "../platform";
 
 const execFileAsync = promisify(execFile);
 
-import type {
-	CredentialConfig,
-	UsageData,
-} from "../services/credential-manager";
+import type { UsageData } from "../services/credential-manager";
 import { credentialManager } from "../services/credential-manager";
 import type { WindsurfDetection, WindsurfTokenSave } from "../../shared/types";
 import {
@@ -387,13 +384,6 @@ function isCodexOutdated(installed: string, latest: string): boolean {
  */
 export function registerCredentialHandlers(): void {
 	/**
-	 * Obtenir le credential actif
-	 */
-	ipcMain.handle(IPC_CHANNELS.CREDENTIAL_GET_ACTIVE, (): CredentialConfig | null => {
-		return credentialManager.getActiveCredential();
-	});
-
-	/**
 	 * Définir le provider actif
 	 */
 	ipcMain.handle(
@@ -446,16 +436,6 @@ export function registerCredentialHandlers(): void {
 		// Convertir Map en objet pour la sérialisation JSON
 		return Object.fromEntries(allData.entries());
 	});
-
-	/**
-	 * Mettre à jour les données d'usage (appelé par les services d'usage)
-	 */
-	ipcMain.handle(
-		IPC_CHANNELS.USAGE_UPDATE_DATA,
-		(_event, provider: string, usageData: Partial<UsageData>): void => {
-			credentialManager.updateUsageData(provider, usageData);
-		},
-	);
 
 	/**
 	 * Valider les credentials actifs

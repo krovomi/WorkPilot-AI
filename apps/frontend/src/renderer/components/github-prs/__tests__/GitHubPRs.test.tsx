@@ -128,6 +128,46 @@ describe("GitHubPRs", () => {
 		expect(api.selectPR).toHaveBeenCalledWith(2);
 	});
 
+	it("warns when the repository listed is not the project's own", async () => {
+		connected({
+			repoFullName: "krovomi/WorkPilot-AI",
+			repoBinding: { status: "noRemote", saved: "krovomi/WorkPilot-AI", candidates: [] },
+		});
+		const onOpenSettings = vi.fn();
+		const { rerender } = render(<GitHubPRs onOpenSettings={onOpenSettings} />);
+
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"krovomi/WorkPilot-AI may not be this project's repository",
+		);
+		expect(screen.getByText(/This project has no git remote/)).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Check in the settings" }));
+		expect(onOpenSettings).toHaveBeenCalled();
+
+		connected({
+			repoFullName: "acme/other",
+			repoBinding: {
+				status: "mismatch",
+				saved: "acme/other",
+				candidates: [{ label: "me/shop", fix: { githubRepo: "me/shop" } }],
+			},
+		});
+		rerender(<GitHubPRs />);
+		expect(screen.getByTestId("forge-repo-binding-mismatch")).toHaveTextContent(
+			"acme/other is not one of this project's remotes",
+		);
+		expect(screen.queryByRole("button", { name: "Check in the settings" })).toBeNull();
+	});
+
+	it.each([
+		["no check", null],
+		["its own repository", { status: "matched", saved: "o/r", candidates: [] }],
+		["a repository read from its remote", { status: "detected", saved: null, candidates: [] }],
+	])("shows no warning for %s", (_case, repoBinding) => {
+		connected({ repoBinding });
+		render(<GitHubPRs />);
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
 	it("refreshes once at a time", () => {
 		connected({ repoFullName: null, isLoading: true });
 		render(<GitHubPRs />);

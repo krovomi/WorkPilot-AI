@@ -34,7 +34,18 @@ import type { Channel, ChannelSettings, Moment, NeedsYouOverview, TestResult } f
 import type { Memory } from "../context/index-file";
 import type { AskAnswer } from "../board-ask/types";
 import type { MyUsage, UsageNotice } from "../usage/types";
-import type { AiAccount, AiAccounts } from "../ai-accounts/types";
+import type { AccountTarget, AiAccount, AiAccounts } from "../ai-accounts/types";
+import type { CaptureSideName, CardCaptures } from "../captures/types";
+import type { InterruptedRun } from "../interrupted/types";
+import type {
+	JiraConfig,
+	JiraConfigInput,
+	JiraImportResult,
+	JiraIssue,
+	JiraIssuePage,
+	JiraSearch,
+} from "../jira/types";
+import type { CardTrackerLinks, TrackerKind, TrackerLinkResult, TrackerLookup } from "../tracker-links/types";
 import { decided, type MemoryDecision, type MemoryLifecycle } from "../context/lifecycle";
 import type { EngineOption, SettingsPayload } from "../new-card/engine";
 import type { AnalysisKind, CostSummary, DashboardSnapshot, WorkSession } from "../insights/types";
@@ -66,7 +77,15 @@ function runsPath(projectId: string, specId: string, rest = ""): string {
 }
 
 /** The personal tokens the server keeps for a person (`server/services/secrets.py`). */
-export const SECRET_KINDS = ["github_token", "gitlab_token", "azure_pat", "jira_token", "linear_api_key", "sentry_token"] as const;
+export const SECRET_KINDS = [
+	"github_token",
+	"gitlab_token",
+	"azure_pat",
+	"jira_token",
+	"jira_email",
+	"linear_api_key",
+	"sentry_token",
+] as const;
 export type SecretKind = (typeof SECRET_KINDS)[number];
 
 export interface NewCard {
@@ -144,6 +163,21 @@ export function api(client: ServerClient) {
 					source: "mobile",
 				})
 			).messages,
+		/** What the card's pull request shows of its captures (`shared_board/captures.py`). */
+		captures: async (projectId: string, cardId: string) =>
+			(await client.request<{ captures: CardCaptures }>("GET", cardsPath(projectId, cardId, "captures"))).captures,
+		/** One published copy, fakes in place of personal data: a screen by its place in the list. */
+		captureImage: (projectId: string, cardId: string, index: number, side: CaptureSideName) =>
+			client.request<{ mimeType: "image/png"; data: string }>(
+				"GET",
+				cardsPath(projectId, cardId, `captures/${index}/${side}`),
+			),
+		publishCaptures: async (projectId: string, cardId: string) =>
+			(await client.request<{ captures: CardCaptures }>("POST", cardsPath(projectId, cardId, "captures/publish")))
+				.captures,
+		withdrawCaptures: async (projectId: string, cardId: string) =>
+			(await client.request<{ captures: CardCaptures }>("POST", cardsPath(projectId, cardId, "captures/withdraw")))
+				.captures,
 		requestChanges: (projectId: string, cardId: string, feedback: string) =>
 			client.request("POST", cardsPath(projectId, cardId, "request-changes"), { feedback }),
 		runs: (projectId: string, specId: string) => client.request<AgentRun[]>("GET", runsPath(projectId, specId)),
@@ -151,6 +185,15 @@ export function api(client: ServerClient) {
 			client.request<AgentRun>("POST", runsPath(projectId, specId), { phase }),
 		cancelRun: (projectId: string, specId: string, runId: string) =>
 			client.request<{ cancelled: boolean }>("POST", runsPath(projectId, specId, `/${enc(runId)}/cancel`)),
+		/** The runs the server stopped (restarted) that the person may resume. */
+		interruptedRuns: async () =>
+			(await client.request<{ runs: InterruptedRun[] }>("GET", "/users/me/interrupted-runs")).runs,
+		/** The same phase again, from where it stopped, with the permission starting a run takes. */
+		resumeRun: (projectId: string, specId: string, runId: string) =>
+			client.request<AgentRun>("POST", runsPath(projectId, specId, `/${enc(runId)}/resume`)),
+		/** « Later »: the server stops offering these runs, here and on the desktop. */
+		setInterruptedRunsAside: (runIds: string[]) =>
+			client.request<{ set_aside: string[] }>("POST", "/users/me/interrupted-runs/later", { run_ids: runIds }),
 		registerDevice: (token: string, platform: "ios" | "android", locale: string) =>
 			client.request<{ registered: boolean }>("PUT", "/users/me/devices", { token, platform, locale }),
 		unregisterDevice: (token: string) =>
@@ -268,6 +311,54 @@ export function api(client: ServerClient) {
 			client.request<WaveRunAnswer>("DELETE", featurePath("execution-waves", "/run", projectId)),
 		waveHistory: (projectId: string) =>
 			client.request<WaveHistory>("GET", featurePath("execution-waves", "/history", projectId)),
+		/** The tickets a card is linked to, and the trackers the person can link it to. */
+		trackerLinks: (projectId: string, cardId: string) =>
+			client.request<CardTrackerLinks>("GET", cardsPath(projectId, cardId, "tracker-links")),
+		/** A ticket read before linking, with the card that has it already. */
+		lookupTicket: (projectId: string, tracker: TrackerKind, key: string) =>
+			client.request<TrackerLookup>(
+				"POST",
+				`/api/board/tracker-links/${enc(tracker)}/lookup?project_id=${enc(projectId)}`,
+				{ key },
+			),
+		/** Link the card (another ticket of the tracker is replaced); the comment in `language`. */
+		linkTicket: (
+			projectId: string,
+			cardId: string,
+			tracker: TrackerKind,
+			key: string,
+			comment: boolean,
+			language: "en" | "fr",
+		) =>
+			client.request<TrackerLinkResult>("PUT", cardsPath(projectId, cardId, `tracker-links/${enc(tracker)}`), {
+				key,
+				comment,
+				language,
+			}),
+		unlinkTicket: (projectId: string, cardId: string, tracker: TrackerKind) =>
+			client.request<TrackerLinkResult>("DELETE", cardsPath(projectId, cardId, `tracker-links/${enc(tracker)}`)),
+		/** The project's Jira: where it is, never a credential (`shared_features/jira.py`). */
+		jiraConfig: (projectId: string) => client.request<JiraConfig>("GET", featurePath("jira", "/config", projectId)),
+		saveJiraConfig: (projectId: string, config: JiraConfigInput) =>
+			client.request<JiraConfig>("PUT", featurePath("jira", "/config", projectId), config),
+		/** The project's newest issues, read with the person's own token. */
+		/** One page of the project's issues for this search, newest first. */
+		jiraIssues: async (projectId: string, search: JiraSearch, cursor: string | null = null) => {
+			const page = await client.request<{ items: JiraIssue[]; next?: string | null }>(
+				"POST",
+				featurePath("jira", "/issues", projectId),
+				{ ...search, maxResults: 50, cursor },
+			);
+			return { items: page.items, next: page.next ?? null } satisfies JiraIssuePage;
+		},
+		/** Each issue as a card, unless the board has one already. */
+		importJiraIssues: async (projectId: string, issueKeys: string[]) =>
+			(
+				await client.request<{ results: JiraImportResult[] }>("POST", featurePath("jira", "/import", projectId), {
+					issueKeys,
+					requireReview: true,
+				})
+			).results,
 		secretKinds: async () => (await client.request<{ kinds: string[] }>("GET", "/users/me/secrets")).kinds,
 		setSecret: (kind: SecretKind, value: string) =>
 			client.request<{ saved: boolean }>("PUT", "/users/me/secrets", { kind, value }),
@@ -275,10 +366,11 @@ export function api(client: ServerClient) {
 			client.request<{ deleted: boolean }>("DELETE", `/users/me/secrets/${enc(kind)}`),
 		/** The person's AI accounts on the server; never a key. */
 		aiAccounts: () => client.request<AiAccounts>("GET", "/users/me/ai-accounts"),
-		addAiAccount: (provider: string, name: string, key: string) =>
-			client.request<AiAccount>("POST", "/users/me/ai-accounts", { provider, name, key }),
-		/** Rename an account, replace its key, or both. */
-		updateAiAccount: (accountId: string, change: { name?: string; key?: string }) =>
+		/** `target`: an Azure OpenAI account's resource and deployments. */
+		addAiAccount: (provider: string, name: string, key: string, target: AccountTarget) =>
+			client.request<AiAccount>("POST", "/users/me/ai-accounts", { provider, name, key, ...target }),
+		/** Rename an account, replace its key, or both (an Azure account: its endpoint and deployments too). */
+		updateAiAccount: (accountId: string, change: { name?: string; key?: string } & AccountTarget) =>
 			client.request<AiAccount>("PATCH", `/users/me/ai-accounts/${enc(accountId)}`, change),
 		deleteAiAccount: (accountId: string) =>
 			client.request<{ deleted: boolean; was_default: boolean }>("DELETE", `/users/me/ai-accounts/${enc(accountId)}`),

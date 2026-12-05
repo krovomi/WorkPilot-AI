@@ -23,6 +23,23 @@ export function defaultAccountKey(provider: string | undefined | null): string |
 	}
 }
 
+/**
+ * The endpoint the default account's key is bound to (an Azure OpenAI
+ * resource), or undefined: the other providers' keys go to their own endpoint.
+ */
+export function defaultAccountBaseUrl(provider: string | undefined | null): string | undefined {
+	const accountProvider = accountProviderOf(provider);
+	if (!accountProvider) return undefined;
+	try {
+		const store = aiAccountStore();
+		const chosen = store.defaultOf(accountProvider);
+		return chosen ? store.targetOf(chosen.account.id)?.endpoint : undefined;
+	} catch (error) {
+		appLog.warn("[AiAccounts] default account unreadable:", (error as Error).message);
+		return undefined;
+	}
+}
+
 /** The key typed on the provider's own page (Settings), or "". */
 export function settingsApiKey(
 	provider: string,

@@ -12,7 +12,8 @@
 		"noSpecs": "This project has no spec yet: create a task first."
 	},
 	"contestants": "Contestants",
-	"contestantsCount": "{{count}} contestants",
+	"contestantsCount_one": "{{count}} contestant",
+	"contestantsCount_other": "{{count}} contestants",
 	"addContestant": "Add contestant",
 	"remove": "Remove contestant",
 	"start": "Start bounty",

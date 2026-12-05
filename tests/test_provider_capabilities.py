@@ -162,3 +162,12 @@ class TestDegradationIsVisible:
         monkeypatch.setattr(task_logger, "get_task_logger", lambda: OtherTaskLogger())
         client_module._log_provider_degradation(tmp_path, "mistral", "claude")
         assert seen == []
+
+
+def test_a_microvm_section_that_is_not_a_mapping_is_refused():
+    from skills_registry.providers import _parse_sandbox
+
+    with pytest.raises(
+        ValueError, match=r"opencode\.sandbox\.microvm must be a mapping"
+    ):
+        _parse_sandbox("opencode", {"microvm": "yes"})

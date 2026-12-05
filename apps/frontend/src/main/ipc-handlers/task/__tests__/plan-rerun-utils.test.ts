@@ -9,7 +9,6 @@ import { describe, expect, it } from "vitest";
 import {
 	buildPhaseRerunPlanUpdate,
 	downstreamLogPhases,
-	rerunDiscardsWork,
 	startPhaseRerun,
 } from "../plan-rerun-utils";
 
@@ -46,14 +45,6 @@ describe("downstreamLogPhases", () => {
 		]);
 		expect(downstreamLogPhases("coding")).toEqual(["coding", "validation"]);
 		expect(downstreamLogPhases("validation")).toEqual(["validation"]);
-	});
-});
-
-describe("rerunDiscardsWork", () => {
-	it("is true for planning/coding, false for validation", () => {
-		expect(rerunDiscardsWork("planning")).toBe(true);
-		expect(rerunDiscardsWork("coding")).toBe(true);
-		expect(rerunDiscardsWork("validation")).toBe(false);
 	});
 });
 
@@ -105,6 +96,12 @@ describe("buildPhaseRerunPlanUpdate", () => {
 		expect(plan.phases).toEqual([]);
 		expect(plan.qa_signoff).toEqual({ status: "pending" });
 		expect(plan.executionPhase).toBe("planning");
+	});
+
+	it("coding: leaves a plan without a phase list as it is, apart from the sign-off", () => {
+		const plan = { phases: "broken", qa_signoff: { status: "approved" } } as Record<string, unknown>;
+		const update = buildPhaseRerunPlanUpdate(plan as never, "coding");
+		expect(update.phases).toBe("broken");
 	});
 
 	it("supports the 'chunks' subtask alias for coding re-run", () => {

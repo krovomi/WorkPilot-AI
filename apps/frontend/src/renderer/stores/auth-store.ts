@@ -50,7 +50,6 @@ export interface RateLimitSlice {
 
 export interface ProviderRefreshSlice {
 	providerRefresh_lastRefresh: number;
-	providerRefresh_trigger: () => void;
 }
 
 // ============================================
@@ -148,6 +147,4 @@ export const useAuthStore = create<AuthStoreState>((set, get) => ({
 
 	// --- Provider Refresh slice ---
 	providerRefresh_lastRefresh: Date.now(),
-	providerRefresh_trigger: () =>
-		set({ providerRefresh_lastRefresh: Date.now() }),
 }));

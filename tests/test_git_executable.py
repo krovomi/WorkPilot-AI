@@ -4,6 +4,7 @@ import os
 import subprocess
 from unittest.mock import patch
 
+import pytest
 from foundation.git_executable import (
     GIT_ENV_VARS_TO_CLEAR,
     get_git_executable,
@@ -199,3 +200,91 @@ class TestGetGitExecutable:
         result1 = get_git_executable()
         result2 = get_git_executable()
         assert result1 == result2
+
+
+class TestFindGitExecutable:
+    """Where git is looked for, in order, on each OS."""
+
+    @pytest.fixture
+    def finder(self, monkeypatch, tmp_path):
+        from foundation import git_executable as module
+
+        monkeypatch.delenv("CLAUDE_CODE_GIT_BASH_PATH", raising=False)
+        monkeypatch.setattr(module.shutil, "which", lambda _name: None)
+        monkeypatch.setattr(module, "is_windows", lambda: False)
+        monkeypatch.setattr(module, "_cached_git_path", None)
+        return module
+
+    def _git_for_windows(self, root):
+        bash = root / "Git" / "bin" / "bash.exe"
+        bash.parent.mkdir(parents=True)
+        bash.write_bytes(b"")
+        return bash
+
+    @pytest.mark.parametrize("sub", ["cmd/git.exe", "bin/git.exe"])
+    def test_the_bash_the_app_names_leads_to_its_git(
+        self, finder, monkeypatch, tmp_path, sub
+    ):
+        bash = self._git_for_windows(tmp_path)
+        git = tmp_path / "Git" / sub
+        git.parent.mkdir(parents=True, exist_ok=True)
+        git.write_bytes(b"")
+        monkeypatch.setenv("CLAUDE_CODE_GIT_BASH_PATH", str(bash))
+
+        assert finder._find_git_executable() == str(git)
+
+    def test_a_bash_without_git_beside_it_is_passed_over(
+        self, finder, monkeypatch, tmp_path
+    ):
+        monkeypatch.setenv(
+            "CLAUDE_CODE_GIT_BASH_PATH", str(self._git_for_windows(tmp_path))
+        )
+        monkeypatch.setattr(finder.shutil, "which", lambda _name: "/usr/bin/git")
+        assert finder._find_git_executable() == "/usr/bin/git"
+
+    def test_a_named_bash_that_does_not_exist(self, finder, monkeypatch, tmp_path):
+        monkeypatch.setenv(
+            "CLAUDE_CODE_GIT_BASH_PATH", str(tmp_path / "nope" / "bash.exe")
+        )
+        assert finder._check_bash_path() is None
+
+    def test_an_unreadable_bash_path(self, finder, monkeypatch, tmp_path):
+        def denied(_path):
+            raise PermissionError("denied")
+
+        monkeypatch.setenv("CLAUDE_CODE_GIT_BASH_PATH", str(tmp_path / "bash.exe"))
+        monkeypatch.setattr(finder.Path, "exists", denied)
+        assert finder._check_bash_path() is None
+
+    def test_elsewhere_without_git_on_the_path(self, finder):
+        assert finder._find_git_executable() == "git"
+
+    def test_windows_looks_in_the_usual_install_folders(self, finder, monkeypatch):
+        monkeypatch.setattr(finder, "is_windows", lambda: True)
+        installed = r"C:\Program Files (x86)\Git\cmd\git.exe"
+        monkeypatch.setattr(finder.os.path, "isfile", lambda path: path == installed)
+
+        assert finder._find_git_executable() == installed
+
+    def test_nothing_found_falls_back_to_the_bare_name(self, finder, monkeypatch):
+        monkeypatch.setattr(finder, "is_windows", lambda: True)
+        monkeypatch.setattr(finder, "_check_windows_git_paths", lambda: None)
+        assert finder._find_git_executable() == "git"
+
+    def test_a_candidate_that_cannot_be_checked_is_skipped(
+        self, finder, monkeypatch, tmp_path
+    ):
+        real = tmp_path / "git.exe"
+        real.write_bytes(b"")
+        checked: list[str] = []
+
+        def isfile(path):
+            checked.append(path)
+            if path == "broken":
+                raise OSError("denied")
+            return path == str(real)
+
+        monkeypatch.setattr(finder.os.path, "isfile", isfile)
+        assert finder._find_existing_file(["broken", "missing", str(real)]) == str(real)
+        assert finder._find_existing_file(["missing"]) is None
+        assert checked[:3] == ["broken", "missing", str(real)]

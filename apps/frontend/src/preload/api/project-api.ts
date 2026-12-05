@@ -6,7 +6,6 @@ import type {
 	ContextSearchResult,
 	GitBranchDetail,
 	GitStatus,
-	MemoryStatus,
 	MemoryEpisode,
 	ProjectIndex,
 	InitializationResult,
@@ -42,8 +41,6 @@ export interface ProjectAPI {
 		repoUrl: string;
 		defaultBranch?: string;
 	}) => Promise<IPCResult<Project>>;
-	/** Server mode: delete a server project for everyone (owner only). */
-	deleteServerProject: (projectId: string) => Promise<IPCResult>;
 	/** Server mode: follow a shown server board's changes live. */
 	watchServerBoard: (projectId: string) => Promise<IPCResult>;
 	unwatchServerBoard: (projectId: string) => Promise<IPCResult>;
@@ -125,9 +122,6 @@ export interface ProjectAPI {
 		projectId: string,
 	) => Promise<IPCResult<ProjectContextData>>;
 	refreshProjectIndex: (projectId: string) => Promise<IPCResult<ProjectIndex>>;
-	getMemoryStatus: (
-		projectId: string,
-	) => Promise<IPCResult<MemoryStatus>>;
 	searchMemories: (
 		projectId: string,
 		query: string,
@@ -255,26 +249,7 @@ export interface ProjectAPI {
 		branch: string,
 	) => Promise<IPCResult<string | null>>;
 
-	// Ollama Model Detection
-	checkOllamaStatus: (baseUrl?: string) => Promise<
-		IPCResult<{
-			running: boolean;
-			url: string;
-			version?: string;
-			message?: string;
-		}>
-	>;
-	checkOllamaInstalled: () => Promise<
-		IPCResult<{
-			installed: boolean;
-			path?: string;
-			version?: string;
-		}>
-	>;
 	installOllama: () => Promise<IPCResult<{ command: string }>>;
-	startOllamaServer: (
-		baseUrl?: string,
-	) => Promise<IPCResult<{ running: boolean; url: string }>>;
 	/**
 	 * Make Ollama ready end-to-end: download the portable binary if missing,
 	 * then start the server on the configured URL. No admin/terminal needed.
@@ -300,18 +275,6 @@ export interface ProjectAPI {
 				is_embedding: boolean;
 				embedding_dim?: number | null;
 				description?: string;
-			}>;
-			count: number;
-		}>
-	>;
-	listOllamaEmbeddingModels: (baseUrl?: string) => Promise<
-		IPCResult<{
-			embedding_models: Array<{
-				name: string;
-				embedding_dim: number | null;
-				description: string;
-				size_bytes: number;
-				size_gb: number;
 			}>;
 			count: number;
 		}>
@@ -364,9 +327,6 @@ export const createProjectAPI = (): ProjectAPI => ({
 		defaultBranch?: string;
 	}): Promise<IPCResult<Project>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.SERVER_PROJECT_CREATE, input),
-
-	deleteServerProject: (projectId: string): Promise<IPCResult> =>
-		ipcRenderer.invoke(IPC_CHANNELS.SERVER_PROJECT_DELETE, projectId),
 
 	watchServerBoard: (projectId: string): Promise<IPCResult> =>
 		ipcRenderer.invoke(IPC_CHANNELS.SERVER_BOARD_WATCH, projectId),
@@ -485,9 +445,6 @@ export const createProjectAPI = (): ProjectAPI => ({
 
 	refreshProjectIndex: (projectId: string) =>
 		ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_REFRESH_INDEX, projectId),
-
-	getMemoryStatus: (projectId: string) =>
-		ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_MEMORY_STATUS, projectId),
 
 	searchMemories: (projectId: string, query: string) =>
 		ipcRenderer.invoke(IPC_CHANNELS.CONTEXT_SEARCH_MEMORIES, projectId, query),
@@ -663,17 +620,7 @@ export const createProjectAPI = (): ProjectAPI => ({
 	): Promise<IPCResult<string | null>> =>
 		ipcRenderer.invoke(IPC_CHANNELS.GIT_CHECKOUT_BRANCH, projectPath, branch),
 
-	// Ollama Model Detection
-	checkOllamaStatus: (baseUrl?: string) =>
-		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_CHECK_STATUS, baseUrl),
-
-	checkOllamaInstalled: () =>
-		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_CHECK_INSTALLED),
-
 	installOllama: () => ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_INSTALL),
-
-	startOllamaServer: (baseUrl?: string) =>
-		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_START_SERVER, baseUrl),
 
 	ensureOllama: (baseUrl?: string) =>
 		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_ENSURE, baseUrl),
@@ -693,9 +640,6 @@ export const createProjectAPI = (): ProjectAPI => ({
 
 	listOllamaModels: (baseUrl?: string) =>
 		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_LIST_MODELS, baseUrl),
-
-	listOllamaEmbeddingModels: (baseUrl?: string) =>
-		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_LIST_EMBEDDING_MODELS, baseUrl),
 
 	pullOllamaModel: (modelName: string, baseUrl?: string) =>
 		ipcRenderer.invoke(IPC_CHANNELS.OLLAMA_PULL_MODEL, modelName, baseUrl),

@@ -306,6 +306,25 @@ async def test_a_model_the_account_cannot_use_stops_the_loop(spec_dir: Path) -> 
 
 
 @pytest.mark.asyncio
+async def test_an_expired_sign_in_answered_as_text_pauses_for_a_new_one(
+    spec_dir: Path,
+) -> None:
+    """The CLI's 401 sentence is the account, not the model's answer: read as
+    one, three of them failed planning with "missing `phases`"."""
+    text = (
+        "Failed to authenticate. API Error: 401 OAuth access token has expired. "
+        "Re-authenticate to continue."
+    )
+    client = _SdkClient([AssistantMessage(TextBlock(text))])
+
+    status, response, error = await run_agent_session(client, "go", spec_dir)
+
+    assert status == "error"
+    assert error == {"type": "authentication", "message": text}
+    assert response == text
+
+
+@pytest.mark.asyncio
 async def test_a_prompt_too_long_answer_breaks_the_resume_chain(
     spec_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -403,3 +422,78 @@ async def test_a_session_without_usage_is_counted_with_zero_tokens(
         0,
         0.0,
     )
+
+
+@pytest.mark.asyncio
+async def test_a_live_view_that_fails_on_text_never_stops_the_session(
+    spec_dir: Path, monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    import agents.session as session
+
+    monkeypatch.setattr(session, "get_task_logger", lambda _spec: None)
+    client = _SdkClient(
+        [
+            AssistantMessage(TextBlock("Reading the form first.")),
+            AssistantMessage(ToolUseBlock("Read", {"file_path": "form.tsx"})),
+            UserMessage(ToolResultBlock("export const Form = 1")),
+        ]
+    )
+
+    status, response, _ = await run_agent_session(
+        client, "go", spec_dir, streaming_wrapper=_Stream(broken=True)
+    )
+
+    assert status == "continue"
+    assert response == "Reading the form first."
+    # Without a task log, the tool call is printed directly.
+    assert "[Tool: Read]" in capsys.readouterr().out
+
+
+@pytest.mark.asyncio
+async def test_usage_is_recorded_under_anthropic_when_the_provider_is_unknown(
+    spec_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import agents.session as session
+    import core.client as core_client
+
+    def unreadable(_spec_dir):
+        raise OSError("task_metadata.json locked")
+
+    recorded: list[dict] = []
+    monkeypatch.setattr(core_client, "_get_active_provider", unreadable)
+    monkeypatch.setattr(session, "_record_usage", lambda **kw: recorded.append(kw))
+    client = _SdkClient(
+        [
+            AssistantMessage(TextBlock("done")),
+            ResultMessage("s", {"input_tokens": 12, "output_tokens": 3}, 0.01),
+        ]
+    )
+
+    await run_agent_session(client, "go", spec_dir)
+
+    [usage] = recorded
+    assert usage["provider"] == "anthropic"
+    assert (usage["input_tokens"], usage["output_tokens"]) == (12, 3)
+
+
+@pytest.mark.asyncio
+async def test_a_usage_record_that_fails_never_fails_the_session(
+    spec_dir: Path, monkeypatch: pytest.MonkeyPatch, caplog
+) -> None:
+    import logging
+
+    import agents.session as session
+
+    def refuse(**_kwargs):
+        raise OSError("cost_data.json read-only")
+
+    monkeypatch.setattr(session, "_record_usage", refuse)
+    client = _SdkClient(
+        [AssistantMessage(TextBlock("done")), ResultMessage("s", {}, None)]
+    )
+
+    with caplog.at_level(logging.DEBUG, logger=session.logger.name):
+        status, _, _ = await run_agent_session(client, "go", spec_dir)
+
+    assert status == "continue"
+    assert "SDK usage recording failed: cost_data.json read-only" in caplog.text

@@ -56,6 +56,23 @@ describe("BoardAskPanel", () => {
 		expect(useBoardAskStore.getState().open).toBe(false);
 	});
 
+	it("sends neither an empty question nor a second one while the answer is on the way", async () => {
+		let answer: (value: unknown) => void = () => undefined;
+		askBoard.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+		useBoardAskStore.setState({ open: true });
+		render(<BoardAskButton projectId="p1" />);
+		const box = screen.getByRole("textbox", { name: /Ask a question/ });
+		await userEvent.type(box, "   {Enter}");
+		expect(askBoard).not.toHaveBeenCalled();
+		await userEvent.clear(box);
+		await userEvent.type(box, "Admin page?{Enter}");
+		await userEvent.type(box, "And exports?{Enter}");
+		expect(askBoard).toHaveBeenCalledTimes(1);
+		expect(box).toHaveValue("And exports?");
+		answer({ success: true, data: aiResult });
+		expect(await screen.findByText("Answered by AI")).toBeInTheDocument();
+	});
+
 	it("sends the conversation with a follow-up, and starts over", async () => {
 		useBoardAskStore.setState({ open: true });
 		render(<BoardAskButton projectId="p1" />);

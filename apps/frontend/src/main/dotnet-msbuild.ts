@@ -8,9 +8,6 @@ export { quotePowerShellSingle };
 
 export const MSBUILD_ENV = "WORKPILOT_MSBUILD_PATH";
 
-export const MSBUILD_UNAVAILABLE_MESSAGE =
-	"MSBuild was not found. Set WORKPILOT_MSBUILD_PATH, install MSBuild/Mono Build Tools/.NET SDK, or configure a remote/VM runner.";
-
 export const LEGACY_MSBUILD_UNAVAILABLE_MESSAGE =
 	"MSBuild for legacy .NET Framework was not found. Set WORKPILOT_MSBUILD_PATH to MSBuild.exe, msbuild, or xbuild; install Visual Studio Build Tools/MSBuild or Mono Build Tools; or configure a remote/VM runner.";
 

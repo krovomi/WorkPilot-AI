@@ -18,7 +18,6 @@ starts, so a model-supplied value can never become an option of `search.py`.
 
 from __future__ import annotations
 
-import json
 import os
 import re
 import subprocess
@@ -187,18 +186,3 @@ def design_system(
     if persist_to is not None:
         args += ["--persist", "--output-dir", str(Path(persist_to).resolve())]
     return _run(args)
-
-
-def search_json(query: str, domain: str, n: int = 3) -> list[dict]:
-    """Structured rows, for callers that render rather than quote."""
-    if domain not in DOMAINS:
-        raise ValueError(f"unknown domain {domain!r}")
-    result = _run(
-        [clean_query(query), "--domain", domain, "-n", str(_limit(n, 3)), "--json"]
-    )
-    try:
-        payload = json.loads(result.text)
-    except ValueError as exc:
-        raise EngineError("engine returned no JSON") from exc
-    rows = payload.get("results") if isinstance(payload, dict) else payload
-    return [row for row in rows or [] if isinstance(row, dict)]

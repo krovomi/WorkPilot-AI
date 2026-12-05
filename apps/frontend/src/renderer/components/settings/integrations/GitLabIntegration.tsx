@@ -13,7 +13,7 @@ import {
 	Terminal,
 	User,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
 	GitLabSyncStatus,
@@ -96,6 +96,21 @@ export function GitLabIntegration({
 	const [isCheckingGlab, setIsCheckingGlab] = useState(false);
 	const [isInstallingGlab, setIsInstallingGlab] = useState(false);
 	const [glabInstallSuccess, setGlabInstallSuccess] = useState(false);
+	const [oauthError, setOauthError] = useState<string | null>(null);
+	// The pending check of the glab sign-in: cleared when the person goes back
+	// to the token, or leaves the page, so the polling never outlives either.
+	const authPoll = useRef<ReturnType<typeof setTimeout> | null>(null);
+	const stopAuthPoll = () => {
+		if (authPoll.current) clearTimeout(authPoll.current);
+		authPoll.current = null;
+	};
+	useEffect(
+		() => () => {
+			if (authPoll.current) clearTimeout(authPoll.current);
+			authPoll.current = null;
+		},
+		[],
+	);
 
 	debugLog("Render - authMode:", authMode);
 	debugLog("Render - projectPath:", projectPath);
@@ -150,7 +165,7 @@ export function GitLabIntegration({
 		);
 		if (envConfig?.gitlabEnabled && projectPath) {
 			debugLog("useEffect[branches] - Triggering fetchBranches");
-			fetchBranches();
+			fetchBranches(projectPath);
 		} else {
 			debugLog(
 				"useEffect[branches] - Skipping fetchBranches (conditions not met)",
@@ -177,11 +192,7 @@ export function GitLabIntegration({
 		debugLog("handleBranchChange: Updated envConfig.defaultBranch");
 	};
 
-	const fetchBranches = async () => {
-		if (!projectPath) {
-			debugLog("fetchBranches: No projectPath, skipping");
-			return;
-		}
+	const fetchBranches = async (projectPath: string) => {
 
 		debugLog("fetchBranches: Starting with projectPath:", projectPath);
 		setIsLoadingBranches(true);
@@ -218,12 +229,12 @@ export function GitLabIntegration({
 				}
 			} else {
 				debugLog("fetchBranches: Failed -", result.error || "No data returned");
-				setBranchesError(result.error || "Failed to load branches");
+				setBranchesError(result.error || t("settings.loadBranchesFailed"));
 			}
 		} catch (err) {
 			debugLog("fetchBranches: Exception:", err);
 			setBranchesError(
-				err instanceof Error ? err.message : "Failed to load branches",
+				err instanceof Error ? err.message : t("settings.loadBranchesFailed"),
 			);
 		} finally {
 			setIsLoadingBranches(false);
@@ -246,12 +257,12 @@ export function GitLabIntegration({
 				setProjects(result.data.projects);
 				debugLog("Loaded projects:", result.data.projects.length);
 			} else {
-				setProjectsError(result.error || "Failed to load projects");
+				setProjectsError(result.error || t("settings.loadProjectsFailed"));
 			}
 		} catch (err) {
 			debugLog("Error fetching projects:", err);
 			setProjectsError(
-				err instanceof Error ? err.message : "Failed to load projects",
+				err instanceof Error ? err.message : t("settings.loadProjectsFailed"),
 			);
 		} finally {
 			setIsLoadingProjects(false);
@@ -295,29 +306,39 @@ export function GitLabIntegration({
 		const hostname = envConfig?.gitlabInstanceUrl
 			?.replace(/^https?:\/\//, "")
 			.replace(/\/$/, "");
-		const result = await window.electronAPI.startGitLabAuth(hostname);
+		const result = await window.electronAPI
+			.startGitLabAuth(hostname)
+			.catch(() => ({ success: false }));
 
-		if (result.success) {
-			// Poll for auth completion
-			const checkAuth = async () => {
-				const authResult = await window.electronAPI.checkGitLabAuth(hostname);
-				if (authResult.success && authResult.data?.authenticated) {
-					handleOAuthSuccess();
-				} else {
-					// Retry after delay
-					setTimeout(checkAuth, 2000);
-				}
-			};
-			setTimeout(checkAuth, 3000);
+		if (!result.success) {
+			setAuthMode("manual");
+			setOauthError(t("settings.oauthStartFailed"));
+			return;
 		}
+		// Poll for auth completion, until it succeeds or the poll is stopped
+		const checkAuth = async () => {
+			const authResult = await window.electronAPI
+				.checkGitLabAuth(hostname)
+				.catch(() => ({ success: false, data: undefined }));
+			if (!authPoll.current) return;
+			if (authResult.success && authResult.data?.authenticated) {
+				authPoll.current = null;
+				handleOAuthSuccess();
+			} else {
+				authPoll.current = setTimeout(checkAuth, 2000);
+			}
+		};
+		authPoll.current = setTimeout(checkAuth, 3000);
 	};
 
 	const handleSwitchToManual = () => {
+		stopAuthPoll();
 		setAuthMode("manual");
 		setOauthUsername(null);
 	};
 
 	const handleSwitchToOAuth = () => {
+		setOauthError(null);
 		setAuthMode("oauth");
 		handleStartOAuth();
 	};
@@ -486,6 +507,12 @@ export function GitLabIntegration({
 					{/* Manual Token Entry */}
 					{!usesAccount && authMode === "manual" && (
 						<>
+							{oauthError && (
+								<p role="alert" className="text-xs text-destructive">
+									{oauthError}
+								</p>
+							)}
+
 							{/* glab CLI Required Card */}
 							{glabInstalled === false && (
 								<div className="rounded-lg border border-warning/30 bg-warning/10 p-4 mb-4">
@@ -513,12 +540,10 @@ export function GitLabIntegration({
 															variant="ghost"
 															size="sm"
 															onClick={handleRefreshGlab}
-															disabled={isCheckingGlab}
 															className="h-7 gap-1.5"
 														>
-															<RefreshCw
-																className={`h-3 w-3 ${isCheckingGlab ? "animate-spin" : ""}`}
-															/>
+															{/* A check hides this panel until it answers. */}
+															<RefreshCw className="h-3 w-3" />
 															{t("settings.cli.refresh")}
 														</Button>
 													</div>
@@ -632,6 +657,7 @@ export function GitLabIntegration({
 							gitlabAccountId: envConfig.gitlabAccountId ?? "",
 						}}
 						onApply={updateEnvConfig}
+						clearFix={{ gitlabProject: "" }}
 					/>
 
 					{(envConfig.gitlabToken || usesAccount) && envConfig.gitlabProject && (
@@ -655,7 +681,7 @@ export function GitLabIntegration({
 							isLoading={isLoadingBranches}
 							error={branchesError}
 							onSelect={handleBranchChange}
-							onRefresh={fetchBranches}
+							onRefresh={() => fetchBranches(projectPath)}
 						/>
 					)}
 
@@ -746,6 +772,7 @@ function ProjectDropdown({
 						onClick={onRefresh}
 						disabled={isLoading}
 						className="h-7 px-2"
+						aria-label={t("settings.refreshProjects")}
 					>
 						<RefreshCw
 							className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`}
@@ -1038,6 +1065,7 @@ function BranchSelector({
 					onClick={onRefresh}
 					disabled={isLoading}
 					className="h-7 px-2"
+					aria-label={t("settings.refreshBranches")}
 				>
 					<RefreshCw className={`h-3 w-3 ${isLoading ? "animate-spin" : ""}`} />
 				</Button>

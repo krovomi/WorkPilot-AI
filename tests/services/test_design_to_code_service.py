@@ -488,24 +488,6 @@ class TestFigmaConnector:
         connector = FigmaConnector(access_token="test-token-123")
         assert connector.is_configured() is True
 
-    def test_token_name_conversion(self):
-        """Should convert Figma style names to token names."""
-        # Add the src directory to Python path for proper imports
-        # Use absolute path from project root to handle different working directories
-        import os
-        import sys
-        from pathlib import Path
-
-        project_root = Path(__file__).parent.parent.parent
-        if str(project_root) not in sys.path:
-            sys.path.insert(0, str(project_root))
-
-        from src.connectors.figma_connector import FigmaConnector
-
-        assert FigmaConnector._to_token_name("Color/Primary/500") == "color-primary-500"
-        assert FigmaConnector._to_token_name("Font Size/Base") == "font-size-base"
-        assert FigmaConnector._to_token_name("spacing_large") == "spacing-large"
-
 
 class TestFrameworkType:
     """Test FrameworkType enum"""

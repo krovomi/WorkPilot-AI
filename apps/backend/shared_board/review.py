@@ -79,16 +79,30 @@ def _workspace(scope: ProjectScope, card_id: str) -> Path | None:
 
 def _changes(project_dir: Path, base: str, card_id: str) -> dict[str, Any]:
     from core.worktree import WorktreeManager
-    from foundation.git_executable import run_git
+    from foundation.git_executable import get_isolated_git_env, run_git
+    from server.services.clone_git import clone_git_refusal, hardened_env
 
+    workspace = project_dir / ".workpilot" / "worktrees" / "tasks" / card_id
+    # The clone and the workspace are the runs' to write, git settings
+    # included: the server reads them with git only when they are a clone's.
+    if clone_git_refusal(project_dir) or clone_git_refusal(workspace):
+        raise HTTPException(
+            status_code=409,
+            detail="This project's clone has git settings the server does not read",
+        )
     manager = WorktreeManager(project_dir, base_branch=base)
     info = manager.get_worktree_info(card_id)
     if info is None:
         return {"exists": False, "files": [], "summary": ""}
     cwd = info.path
     span = f"{base}...HEAD"
+    env = hardened_env(get_isolated_git_env())
+    # No external diff program nor text conversion: the patch is git's own.
+    plain = ["diff", "--no-ext-diff", "--no-textconv"]
     counts: dict[str, tuple[int, int]] = {}
-    for line in run_git(["diff", "--numstat", span], cwd=cwd).stdout.splitlines():
+    for line in run_git(
+        [*plain, "--numstat", span], cwd=cwd, env=env
+    ).stdout.splitlines():
         parts = line.split("\t")
         if len(parts) == 3:
             added, removed, name = parts
@@ -97,13 +111,13 @@ def _changes(project_dir: Path, base: str, card_id: str) -> dict[str, Any]:
                 int(removed) if removed.isdigit() else 0,
             )
     files: list[dict[str, Any]] = []
-    status_lines = run_git(["diff", "--name-status", span], cwd=cwd).stdout
+    status_lines = run_git([*plain, "--name-status", span], cwd=cwd, env=env).stdout
     for line in status_lines.splitlines()[:MAX_FILES]:
         parts = line.split("\t")
         if len(parts) < 2:
             continue
         name = parts[-1]
-        patch = run_git(["diff", span, "--", name], cwd=cwd).stdout
+        patch = run_git([*plain, span, "--", name], cwd=cwd, env=env).stdout
         added, removed = counts.get(name, (0, 0))
         files.append(
             {

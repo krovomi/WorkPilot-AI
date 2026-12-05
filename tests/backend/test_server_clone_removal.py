@@ -137,3 +137,20 @@ def _logged(caplog, level: str) -> list[str]:
         for record in caplog.records
         if record.name == repos.logger.name and record.levelname == level
     ]
+
+
+def test_a_failure_that_is_not_a_read_only_file_is_raised_without_a_retry(
+    tmp_path: Path, monkeypatch
+):
+    clone = _checkout(tmp_path / "clone")
+    calls: list[str] = []
+
+    def busy(path, *_a, **_k):
+        calls.append(str(path))
+        raise OSError(16, "Device or resource busy")
+
+    monkeypatch.setattr(repos.os, "unlink", busy)
+
+    with pytest.raises(OSError, match="busy"):
+        remove_tree(clone)
+    assert len(calls) == 1

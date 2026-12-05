@@ -45,6 +45,26 @@ def test_a_green_suite_passes(dotnet_project, monkeypatch):
     assert qa_loop.dotnet_test_advice(run, dotnet_project) == ""
 
 
+def test_the_suite_runs_without_the_backends_credentials(dotnet_project, monkeypatch):
+    seen: list[dict] = []
+
+    async def fake(program, *args, **kwargs):
+        seen.append(kwargs.get("env"))
+        return await _real_exec(sys.executable, "-c", "pass", **kwargs)
+
+    monkeypatch.setenv(
+        "CLAUDE_CODE_OAUTH_TOKEN", "sk-test-0000"
+    )  # pragma: allowlist secret
+    monkeypatch.setenv("WORKPILOT_PROBE", "kept")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake)
+
+    asyncio.run(qa_loop._run_dotnet_tests(dotnet_project))
+
+    assert seen and seen[0] is not None
+    assert "CLAUDE_CODE_OAUTH_TOKEN" not in seen[0]
+    assert seen[0]["WORKPILOT_PROBE"] == "kept"
+
+
 def test_a_red_suite_fails_and_tells_the_reviewer(
     dotnet_project, monkeypatch, tmp_path
 ):

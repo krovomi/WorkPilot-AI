@@ -203,10 +203,6 @@ PRIVILEGED_PERMISSION_KEYS: frozenset[str] = frozenset(
 )
 
 
-def is_valid(key: str) -> bool:
-    return key in PERMISSIONS
-
-
 def validate_keys(keys: object) -> list[str]:
     """Normalize and validate a role's permission list.
 
@@ -225,11 +221,6 @@ def validate_keys(keys: object) -> list[str]:
     if unknown:
         raise ValueError(f"Unknown permission keys: {', '.join(unknown)}")
     return sorted(set(cleaned))
-
-
-def expand_domain(domain: str) -> frozenset[str]:
-    """Every permission in a domain. Handy for building roles."""
-    return frozenset(k for k, p in PERMISSIONS.items() if p.domain == domain)
 
 
 def catalog_payload() -> list[dict]:
@@ -356,6 +347,9 @@ FEATURE_DOMAINS: MappingProxyType[str, str] = MappingProxyType(
         # A server project team's security reviews of catalogue MCP servers
         # (shared_features/mcp_reviews.py).
         "mcp_reviews": "marketplace",
+        # A server project's Jira (shared_features/jira.py): its configuration,
+        # and its issues read with the caller's own token.
+        "jira": "integration",
     }
 )
 
@@ -390,6 +384,7 @@ SERVER_FEATURES: frozenset[str] = frozenset(
         "governance",
         "mcp_reviews",
         "execution_waves",
+        "jira",
     }
 )
 

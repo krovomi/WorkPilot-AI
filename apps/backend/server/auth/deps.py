@@ -40,11 +40,19 @@ async def get_current_user(request: Request) -> CurrentUser:
         claims = decode_access_token(token)
     except TokenError as e:
         raise HTTPException(status_code=401, detail=str(e))
+    # The auth middleware read the account's role as it is now; the token's
+    # is the one it had when the token was minted.
+    principal = getattr(request.state, "principal", None)
+    role = (
+        principal.platform_role
+        if principal is not None and principal.id == claims["sub"]
+        else claims.get("role", GlobalRole.MEMBER.value)
+    )
     return CurrentUser(
         id=claims["sub"],
         email=claims.get("email", ""),
         display_name=claims.get("name", ""),
-        role=claims.get("role", GlobalRole.MEMBER.value),
+        role=role,
     )
 
 

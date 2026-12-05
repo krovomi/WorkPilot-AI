@@ -317,15 +317,6 @@ class PatternStorage:
             if p.enabled and p.agent_phase == phase and p.confidence >= min_confidence
         ]
 
-    def get_top_patterns(
-        self, limit: int = 10, min_confidence: float = 0.6
-    ) -> list[LearningPattern]:
-        """Get the top N patterns by confidence, filtered by minimum confidence."""
-        patterns = self.load_patterns()
-        filtered = [p for p in patterns if p.enabled and p.confidence >= min_confidence]
-        filtered.sort(key=lambda p: p.confidence, reverse=True)
-        return filtered[:limit]
-
     def record_application(self, pattern_ids: list[str]) -> None:
         """Increment applied_count for the given patterns.
 

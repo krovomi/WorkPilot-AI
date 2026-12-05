@@ -146,6 +146,13 @@ off, because a proxy that does not forward `tool_reference` blocks would lose
 every deferred tool. If your proxy forwards them, export `ENABLE_TOOL_SEARCH`
 (`true`, `auto` or `auto:N`); a value you export is never overridden.
 
+Each Claude session is also given only the built-in tools its agent type
+declares (the CLI's `--tools`): a summarizer gets none, a reviewer its readers
+and its declared writers, the coder its tools plus `Agent` and `Skill`. MCP
+tools are not affected. `WORKPILOT_CLI_TOOL_BASE=0` restores the CLI's whole
+default set (Agent, Workflow, Monitor, Cron, worktree tools…), about 20 k tokens
+re-read on every turn ([trivial-task-tokens.md](architecture/trivial-task-tokens.md)).
+
 ### Deliberately **not** supported
 
 - **`ANTHROPIC_API_KEY`** is intentionally excluded. Supporting it could
@@ -211,6 +218,7 @@ team and using it, with complete `.env.server` examples and the API with `curl`,
 | `WORKPILOT_RUN_ISOLATION` | `required` | Each run is confined by Landlock to its own clone, its project's home (`REPOS_ROOT/.run-homes/<project>`) and its own temp directory; other projects and the server's state are out of its reach. Needs Linux 5.13+ with Landlock enabled (Docker 23+ allows it) and a server that does not run as root. Where it cannot be enforced, runs fail with the reason. `off` runs them unconfined: only for a deployment where every user may read every project. See [server-mode.md](architecture/server-mode.md#ce-quun-run-voit-sur-le-disque). |
 | `WORKPILOT_WS_URL` | `ws://127.0.0.1:8765` | Where the API pushes board events (projects, specs, runs) to the streaming WebSocket server. Change it only when that server is not on the API's loopback. |
 | `WORKPILOT_GITLAB_HOSTS` | — | Self-hosted GitLab instances (comma-separated host names, e.g. `git.acme.test`) whose projects show their GitLab views, relayed with each person's own GitLab token. gitlab.com is always one. A project cloned from any other host shows none: its owner chose that URL, and a member's token is never sent to a host the operator did not name. |
+| `WORKPILOT_JIRA_HOSTS` | — | Jira Data Center / Server hosts (comma-separated host names) a server project's Jira may be on, read with each member's own Jira token. Jira Cloud sites (`*.atlassian.net`) are always allowed. A project naming any other host gets no Jira: its owner chose that URL, and a member's token is never sent to a host the operator did not name. |
 | `WORKPILOT_SENTRY_HOSTS` | — | Self-hosted Sentry instances (comma-separated host names) that a « production incident » automation may read with each person's own Sentry token. sentry.io and its regional hosts are always allowed. A rule naming any other host fails before anything is sent. |
 
 Sign-in, invitations and email have their own variables, after
@@ -433,8 +441,8 @@ These apply with or without server mode.
 
 | Variable | Default | Meaning |
 | --- | ---: | --- |
-| `WORKPILOT_EXTRA_CORS_ORIGINS` | — | Comma-separated origins added to the local API's built-in localhost and Electron list, with credentials allowed. Never `*`: with credentials allowed, it lets any origin in. Their hosts are also accepted in the `Host` header: otherwise the local API answers only `127.0.0.1`, `localhost` and `::1` (421 for the rest). |
-| `WORKPILOT_WS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,file://` | Comma-separated browser origins allowed to open the streaming WebSocket. It replaces the default list, entries are not trimmed: write them without spaces. |
+| `WORKPILOT_EXTRA_CORS_ORIGINS` | — | Comma-separated origins added to the local API's built-in list (the Electron app's own origins; a local dev server port is not in it), with credentials allowed. Never `*`: with credentials allowed, it lets any origin in. Their hosts are also accepted in the `Host` header: otherwise the local API answers only `127.0.0.1`, `localhost` and `::1` (421 for the rest). |
+| `WORKPILOT_WS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000,http://127.0.0.1:3000,file://` | Comma-separated browser origins allowed to open the streaming WebSocket. It replaces the default list, entries are not trimmed: write them without spaces. The desktop app sets it for the streaming server it starts, unless it is already set: `file://`, plus the dev server's origin in development. |
 | `AUDIT_TRAIL_ALLOWED_ROOTS` | — | Desktop mode: directories, separated by `:` (`;` on Windows), under which the audit-trail panel may keep a project's trail (`<project>/.workpilot/audit-trail`); a directory outside them is refused. Unset, any directory is accepted. In server mode a client cannot name a directory at all (see [Paths are no longer supplied by the client](#paths-are-no-longer-supplied-by-the-client)). |
 | `AUDIT_TRAIL_FERNET_KEY` | — | Fernet key encrypting each new audit-trail line on disk; lines written before stay readable. Every process that writes trails needs it: the API and the build agents. There is one key and no rotation: changing it makes the lines encrypted with the old one unreadable. |
 | `VALIDATED_KEYS_FERNET_KEY` | — | Fernet key encrypting the hashes of provider API keys already checked (`validated_keys.sqlite3`). |
@@ -714,7 +722,7 @@ setting them by hand matters mainly for the CLI and headless runs.
 
 | Variable | Default | Meaning |
 | --- | ---: | --- |
-| `AUTO_CLAUDE_PROVIDER` | — | Default provider when nothing more specific names one: a task's own engine, the provider picked in the UI, `SELECTED_LLM_PROVIDER` and `task_metadata.json` all win over it. Accepted: `claude`, `copilot`, `openai`, `google`, `gemini`, `ollama`, `meta`, `mistral`, `deepseek`, `grok`, `openrouter`, `huggingface`, `aws`, `windsurf`, `cursor`, `custom`, `opencode`, `antigravity`, `agy`, `pi`, `gemini-cli`, and `anthropic` (read as `claude`). Any other value is ignored. |
+| `AUTO_CLAUDE_PROVIDER` | — | Default provider when nothing more specific names one: a task's own engine, the provider picked in the UI, `SELECTED_LLM_PROVIDER` and `task_metadata.json` all win over it. Accepted: `claude`, `copilot`, `openai`, `google`, `gemini`, `ollama`, `meta`, `mistral`, `deepseek`, `grok`, `openrouter`, `huggingface`, `azure-openai`, `aws`, `windsurf`, `cursor`, `custom`, `opencode`, `antigravity`, `agy`, `pi`, `gemini-cli`, and `anthropic` (read as `claude`). Any other value is ignored. |
 | `WORKPILOT_PI_MODE` | `json` | `rpc` keeps one pi process per session (`compact` on demand, `abort` on cancel, the model's context window read from `get_state`); `json` starts one per turn. Any other value is `json`. |
 | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | Where pi keeps `trust.json`, `mcp.json` and `models.json`; read by the pi provider and by `brain connect`. The provider sets `PI_CODING_AGENT_SESSION_DIR` (the task's `<spec>/pi-sessions`) and `PI_SKIP_VERSION_CHECK=1` on the pi subprocess itself. Guide: [`integrations/pi.md`](integrations/pi.md). |
 | `GEMINI_API_KEY` | — | Read only by the `gemini-cli` (ACP) provider, to sign Gemini CLI in with its `gemini-api-key` method when a session asks for a login; otherwise sign in once with `gemini`. Guide: [`architecture/acp.md`](architecture/acp.md). |
@@ -735,6 +743,9 @@ setting them by hand matters mainly for the CLI and headless runs.
 | `OPENROUTER_ZDR` | — | `1`: only zero-data-retention providers (`provider.zdr`). |
 | `HUGGINGFACE_ROUTING_POLICY` | — | `fastest` or `cheapest`: Hugging Face router policy, added to the request's model id unless it names a provider. |
 | `OPENROUTER_MODEL`, `HUGGINGFACE_MODEL` | registry default | Default model of the gateway, chosen on its provider page or with « Try in the cloud » in the Hub model search; the app sets it for the backend. |
+| `AZURE_OPENAI_API_KEY` | — | Key of the `azure-openai` provider (Settings → AI accounts → Azure OpenAI). Secret. |
+| `AZURE_OPENAI_BASE_URL` | — | Endpoint of the Azure OpenAI resource (`https://<resource>.openai.azure.com`); `AZURE_OPENAI_ENDPOINT` is read when it is unset. Brought to `/openai/v1`; a host outside Azure OpenAI is refused. |
+| `AZURE_OPENAI_DEPLOYMENTS` | — | Deployment names, comma-separated; they are the provider's models, the first is the default. `AZURE_OPENAI_DEPLOYMENT` overrides the default. See [`architecture/azure-openai.md`](architecture/azure-openai.md). |
 
 For these base URLs, agent sessions prefer the variable to the URL saved in
 the provider configuration; the model list does the opposite. OpenRouter and
@@ -881,7 +892,7 @@ message. WorkPilot's own integrations read other names, in the last column.
 | --- | --- | --- |
 | `github` | `GITHUB_PERSONAL_ACCESS_TOKEN` | `GITHUB_TOKEN`, or the `gh` CLI |
 | `brave-search` | `BRAVE_API_KEY` | — |
-| `jira` | `JIRA_URL`, `JIRA_USERNAME`, `JIRA_API_TOKEN` | `JIRA_URL`, `JIRA_EMAIL`, `JIRA_API_TOKEN` |
+| `jira` | none of its own: built from the project's Jira settings (`JIRA_INSTANCE_URL` or `JIRA_URL`, `JIRA_EMAIL` on Cloud, `JIRA_API_TOKEN`, `JIRA_DEPLOYMENT`, `JIRA_PROJECT_KEY`); `JIRA_MCP_SERVER` (`auto`, `official`, `community`, `off`) and `JIRA_MCP_WRITE` (read-only unless `true`), see [jira-integration.md](architecture/jira-integration.md#serveur-mcp-jira-des-agents) | the same |
 | `azure-devops` | `AZURE_DEVOPS_ORG`, `AZURE_DEVOPS_TOKEN` | `AZURE_DEVOPS_ORG_URL`, `AZURE_DEVOPS_PAT` |
 | `sentry` | `SENTRY_AUTH_TOKEN` | the same, for the « production incident » automation (the project's root `.env` or `.workpilot/.env`); on a server, each person's Sentry token. The app's own error reporting uses `SENTRY_DSN` |
 | `slack` | `SLACK_BOT_TOKEN` | — |

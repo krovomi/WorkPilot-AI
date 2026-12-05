@@ -903,9 +903,8 @@ Please confirm you're ready by saying: I'm ready to work on ${selectedTask.title
 			} catch (err) {
 				console.error("Failed to open in IDE:", err);
 				toast({
-					title: "Failed to open IDE",
-					description:
-						err instanceof Error ? err.message : "Could not launch IDE",
+					title: t("terminal:worktree.openInIDEFailed"),
+					description: t("terminal:worktree.openInIDEFailedDescription"),
 					variant: "destructive",
 				});
 			}
@@ -913,6 +912,7 @@ Please confirm you're ready by saying: I'm ready to work on ${selectedTask.title
 			terminal?.worktreeConfig?.worktreePath,
 			settings.preferredIDE,
 			toast,
+			t,
 		]);
 
 		// Get backlog tasks for worktree dialog

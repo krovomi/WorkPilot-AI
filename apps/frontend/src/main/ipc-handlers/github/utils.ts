@@ -5,12 +5,13 @@
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { promisify } from "node:util";
-import type { Project } from "../../../shared/types";
+import type { ForgeBinding, Project } from "../../../shared/types";
 import { isGitHubFullName } from "../../../shared/utils/git-remote-repo";
 import { getToolPath } from "../../cli-tool-manager";
 import { getAugmentedEnv } from "../../env-utils";
 import {
 	detectedGitHubRepo,
+	githubBinding,
 	listGitRemotes,
 } from "../../forge/project-forge-binding";
 import { withForgeAccounts } from "../../forge/forge-credentials";
@@ -94,6 +95,24 @@ export function getGitHubConfig(project: Project): GitHubConfig | null {
 }
 
 /**
+ * The repository saved for a local project, checked against the project's
+ * own git remotes (`forge/project-forge-binding.ts`): says when the
+ * repository `getGitHubConfig` reads is not the project's own, saved while
+ * the project has no remote at all or naming none of its remotes. Null for a
+ * server project, whose repository is the server's.
+ */
+export function getGitHubRepoBinding(project: Project): ForgeBinding | null {
+	if (project.remote) return null;
+	const envPath = getProjectEnvPath(project);
+	// Reading never throws: an absent or unreadable file names no repository.
+	const vars = envPath ? readProjectEnvFile(envPath) : {};
+	return githubBinding(
+		normalizeRepoReference(vars.GITHUB_REPO ?? ""),
+		listGitRemotes(project.path),
+	);
+}
+
+/**
  * Normalize a GitHub repository reference to owner/repo format
  * Handles:
  * - owner/repo (already normalized)
@@ -158,6 +177,8 @@ export async function githubFetch(
 		);
 	}
 
+	// No content (a DELETE): nothing to parse.
+	if (response.status === 204) return null;
 	return response.json();
 }
 

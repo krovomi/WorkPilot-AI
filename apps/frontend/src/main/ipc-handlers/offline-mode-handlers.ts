@@ -90,19 +90,6 @@ export function registerOfflineModeHandlers(): void {
 	);
 
 	ipcMain.handle(
-		IPC_CHANNELS.OFFLINE_MODE_LIST_MODELS,
-		async (_evt, { projectPath }: { projectPath: string }) => {
-			if (!projectPath) throw new Error("projectPath is required");
-			return runRunner([
-				"--command",
-				"list-models",
-				"--project-path",
-				projectPath,
-			]);
-		},
-	);
-
-	ipcMain.handle(
 		IPC_CHANNELS.OFFLINE_MODE_SCAN_MODELS,
 		async (
 			_evt,

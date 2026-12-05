@@ -49,11 +49,6 @@ export interface VisualProgrammingAPI {
 	runVisualProgramming: (
 		request: VisualProgrammingRequest,
 	) => Promise<{ success: boolean; error?: string }>;
-	cancelVisualProgramming: () => Promise<{
-		success: boolean;
-		cancelled: boolean;
-		error?: string;
-	}>;
 	onVisualProgrammingStatus: (callback: (msg: string) => void) => () => void;
 	/** A generated file, as soon as its JSON object closes mid-stream. */
 	onVisualProgrammingFile: (
@@ -76,9 +71,6 @@ export function createVisualProgrammingAPI(): VisualProgrammingAPI {
 	return {
 		runVisualProgramming: (request) =>
 			ipcRenderer.invoke(IPC_CHANNELS.VISUAL_PROGRAMMING_RUN, request),
-
-		cancelVisualProgramming: () =>
-			ipcRenderer.invoke(IPC_CHANNELS.VISUAL_PROGRAMMING_CANCEL),
 
 		onVisualProgrammingStatus: (callback) => {
 			const listener = (_: unknown, msg: string) => callback(msg);

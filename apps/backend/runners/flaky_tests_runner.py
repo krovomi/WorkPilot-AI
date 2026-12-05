@@ -29,9 +29,12 @@ import argparse
 import json
 import sys
 import time
-import xml.etree.ElementTree as ET
+import xml.etree.ElementTree as ET  # noqa: S405 - element types only, parsing is defusedxml's
 from pathlib import Path
 from typing import Any
+
+from defusedxml import DefusedXmlException
+from defusedxml import ElementTree as DefusedET
 
 backend_path = Path(__file__).parent.parent
 sys.path.insert(0, str(backend_path))
@@ -181,12 +184,12 @@ def _parse_report_file(path: Path, run_id: str) -> list[TestRun]:
     The root tag (not the extension) decides the format so a JUnit XML
     saved with a ``.xml`` name and a TRX with a ``.trx`` name both work.
     """
+    # The report was written by the project's own suite: parsed as data.
     try:
-        tree = ET.parse(path)  # noqa: S314
-    except (ET.ParseError, OSError):
+        root = DefusedET.parse(path).getroot()
+    except (ET.ParseError, DefusedXmlException, OSError):
         return []
 
-    root = tree.getroot()
     timestamp = path.stat().st_mtime
     root_tag = _local(root.tag).lower()
 

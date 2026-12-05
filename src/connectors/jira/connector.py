@@ -14,13 +14,25 @@ Example:
 import logging
 from typing import Any
 
+from src.connectors.jira.agile_fields import (
+    AgileFieldIds,
+    detect_field_ids,
+    is_epic,
+    read_sprints,
+    read_story_points,
+)
 from src.connectors.jira.client import JiraClient
+from src.connectors.jira.exceptions import JiraIssueNotFoundError
+from src.connectors.jira.jql import quote
 from src.connectors.jira.models import (
     JiraComment,
     JiraIssue,
     JiraProject,
+    JiraStatus,
     JiraTransition,
+    _extract_adf_text,
 )
+from src.connectors.jira.wiki import escape_wiki
 
 logger = logging.getLogger(__name__)
 
@@ -37,21 +49,9 @@ DEFAULT_FIELDS = [
     "created",
     "updated",
     "project",
+    "components",
+    "parent",
 ]
-
-# Mapping from WorkPilot statuses to Jira status categories
-STATUS_MAPPING_TO_JIRA = {
-    "todo": "To Do",
-    "in_progress": "In Progress",
-    "review": "In Review",
-    "done": "Done",
-}
-
-STATUS_MAPPING_FROM_JIRA = {
-    "new": "todo",
-    "indeterminate": "in_progress",
-    "done": "done",
-}
 
 
 class JiraConnector:
@@ -71,16 +71,6 @@ class JiraConnector:
         ...     print(f"{p.key}: {p.name}")
     """
 
-    # Names that we accept as "Acceptance Criteria" custom field labels.
-    # Jira tenants name this field differently; matching by lowercased
-    # field name lets us autodetect it without configuration.
-    _ACCEPTANCE_CRITERIA_FIELD_NAMES = (
-        "acceptance criteria",
-        "critères d'acceptation",
-        "criteres d'acceptation",
-        "critères d'acceptance",
-    )
-
     def __init__(self, client: JiraClient) -> None:
         """Initialize the Jira connector.
 
@@ -89,8 +79,7 @@ class JiraConnector:
                 connected yet — call ``connect()`` to authenticate.
         """
         self._client = client
-        self._acceptance_criteria_field_id: str | None = None
-        self._acceptance_criteria_lookup_done: bool = False
+        self._field_ids: AgileFieldIds | None = None
 
     @classmethod
     def from_env(cls) -> "JiraConnector":
@@ -144,7 +133,7 @@ class JiraConnector:
         """
         logger.info("Listing Jira projects.")
 
-        data = self._client.get("/rest/api/3/project")
+        data = self._client.get(f"{self._client.api}/project")
 
         # Jira returns a list directly for this endpoint
         if isinstance(data, list):
@@ -170,89 +159,113 @@ class JiraConnector:
         """
         logger.info("Getting project '%s'.", project_key)
 
-        data = self._client.get(f"/rest/api/3/project/{project_key}")
+        data = self._client.get(f"{self._client.api}/project/{project_key}")
         return JiraProject.from_api_response(data)
 
-    # ── Acceptance criteria autodetection ────────────────────────────
+    # ── Custom fields: acceptance criteria, story points, sprint, epic ──
+
+    def _agile_field_ids(self) -> AgileFieldIds:
+        """The site's custom field ids (`agile_fields.py`), read once per connector.
+
+        A site whose field list cannot be read has none: the issues come
+        without their criteria, points, sprint and epic link.
+        """
+        if self._field_ids is not None:
+            return self._field_ids
+        try:
+            fields = self._client.get(f"{self._client.api}/field")
+        except Exception as exc:  # noqa: BLE001 — autodetection is best-effort
+            logger.warning("Failed to list Jira fields for autodetection: %s", exc)
+            fields = None
+        self._field_ids = detect_field_ids(fields)
+        return self._field_ids
 
     def _get_acceptance_criteria_field_id(self) -> str | None:
-        """Return the custom-field id matching "Acceptance Criteria".
+        """The custom-field id matching "Acceptance Criteria", or None."""
+        return self._agile_field_ids().acceptance_criteria
 
-        Calls ``/rest/api/3/field`` once per connector instance and caches
-        the result. Returns ``None`` if no matching field exists on this
-        Jira tenant (e.g. teams that put acceptance criteria in the
-        description), in which case acceptance criteria stay empty.
-        """
-        if self._acceptance_criteria_lookup_done:
-            return self._acceptance_criteria_field_id
-
-        self._acceptance_criteria_lookup_done = True
-        try:
-            fields = self._client.get("/rest/api/3/field")
-        except Exception as exc:  # noqa: BLE001 — autodetection is best-effort
-            logger.warning("Failed to list Jira fields for AC autodetect: %s", exc)
-            return None
-
-        if not isinstance(fields, list):
-            return None
-
-        for fld in fields:
-            name = (fld.get("name") or "").strip().lower()
-            if name in self._ACCEPTANCE_CRITERIA_FIELD_NAMES:
-                field_id = fld.get("id") or fld.get("key")
-                if field_id:
-                    self._acceptance_criteria_field_id = field_id
-                    logger.info(
-                        "Detected Jira Acceptance Criteria field: '%s' (id=%s)",
-                        fld.get("name"),
-                        field_id,
-                    )
-                    return field_id
-
-        logger.info("No Jira custom field named 'Acceptance Criteria' found.")
-        return None
+    def _requested_fields(self, fields: list[str] | None) -> list[str]:
+        """The fields a search asks for: these (or the defaults), then the custom ones."""
+        requested = list(fields or DEFAULT_FIELDS)
+        for field_id in self._agile_field_ids().requested():
+            if field_id not in requested:
+                requested.append(field_id)
+        return requested
 
     def _populate_acceptance_criteria(self, issue: JiraIssue) -> None:
-        """Fill ``issue.acceptance_criteria`` from the autodetected field.
+        """Fill the issue's criteria, points, sprints and epic from its custom fields."""
+        ids = self._agile_field_ids()
+        values = issue.custom_fields
+        if ids.acceptance_criteria:
+            raw = values.get(ids.acceptance_criteria)
+            if isinstance(raw, str):
+                issue.acceptance_criteria = raw.strip()
+            elif isinstance(raw, dict):
+                issue.acceptance_criteria = _extract_adf_text(raw)
+        issue.story_points = read_story_points(
+            [values.get(field_id) for field_id in ids.story_points]
+        )
+        if ids.sprint:
+            issue.sprints = read_sprints(values.get(ids.sprint))
+        if is_epic(issue.parent):
+            parent = issue.parent or {}
+            issue.epic = {"key": parent["key"], "summary": parent.get("summary", "")}
+        elif ids.epic_link and isinstance(values.get(ids.epic_link), str):
+            issue.epic = {"key": values[ids.epic_link], "summary": ""}
 
-        Reads the raw value from ``issue.custom_fields`` using the cached
-        field id, then flattens it to plain text (handles ADF and string
-        values). No-op if no AC field exists on this tenant or the issue
-        does not set it.
-        """
-        from src.connectors.jira.models import _extract_adf_text
-
-        field_id = self._get_acceptance_criteria_field_id()
-        if not field_id:
+    def _name_epics(self, issues: list[JiraIssue]) -> None:
+        """Data Center's epic link names a key only: one search gives the summaries."""
+        keys = sorted(
+            {i.epic["key"] for i in issues if i.epic and not i.epic.get("summary")}
+        )
+        if not keys:
             return
-
-        raw = issue.custom_fields.get(field_id)
-        if raw is None:
+        try:
+            data = self._client.get(
+                f"{self._client.api}/search",
+                params={
+                    "jql": f"key in ({', '.join(quote(k) for k in keys)})",
+                    "fields": "summary",
+                    "maxResults": len(keys),
+                    "validateQuery": "warn",
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 — the keys stay when the names fail
+            logger.warning("Failed to read Jira epic names: %s", exc)
             return
-
-        if isinstance(raw, str):
-            issue.acceptance_criteria = raw.strip()
-        elif isinstance(raw, dict):
-            issue.acceptance_criteria = _extract_adf_text(raw)
+        summaries = {
+            str(raw.get("key")): str((raw.get("fields") or {}).get("summary") or "")
+            for raw in data.get("issues", [])
+            if isinstance(raw, dict)
+        }
+        for issue in issues:
+            if issue.epic and issue.epic["key"] in summaries:
+                issue.epic["summary"] = summaries[issue.epic["key"]]
 
     # ── Issue operations ─────────────────────────────────────────────
+
+    #: Issues one ``/search/jql`` page asks for: Jira Cloud gives at most 100
+    #: when fields beyond ``id`` are requested.
+    SEARCH_PAGE_SIZE = 100
 
     def search_issues(
         self,
         project_key: str,
         jql_filter: str | None = None,
         max_results: int = 50,
-        start_at: int = 0,
         fields: list[str] | None = None,
     ) -> list[JiraIssue]:
         """Search for issues using JQL (Jira Query Language).
+
+        Jira Cloud's ``/search/jql`` pages with ``nextPageToken`` (it has no
+        ``startAt`` and no ``total``): pages are read until ``max_results``
+        issues are in hand or Jira says the last page was reached.
 
         Args:
             project_key: The project key to filter by.
             jql_filter: Additional JQL filter conditions. If None,
                 returns all issues in the project.
             max_results: Maximum number of issues to return.
-            start_at: Index of the first result to return (pagination).
             fields: List of fields to include. Defaults to
                 ``DEFAULT_FIELDS``.
 
@@ -262,7 +275,8 @@ class JiraConnector:
         Raises:
             JiraAPIError: If the API call fails.
         """
-        jql = f"project = {project_key}"
+        # Quoted: a project key that is also a JQL word stays a value.
+        jql = f'project = "{project_key}"'
         if jql_filter:
             jql = f"{jql} AND {jql_filter}"
         # No issuetype restriction is applied so every issue type — including
@@ -274,38 +288,159 @@ class JiraConnector:
 
         logger.info("Searching Jira issues: %s (max=%d).", jql, max_results)
 
-        # Resolve the requested field list, then make sure the autodetected
-        # Acceptance Criteria custom field is included so Jira returns it.
-        requested_fields = list(fields or DEFAULT_FIELDS)
-        ac_field_id = self._get_acceptance_criteria_field_id()
-        if ac_field_id and ac_field_id not in requested_fields:
-            requested_fields.append(ac_field_id)
+        # The custom fields found on this site (criteria, points, sprint,
+        # epic link) are asked for too, so Jira returns them.
+        requested_fields = self._requested_fields(fields)
 
-        params = {
-            "jql": jql,
-            "maxResults": max_results,
-            "startAt": start_at,
-            "fields": ",".join(requested_fields),
-        }
-
-        data = self._client.get(
-            "/rest/api/3/search/jql",
-            params=params,
+        issues = (
+            self._search_cloud(jql, requested_fields, max_results)
+            if self._client.deployment == "cloud"
+            else self._search_datacenter(jql, requested_fields, max_results)
         )
-
-        issues_data = data.get("issues", [])
-        issues = [JiraIssue.from_api_response(i) for i in issues_data]
+        issues = issues[:max_results]
         for issue in issues:
             self._populate_acceptance_criteria(issue)
+        if self._client.deployment != "cloud":
+            self._name_epics(issues)
 
-        total = data.get("total", len(issues))
         logger.info(
-            "Found %d issues (total: %d) for project '%s'.",
+            "Found %d issues for project '%s'.",
             len(issues),
-            total,
             project_key,
         )
         return issues
+
+    def _search_cloud(
+        self, jql: str, requested_fields: list[str], max_results: int
+    ) -> list[JiraIssue]:
+        """Jira Cloud: ``/search/jql`` pages with ``nextPageToken``."""
+        issues: list[JiraIssue] = []
+        token: str | None = None
+        while len(issues) < max_results:
+            params: dict[str, Any] = {
+                "jql": jql,
+                "maxResults": min(self.SEARCH_PAGE_SIZE, max_results - len(issues)),
+                "fields": ",".join(requested_fields),
+            }
+            if token:
+                params["nextPageToken"] = token
+            data = self._client.get(f"{self._client.api}/search/jql", params=params)
+            page = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            issues.extend(page)
+            token = data.get("nextPageToken")
+            if not page or not token or data.get("isLast", False):
+                break
+        return issues
+
+    def _search_datacenter(
+        self, jql: str, requested_fields: list[str], max_results: int
+    ) -> list[JiraIssue]:
+        """Jira Data Center / Server: ``/rest/api/2/search`` pages with ``startAt``."""
+        issues: list[JiraIssue] = []
+        while len(issues) < max_results:
+            params: dict[str, Any] = {
+                "jql": jql,
+                "startAt": len(issues),
+                "maxResults": min(self.SEARCH_PAGE_SIZE, max_results - len(issues)),
+                "fields": ",".join(requested_fields),
+            }
+            data = self._client.get(f"{self._client.api}/search", params=params)
+            page = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            issues.extend(page)
+            total = data.get("total")
+            if not page or (isinstance(total, int) and len(issues) >= total):
+                break
+        return issues
+
+    def search_page(
+        self, jql: str, max_results: int = 50, cursor: str | None = None
+    ) -> tuple[list[JiraIssue], str | None]:
+        """One page of a search and where the next one starts (None: no more).
+
+        The cursor is Jira Cloud's ``nextPageToken``, or the ``startAt`` of
+        the next page on Data Center, as text.
+        """
+        requested = ",".join(self._requested_fields(None))
+        size = max(1, min(max_results, self.SEARCH_PAGE_SIZE))
+        if self._client.deployment == "cloud":
+            params: dict[str, Any] = {
+                "jql": jql,
+                "maxResults": size,
+                "fields": requested,
+            }
+            if cursor:
+                params["nextPageToken"] = cursor
+            data = self._client.get(f"{self._client.api}/search/jql", params=params)
+            issues = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            token = data.get("nextPageToken")
+            following = (
+                str(token)
+                if token and issues and not data.get("isLast", False)
+                else None
+            )
+        else:
+            start = int(cursor) if cursor and cursor.isdigit() else 0
+            data = self._client.get(
+                f"{self._client.api}/search",
+                params={
+                    "jql": jql,
+                    "startAt": start,
+                    "maxResults": size,
+                    "fields": requested,
+                },
+            )
+            issues = [JiraIssue.from_api_response(i) for i in data.get("issues", [])]
+            total = data.get("total")
+            end = start + len(issues)
+            following = (
+                str(end) if issues and isinstance(total, int) and end < total else None
+            )
+        for issue in issues:
+            self._populate_acceptance_criteria(issue)
+        if self._client.deployment != "cloud":
+            self._name_epics(issues)
+        return issues, following
+
+    def get_issues(self, issue_keys: list[str]) -> tuple[list[JiraIssue], list[str]]:
+        """These issues as Jira has them now, and the keys Jira no longer knows."""
+        found: list[JiraIssue] = []
+        missing: list[str] = []
+        for key in issue_keys:
+            try:
+                found.append(self.get_issue(key))
+            except JiraIssueNotFoundError:
+                missing.append(key)
+        if self._client.deployment != "cloud":
+            self._name_epics(found)
+        return found, missing
+
+    def project_meta(self, project_key: str) -> dict[str, list[dict[str, str]]]:
+        """The project's issue types and statuses (``/project/{key}/statuses``).
+
+        Each status is given once (``id``, ``name``, ``category``) though
+        several types share it; sub-task types are listed with the others.
+        """
+        data = self._client.get(f"{self._client.api}/project/{project_key}/statuses")
+        types: list[dict[str, str]] = []
+        statuses: dict[str, dict[str, str]] = {}
+        for entry in data if isinstance(data, list) else []:
+            if not isinstance(entry, dict) or not entry.get("name"):
+                continue
+            types.append({"id": str(entry.get("id") or ""), "name": str(entry["name"])})
+            for status in entry.get("statuses") or []:
+                if not isinstance(status, dict) or not status.get("name"):
+                    continue
+                status_id = str(status.get("id") or status["name"])
+                category = status.get("statusCategory") or {}
+                statuses.setdefault(
+                    status_id,
+                    {
+                        "id": status_id,
+                        "name": str(status["name"]),
+                        "category": str(category.get("key") or ""),
+                    },
+                )
+        return {"issueTypes": types, "statuses": list(statuses.values())}
 
     def get_issue(self, issue_key: str) -> JiraIssue:
         """Get a single issue by its key.
@@ -322,10 +457,26 @@ class JiraConnector:
         """
         logger.info("Getting issue '%s'.", issue_key)
 
-        data = self._client.get(f"/rest/api/3/issue/{issue_key}")
+        data = self._client.get(f"{self._client.api}/issue/{issue_key}")
         issue = JiraIssue.from_api_response(data)
         self._populate_acceptance_criteria(issue)
         return issue
+
+    def get_attachments(self, issue_key: str) -> list[dict[str, Any]]:
+        """The attachment records of an issue (``filename``, ``mimeType``, ``size``, ``content``)."""
+        data = self._client.get(
+            f"{self._client.api}/issue/{issue_key}", params={"fields": "attachment"}
+        )
+        raw = (data.get("fields") or {}).get("attachment")
+        return (
+            [entry for entry in raw if isinstance(entry, dict)]
+            if isinstance(raw, list)
+            else []
+        )
+
+    def download_attachment(self, url: str, max_bytes: int) -> bytes | None:
+        """An attachment's bytes, or None when the link leaves this Jira or is too large."""
+        return self._client.download(url, max_bytes)
 
     def create_issue(
         self,
@@ -370,28 +521,23 @@ class JiraConnector:
         }
 
         if description:
-            fields["description"] = {
-                "type": "doc",
-                "version": 1,
-                "content": [
-                    {
-                        "type": "paragraph",
-                        "content": [{"type": "text", "text": description}],
-                    }
-                ],
-            }
+            fields["description"] = self._client.rich_text(description)
 
         if priority:
             fields["priority"] = {"name": priority}
         if labels:
             fields["labels"] = labels
         if assignee_account_id:
-            fields["assignee"] = {"accountId": assignee_account_id}
+            fields["assignee"] = (
+                {"accountId": assignee_account_id}
+                if self._client.deployment == "cloud"
+                else {"name": assignee_account_id}
+            )
         if custom_fields:
             fields.update(custom_fields)
 
         data = self._client.post(
-            "/rest/api/3/issue",
+            f"{self._client.api}/issue",
             json_data={"fields": fields},
         )
 
@@ -418,7 +564,7 @@ class JiraConnector:
         logger.info("Updating issue '%s'.", issue_key)
 
         self._client.put(
-            f"/rest/api/3/issue/{issue_key}",
+            f"{self._client.api}/issue/{issue_key}",
             json_data={"fields": fields},
         )
 
@@ -441,7 +587,7 @@ class JiraConnector:
         """
         logger.info("Getting transitions for '%s'.", issue_key)
 
-        data = self._client.get(f"/rest/api/3/issue/{issue_key}/transitions")
+        data = self._client.get(f"{self._client.api}/issue/{issue_key}/transitions")
         transitions = [
             JiraTransition.from_api_response(t) for t in data.get("transitions", [])
         ]
@@ -478,90 +624,92 @@ class JiraConnector:
 
         if comment:
             payload["update"] = {
-                "comment": [
-                    {
-                        "add": {
-                            "body": {
-                                "type": "doc",
-                                "version": 1,
-                                "content": [
-                                    {
-                                        "type": "paragraph",
-                                        "content": [{"type": "text", "text": comment}],
-                                    }
-                                ],
-                            }
-                        }
-                    }
-                ]
+                "comment": [{"add": {"body": self._client.rich_text(comment)}}]
             }
 
         self._client.post(
-            f"/rest/api/3/issue/{issue_key}/transitions",
+            f"{self._client.api}/issue/{issue_key}/transitions",
             json_data=payload,
         )
 
         logger.info("Transitioned issue '%s'.", issue_key)
 
-    def sync_status_to_jira(
-        self,
-        issue_key: str,
-        workpilot_status: str,
-    ) -> bool:
-        """Synchronize a WorkPilot status to the corresponding Jira status.
+    # ── Write-back: statuses, PR links, moves ────────────────────────
 
-        Finds the appropriate transition to move the Jira issue to the
-        target status based on the WorkPilot status mapping.
+    def list_statuses(self, project_key: str) -> list[JiraStatus]:
+        """The statuses a project's workflows use, each once, in Jira's order.
 
-        Args:
-            issue_key: The Jira issue key.
-            workpilot_status: The WorkPilot status (``'todo'``,
-                ``'in_progress'``, ``'review'``, ``'done'``).
-
-        Returns:
-            True if the transition was executed, False if no matching
-            transition was found.
-
-        Raises:
-            JiraIssueNotFoundError: If the issue does not exist.
-            JiraAPIError: If the API call fails.
+        ``/project/{key}/statuses`` answers them per issue type; a status
+        shared by several types is kept once.
         """
-        target_status = STATUS_MAPPING_TO_JIRA.get(workpilot_status)
-        if not target_status:
-            logger.warning(
-                "No Jira status mapping for WorkPilot status '%s'.",
-                workpilot_status,
-            )
-            return False
+        data = self._client.get(f"{self._client.api}/project/{project_key}/statuses")
+        statuses: list[JiraStatus] = []
+        seen: set[str] = set()
+        for issue_type in data if isinstance(data, list) else []:
+            for raw in (
+                issue_type.get("statuses", []) if isinstance(issue_type, dict) else []
+            ):
+                status = JiraStatus.from_api_response(raw)
+                if status.status_id and status.status_id not in seen:
+                    seen.add(status.status_id)
+                    statuses.append(status)
+        return statuses
 
-        transitions = self.get_transitions(issue_key)
-        for transition in transitions:
-            if transition.to_status.name.lower() == target_status.lower():
-                self.transition_issue(
-                    issue_key,
-                    transition.transition_id,
-                    comment=f"Status synced from WorkPilot AI: {workpilot_status}",
-                )
-                return True
-
-        logger.warning(
-            "No transition found to move '%s' to '%s'.",
-            issue_key,
-            target_status,
+    def add_remote_link(self, issue_key: str, url: str, title: str) -> None:
+        """Links ``url`` from the issue ("Web links"). Jira updates the link
+        that has the same ``globalId`` instead of adding a second one."""
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/remotelink",
+            json_data={
+                "globalId": f"workpilot-pr={url}"[:255],
+                "relationship": "pull request",
+                "object": {"url": url, "title": title[:255]},
+            },
         )
-        return False
 
-    def map_jira_status_to_workpilot(self, jira_status: str) -> str:
-        """Map a Jira status category to a WorkPilot status.
+    def add_link_comment(self, issue_key: str, text: str, url: str) -> None:
+        """Comments ``text`` followed by ``url`` as a link the issue page opens."""
+        if self._client.api == "/rest/api/2":
+            body: Any = f"{text} [{url}]"
+        else:
+            body = {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {
+                        "type": "paragraph",
+                        "content": [
+                            {"type": "text", "text": f"{text} "},
+                            {
+                                "type": "text",
+                                "text": url,
+                                "marks": [{"type": "link", "attrs": {"href": url}}],
+                            },
+                        ],
+                    }
+                ],
+            }
+        self._client.post(
+            f"{self._client.api}/issue/{issue_key}/comment", json_data={"body": body}
+        )
 
-        Args:
-            jira_status: The Jira status category key
-                (``'new'``, ``'indeterminate'``, ``'done'``).
-
-        Returns:
-            The corresponding WorkPilot status string.
-        """
-        return STATUS_MAPPING_FROM_JIRA.get(jira_status, "todo")
+    def move_to_status(self, issue_key: str, status_id: str) -> dict[str, Any]:
+        """Moves the issue to the status ``status_id`` by the transition that
+        leads there. Nothing happens when it is there already or when its
+        workflow has no transition to it from where it is."""
+        issue = self._client.get(
+            f"{self._client.api}/issue/{issue_key}", params={"fields": "status"}
+        )
+        current = JiraStatus.from_api_response(
+            (issue.get("fields") or {}).get("status")
+        )
+        if current.status_id == status_id:
+            return {"moved": False, "status": current.name, "reason": "already"}
+        for transition in self.get_transitions(issue_key):
+            if transition.to_status.status_id == status_id:
+                self.transition_issue(issue_key, transition.transition_id)
+                return {"moved": True, "status": transition.to_status.name}
+        return {"moved": False, "status": current.name, "reason": "no_transition"}
 
     # ── Comment operations ───────────────────────────────────────────
 
@@ -586,125 +734,32 @@ class JiraConnector:
         logger.info("Adding comment to '%s'.", issue_key)
 
         data = self._client.post(
-            f"/rest/api/3/issue/{issue_key}/comment",
-            json_data={
-                "body": {
-                    "type": "doc",
-                    "version": 1,
-                    "content": [
-                        {
-                            "type": "paragraph",
-                            "content": [{"type": "text", "text": body}],
-                        }
-                    ],
-                }
-            },
+            f"{self._client.api}/issue/{issue_key}/comment",
+            json_data={"body": self._client.rich_text(body)},
         )
 
         return JiraComment.from_api_response(data)
 
+    def add_text_comment(self, issue_key: str, text: str) -> str:
+        """Comments ``text`` as it is written and gives the comment's id.
+
+        Cloud gets one ADF paragraph, which Jira shows as plain text. Data
+        Center renders a comment as wiki markup: its markup characters are
+        escaped, so the text links, mentions and formats nothing.
+        """
+        body = text if self._client.api != "/rest/api/2" else escape_wiki(text)
+        return self.add_comment(issue_key, body).comment_id
+
+    def delete_comment(self, issue_key: str, comment_id: str) -> bool:
+        """Removes the comment; False when Jira no longer has it (or the issue)."""
+        try:
+            self._client.delete(
+                f"{self._client.api}/issue/{issue_key}/comment/{comment_id}"
+            )
+        except JiraIssueNotFoundError:
+            return False
+        return True
+
     # ── QA integration ───────────────────────────────────────────────
 
-    def create_bug_from_qa(
-        self,
-        project_key: str,
-        qa_result: dict[str, Any],
-    ) -> JiraIssue:
-        """Create a Jira Bug from QA agent results.
-
-        Automatically formats the QA failure details into a Jira Bug
-        with appropriate fields.
-
-        Args:
-            project_key: The project key.
-            qa_result: Dictionary with QA results containing keys:
-                ``'title'``, ``'description'``, ``'severity'``, ``'steps'``.
-
-        Returns:
-            The created JiraIssue (Bug).
-
-        Raises:
-            JiraAPIError: If the API call fails.
-        """
-        title = qa_result.get("title", "QA Failure")
-        description_parts = [
-            "**QA Failure Report**",
-            "",
-            qa_result.get("description", ""),
-        ]
-
-        steps = qa_result.get("steps", [])
-        if steps:
-            description_parts.append("\n**Steps to Reproduce:**")
-            for i, step in enumerate(steps, 1):
-                description_parts.append(f"{i}. {step}")
-
-        severity = qa_result.get("severity", "Medium")
-        priority_map = {
-            "critical": "Highest",
-            "high": "High",
-            "medium": "Medium",
-            "low": "Low",
-        }
-        priority = priority_map.get(severity.lower(), "Medium")
-
-        return self.create_issue(
-            project_key=project_key,
-            summary=f"[QA] {title}",
-            issue_type="Bug",
-            description="\n".join(description_parts),
-            priority=priority,
-            labels=["workpilot-qa", "auto-generated"],
-        )
-
     # ── Import / Kanban integration ──────────────────────────────────
-
-    def import_issues_for_kanban(
-        self,
-        project_key: str,
-        jql_filter: str | None = None,
-        max_results: int = 50,
-    ) -> list[dict[str, Any]]:
-        """Import Jira issues formatted for the WorkPilot Kanban board.
-
-        Converts Jira issues into a format compatible with the WorkPilot
-        Kanban store.
-
-        Args:
-            project_key: The project key.
-            jql_filter: Optional JQL filter.
-            max_results: Maximum number of issues.
-
-        Returns:
-            A list of dictionaries formatted for the Kanban board.
-
-        Raises:
-            JiraAPIError: If the API call fails.
-        """
-        logger.info("Importing issues from '%s' for Kanban.", project_key)
-
-        issues = self.search_issues(project_key, jql_filter, max_results)
-
-        kanban_items = []
-        for issue in issues:
-            status_category = issue.status.category
-            workpilot_status = self.map_jira_status_to_workpilot(status_category)
-
-            kanban_items.append(
-                {
-                    "id": issue.key,
-                    "title": issue.summary,
-                    "description": issue.description,
-                    "status": workpilot_status,
-                    "priority": issue.priority.lower(),
-                    "labels": issue.labels,
-                    "source": "jira",
-                    "source_key": issue.key,
-                    "assignee": (
-                        issue.assignee.display_name if issue.assignee else None
-                    ),
-                }
-            )
-
-        logger.info("Imported %d issues for Kanban.", len(kanban_items))
-        return kanban_items

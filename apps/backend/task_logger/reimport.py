@@ -133,9 +133,9 @@ def rebuild_task_logs_from_conversations(
     written: list[Path] = []
     combined = LogStorage(spec_dir) if update_combined else None
 
+    # The pattern needs a slug between two dots: the legacy single-file
+    # ``conversation.jsonl`` and its ``.migrated`` archive never match it.
     for conv in sorted(spec_dir.glob("conversation.*.jsonl")):
-        if conv.name in ("conversation.jsonl", "conversation.jsonl.migrated"):
-            continue  # legacy single-file / archive, not a per-model log
         conv_entries = _read_jsonl(conv)
         if not conv_entries:
             continue

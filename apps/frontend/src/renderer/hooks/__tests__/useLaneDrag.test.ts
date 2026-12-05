@@ -126,6 +126,13 @@ describe("useLaneDrag", () => {
 		expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
 	});
 
+	it("says when the flag of a card dragged out of « Bloquées » could not be lifted", async () => {
+		vi.mocked(unflagTask).mockResolvedValue({ success: false });
+		const { drag } = setup();
+		await act(() => drag.onDragEnd(end("blocked", laneDropId("low", "backlog"))));
+		expect(toast).toHaveBeenCalledWith(expect.objectContaining({ variant: "destructive" }));
+	});
+
 	it("does nothing of its own without lanes", async () => {
 		useKanbanLanesStore.setState({ grouping: "none" });
 		const { drag, onDragEnd, onDragOver } = setup();

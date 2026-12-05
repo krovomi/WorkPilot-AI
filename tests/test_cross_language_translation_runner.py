@@ -262,3 +262,86 @@ def test_wlangage_is_a_source_only(runner, monkeypatch, capsys, source):
     [error] = [json.loads(e) for e in lines_with(out, runner.ERROR_MARKER)]
     assert error["code"] == "unsupported_language"
     assert "prompt" not in seen
+
+
+def _error(runner, out):
+    [error] = [json.loads(e) for e in lines_with(out, runner.ERROR_MARKER)]
+    return error
+
+
+def test_a_tests_only_answer_has_no_translation(runner, monkeypatch, capsys, source):
+    answer = "```typescript\n// TEST FILE\ntest('x', () => {});\n```"
+    assert runner.extract_code_blocks(answer) == {
+        "translated_code": "",
+        "test_code": "// TEST FILE\ntest('x', () => {});",
+    }
+    code, out, _ = drive(
+        runner, monkeypatch, capsys, base_args(source), chunks=[answer]
+    )
+    assert code == 1
+    assert _error(runner, out)["code"] == "empty_response"
+
+
+def test_the_test_file_is_written_beside_the_translation(
+    runner, monkeypatch, capsys, source, tmp_path
+):
+    answer = ANSWER + "\n\n```typescript\n// TEST FILE\ntest('add', () => {});\n```"
+    target = tmp_path / "out" / "add.ts"
+    code, out, _ = drive(
+        runner,
+        monkeypatch,
+        capsys,
+        base_args(source, "--generate-tests", "--output", str(target)),
+        chunks=[answer],
+    )
+    assert code == 0
+    test_file = tmp_path / "out" / "add_test.ts"
+    assert test_file.read_text(encoding="utf-8").startswith("// TEST FILE")
+    [result] = [json.loads(r) for r in lines_with(out, runner.RESULT_MARKER)]
+    assert result["test_file"] == str(test_file)
+
+
+def test_an_unreadable_source_never_reaches_the_model(
+    runner, monkeypatch, capsys, tmp_path
+):
+    binary = tmp_path / "blob.py"
+    binary.write_bytes(b"\xff\xfe\x00bad")
+    code, out, seen = drive(
+        runner, monkeypatch, capsys, base_args(binary), chunks=[ANSWER]
+    )
+    assert code == 1
+    assert _error(runner, out)["code"] == "invalid_input"
+    assert seen == {}
+
+
+def test_a_source_over_the_limit_never_reaches_the_model(
+    runner, monkeypatch, capsys, tmp_path
+):
+    big = tmp_path / "big.py"
+    big.write_text("x = 1\n" * 10, encoding="utf-8")
+    monkeypatch.setattr(runner, "MAX_SOURCE_CHARS", 20)
+    code, out, seen = drive(
+        runner, monkeypatch, capsys, base_args(big), chunks=[ANSWER]
+    )
+    assert code == 1
+    error = _error(runner, out)
+    assert error["code"] == "source_too_long"
+    assert "limit 20" in error["message"]
+    assert seen == {}
+
+
+def test_an_output_that_cannot_be_written_is_an_error(
+    runner, monkeypatch, capsys, source, tmp_path
+):
+    blocker = tmp_path / "file"
+    blocker.write_text("", encoding="utf-8")
+    code, out, _ = drive(
+        runner,
+        monkeypatch,
+        capsys,
+        base_args(source, "--output", str(blocker / "sub" / "add.ts")),
+        chunks=[ANSWER],
+    )
+    assert code == 1
+    assert _error(runner, out)["code"] == "write_failed"
+    assert lines_with(out, runner.RESULT_MARKER) == []

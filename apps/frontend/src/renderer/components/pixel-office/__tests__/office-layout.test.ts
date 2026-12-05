@@ -23,7 +23,7 @@ describe("computeOfficeLayout", () => {
 	/**
 	 * The old grid was four columns by three rows with `% 3` on the row, so seat
 	 * 12 landed exactly on seat 0. Twelve terminals is the documented cap and
-	 * Kanban tasks and swarm subtasks sit at the same desks, so the collision was
+	 * Kanban tasks sit at the same desks, so the collision was
 	 * reachable by opening one more card.
 	 */
 	it("gives every seat its own position", () => {

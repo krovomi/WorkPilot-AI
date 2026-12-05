@@ -5,6 +5,7 @@
 import type { EngineTrio, TaskKind } from "./task";
 import type { RemoteProvider } from "../utils/git-remote-provider";
 import type { TestPlacementMode } from "./suite-placement";
+import type { JiraMcpServer } from "../constants/jira";
 
 export interface Project {
 	id: string;
@@ -374,10 +375,23 @@ export interface ProjectEnvConfig {
 	// Jira Integration
 	jiraEnabled: boolean;
 	jiraInstanceUrl?: string; // Jira Cloud instance URL (e.g., https://your-domain.atlassian.net)
-	jiraEmail?: string; // Atlassian account email
+	jiraEmail?: string; // Atlassian account email (Jira Cloud only)
+	/** A Jira account saved for the app (Settings, Accounts): its address and token replace the fields above. */
+	jiraAccountId?: string;
+	/** Jira Cloud, Data Center / Server, or chosen from the address (`auto`, the default). */
+	jiraDeployment?: "auto" | "cloud" | "datacenter";
 	jiraApiToken?: string; // Jira API token
 	jiraProjectKey?: string; // Jira project key (e.g., PROJ)
-	jiraAutoSync?: boolean; // Auto-sync issues on project load
+	/** Comment the issue with the PR link when its card's PR opens (on unless false). */
+	jiraPrComment?: boolean;
+	/** The Jira status id an issue moves to when its card's PR opens; "" leaves it. */
+	jiraStatusOnPr?: string;
+	/** The Jira status id an issue moves to when its card's PR is merged; "" leaves it. */
+	jiraStatusOnMerge?: string;
+	/** The agents' Jira MCP server (`apps/backend/core/jira_mcp.py`). */
+	jiraMcpServer?: JiraMcpServer;
+	/** Whether the agents' Jira MCP server may change Jira (read-only otherwise). */
+	jiraMcpWrite?: boolean;
 
 	// CI/CD pipeline loop (« Build rouge » — see ci-pipeline-service.ts)
 	// Azure DevOps / GitHub / GitLab credentials are reused from the sections
@@ -444,6 +458,10 @@ export interface ProjectEnvConfig {
 		/** Write `design-system/<project>/MASTER.md` when the project has none - default: true. */
 		persistMaster?: boolean;
 	};
+
+	// Captures of a task for its pull request (`apps/backend/pr_captures/`,
+	// docs/architecture/pr-captures.md). The CAPTURES_* keys of this file.
+	captures?: ProjectCapturesConfig;
 
 	// Channel Notifications (task done → PR ready announcement)
 	// Microsoft Teams
@@ -644,4 +662,24 @@ export interface FileSearchResult {
 	relativePath: string;
 	name: string;
 	isDirectory: boolean;
+}
+
+/** The team's captures settings, as `pr_captures/settings.py` reads them. */
+export interface ProjectCapturesConfig {
+	/** `CAPTURES_MODE`: `auto` (a screen is touched), `always`, `never`. */
+	mode?: "auto" | "always" | "never";
+	/** `CAPTURES_COMPARE`: take the "before" on the base branch - default: true. */
+	compare?: boolean;
+	/** `CAPTURES_MASK`: replace personal data with fakes - default: true. */
+	mask?: boolean;
+	/** `CAPTURES_MASK_SELECTORS`: extra CSS selectors, comma-separated. */
+	maskSelectors?: string;
+	/** `CAPTURES_PUBLISH`: `auto`, `review`, `never`. */
+	publish?: "auto" | "review" | "never";
+	/** `CAPTURES_PUBLISH_UNCHECKED`: publish a capture no pass could check - default: false. */
+	publishUnchecked?: boolean;
+	/** `CAPTURES_RETENTION_DAYS`: 0 keeps them; default 30. */
+	retentionDays?: number;
+	/** `CAPTURES_BRANCH`: the images' branch on GitHub, GitLab, Bitbucket. */
+	branch?: string;
 }

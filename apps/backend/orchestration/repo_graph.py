@@ -120,18 +120,6 @@ class RepoDependencyGraph:
         """Get repos that depend on the given repo (consumers)."""
         return [dep.source_repo for dep in self.dependencies if dep.target_repo == repo]
 
-    def get_upstream_repos(self, repo: str) -> list[str]:
-        """Get repos that the given repo depends on (providers)."""
-        return [dep.target_repo for dep in self.dependencies if dep.source_repo == repo]
-
-    def get_dependencies_for_repo(self, repo: str) -> list[RepoDependency]:
-        """Get all dependency edges involving a repo (as source or target)."""
-        return [
-            dep
-            for dep in self.dependencies
-            if dep.source_repo == repo or dep.target_repo == repo
-        ]
-
     def to_dict(self) -> dict[str, Any]:
         return {
             "repos": self.repos,

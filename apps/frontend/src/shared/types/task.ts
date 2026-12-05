@@ -2,6 +2,7 @@
  * Task-related types
  */
 
+import type { TrackerKind, TrackerLinkRecord } from "../tracker-links";
 import type { BlockedKind, HumanResolution } from "../utils/subtask-unblock";
 import type { BudgetPauseDetail } from "./cost-budget";
 import type { GeneratedReviewSource } from "./generated-review";
@@ -18,6 +19,7 @@ import type {
 import type { AnomalyPauseDetail, SandboxPauseDetail } from "./agent-safety";
 import type { PolicyPauseDetail } from "./governance";
 import type { TaskGoalSummary } from "./goal";
+import type { TaskCapturesChoice, TaskCapturesSummary } from "./task-captures";
 import type { MobileBootstrapMark, MobilePlatform } from "./mobile";
 import type { TaskSmartEstimate } from "./smart-estimation";
 import type {
@@ -452,6 +454,9 @@ export interface AutomationOrigin {
 	ruleName: string;
 	eventKey: string;
 	url?: string;
+	/** A card of a chain: its place (from 1) and the chain's length. */
+	chainStep?: number;
+	chainTotal?: number;
 }
 
 /** A task's place in an automatic split (`apps/backend/task_split/`). */
@@ -546,6 +551,32 @@ export interface TaskMetadata {
 	jiraUrl?: string; // Jira issue URL
 	jiraState?: string; // Jira issue state
 	jiraType?: string; // Jira issue type (Bug, Story, Task, etc.)
+	// What was written back to the issue (main/jira-write-back.ts), once each
+	jiraPrLinked?: string; // the PR address linked from the issue
+	jiraMovedOnPr?: string; // the Jira status id applied when the PR opened
+	jiraMovedOnMerge?: string; // the Jira status id applied when the PR was merged
+	/** Jira's status category (new, indeterminate, done), the same in every language. */
+	jiraStateCategory?: "new" | "indeterminate" | "done";
+	/** The issue's story points in Jira; a card's points when it has no smart estimate. */
+	jiraStoryPoints?: number;
+	/** The Jira sprint the issue is planned in (the active one, else the next). */
+	jiraSprint?: { id: number; name: string; state: "active" | "future" | "closed" };
+	/** The issue's parent in Jira: the epic of a story, the story of a sub-task. */
+	jiraParent?: { key: string; summary: string; type: string };
+	/** The issue's epic in Jira. */
+	jiraEpic?: { key: string; summary: string };
+	/** The issue's components in Jira. */
+	jiraComponents?: string[];
+	/** When the card last read its issue again (ISO date). */
+	jiraRefreshedAt?: string;
+
+	/**
+	 * What linking the card to a ticket by hand added, per tracker
+	 * (`shared/tracker-links.ts`): the ticket's identity stays in the fields
+	 * above, this keeps its title, when it was linked and the comment written
+	 * on the ticket.
+	 */
+	trackerLinks?: Partial<Record<TrackerKind, TrackerLinkRecord>>;
 
 	// Tracker d'origine de l'import (pilote le post-traitement : strip HTML,
 	// inlining des images en pièce jointe, etc.).
@@ -643,6 +674,10 @@ export interface TaskMetadata {
 	// true -> force it, undefined -> inherit the project default. Injected as
 	// WORKPILOT_VERIFY_LOOP at spawn time.
 	verifyLoop?: boolean;
+
+	// Captures for the pull request (per-task). "always" / "never" override the
+	// project's CAPTURES_MODE, absent follows it. Injected as WORKPILOT_CAPTURES.
+	captures?: TaskCapturesChoice;
 
 	// The one window a Windows app (WPF, WinForms, WinUI) is verified in: part
 	// of its title. Read by the backend from task_metadata.json; absent = the
@@ -743,8 +778,9 @@ export interface TaskMetadata {
 		model?: string | null;
 		/**
 		 * Why the build is paused. Absent for the Pause button; "app_shutdown"
-		 * when WorkPilot was closed while it ran — the next launch resumes those
-		 * on its own, and only those. "budget" / "budget_stall" when the
+		 * when WorkPilot was closed (or, with `crashed`, stopped) while it ran —
+		 * the next launch offers to resume it (interrupted-prompt.ts) and the
+		 * card reads « Interrompue » meanwhile. "budget" / "budget_stall" when the
 		 * backend paused it for its cost budget (`cost_budget`), with `budget`.
 		 * "tool_loop" when the circuit breaker stopped an agent repeating the
 		 * same call (`agents/tool_breaker.py`), with `breaker`. "kill_switch"
@@ -757,6 +793,10 @@ export interface TaskMetadata {
 		 * with `policy`.
 		 */
 		reason?: string | null;
+		/** With "app_shutdown": the app crashed rather than closed (settled at the next launch). */
+		crashed?: boolean;
+		/** « Plus tard » on the launch dialog: not offered again (interrupted-prompt.ts). */
+		deferred_at?: string | null;
 		budget?: BudgetPauseDetail;
 		breaker?: BreakerPauseDetail;
 		anomaly?: AnomalyPauseDetail;
@@ -852,6 +892,11 @@ export interface Task {
 	 * a missing part is unknown, never zero.
 	 */
 	runFacts?: TaskRunFacts;
+	/**
+	 * The captures prepared for its pull request (`main/task-captures/`):
+	 * absent when the task has none. Read by the card's badge and preview.
+	 */
+	captures?: TaskCapturesSummary;
 	createdAt: Date;
 	updatedAt: Date;
 }
@@ -1016,8 +1061,9 @@ export interface ImplementationPlan {
 		model?: string | null;
 		/**
 		 * Why the build is paused. Absent for the Pause button; "app_shutdown"
-		 * when WorkPilot was closed while it ran — the next launch resumes those
-		 * on its own, and only those. "budget" / "budget_stall" when the
+		 * when WorkPilot was closed (or, with `crashed`, stopped) while it ran —
+		 * the next launch offers to resume it (interrupted-prompt.ts) and the
+		 * card reads « Interrompue » meanwhile. "budget" / "budget_stall" when the
 		 * backend paused it for its cost budget (`cost_budget`), with `budget`.
 		 * "tool_loop" when the circuit breaker stopped an agent repeating the
 		 * same call (`agents/tool_breaker.py`), with `breaker`. "kill_switch"
@@ -1505,6 +1551,11 @@ export interface VisualProofRunOptions {
 	 * with its data, and every reader of the repository will see it.
 	 */
 	includeWalkthrough?: boolean;
+	/**
+	 * The task has captures for its PR (`main/task-captures/`): the run stays
+	 * on this computer, nothing committed on the task's branch, no PR comment.
+	 */
+	keepOnTask?: boolean;
 }
 
 /**

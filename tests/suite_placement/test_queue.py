@@ -68,3 +68,25 @@ def test_an_unwritable_queue_lets_the_suite_run(tmp_path):
         assert ticket.path is None
         assert ticket.my_turn()
         ticket.mark_running()
+
+
+def test_a_queue_that_cannot_be_listed_has_no_ticket_ahead(tmp_path, monkeypatch):
+    from pathlib import Path
+
+    def refuse(_self, _pattern):
+        raise PermissionError("denied")
+
+    with Ticket(root=tmp_path) as ticket:
+        monkeypatch.setattr(Path, "glob", refuse)
+        assert ticket.my_turn()
+        assert ticket.others_running() == 0
+
+
+def test_a_ticket_that_cannot_be_rewritten_is_only_logged(tmp_path, caplog):
+    with Ticket(root=tmp_path) as ticket:
+        assert ticket.path is not None
+        ticket.path.unlink()
+        ticket.path.mkdir()
+        ticket.mark_running()
+        ticket.path.rmdir()
+    assert "suite queue ticket not written" in caplog.text

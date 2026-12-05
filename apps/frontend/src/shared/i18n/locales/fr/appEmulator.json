@@ -27,11 +27,6 @@
 	},
 	"projectInfo": {
 		"title": "Informations du projet",
-		"type": "Type",
-		"framework": "Framework",
-		"port": "Port",
-		"command": "Commande",
-		"url": "URL",
 		"serviceWithPort": "{{name}} :{{port}}",
 		"portValue": "Port {{port}}",
 		"api": "API"
@@ -47,6 +42,7 @@
 	"output": {
 		"title": "Sortie du serveur",
 		"noOutput": "Aucune sortie pour le moment",
+		"clearSearch": "Effacer le filtre",
 		"searchPlaceholder": "Filtrer les logs...",
 		"searchResults": "lignes",
 		"noResults": "Aucune ligne correspondant à \"{{query}}\""
@@ -188,7 +184,8 @@
 			"unavailable": "La page n’a pas pu être lue pour y chercher les bugs responsive.",
 			"clean": "Aucun bug responsive détecté.",
 			"pageOverflow": "La page est plus large que l’écran de {{px}} px : elle défile de côté.",
-			"truncated": "Lecture partielle : les {{count}} premiers éléments seulement."
+			"truncated_one": "Lecture partielle : le premier élément seulement.",
+			"truncated_other": "Lecture partielle : les {{count}} premiers éléments seulement."
 		},
 		"issues": {
 			"horizontalOverflow_one": "{{count}} élément dépasse le bord de l’écran",
@@ -316,7 +313,8 @@
 		"live": {
 			"sync": "Naviguer et défiler ensemble",
 			"hint": "Chaque appareil coché montre la page vivante. Bouger dans l'une fait bouger les autres ; le serveur de dev les recharge toutes quand le code change.",
-			"capped": "{{count}} vues vivantes au plus : les {{count}} premiers appareils cochés sont montrés.",
+			"capped_one": "{{count}} vue vivante au plus : le premier appareil coché est montré.",
+			"capped_other": "{{count}} vues vivantes au plus : les {{count}} premiers appareils cochés sont montrés.",
 			"empty": "Cochez des appareils pour les voir vivants, côte à côte.",
 			"errors": {
 				"invalid-request": "La demande a été refusée.",

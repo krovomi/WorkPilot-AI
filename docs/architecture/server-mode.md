@@ -81,7 +81,7 @@ Fernet) : son jeton GitHub ou GitLab, sa clé Jira ou Linear, son PAT Azure DevO
 dans l'app (Réglages → Intégrations → Mes jetons sur le serveur, `ServerTokensSettings.tsx`, par
 `main/server-user-secrets.ts`) ; le serveur ne dit ensuite que lesquels sont posés, jamais leur
 valeur, et `PUT /users/me/secrets` vérifie la valeur lui-même plutôt que par le modèle, dont
-l'erreur citerait le jeton. Un run reçoit les jetons de qui l'a lancé (`USER_SECRET_ENV`), et le
+l'erreur citerait le jeton. Un run reçoit les jetons de qui l'a lancé (`RUN_INTEGRATIONS`), et le
 sien remplace celui que l'opérateur aurait posé pour le déploiement : ce qu'il fait sur une forge
 ou un outil de tickets est fait au nom de cette personne.
 
@@ -181,6 +181,8 @@ du backend. Après chaque écriture, l'index du serveur est relu et un événeme
 | Lire le journal du build | `GET /api/board/cards/{id}/logs` | `task.read` ; `task_logs.json` du dossier de spec fusionné avec celui de l'espace de build comme l'app le fait en local (`shared_board/logs.py`), borné (1 000 lignes par phase, 8 000 caractères par ligne) et masqué ; `null` tant qu'aucun run n'a écrit ; un lien symbolique ou un fichier hors du clone n'est pas lu |
 | Renvoyer le travail avec des demandes | `POST /api/board/cards/{id}/request-changes` | `review.approve`, rôle `member` ou plus ; refusé (409) sans espace de build ou pendant un run. La demande vaut approbation, par son auteur, du build qu'elle relance (comme Démarrer). Les `images` jointes vont dans `feedback_images/` de l'espace de build, listées sous la demande comme le fait l'app |
 | Lancer une phase | `POST /projects/{id}/specs/{spec}/runs` | `agent.execute` ; `merge` demande aussi `task.merge`, `pr` aussi `vcs.pr.create`. Avec `pr`, un objet `pr` facultatif (titre d'une ligne, corps, branche cible, brouillon, passer outre la revue croisée, `PullRequestOptions`) devient les arguments de `run.py --create-pr` ; le corps passe par un fichier du dossier temporaire du run, jamais par argv, et le titre en un seul jeton |
+| Reprendre un run qu'un redémarrage du serveur a interrompu | `POST /projects/{id}/specs/{spec}/runs/{run}/resume` | comme Lancer (`agent.execute` puis la permission de la phase), rôle `member` ou plus ; seul qui a lancé le run ou un `owner` du projet répond, 409 pour un run qui n'est plus proposé. Même phase, même modèle ; un build parti approuvé garde son approbation ([pause-resume.md](pause-resume.md)) |
+| Lister les runs interrompus, les mettre de côté | `GET /users/me/interrupted-runs`, `POST /users/me/interrupted-runs/later` | `task.read` ; les runs de la personne, et ceux de l'équipe pour un `owner` du projet. `later` ne touche que ces runs-là (200 ids au plus) |
 
 Une carte peut demander une revue avant le code (`require_review`, vrai par défaut, comme dans
 l'app). Sans revue, la phase `spec` approuve ce qu'elle écrit et enchaîne le build, comme dans

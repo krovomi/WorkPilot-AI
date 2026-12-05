@@ -153,6 +153,14 @@ HUGGINGFACE_MODEL = os.getenv("HUGGINGFACE_MODEL", "").strip() or (
     _HUGGINGFACE_ENTRY.model_id if _HUGGINGFACE_ENTRY else "moonshotai/Kimi-K3.1-Pro"
 )
 
+# Azure OpenAI runs a deployment of the person's resource, never a shipped id:
+# the provider page's default deployment (AZURE_OPENAI_DEPLOYMENT, else the
+# first of AZURE_OPENAI_DEPLOYMENTS), empty when none is named.
+AZURE_OPENAI_MODEL = (
+    os.getenv("AZURE_OPENAI_DEPLOYMENT", "").strip()
+    or re.split(r"[\s,;]+", os.getenv("AZURE_OPENAI_DEPLOYMENTS", "").strip())[0]
+)
+
 #: The model id a CLI-backed provider (OpenCode, Antigravity) reads as "use
 #: the CLI's own default".
 CLI_DEFAULT_MODEL = "default"
@@ -225,6 +233,12 @@ PROVIDER_DEFAULT_MODELS: dict[str, dict[str, str]] = {
         "planning": HUGGINGFACE_MODEL,
         "coding": HUGGINGFACE_MODEL,
         "qa": HUGGINGFACE_MODEL,
+    },
+    "azure-openai": {
+        "spec": AZURE_OPENAI_MODEL,
+        "planning": AZURE_OPENAI_MODEL,
+        "coding": AZURE_OPENAI_MODEL,
+        "qa": AZURE_OPENAI_MODEL,
     },
     # Meta (LLaMA)
     "meta": {
@@ -931,48 +945,4 @@ def get_phase_thinking_budget(
         Token budget or None for no extended thinking
     """
     thinking_level = get_phase_thinking(spec_dir, phase, cli_thinking)
-    return get_thinking_budget(thinking_level)
-
-
-def get_phase_config(
-    spec_dir: Path,
-    phase: Phase,
-    cli_model: str | None = None,
-    cli_thinking: str | None = None,
-    cli_provider: str | None = None,
-) -> tuple[str, str, int | None]:
-    """
-    Get the full configuration for a specific execution phase.
-
-    Args:
-        spec_dir: Path to the spec directory
-        phase: Execution phase (spec, planning, coding, qa)
-        cli_model: Model from CLI argument (optional)
-        cli_thinking: Thinking level from CLI argument (optional)
-        cli_provider: Provider from CLI argument (optional)
-
-    Returns:
-        Tuple of (model_id, thinking_level, thinking_budget)
-    """
-    model_id = get_phase_model(spec_dir, phase, cli_model, cli_provider)
-    thinking_level = get_phase_thinking(spec_dir, phase, cli_thinking)
-    thinking_budget = get_thinking_budget(thinking_level)
-
-    return model_id, thinking_level, thinking_budget
-
-
-def get_spec_phase_thinking_budget(phase_name: str) -> int | None:
-    """
-    Get the thinking budget for a specific spec runner phase.
-
-    This maps granular spec phases (discovery, spec_writing, etc.) to their
-    appropriate thinking budgets based on SPEC_PHASE_THINKING_LEVELS.
-
-    Args:
-        phase_name: Name of the spec phase (e.g., 'discovery', 'spec_writing')
-
-    Returns:
-        Token budget for extended thinking, or None for no extended thinking
-    """
-    thinking_level = SPEC_PHASE_THINKING_LEVELS.get(phase_name, "medium")
     return get_thinking_budget(thinking_level)

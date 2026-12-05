@@ -13,18 +13,24 @@
  * Here the remotes are the reference. An empty setting takes the repository
  * of the project's remote (`detectedGitHubRepo`, `detectedGitLabProject`), and
  * a saved one that matches none of the project's remotes is reported as a
- * mismatch, with the remotes' repositories as fixes the settings page offers.
- * Nothing is rewritten without the person: a fork may legitimately track an
- * upstream it has no remote for.
+ * mismatch, with the remotes' repositories as fixes the settings page offers;
+ * one saved in a project with no remote at all is reported too (`noRemote`).
+ * Nothing here is rewritten without the person: a fork may legitimately track
+ * an upstream it has no remote for. Only a certain copy (another registered
+ * project's or the app's own repository) is cleared, by `copied-repo-repair.ts`.
  */
 
-import { execFileSync } from "node:child_process";
+import { execFile, execFileSync } from "node:child_process";
 import type { ProjectEnvConfig } from "../../shared/types";
 import type {
 	ForgeBinding,
 	ForgeBindingCandidate,
 	ProjectForgeBindings,
 } from "../../shared/types/forge-binding";
+import {
+	bitbucketRepoFromRemote,
+	normalizeBitbucketRepo,
+} from "../../shared/utils/bitbucket-repo";
 import {
 	azureRepoOfRemote,
 	githubRepoOfRemote,
@@ -80,6 +86,26 @@ export function listGitRemotes(projectPath: string): GitRemote[] {
 	return remotes;
 }
 
+/** `listGitRemotes` without blocking the main process (same cache). */
+export function listGitRemotesAsync(projectPath: string): Promise<GitRemote[]> {
+	const cached = remoteCache.get(projectPath);
+	if (cached && Date.now() - cached.at < REMOTE_CACHE_MS) {
+		return Promise.resolve(cached.remotes);
+	}
+	return new Promise((resolve) => {
+		execFile(
+			getToolPath("git"),
+			["remote", "-v"],
+			{ cwd: projectPath, encoding: "utf-8", timeout: 5000 },
+			(error, stdout) => {
+				const remotes = error ? [] : parseGitRemoteList(stdout);
+				remoteCache.set(projectPath, { at: Date.now(), remotes });
+				resolve(remotes);
+			},
+		);
+	});
+}
+
 /** Forgets the cached remotes (after the remote was changed from the app). */
 export function forgetGitRemotes(projectPath?: string): void {
 	if (projectPath) remoteCache.delete(projectPath);
@@ -123,7 +149,11 @@ function bindingOf(
 	if (!saved) {
 		return { status: candidates.length > 0 ? "detected" : "none", saved: null, candidates };
 	}
-	if (unverifiable || !hasRemotes) return { status: "unverified", saved, candidates };
+	// No remote at all: nothing says this repository is the project's own. It
+	// is how another project's repository showed up unnoticed in a local-only
+	// project, so it is reported, not taken as unverifiable.
+	if (!hasRemotes) return { status: "noRemote", saved, candidates };
+	if (unverifiable) return { status: "unverified", saved, candidates };
 	if (candidates.some(matches)) return { status: "matched", saved, candidates };
 	return { status: "mismatch", saved, candidates };
 }
@@ -174,6 +204,35 @@ function azureOrgName(orgUrl: string): string {
 	return "";
 }
 
+/**
+ * Bitbucket Cloud: `BITBUCKET_WORKSPACE` + `BITBUCKET_REPO` (or a
+ * `workspace/repo` or clone URL in the repository field) against the
+ * project's bitbucket.org remotes.
+ */
+export function bitbucketBinding(
+	config: Pick<ProjectEnvConfig, "bitbucketWorkspace" | "bitbucketRepo">,
+	remotes: GitRemote[],
+): ForgeBinding {
+	const ref = normalizeBitbucketRepo(config.bitbucketWorkspace, config.bitbucketRepo);
+	const typed = [config.bitbucketWorkspace?.trim(), config.bitbucketRepo?.trim()]
+		.filter(Boolean)
+		.join("/");
+	// A value that names no repository is still something saved.
+	const saved = ref ? `${ref.workspace}/${ref.repo}` : typed || null;
+	const candidates = unique(
+		remotes.map((remote) => {
+			const found = bitbucketRepoFromRemote(remote.url);
+			return found ? `${found.workspace}/${found.repo}` : null;
+		}),
+	).map((label): ForgeBindingCandidate => {
+		const [workspace, repo] = label.split("/");
+		return { label, fix: { bitbucketWorkspace: workspace, bitbucketRepo: repo } };
+	});
+	return bindingOf(saved, candidates, remotes.length > 0, (candidate) =>
+		sameName(candidate.label, saved ?? ""),
+	);
+}
+
 /** Azure DevOps: organization, project and repository against the remotes. */
 export function azureDevOpsBinding(
 	config: Pick<
@@ -213,7 +272,7 @@ export function azureDevOpsBinding(
 	});
 }
 
-/** The three forges' bindings of one project, from its settings and its remotes. */
+/** The four forges' bindings of one project, from its settings and its remotes. */
 export function projectForgeBindings(
 	vars: Record<string, string>,
 	remotes: GitRemote[],
@@ -238,6 +297,13 @@ export function projectForgeBindings(
 				azureDevOpsOrgUrl: vars.AZURE_DEVOPS_ORG_URL,
 				azureDevOpsProject: vars.AZURE_DEVOPS_PROJECT,
 				azureDevOpsRepository: vars.AZURE_DEVOPS_REPOSITORY,
+			},
+			remotes,
+		),
+		bitbucket: bitbucketBinding(
+			{
+				bitbucketWorkspace: vars.BITBUCKET_WORKSPACE,
+				bitbucketRepo: vars.BITBUCKET_REPO,
 			},
 			remotes,
 		),

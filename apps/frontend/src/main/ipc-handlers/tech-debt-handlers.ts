@@ -7,8 +7,6 @@
  * Channels:
  *   invoke "techDebt:scan"       → { projectPath } → { result }
  *   invoke "techDebt:listItems"  → { projectPath, minScore? } → { result }
- *   invoke "techDebt:getTrend"   → { projectPath } → { result }
- *   invoke "techDebt:generateSpec" → { projectPath, itemId, llmHint? } → { result }
  */
 
 import path from "node:path";
@@ -25,11 +23,6 @@ interface ScanRequest {
 interface ListRequest {
 	projectPath: string;
 	minScore?: number;
-}
-interface SpecRequest {
-	projectPath: string;
-	itemId: string;
-	llmHint?: string;
 }
 
 function resolveBackendPaths(): { backendPath: string; runnerPath: string } {
@@ -147,40 +140,4 @@ export function registerTechDebtHandlers(): void {
 		return { result };
 	});
 
-	ipcMain.handle(IPC_CHANNELS.TECH_DEBT_GET_TREND, async (_e, req: ScanRequest) => {
-		if (!req.projectPath) throw new Error("projectPath is required");
-		const shared = await serverDebt(req.projectPath);
-		if (shared) {
-			return { result: { trend: Array.isArray(shared.trend) ? shared.trend : [] } };
-		}
-		const result = await runRunner([
-			"--project-path",
-			req.projectPath,
-			"--command",
-			"trend",
-		]);
-		return { result };
-	});
-
-	ipcMain.handle(IPC_CHANNELS.TECH_DEBT_GENERATE_SPEC, async (_e, req: SpecRequest) => {
-		if (!req.projectPath || !req.itemId) {
-			throw new Error("projectPath and itemId are required");
-		}
-		// A spec folder would land in the mirror, which nothing runs: a
-		// server project's debt item becomes a card of its board instead.
-		if (serverProjectAtPath(req.projectPath)) {
-			throw new Error("Create a task from the item: its spec lives on the server");
-		}
-		const args = [
-			"--project-path",
-			req.projectPath,
-			"--command",
-			"spec",
-			"--item-id",
-			req.itemId,
-		];
-		if (req.llmHint) args.push("--llm-hint", req.llmHint);
-		const result = await runRunner(args);
-		return { result };
-	});
 }

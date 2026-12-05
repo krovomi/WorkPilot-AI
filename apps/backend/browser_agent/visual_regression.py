@@ -202,9 +202,3 @@ class VisualRegressionEngine:
                 deleted = True
 
         return deleted
-
-    def get_diff_image(self, name: str) -> Path | None:
-        """Get the diff image path for a given baseline name."""
-        safe_name = _sanitize_baseline_name(name)
-        diff_path = self.diffs_dir / f"{safe_name}_diff.png"
-        return diff_path if diff_path.exists() else None

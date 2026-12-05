@@ -8,8 +8,9 @@
  */
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { TaskDraft } from "../../../shared/types";
 import { useProjectStore } from "../../stores/project-store";
-import { clearDraft, loadDraft, useTaskStore } from "../../stores/task-store";
+import { clearDraft, loadDraft, saveDraft, useTaskStore } from "../../stores/task-store";
 import { TaskCreationWizard } from "../TaskCreationWizard";
 
 // The account pins have their own tests: here a button pins accounts, and the
@@ -202,6 +203,20 @@ describe("TaskCreationWizard draft", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Start Fresh" }));
 		expect(description().value).toBe("");
 		expect(loadDraft("p1")).toBeNull();
+	});
+
+	it("creates the card with where its long suites run, kept in the draft", async () => {
+		const first = renderWizard();
+		fireEvent.change(description(), { target: { value: "Run the suites on CI" } });
+		fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		saveDraft({ ...(loadDraft("p1") as TaskDraft), testPlacement: "ci" });
+		first.unmount();
+
+		const { onOpenChange } = renderWizard();
+		expect(await screen.findByText("Draft restored")).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Create Task" }));
+		await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+		expect(createdMetadata().testPlacement).toBe("ci");
 	});
 
 	it("leaves no draft when closed empty, and clears it once the task exists", async () => {

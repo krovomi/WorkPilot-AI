@@ -24,7 +24,8 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from foundation.git_executable import run_git
+from foundation.git_executable import get_isolated_git_env, run_git
+from server.services.clone_git import hardened_env, server_clone_refusal
 from tasks.classify import TaskKind
 
 #: The days of history the team is counted over, the commits read at most,
@@ -50,7 +51,7 @@ def team_bucket(project_dir: Path, *, days_ago: int = 0) -> str:
     """The project's team, by its distinct commit authors of the `TEAM_DAYS`
     days up to `days_ago` days ago; "unknown" without git or without a
     commit in that span."""
-    if not project_dir.is_dir():
+    if not project_dir.is_dir() or server_clone_refusal(project_dir) is not None:
         return "unknown"
     span = [f"--since={TEAM_DAYS + days_ago}.days"]
     if days_ago:
@@ -59,6 +60,7 @@ def team_bucket(project_dir: Path, *, days_ago: int = 0) -> str:
         ["log", *span, f"--max-count={TEAM_COMMITS}", "--format=%aE"],
         cwd=project_dir,
         timeout=GIT_TIMEOUT,
+        env=hardened_env(get_isolated_git_env()),
     )
     if result.returncode != 0:
         return "unknown"
@@ -74,12 +76,13 @@ def team_bucket(project_dir: Path, *, days_ago: int = 0) -> str:
 def tracked_files_at(project_dir: Path, moment: datetime) -> int | None:
     """The files of the last commit before `moment`; None without git or
     without a commit that old."""
-    if not project_dir.is_dir():
+    if not project_dir.is_dir() or server_clone_refusal(project_dir) is not None:
         return None
     found = run_git(
         ["rev-list", "-1", f"--before={moment.isoformat()}", "HEAD"],
         cwd=project_dir,
         timeout=GIT_TIMEOUT,
+        env=hardened_env(get_isolated_git_env()),
     )
     commit = found.stdout.strip() if found.returncode == 0 else ""
     if not commit:
@@ -88,6 +91,7 @@ def tracked_files_at(project_dir: Path, moment: datetime) -> int | None:
         ["ls-tree", "-r", "-z", "--name-only", commit],
         cwd=project_dir,
         timeout=GIT_TIMEOUT,
+        env=hardened_env(get_isolated_git_env()),
     )
     return listed.stdout.count("\0") if listed.returncode == 0 else None
 
