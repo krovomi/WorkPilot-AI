@@ -21,6 +21,7 @@ import {
 import { accountBudgetStore } from "../ai-accounts/account-budgets";
 import { hasMainKey } from "../ai-accounts/ai-account-key";
 import { aiAccountStore, isAiAccountProvider } from "../ai-accounts/ai-accounts";
+import { type AzureAccountTarget, testAzureAccount } from "../ai-accounts/azure-account-test";
 import { signInPlanOf } from "../ai-accounts/login-accounts";
 import { isLoginProvider } from "../ai-accounts/login-specs";
 import { appLog } from "../app-logger";
@@ -105,11 +106,16 @@ const UNCHECKED_PROVIDERS: ReadonlySet<string> = new Set(["aws", "cursor", "wind
 /** The connection test's outcome, without anything the provider answered beyond a count. */
 export async function testSavedAiAccount(
 	id: unknown,
-	test: (provider: string, apiKey: string) => Promise<{
+	test: (
+		provider: string,
+		apiKey: string,
+		target?: AzureAccountTarget,
+	) => Promise<{
 		success: boolean;
 		message: string;
 		details?: { modelCount?: unknown };
-	}> = (provider, apiKey) => credentialManager.testApiKeyConnection(provider, apiKey),
+	}> = (provider, apiKey, target) =>
+		target ? testAzureAccount(apiKey, target) : credentialManager.testApiKeyConnection(provider, apiKey),
 ): Promise<IPCResult<AiAccountTestResult>> {
 	const checked = accountId(id);
 	if (checked === null) return { success: false, error: "Invalid account" };
@@ -121,8 +127,9 @@ export async function testSavedAiAccount(
 	// No endpoint the app can ask with this key alone: saved, not tried.
 	if (UNCHECKED_PROVIDERS.has(account.provider)) return { success: true, data: { ok: true, unchecked: true } };
 	try {
-		// The provider's own endpoint: no URL comes from the renderer.
-		const result = await test(account.provider, apiKey);
+		// The provider's own endpoint, or the resource the key is bound to: no URL comes from the renderer.
+		const target = store.targetOf(checked);
+		const result = await (target ? test(account.provider, apiKey, target) : test(account.provider, apiKey));
 		const count = result.details?.modelCount;
 		return {
 			success: true,

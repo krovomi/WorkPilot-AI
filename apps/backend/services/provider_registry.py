@@ -705,6 +705,25 @@ class ProviderRegistry:
                 ],
             )
 
+        # --- Azure OpenAI: the deployments of the person's resource ---
+        # No shipped list: a deployment is named by its owner
+        # (azure_openai_provider), read from the deployment's environment.
+        # Without one there is nothing to pick, so the provider is not offered.
+        from azure_openai_provider import PROVIDER as AZURE_OPENAI
+        from azure_openai_provider import catalog as azure_openai_catalog
+
+        if azure_models := azure_openai_catalog():
+            self._providers[AZURE_OPENAI] = Provider(
+                name=AZURE_OPENAI,
+                label="Azure OpenAI",
+                description="OpenAI models deployed in your own Azure resource",
+                category="special",
+                requires_api_key=True,
+                requires_oauth=False,
+                requires_cli=False,
+                models=azure_models,
+            )
+
         # --- Windsurf AI (Codeium) ---
         # Source: docs.windsurf.com/windsurf/models
         self._providers["windsurf"] = Provider(

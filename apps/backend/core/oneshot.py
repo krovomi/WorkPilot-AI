@@ -53,6 +53,7 @@ _DIRECT_PROVIDERS = frozenset(
         "grok",
         "openrouter",
         "huggingface",
+        "azure-openai",
         "ollama",
         "local",
         "lmstudio",
@@ -146,6 +147,11 @@ def _model_from_task(spec_dir: Path | None) -> str | None:
 def _resolve_model(provider: str, explicit: str | None, spec_dir: Path | None) -> str:
     if explicit:
         return explicit
+    if provider == "azure-openai":
+        # A deployment of the person's resource: no id is the same everywhere.
+        from azure_openai_provider import default_deployment
+
+        return default_deployment() or _model_from_task(spec_dir) or ""
     if provider in _COMPATIBLE:
         return (
             _DEFAULT_MODELS.get(provider)
@@ -383,6 +389,17 @@ def _build_client(
             max_turns=max_turns,
             project_dir=cwd,
             agent_type="commit_message",
+        )
+
+    if provider == "azure-openai":
+        from core.azure_openai_client import azure_openai_client
+
+        return azure_openai_client(
+            model,
+            system_prompt=system_prompt,
+            project_dir=cwd,
+            agent_type="commit_message",
+            max_turns=max_turns,
         )
 
     if provider == "windsurf":

@@ -153,6 +153,14 @@ HUGGINGFACE_MODEL = os.getenv("HUGGINGFACE_MODEL", "").strip() or (
     _HUGGINGFACE_ENTRY.model_id if _HUGGINGFACE_ENTRY else "moonshotai/Kimi-K3.1-Pro"
 )
 
+# Azure OpenAI runs a deployment of the person's resource, never a shipped id:
+# the provider page's default deployment (AZURE_OPENAI_DEPLOYMENT, else the
+# first of AZURE_OPENAI_DEPLOYMENTS), empty when none is named.
+AZURE_OPENAI_MODEL = (
+    os.getenv("AZURE_OPENAI_DEPLOYMENT", "").strip()
+    or re.split(r"[\s,;]+", os.getenv("AZURE_OPENAI_DEPLOYMENTS", "").strip())[0]
+)
+
 #: The model id a CLI-backed provider (OpenCode, Antigravity) reads as "use
 #: the CLI's own default".
 CLI_DEFAULT_MODEL = "default"
@@ -225,6 +233,12 @@ PROVIDER_DEFAULT_MODELS: dict[str, dict[str, str]] = {
         "planning": HUGGINGFACE_MODEL,
         "coding": HUGGINGFACE_MODEL,
         "qa": HUGGINGFACE_MODEL,
+    },
+    "azure-openai": {
+        "spec": AZURE_OPENAI_MODEL,
+        "planning": AZURE_OPENAI_MODEL,
+        "coding": AZURE_OPENAI_MODEL,
+        "qa": AZURE_OPENAI_MODEL,
     },
     # Meta (LLaMA)
     "meta": {

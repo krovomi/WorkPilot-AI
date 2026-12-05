@@ -1,7 +1,7 @@
 {
   "apps/backend/agents/coder.py": 2725,
   "apps/backend/agents/session.py": 2116,
-  "apps/backend/core/client.py": 2955,
+  "apps/backend/core/client.py": 2954,
   "apps/backend/core/workspace.py": 2171,
   "apps/frontend/src/main/app-emulator-service.ts": 3234,
   "apps/frontend/src/main/claude-profile/credential-utils.ts": 2992,

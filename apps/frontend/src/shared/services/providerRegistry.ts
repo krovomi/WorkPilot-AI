@@ -8,6 +8,7 @@ import type { AgentCliTool } from "../types/agent-cli";
 import type { APIProfile } from "../types/profile";
 import { detectProvider } from "../utils/provider-detection";
 import { GATEWAY_PROVIDERS } from "../constants/gateway-providers";
+import { AZURE_OPENAI_ID } from "../constants/azure-openai";
 
 export interface Provider {
 	name: string;
@@ -259,6 +260,18 @@ class ProviderRegistry {
 				models: PROVIDER_MODELS_MAP[gateway.id] || [],
 			});
 		}
+
+		// --- Azure OpenAI: its models are the deployments named in Settings ---
+		this.providers.set(AZURE_OPENAI_ID, {
+			name: AZURE_OPENAI_ID,
+			label: "Azure OpenAI",
+			description: "OpenAI models deployed in your own Azure resource",
+			category: "special",
+			requiresApiKey: true,
+			requiresOAuth: false,
+			requiresCLI: false,
+			models: [],
+		});
 
 		// --- AWS Bedrock ---
 		this.providers.set("aws", {

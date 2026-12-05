@@ -856,6 +856,10 @@ class UserAiAccount(Base):
     provider: Mapped[str] = mapped_column(String(32))
     name: Mapped[str] = mapped_column(String(80))
     encrypted_key: Mapped[str] = mapped_column(Text)
+    #: An Azure OpenAI account: its resource's v1 root, the only URL its key
+    #: goes to, and its deployment names, comma-joined (``0052``).
+    endpoint: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    deployments: Mapped[str | None] = mapped_column(Text, nullable=True)
     is_default: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow
