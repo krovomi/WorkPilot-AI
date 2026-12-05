@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useShallow } from "zustand/react/shallow";
 import { SNIPPET_TYPES } from "../../../shared/types/context-aware-snippets";
 import type { ContextAwareSnippetResult } from "../../stores/context-aware-snippets-store";
 import {
@@ -47,17 +48,18 @@ import {
 import { Switch } from "../ui/switch";
 import { Textarea } from "../ui/textarea";
 
-const COMMON_LANGUAGES = [
-	"javascript",
-	"typescript",
-	"python",
-	"java",
-	"csharp",
-	"cpp",
-	"go",
-	"rust",
-	"php",
-	"ruby",
+/** The languages offered by hand, by their own names (never translated). */
+const COMMON_LANGUAGES: ReadonlyArray<readonly [id: string, name: string]> = [
+	["javascript", "JavaScript"],
+	["typescript", "TypeScript"],
+	["python", "Python"],
+	["java", "Java"],
+	["csharp", "C#"],
+	["cpp", "C++"],
+	["go", "Go"],
+	["rust", "Rust"],
+	["php", "PHP"],
+	["ruby", "Ruby"],
 ];
 
 /** Error codes with their own sentence; anything else reads as `generic`. */
@@ -120,7 +122,26 @@ export function ContextAwareSnippetsDialog({
 		setDescription,
 		setLanguage,
 		setAutoDetectLanguage,
-	} = useContextAwareSnippetsStore();
+	} = useContextAwareSnippetsStore(
+		useShallow((s) => ({
+			isOpen: s.isOpen,
+			closeDialog: s.closeDialog,
+			phase: s.phase,
+			status: s.status,
+			streamingOutput: s.streamingOutput,
+			result: s.result,
+			error: s.error,
+			errorCode: s.errorCode,
+			snippetType: s.snippetType,
+			description: s.description,
+			language: s.language,
+			autoDetectLanguage: s.autoDetectLanguage,
+			setSnippetType: s.setSnippetType,
+			setDescription: s.setDescription,
+			setLanguage: s.setLanguage,
+			setAutoDetectLanguage: s.setAutoDetectLanguage,
+		})),
+	);
 
 	const selectedProjectId = useProjectStore((s) => s.selectedProjectId);
 
@@ -276,9 +297,9 @@ export function ContextAwareSnippetsDialog({
 								/>
 							</SelectTrigger>
 							<SelectContent className="z-70">
-								{COMMON_LANGUAGES.map((lang) => (
-									<SelectItem key={lang} value={lang}>
-										{lang.charAt(0).toUpperCase() + lang.slice(1)}
+								{COMMON_LANGUAGES.map(([id, name]) => (
+									<SelectItem key={id} value={id}>
+										{name}
 									</SelectItem>
 								))}
 							</SelectContent>

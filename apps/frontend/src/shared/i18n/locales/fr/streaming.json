@@ -20,7 +20,8 @@
 		"stopSession": "Arrêter la session"
 	},
 	"stats": {
-		"files": "{{count}} fichiers",
+		"files_one": "{{count}} fichier",
+		"files_other": "{{count}} fichiers",
 		"commands": "Commandes :",
 		"tests": "Tests :"
 	},

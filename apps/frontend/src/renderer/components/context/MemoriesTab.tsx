@@ -13,11 +13,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type {
-	MemoryState,
-	MemoryStatus,
-	MemoryEpisode,
-} from "../../../shared/types";
+import type { MemoryEpisode, MemoryStatus } from "../../../shared/types";
 import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
@@ -29,14 +25,23 @@ import { InfoItem } from "./InfoItem";
 import { UnverifiedBadge } from "./lifecycle/MemoryTimeline";
 import { MemoryCard } from "./MemoryCard";
 
-type FilterCategory = keyof typeof memoryFilterCategories;
+type FilterCategory = (typeof memoryFilterCategories)[number];
+
+/** The label of each filter, under `context:memories`. */
+const filterLabels: Record<FilterCategory, string> = {
+	all: "filterAll",
+	pr: "prReviews",
+	sessions: "sessions",
+	codebase: "codebase",
+	patterns: "patterns",
+	gotchas: "gotchas",
+};
 
 interface MemoriesTabProps {
 	/** With it, each memory offers pin, forget and its history. */
 	readonly projectId?: string;
 	readonly onMemoryChanged?: () => void;
 	readonly memoryStatus: MemoryStatus | null;
-	readonly memoryState: MemoryState | null;
 	readonly recentMemories: MemoryEpisode[];
 	readonly memoriesLoading: boolean;
 	readonly searchResults: Array<{
@@ -90,8 +95,6 @@ export function MemoriesTab({
 	projectId,
 	onMemoryChanged,
 	memoryStatus,
-	// biome-ignore lint/correctness/noUnusedFunctionParameters: parameter kept for API compatibility
-	memoryState,
 	recentMemories,
 	memoriesLoading,
 	searchResults,
@@ -276,7 +279,11 @@ export function MemoriesTab({
 							onChange={(e) => setLocalSearchQuery(e.target.value)}
 							onKeyDown={handleSearchKeyDown}
 						/>
-						<Button onClick={handleSearch} disabled={searchLoading}>
+						<Button
+							onClick={handleSearch}
+							disabled={searchLoading}
+							aria-label={t("context:memories.search")}
+						>
 							<Search
 								className={cn("h-4 w-4", searchLoading && "animate-pulse")}
 							/>
@@ -287,9 +294,7 @@ export function MemoriesTab({
 					{searchResults.length > 0 && (
 						<div className="space-y-3">
 							<p className="text-sm text-muted-foreground">
-								{searchResults.length} {t("context:memories.result")}
-								{searchResults.length === 1 ? "" : "s"}{" "}
-								{t("context:memories.found")}
+								{t("context:memories.resultsFound", { count: searchResults.length })}
 							</p>
 							{searchResults.map((result) => (
 								<Card
@@ -299,7 +304,9 @@ export function MemoriesTab({
 									<CardContent className="pt-4">
 										<div className="flex items-center gap-2 mb-2">
 											<Badge variant="outline" className="text-xs capitalize">
-												{result.type.replace("_", " ")}
+												{t(`context:memoryTypes.${result.type}`, {
+													defaultValue: result.type.replaceAll("_", " "),
+												})}
 											</Badge>
 											<span className="text-xs text-muted-foreground">
 												{t("context:memories.score", { score: result.score.toFixed(2) })}
@@ -323,16 +330,17 @@ export function MemoriesTab({
 							{t("context:memories.browserTitle")}
 						</h3>
 						<span className="text-xs text-muted-foreground">
-							{filteredMemories.length} {t("context:memories.of")}{" "}
-							{recentMemories.length} {t("context:memories.memories")}
+							{t("context:memories.shownOf", {
+								shown: filteredMemories.length,
+								count: recentMemories.length,
+							})}
 						</span>
 					</div>
 
 					{/* Filter Pills */}
 					<div className="flex flex-wrap gap-2">
-						{(Object.keys(memoryFilterCategories) as FilterCategory[]).map(
+						{memoryFilterCategories.map(
 							(category) => {
-								const config = memoryFilterCategories[category];
 								const count = memoryCounts[category];
 								const Icon = filterIcons[category];
 								const isActive = activeFilter === category;
@@ -351,7 +359,7 @@ export function MemoriesTab({
 										disabled={count === 0 && category !== "all"}
 									>
 										<Icon className="h-3.5 w-3.5" />
-										<span>{config.label}</span>
+										<span>{t(`context:memories.${filterLabels[category]}`)}</span>
 										{count > 0 && (
 											<Badge
 												variant="secondary"

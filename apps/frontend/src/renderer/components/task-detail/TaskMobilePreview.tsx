@@ -126,10 +126,10 @@ export function TaskMobilePreview({
 		projectDir && platform && device && !isBusy && readiness?.ok !== false,
 	);
 
+	// The Run button is disabled unless `canLaunch`.
 	const handleLaunch = useCallback(async () => {
-		if (!canLaunch) return;
 		await launchMobileApp(projectDir);
-	}, [canLaunch, projectDir]);
+	}, [projectDir]);
 
 	const saveCapture = useDocintelVisualStore((state) => state.capture);
 	const [reviewNote, setReviewNote] = useState<string | null>(null);
@@ -138,13 +138,18 @@ export function TaskMobilePreview({
 	// On the task's worktree it is the task's screen; on the repository itself,
 	// the base branch's.
 	const canReview = Boolean(screenshot && specId && project?.path && platform);
+	// The button is disabled unless `canReview`, which checks all four.
 	const handleSendToReview = useCallback(async () => {
-		if (!screenshot || !specId || !project?.path || !platform) return;
 		const side = resolvedWorktreePath ? "task" : "base";
 		const saved = await saveCapture(
 			taskId,
-			{ projectDir: project.path, specId },
-			{ side, image: screenshot, platform, source: "device-runner" },
+			{ projectDir: project?.path as string, specId: specId as string },
+			{
+				side,
+				image: screenshot as string,
+				platform: platform as MobilePlatform,
+				source: "device-runner",
+			},
 		);
 		setReviewNote(
 			saved
@@ -155,8 +160,8 @@ export function TaskMobilePreview({
 		);
 	}, [platform, project?.path, resolvedWorktreePath, saveCapture, screenshot, specId, t, taskId]);
 
+	// Only rendered once there is a project directory.
 	const handleRefreshDevices = useCallback(async () => {
-		if (!projectDir) return;
 		await detectMobileProject(projectDir);
 	}, [projectDir]);
 
@@ -235,9 +240,8 @@ export function TaskMobilePreview({
 							value={device?.id ?? ""}
 							disabled={devices.length === 0 || isBusy}
 							onValueChange={(next) =>
-								// The list only offers ids from `devices`: `null` is the type's due.
-								/* v8 ignore next */
-								selectDevice(devices.find((d) => d.id === next) ?? null)
+								// The list only offers ids from `devices`.
+								selectDevice(devices.find((d) => d.id === next) as MobileDevice)
 							}
 						>
 							<SelectTrigger

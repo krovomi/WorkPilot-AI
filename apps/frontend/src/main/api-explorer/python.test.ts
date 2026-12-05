@@ -149,3 +149,34 @@ urlpatterns = [
 		expect(routesOf(project)).toEqual(["GET /users", "GET /users/{pk}"]);
 	});
 });
+
+describe("detectPython — what it cannot read", () => {
+	it("passes over empty files, calls without a path literal and modules it never imported", () => {
+		const project = createProject({
+			"empty.py": "",
+			"main.py": `from fastapi import FastAPI, APIRouter
+
+PATH = "/hidden"
+app = FastAPI()
+router = APIRouter()
+
+@router.get()
+def nothing(): ...
+
+@router.get(PATH)
+def constant(): ...
+
+@app.route(PATH)
+def flask_constant(): ...
+
+@router.get("/shown")
+def shown(): ...
+
+app.include_router()
+app.include_router(users.router, prefix="/users")
+app.include_router(router)`,
+		});
+
+		expect(routesOf(project)).toEqual(["GET /shown"]);
+	});
+});

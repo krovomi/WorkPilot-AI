@@ -37,6 +37,7 @@ import type { AgentEvents } from "./agent-events";
 import type { AgentProcessManager } from "./agent-process";
 import type { AgentState } from "./agent-state";
 import { getOAuthModeClearVars } from "./env-utils";
+import { queueRunnerEnv } from "./queue-runner-env";
 import type { RoadmapConfig } from "./types";
 
 /** Maximum length for status messages displayed in progress UI */
@@ -506,7 +507,7 @@ export class AgentQueueManager {
 		const combinedPythonPath = pythonPathParts.join(getPathDelimiter());
 
 		// Build final environment with proper precedence:
-		// 1. process.env (system)
+		// 1. the main process env without its credentials (tool paths kept)
 		// 2. pythonEnv (bundled packages environment)
 		// 3. combinedEnv (auto-claude/.env for CLI usage)
 		// 4. oauthModeClearVars (clear stale ANTHROPIC_* vars when in OAuth mode)
@@ -518,9 +519,7 @@ export class AgentQueueManager {
 		// cela le runner repartait sur Claude quel que soit le choix affiché.
 		const providerEnv = getPageProviderEnv("ideation");
 
-		const finalEnv = {
-			...process.env,
-			...pythonEnv,
+		const finalEnv = queueRunnerEnv(pythonEnv, {
 			...combinedEnv,
 			...oauthModeClearVars,
 			...profileEnv,
@@ -529,7 +528,7 @@ export class AgentQueueManager {
 			PYTHONPATH: combinedPythonPath,
 			PYTHONUNBUFFERED: "1",
 			PYTHONUTF8: "1",
-		};
+		});
 
 		// Debug: Show OAuth token source (token values intentionally omitted for security - AC4)
 		const tokenSource = profileEnv.CLAUDE_CODE_OAUTH_TOKEN
@@ -944,7 +943,7 @@ export class AgentQueueManager {
 		const combinedPythonPath = pythonPathParts.join(getPathDelimiter());
 
 		// Build final environment with proper precedence:
-		// 1. process.env (system)
+		// 1. the main process env without its credentials (tool paths kept)
 		// 2. pythonEnv (bundled packages environment)
 		// 3. combinedEnv (auto-claude/.env for CLI usage)
 		// 4. oauthModeClearVars (clear stale ANTHROPIC_* vars when in OAuth mode)
@@ -956,9 +955,7 @@ export class AgentQueueManager {
 		// cela le runner repartait sur Claude quel que soit le choix affiché.
 		const providerEnv = getPageProviderEnv("roadmap");
 
-		const finalEnv = {
-			...process.env,
-			...pythonEnv,
+		const finalEnv = queueRunnerEnv(pythonEnv, {
 			...combinedEnv,
 			...oauthModeClearVars,
 			...profileEnv,
@@ -967,7 +964,7 @@ export class AgentQueueManager {
 			PYTHONPATH: combinedPythonPath,
 			PYTHONUNBUFFERED: "1",
 			PYTHONUTF8: "1",
-		};
+		});
 
 		// Debug: Show OAuth token source (token values intentionally omitted for security - AC4)
 		const tokenSource = profileEnv.CLAUDE_CODE_OAUTH_TOKEN
