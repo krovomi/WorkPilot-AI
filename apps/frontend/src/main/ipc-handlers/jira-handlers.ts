@@ -19,6 +19,8 @@ import {
 } from "../../shared/constants";
 import type { ImageAttachment, IPCResult, JiraSyncStatus, JiraWorkItem, Project } from "../../shared/types";
 import type { AgentManager } from "../agent";
+import { jiraAccountVars, savedJiraAccount, withJiraAccount } from "../forge/jira-account";
+import { forgeAccountStore } from "../forge/forge-accounts";
 import { readProjectEnv } from "../project-env-file";
 import { projectStore } from "../project-store";
 import { SECRET_FOR_NEW_ADDRESS, sameEndpoint } from "../utils/masked-secret";
@@ -26,7 +28,10 @@ import { callJiraConnector, JiraCallError, type JiraOperation } from "./jira-con
 import { jiraIpcMain } from "./jira-ipc-guard";
 import { type JiraImage, toImageAttachments } from "./shared/jira-attachments";
 
-/** The project's Jira settings, from its `.workpilot/.env`. */
+/**
+ * The project's Jira settings, from its `.workpilot/.env`, or those of the
+ * saved Jira account it names (`forge/jira-account.ts`).
+ */
 interface JiraConfig {
 	instanceUrl: string | null;
 	email: string | null;
@@ -45,20 +50,25 @@ const NO_CONFIG: JiraConfig = {
 
 const deploymentOf = (value: unknown): JiraDeployment => (isJiraDeployment(value) ? value : "auto");
 
-function readConfig(project: Project): JiraConfig {
+/** With `ownOnly`, the project's own settings, without the account it names. */
+function readConfig(project: Project, ownOnly = false): JiraConfig {
 	if (!project.autoBuildPath) return NO_CONFIG;
 	try {
 		const vars = readProjectEnv(project);
-		return {
-			instanceUrl: vars.JIRA_INSTANCE_URL || null,
-			email: vars.JIRA_EMAIL || null,
-			apiToken: vars.JIRA_API_TOKEN || null,
-			projectKey: vars.JIRA_PROJECT_KEY || null,
-			deployment: deploymentOf(vars.JIRA_DEPLOYMENT),
-		};
+		return configOf(ownOnly ? vars : withJiraAccount(vars));
 	} catch {
 		return NO_CONFIG;
 	}
+}
+
+function configOf(vars: Record<string, string>): JiraConfig {
+	return {
+		instanceUrl: vars.JIRA_INSTANCE_URL || null,
+		email: vars.JIRA_EMAIL || null,
+		apiToken: vars.JIRA_API_TOKEN || null,
+		projectKey: vars.JIRA_PROJECT_KEY || null,
+		deployment: deploymentOf(vars.JIRA_DEPLOYMENT),
+	};
 }
 
 /** An address and a token, and the e-mail Jira Cloud also needs (Data Center reads the token alone). */
@@ -206,6 +216,8 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 				projectKey?: string;
 				/** Cloud, Data Center or chosen from the address; the stored choice otherwise. */
 				deployment?: JiraDeployment;
+				/** A saved Jira account: its address and token replace the fields above. */
+				accountId?: string;
 			},
 		): Promise<IPCResult<JiraSyncStatus>> => {
 			// The settings screen holds the mask ENV_GET handed it, never the
@@ -213,7 +225,19 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 			// The guard let through one object whose fields are text.
 			const typed = input.apiToken.replaceAll(MASKED_SECRET_CHAR, "");
 			const project = input.projectId ? projectStore.getProject(input.projectId) : undefined;
-			const stored = project ? readConfig(project) : null;
+			// The fields' masked token is the project's own, never its account's.
+			const stored = project ? readConfig(project, true) : null;
+			const projectKey =
+				input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null;
+			if (input.accountId) {
+				const account = savedJiraAccount(input.accountId);
+				if (!account) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+				const config = configOf({
+					...jiraAccountVars(account, forgeAccountStore().tokenOf(account.id) ?? ""),
+					JIRA_PROJECT_KEY: projectKey ?? "",
+				});
+				return testConnection(project, config);
+			}
 			// The stored token only goes to the instance it was saved for.
 			if (
 				!typed &&
@@ -227,25 +251,30 @@ export function registerJiraHandlers(_agentManager: AgentManager, _getMainWindow
 				instanceUrl: input.instanceUrl || null,
 				email: input.email || null,
 				apiToken: typed || (stored?.apiToken ?? null),
-				projectKey: input.projectKey === undefined ? (stored?.projectKey ?? null) : input.projectKey || null,
+				projectKey,
 				deployment: deploymentOf(input.deployment ?? stored?.deployment),
 			};
-			if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
-			try {
-				const info = await callJiraConnector(
-					project ? projectDir(project) : process.cwd(),
-					"test_connection",
-					{},
-					runnerEnv(config),
-				);
-				const projectKey = (info as { projectKey?: string | null } | undefined)?.projectKey;
-				return {
-					success: true,
-					data: { connected: true, instanceUrl: config.instanceUrl, projectKey: projectKey || undefined },
-				};
-			} catch (error: unknown) {
-				return { success: true, data: { connected: false, error: failureOf(error) } };
-			}
+			return testConnection(project, config);
 		},
 	);
+}
+
+/** The connection test the settings screen runs, from the project's folder when there is one. */
+async function testConnection(project: Project | undefined, config: JiraConfig): Promise<IPCResult<JiraSyncStatus>> {
+	if (!configured(config)) return { success: false, error: "JIRA_NOT_CONFIGURED" };
+	try {
+		const info = await callJiraConnector(
+			project ? projectDir(project) : process.cwd(),
+			"test_connection",
+			{},
+			runnerEnv(config),
+		);
+		const projectKey = (info as { projectKey?: string | null } | undefined)?.projectKey;
+		return {
+			success: true,
+			data: { connected: true, instanceUrl: config.instanceUrl, projectKey: projectKey || undefined },
+		};
+	} catch (error: unknown) {
+		return { success: true, data: { connected: false, error: failureOf(error) } };
+	}
 }
