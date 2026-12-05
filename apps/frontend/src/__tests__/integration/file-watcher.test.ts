@@ -281,19 +281,6 @@ describe("File Watcher Integration", () => {
 			expect(watcher.isWatching("task-2")).toBe(true);
 		});
 
-		it("should unwatchAll and clear all watchers", async () => {
-			const planPath = path.join(TEST_SPEC_DIR, "implementation_plan.json");
-			writeFileSync(planPath, JSON.stringify(createTestPlan()));
-
-			const { FileWatcher } = await import("../../main/file-watcher");
-			const watcher = new FileWatcher();
-
-			await watcher.watch("task-1", TEST_SPEC_DIR);
-			await watcher.unwatchAll();
-
-			expect(watcher.isWatching("task-1")).toBe(false);
-		});
-
 		it("should get current plan for watched task", async () => {
 			const plan = createTestPlan();
 			const planPath = path.join(TEST_SPEC_DIR, "implementation_plan.json");

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { BACKEND_PHASES } from "../../shared/constants/phase-protocol";
 import {
-	isValidPhasePayload,
 	type PhaseEventPayload,
 	PhaseEventSchema,
 	validatePhaseEvent,
 } from "../agent/phase-event-schema";
+
+const isValidPhasePayload = (data: unknown): data is PhaseEventPayload =>
+	PhaseEventSchema.safeParse(data).success;
 
 describe("Phase Event Schema", () => {
 	describe("PhaseEventSchema", () => {

@@ -13,7 +13,6 @@ import type {
 import {
 	getFeatureStats,
 	getFeaturesByPhase,
-	getFeaturesByPriority,
 	useRoadmapStore,
 } from "../stores/roadmap-store";
 
@@ -626,29 +625,6 @@ describe("Roadmap Store", () => {
 				});
 
 				const features = getFeaturesByPhase(roadmap, "non-existent");
-				expect(features).toHaveLength(0);
-			});
-		});
-
-		describe("getFeaturesByPriority", () => {
-			it("should return features for specific priority", () => {
-				const roadmap = createTestRoadmap({
-					features: [
-						createTestFeature({ id: "f1", priority: "must" }),
-						createTestFeature({ id: "f2", priority: "should" }),
-						createTestFeature({ id: "f3", priority: "must" }),
-					],
-				});
-
-				const mustFeatures = getFeaturesByPriority(roadmap, "must");
-
-				expect(mustFeatures).toHaveLength(2);
-				expect(mustFeatures.map((f) => f.id)).toContain("f1");
-				expect(mustFeatures.map((f) => f.id)).toContain("f3");
-			});
-
-			it("should return empty array for null roadmap", () => {
-				const features = getFeaturesByPriority(null, "must");
 				expect(features).toHaveLength(0);
 			});
 		});

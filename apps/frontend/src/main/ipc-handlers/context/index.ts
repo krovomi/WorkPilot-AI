@@ -17,5 +17,3 @@ export function registerContextHandlers(
 export * from "./memory-data-handlers";
 export * from "./memory-lifecycle-handlers";
 export * from "./project-context-handlers";
-// Re-export utility functions for testing or external use
-export * from "./utils";

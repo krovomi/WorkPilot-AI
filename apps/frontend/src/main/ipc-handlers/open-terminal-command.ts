@@ -117,12 +117,6 @@ export function escapeGitBashCommand(str: string): string {
 
  */
 
-export function escapeBashCommand(str: string): string {
-	// Reuse the same escaping logic as Git Bash
-
-	return escapeGitBashCommand(str);
-}
-
 /**
 
  * Open a terminal with the given command
