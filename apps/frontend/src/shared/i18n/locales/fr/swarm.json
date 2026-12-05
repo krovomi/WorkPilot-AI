@@ -44,7 +44,8 @@
 
 	"wave": {
 		"title": "Vague {{index}}",
-		"subtasks": "{{count}} sous-tâche(s)",
+		"subtasks_one": "{{count}} sous-tâche",
+		"subtasks_other": "{{count}} sous-tâches",
 		"running": "En cours",
 		"completed": "Terminée",
 		"failed": "Échouée",
@@ -64,7 +65,8 @@
 	"results": {
 		"title": "Résultats de l'essaim",
 		"completedCount": "{{completed}}/{{total}} sous-tâches terminées",
-		"failedCount": "{{count}} sous-tâche(s) échouée(s)",
+		"failedCount_one": "{{count}} sous-tâche échouée",
+		"failedCount_other": "{{count}} sous-tâches échouées",
 		"duration": "Durée : {{seconds}}s",
 		"speedup": "Accélération réelle : {{factor}}x"
 	},

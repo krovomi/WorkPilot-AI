@@ -203,6 +203,39 @@ describe("ENV_UPDATE", () => {
 			expect((await get()).data?.githubRepo).toBeUndefined();
 		});
 
+		it("clears the GitLab project when asked, and keeps it when not named", async () => {
+			writeFileSync(envPath, "GITLAB_PROJECT=acme/shop\n");
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("GITLAB_PROJECT=acme/shop");
+
+			const result = await update({ gitlabProject: "" });
+
+			expect(result.success).toBe(true);
+			expect(envLines().filter((line) => line.startsWith("GITLAB_PROJECT="))).toEqual([]);
+			expect((await get()).data?.gitlabProject).toBeUndefined();
+		});
+
+		it("clears the Azure DevOps project and repository when asked, keeping the organization", async () => {
+			writeFileSync(
+				envPath,
+				"AZURE_DEVOPS_ORG_URL=https://dev.azure.com/acme\nAZURE_DEVOPS_PROJECT=Shop\nAZURE_DEVOPS_REPOSITORY=web\n",
+			);
+
+			await update({ defaultBranch: "develop" });
+			expect(envLines()).toContain("AZURE_DEVOPS_PROJECT=Shop");
+
+			const result = await update({ azureDevOpsProject: "", azureDevOpsRepository: "" });
+
+			expect(result.success).toBe(true);
+			const lines = envLines();
+			expect(lines.filter((line) => /^AZURE_DEVOPS_(PROJECT|REPOSITORY)=/.test(line))).toEqual([]);
+			expect(lines).toContain("AZURE_DEVOPS_ORG_URL=https://dev.azure.com/acme");
+			const config = (await get()).data;
+			expect(config?.azureDevOpsProject).toBeUndefined();
+			expect(config?.azureDevOpsRepository).toBeUndefined();
+		});
+
 		it("persists the rtk, ui-ux-pro-max and Chrome DevTools switches it writes", async () => {
 			writeFileSync(envPath, "RTK_ENABLED=true\n");
 
