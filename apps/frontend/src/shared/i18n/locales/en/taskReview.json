@@ -170,7 +170,8 @@
 			"rating5": "huge impact",
 			"featuresLabel": "Impacted feature(s)",
 			"featuresPlaceholder": "e.g. Vehicle form, sales document, ...",
-			"featuresHint": "Short list, comma-separated"
+			"featuresHint": "Short list, comma-separated",
+			"notRated": "Not rated"
 		},
 		"warnings": {
 			"emptyBranch": "Nothing to push: the branch is identical to « {{base}} », so the PR would be empty. Check that the agent committed its changes, or that this is not a duplicate task already merged."

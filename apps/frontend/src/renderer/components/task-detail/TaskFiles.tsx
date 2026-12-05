@@ -502,7 +502,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		!isLoadingFiles &&
 		taskFiles.files.length === 0 &&
 		specFiles.length === 0 &&
-		!taskFiles.error &&
+		taskFiles.error === null &&
 		!specError;
 
 	if (nothingAtAll && !task.specsPath) {
@@ -565,15 +565,17 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 									{t("tasks:files.fromSubtasks")}
 								</p>
 							)}
-							{taskFiles.error ? (
+							{taskFiles.error !== null ? (
 								<div className="px-2 py-2">
 									<p className="flex items-start gap-1 text-2xs text-destructive">
 										<AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
 										<span>
 											{t("tasks:files.errorLoadingChanges")}
-											<span className="block break-all text-muted-foreground">
-												{taskFiles.error}
-											</span>
+											{taskFiles.error && (
+												<span className="block break-all text-muted-foreground">
+													{taskFiles.error}
+												</span>
+											)}
 										</span>
 									</p>
 								</div>
