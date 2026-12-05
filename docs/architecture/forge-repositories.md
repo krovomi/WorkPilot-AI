@@ -2,7 +2,8 @@
 feature: Dépôt de forge par projet
 summary: >-
   Chaque projet lit ses issues, PR et pipelines dans le dépôt de ses propres remotes git : un dépôt
-  vide est détecté, un dépôt qui n'est aucun remote est signalé avec le bon en un clic, et les runners
+  vide est détecté, un dépôt qui n'est aucun remote est signalé avec le bon en un clic (effacé seul
+  quand c'est celui d'un autre projet), et les runners
   GitHub reçoivent le jeton et le dépôt du projet, plus celui de `gh`.
 ---
 
@@ -38,8 +39,9 @@ tire le dépôt de chaque forge, l'hôte comparé en entier comme dans
 - **Un dépôt enregistré qui n'est aucun remote** : `git:forgeBindings` le dit
   (`mismatch`), et la page de réglages de la forge (`ForgeBindingNotice`)
   propose les dépôts des remotes ; sans remote sur cette forge, elle dit que le
-  dépôt appartient sans doute à un autre projet. Rien n'est réécrit sans la
-  personne : un fork peut suivre un amont qu'il n'a pas en remote.
+  dépôt appartient sans doute à un autre projet. Un dépôt douteux n'est pas
+  réécrit sans la personne : un fork peut suivre un amont qu'il n'a pas en
+  remote. Seule exception, la copie certaine (ci-dessous).
 - **Un dépôt enregistré dans un projet sans aucun remote** (`noRemote`) : c'est
   le cas trouvé sur disque (un projet local gardant `GITHUB_REPO` d'un autre
   projet). Il était classé `unverified` et rien ne le signalait ; les pages de
@@ -63,6 +65,20 @@ tire le dépôt de chaque forge, l'hôte comparé en entier comme dans
   `mismatch`, avec un lien vers les réglages de la forge. La page Merge
   Requests efface aussi, au changement d'onglet, le projet GitLab et les MR du
   projet quitté, et ignore la réponse qui arrive pour lui après coup.
+- **Une copie certaine est effacée par l'app** (`forge/copied-repo-repair.ts`,
+  lancé au démarrage par `index.ts`, hors du chemin de lancement) : sur les
+  quatre forges, un dépôt enregistré qui n'est aucun remote du projet
+  (`noRemote` ou `mismatch`), qui EST le remote d'un autre projet enregistré
+  ou de WorkPilot lui-même (remotes de son checkout quand il tourne depuis les
+  sources, dépôt de son `package.json`), et qui ne porte pas le nom d'un des
+  remotes du projet (un fork garde son amont), est vidé par
+  `clearProjectEnvKeys` de `project-env-file.ts` : seules ses clés de dépôt
+  passent à vide, le reste du fichier (jetons compris) est gardé. Les pages
+  prennent alors le remote du projet, ou disent qu'il n'en a pas. Le cas
+  trouvé chez Leub en est un : `GITHUB_REPO=krovomi/WorkPilot-AI` dans un
+  projet sans remote, alors que WorkPilot-AI n'était plus un projet
+  enregistré. Un dossier disparu, un projet du serveur ou non initialisé
+  n'est jamais jugé ; un projet illisible est sauté, pas les autres.
 - Le contrôle porte sur les valeurs affichées par la page, enregistrées ou
   non : le renderer n'envoie que l'id du projet et ces six champs (chaînes
   bornées, comparées, jamais écrites par le handler).

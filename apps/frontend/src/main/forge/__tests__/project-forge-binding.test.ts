@@ -18,6 +18,17 @@ vi.mock("node:child_process", async (importOriginal) => ({
 		if (git.output instanceof Error) throw git.output;
 		return git.output;
 	},
+	execFile: (
+		_cmd: string,
+		args: string[],
+		_options: unknown,
+		callback: (error: Error | null, stdout: string) => void,
+	) => {
+		git.calls += 1;
+		expect(args).toEqual(["remote", "-v"]);
+		if (git.output instanceof Error) callback(git.output, "");
+		else callback(null, git.output);
+	},
 }));
 vi.mock("../../cli-tool-manager", () => ({ getToolPath: (tool: string) => tool }));
 
@@ -30,6 +41,7 @@ import {
 	githubBinding,
 	gitlabBinding,
 	listGitRemotes,
+	listGitRemotesAsync,
 	parseGitRemoteList,
 	projectForgeBindings,
 } from "../project-forge-binding";
@@ -77,6 +89,21 @@ describe("listGitRemotes", () => {
 	it("answers no remote for a folder git refuses", () => {
 		git.output = new Error("not a git repository");
 		expect(listGitRemotes("/nope")).toEqual([]);
+	});
+});
+
+describe("listGitRemotesAsync", () => {
+	it("shares the cache with listGitRemotes and answers no remote when git refuses", async () => {
+		git.output = "origin\thttps://github.com/me/x.git (fetch)\n";
+		expect(await listGitRemotesAsync("/p")).toEqual([
+			{ name: "origin", url: "https://github.com/me/x.git" },
+		]);
+		expect(await listGitRemotesAsync("/p")).toHaveLength(1);
+		expect(listGitRemotes("/p")).toHaveLength(1);
+		expect(git.calls).toBe(1);
+
+		git.output = new Error("not a git repository");
+		expect(await listGitRemotesAsync("/nope")).toEqual([]);
 	});
 });
 

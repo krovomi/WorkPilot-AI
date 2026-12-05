@@ -679,3 +679,98 @@ def test_reset_limit_counts_the_resets_of_one_unit_in_a_row():
     assert limit.monitor_only(unit)  # for the rest of the subtask
     assert not limit.monitor_only(("coding", "1.1", "qwen2.5-coder:32k"))
     assert not limit.monitor_only(("coding", "1.2", "qwen2.5-coder"))
+
+
+def _keep_guard(monkeypatch) -> list:
+    """The real guard of each session, kept for the test to read."""
+    import agents.session as session
+
+    built: list = []
+    make = session._make_context_guard
+
+    def keep(*args):
+        guard = make(*args)
+        built.append(guard)
+        return guard
+
+    monkeypatch.setattr(session, "_make_context_guard", keep)
+    return built
+
+
+class _NativeClient(_FakeClient):
+    def resumes_native_session(self) -> bool:
+        return True
+
+
+@pytest.mark.asyncio
+async def test_a_native_resume_measures_from_the_prompt_alone(
+    tmp_path: Path, monkeypatch
+):
+    """No replay ran, so nothing measured the start: the prompt is the base."""
+    from agents.session import _run_agent_client_session
+
+    spec = _spec(tmp_path)
+    guards = _keep_guard(monkeypatch)
+    client = _NativeClient("claude", "claude-sonnet-test", [_text("x")])
+
+    status, _response, _info = await _run_agent_client_session(
+        client, "code it", spec, phase=LogPhase.CODING, context_managed=True
+    )
+
+    assert status == "continue"
+    assert client.resumed is None
+    [guard] = guards
+    assert guard.base_chars == len("code it")
+
+
+@pytest.mark.asyncio
+async def test_a_guard_that_fails_mid_session_lets_it_finish(
+    tmp_path: Path, monkeypatch, caplog
+):
+    import logging
+
+    import agents.session as session
+    from agents.session import _run_agent_client_session
+
+    spec = _spec(tmp_path)
+    guards = _keep_guard(monkeypatch)
+
+    def broken(self, _message):
+        raise ValueError("token count unreadable")
+
+    from context_mgmt import ContextGuard
+
+    monkeypatch.setattr(ContextGuard, "observe", broken)
+    write_context_action(spec, "clear")
+    client = _FakeClient("deepseek", "deepseek-chat", [_text("a"), _text("b")])
+
+    with caplog.at_level(logging.DEBUG, logger=session.logger.name):
+        status, response, _info = await _run_agent_client_session(
+            client, "code it", spec, phase=LogPhase.CODING, context_managed=True
+        )
+
+    assert guards and guards[0] is not None
+    assert status == "continue"
+    assert response == "ab"
+    assert "[context] guard failed: token count unreadable" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_a_hot_swap_marker_that_cannot_be_read_ends_nothing(
+    tmp_path: Path, monkeypatch
+):
+    import agents.hot_swap as hot_swap
+    from agents.session import _run_agent_client_session
+
+    def unreadable(_spec_dir):
+        raise OSError("HOT_SWAP.json locked")
+
+    monkeypatch.setattr(hot_swap, "read_hot_swap_marker", unreadable)
+    spec = _spec(tmp_path)
+    client = _FakeClient("deepseek", "deepseek-chat", [_text("a"), _text("b")])
+
+    status, response, _info = await _run_agent_client_session(
+        client, "code it", spec, phase=LogPhase.CODING
+    )
+
+    assert (status, response) == ("continue", "ab")

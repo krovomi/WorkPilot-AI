@@ -397,3 +397,29 @@ async def test_without_a_task_log_each_tool_is_printed(tmp_path, monkeypatch, ca
     out = capsys.readouterr().out
     assert "[Tool: Write]" in out
     assert "   Input: {'file_path': 'total.py', 'content': 'total = 1\\n'}" in out
+
+
+@pytest.mark.asyncio
+async def test_a_blocked_subtask_in_a_worktree_is_synced_and_counted(
+    build, monkeypatch, capsys
+):
+    from ui import StatusManager
+
+    repo, spec, recovery = build
+    _plan(spec, "blocked", blocked_reason="Waiting for a manual check")
+    _Services(monkeypatch)
+    source = repo / "main-project" / ".workpilot" / "specs" / "001-post"
+    source.mkdir(parents=True)
+    status = StatusManager(repo)
+
+    assert await _process(
+        repo, spec, recovery, status_manager=status, source_spec_dir=source
+    )
+
+    out = capsys.readouterr().out
+    assert "Implementation plan synced to main project" in out
+    synced = json.loads((source / "implementation_plan.json").read_text("utf-8"))
+    assert synced["phases"][0]["subtasks"][0]["status"] == "blocked"
+    status.flush()
+    counted = status.read()
+    assert (counted.subtasks_completed, counted.subtasks_total) == (0, 1)
