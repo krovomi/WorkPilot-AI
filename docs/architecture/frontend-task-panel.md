@@ -53,9 +53,20 @@ onglets**, par la question que se pose la personne. La table qui fait foi est
 
 | Onglet | Répond à | Cartes |
 |---|---|---|
-| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), mode objectif, Best-of-N, vues MCP Apps |
+| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, « En ce moment » (ce que fait une tâche qui tourne), revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), mode objectif, Best-of-N, vues MCP Apps |
 | **Qualité** | ce qui a été construit est-il juste ? | JEV, traçabilité du spec, design system UI/UX, revue visuelle (OCR), boucle de vérification |
 | **Coûts et contexte** | que coûte-t-elle, que lisent et retiennent les agents ? | profil d'exécution (ce que l'effort achète), pièces jointes et ADR, hermes, cerveau partagé, rtk |
+
+La carte **« En ce moment »** (`TaskLiveCard.tsx`) n'existe que pendant un run
+(`status === "in_progress"`). Toutes les autres cartes d'Avancement se taisent à
+ce moment-là (la revue, la CI et la PR viennent après ; l'objectif et Best-of-N
+se règlent avant), si bien que l'onglet ouvert par défaut montrait la fiche de
+la tâche au-dessus d'un grand vide, et laissait croire à des fonctions
+disparues. Elle dit la phase (`executionProgress.phase`, en orange quand le run
+attend une limite ou une authentification), depuis quand, l'activité que la
+barre de phase des Logs affiche déjà (sous-tâche en cours, sinon dernier
+message traduit), les sous-tâches terminées, et mène aux onglets Logs et
+Sous-tâches (où l'on écrit à l'agent).
 
 Les autres onglets du panneau (Sous-tâches, Logs, Fichiers, Graphe, Visual
 proof, Émulateur, Mobile, Vérification, Delta d'architecture) sont des vues

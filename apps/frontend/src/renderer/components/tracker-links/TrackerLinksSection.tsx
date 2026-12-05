@@ -29,7 +29,6 @@ import { TrackerLogo } from "./tracker-logo";
 
 export function TrackerLinksSection({ task, editable = true }: { readonly task: Task; readonly editable?: boolean }) {
 	const { t } = useTranslation(["trackerLinks"]);
-	const updateTask = useTaskStore((s) => s.updateTask);
 	const links = cardTrackerLinks(task.metadata);
 	const [dialog, setDialog] = useState<{ tracker: TrackerKind | null } | null>(null);
 	const [unlinking, setUnlinking] = useState<CardTrackerLink | null>(null);
@@ -47,7 +46,7 @@ export function TrackerLinksSection({ task, editable = true }: { readonly task: 
 				});
 				return;
 			}
-			updateTask(task.id, { metadata: result.data.metadata });
+			useTaskStore.getState().updateTask(task.id, { metadata: result.data.metadata });
 			toast({
 				title: t("trackerLinks:toast.unlinked", { key: link.label }),
 				...(result.data.commentError
@@ -79,7 +78,7 @@ export function TrackerLinksSection({ task, editable = true }: { readonly task: 
 				});
 				return;
 			}
-			updateTask(task.id, { metadata: result.data.metadata });
+			useTaskStore.getState().updateTask(task.id, { metadata: result.data.metadata });
 			if (result.data.commentError) {
 				toast({
 					title: t("trackerLinks:toast.linked", { key: link.label }),
