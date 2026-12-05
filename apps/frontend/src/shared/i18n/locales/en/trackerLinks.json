@@ -41,7 +41,7 @@
 		"link": "Link",
 		"linking": "Linking…",
 		"cancel": "Cancel",
-		"noTracker": "No tracker is set up for this project. Set up Jira, Azure DevOps, GitHub, GitLab or Bitbucket in the project settings."
+		"noTracker": "No tracker is set up for this project. Set up Jira, Azure DevOps, GitHub or GitLab in the project settings."
 	},
 	"unlink": {
 		"title": "Unlink {{key}}?",
@@ -69,6 +69,7 @@
 		"TRACKER_NOT_CONFIGURED": "This tracker is not set up for this project.",
 		"TRACKER_NOT_SUPPORTED": "This tracker cannot be linked from the app yet.",
 		"TRACKER_INVALID_KEY": "This ticket key is not valid.",
+		"TRACKER_TICKET_NOT_FOUND": "No ticket has this number in this tracker, or it is not an issue.",
 		"TRACKER_TASK_NOT_FOUND": "The task no longer exists.",
 		"TRACKER_NOT_LINKED": "The task is not linked to a ticket of this tracker.",
 		"TRACKER_SAVE_FAILED": "The task could not be saved."
