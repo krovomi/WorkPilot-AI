@@ -2612,6 +2612,15 @@
 			}
 		},
 		"empty": "Nothing to show here for this task yet.",
+		"live": {
+			"title": "Right now",
+			"starting": "Starting",
+			"since": "since {{when}}",
+			"noActivity": "The agent is starting, nothing to read yet.",
+			"subtasks": "Subtasks done: {{done}}/{{total}}",
+			"openLogs": "View logs",
+			"steer": "Guide the agent"
+		},
 		"pendingDecisions_one": "1 decision waiting",
 		"pendingDecisions_other": "{{count}} decisions waiting"
 	},

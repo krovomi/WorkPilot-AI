@@ -32,6 +32,7 @@ import { RtkSavingsCard } from "./RtkSavingsCard";
 import { SpecInterviewBanner } from "./SpecInterviewDialog";
 import { SpecTraceabilityCard } from "./SpecTraceabilityCard";
 import { TaskJevCard } from "./TaskJevCard";
+import { TaskLiveCard } from "./TaskLiveCard";
 import { TaskMetadata } from "./TaskMetadata";
 import { UiUxDesignCard } from "./UiUxDesignCard";
 import { VerifyLoopCard } from "./VerifyLoopCard";
@@ -47,6 +48,12 @@ export interface TaskOverviewProps {
 	readonly editable?: boolean;
 	/** Ouvre l'onglet « Vérification », quand le modal en propose un. */
 	readonly onOpenVerify?: () => void;
+	/** Ce que l'agent traite en ce moment (sous-tâche en cours, sinon son dernier message). */
+	readonly activity?: string | null;
+	/** Ouvre l'onglet « Logs ». */
+	readonly onOpenLogs?: () => void;
+	/** Ouvre l'onglet « Sous-tâches », où l'on écrit à l'agent pendant le run. */
+	readonly onOpenSubtasks?: () => void;
 }
 
 /**
@@ -69,6 +76,9 @@ export function TaskOverview({
 	review,
 	editable = true,
 	onOpenVerify,
+	activity,
+	onOpenLogs,
+	onOpenSubtasks,
 }: TaskOverviewProps) {
 	const { t } = useTranslation(["tasks"]);
 	const section = useTaskPanelStore((s) => s.section);
@@ -104,6 +114,15 @@ export function TaskOverview({
 		executionFormula: <ExecutionFormulaBanner task={task} />,
 		// La question d'un agent ACP qui attend une réponse pour continuer.
 		permission: <TaskPermissionPrompt taskId={task.id} specId={task.specId} />,
+		// Ce que fait une tâche qui tourne : sans elle, l'onglet restait vide tout le run.
+		live: (
+			<TaskLiveCard
+				task={task}
+				activity={activity}
+				onOpenLogs={onOpenLogs}
+				onOpenSubtasks={onOpenSubtasks}
+			/>
+		),
 		review,
 		ciPipeline: <CiPipelineCard task={task} />,
 		prFollowup: <PrFollowupCard task={task} />,
