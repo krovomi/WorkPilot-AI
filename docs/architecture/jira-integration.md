@@ -107,6 +107,9 @@ français, critères d'acceptation, images jointes acceptées par le tableau (PN
 pas de SVG côté serveur). Un ticket que le tableau a déjà ne crée pas de seconde carte (un import
 à la fois par projet). Rien d'autre de Jira n'est gardé, et rien n'en est journalisé (RGPD).
 
+Le téléphone a son écran Jira (« Plus » → Jira, [mobile-app.md](mobile-app.md#jira)) : liste,
+recherche, import, saisie du jeton et, pour un administrateur, la configuration.
+
 Un run démarré sur le projet reçoit, en plus du jeton de son lanceur (`JIRA_API_TOKEN`),
 `JIRA_URL`, `JIRA_DEPLOYMENT`, `JIRA_PROJECT_KEY` et `JIRA_EMAIL`
 (`server/services/jira_run_env.py`) : le serveur MCP Jira des agents et le connecteur y marchent
