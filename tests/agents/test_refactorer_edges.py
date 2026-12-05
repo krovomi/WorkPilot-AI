@@ -66,3 +66,22 @@ def test_a_smell_without_an_automatic_refactoring_gets_no_proposal(
     assert proposals
     assert all("grade" not in p.description for p in proposals)
     assert agent.propose_refactoring() == []
+
+
+def test_a_proposal_whose_tests_cannot_be_written_fails(
+    tmp_path: Path, monkeypatch
+) -> None:
+    from agents.refactorer import RefactoringStatus
+
+    agent = RefactoringAgent()
+    [proposal, *_] = agent.propose_refactoring(file_path=str(_write(tmp_path)))
+
+    def refuse(_proposal):
+        raise ValueError("no symbol to test")
+
+    monkeypatch.setattr(agent, "_generate_regression_tests", refuse)
+    result = agent.execute_refactoring(proposal)
+
+    assert result.success is False
+    assert result.error == "no symbol to test"
+    assert proposal.status == RefactoringStatus.FAILED

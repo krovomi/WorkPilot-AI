@@ -122,3 +122,13 @@ def test_a_file_deleted_while_its_folder_is_read_is_left_out(tmp_path: Path) -> 
     assert info.files == ["gone.py", "kept.py"]
     assert info.classes == []
     assert info.functions == ["kept"]
+
+
+def test_a_folder_that_cannot_be_listed_holds_no_source(tmp_path: Path) -> None:
+    from agents.documenter import _has_source
+
+    (tmp_path / "pkg").mkdir()
+    (tmp_path / "pkg" / "mod.py").write_text("x = 1\n", encoding="utf-8")
+
+    assert _has_source(str(tmp_path / "pkg")) is True
+    assert _has_source(str(tmp_path / "removed")) is False
