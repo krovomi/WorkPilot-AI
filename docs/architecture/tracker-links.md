@@ -130,3 +130,33 @@ le laisse coché.
   le commentaire sera retiré), signaler dans le tracker.
 - **Recherche du tableau** : la clé de n'importe quel ticket lié (`WP-12`, `#42`, `ADO-123`)
   trouve la carte (`kanban-filter.ts`).
+
+## Mode serveur et téléphone
+
+Une carte du tableau partagé d'un projet serveur se lie de même, au Jira que le projet a décrit
+(`project_jira_configs`, [jira-integration.md](jira-integration.md#mode-serveur-et-mobile)) :
+c'est le seul tracker qu'un projet serveur configure. Même modèle (`shared_features/tracker_link_model.py`,
+copie de `shared/tracker-links.ts`), même commentaire (le texte est celui des fichiers de langue
+du bureau, un test les garde égaux), écrit dans la langue de l'app de la personne.
+
+| Route (`shared_features/tracker_links.py`) | Permission |
+|---|---|
+| `GET /api/board/tracker-links` : les trackers que l'appelant peut lier aux cartes du projet | `task.read` |
+| `GET /api/board/cards/{card_id}/tracker-links` : les tickets de la carte, les trackers que l'appelant peut lier | `task.read` |
+| `POST /api/board/tracker-links/{tracker}/lookup` : lire un ticket avant de lier, et la carte qui l'a déjà | `task.read` + celle du tracker (`integration.read` pour Jira) |
+| `PUT /api/board/cards/{card_id}/tracker-links/{tracker}` : lier, changer de ticket | `task.write`, rôle membre, + celle du tracker |
+| `DELETE /api/board/cards/{card_id}/tracker-links/{tracker}` : délier | `task.write`, rôle membre |
+
+Chaque route prend un `project_id`, jamais un chemin. Le tracker est appelé avec le jeton de la
+personne qui demande, par son adaptateur (`shared_features/tracker_link_jira.py` : `get_issue`,
+`add_comment`, `delete_comment` du runner, exécutés dans le processus du serveur), vers un hôte que
+l'opérateur autorise, hors projet en hors-ligne strict. Un changement à la fois par carte : un
+ticket ne reçoit qu'un commentaire. Le changement va dans les deux copies de la carte (le dossier
+de la spec et celle de son espace de build). Un commentaire qui ne s'écrit ou ne se retire pas ne
+bloque pas le lien : la réponse porte son code (`commentError`). Une carte importée d'un tracker que
+le serveur n'atteint pas se délie aussi ; seul son éventuel commentaire reste.
+
+Le retour vers Jira d'un run du serveur (`jira_write_back.py`) lit `jiraIdentifier`, pas
+`importSource` : une carte liée à la main a son lien de PR et ses changements de statut comme une
+carte importée.
+

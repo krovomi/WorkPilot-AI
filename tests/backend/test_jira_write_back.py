@@ -148,11 +148,28 @@ async def test_the_board_copy_in_the_build_workspace_is_read_and_both_written(op
     assert _meta(card)["importSource"] == "manual"
 
 
-async def test_a_card_not_from_jira_only_records_its_pr(ops):
+async def test_a_card_linked_to_an_issue_by_hand_is_written_back(ops):
+    from shared_features.jira_write_back import write_back
+
+    await _configure(ops, statusOnPr="31")
+    card = _card(
+        ops,
+        importSource="manual",
+        trackerLinks={"jira": {"title": "Login", "linkedAt": "2026-12-05T19:00:00Z"}},
+    )
+    await write_back(_ended(ops))
+    assert [op for op, _ in _jira_calls(ops)] == ["link_pull_request", "move_issue"]
+    assert (_meta(card)["jiraPrLinked"], _meta(card)["jiraMovedOnPr"]) == (_PR, "31")
+
+
+async def test_a_card_that_names_no_issue_only_records_its_pr(ops):
     from shared_features.jira_write_back import write_back
 
     await _configure(ops, statusOnPr="31")
     card = _card(ops, importSource="manual")
+    metadata = _meta(card)
+    del metadata["jiraIdentifier"]
+    (card / "task_metadata.json").write_text(json.dumps(metadata), encoding="utf-8")
     await write_back(_ended(ops))
     assert _jira_calls(ops) == []
     assert _meta(card)["prUrl"] == _PR

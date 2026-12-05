@@ -6,10 +6,12 @@ the same happens when a card's run ends (``run_manager``'s run-ended
 listeners):
 
 - a ``pr`` run that succeeded records the PR's address on the card
-  (``prUrl``, read from the run's ``--pr-result-file``); on a card imported
-  from Jira it then links the issue to the PR, with a comment if the
+  (``prUrl``, read from the run's ``--pr-result-file``); on a card that names
+  a Jira issue it then links the issue to the PR, with a comment if the
   project's configuration asks (``pr_comment``), and moves the issue to
-  ``status_on_pr`` when one is set;
+  ``status_on_pr`` when one is set (a card linked to an issue by hand,
+  ``tracker_links.py``, as one imported from it: both name it by
+  ``jiraIdentifier``);
 - a ``merge`` run that succeeded moves the issue to ``status_on_merge``.
 
 Each step is done once per value: the card keeps the desktop's markers
@@ -104,9 +106,8 @@ def _mark(directories: list[Path], changes: dict[str, Any]) -> None:
 
 
 def issue_key(metadata: dict[str, Any]) -> str | None:
-    """The key of the Jira issue the card was imported from, if it was."""
-    if metadata.get("importSource") != "jira":
-        return None
+    """The key of the Jira issue the card names: imported from it or linked
+    to it by hand (``tracker_links``), as the desktop's write-back reads it."""
     key = metadata.get("jiraIdentifier")
     return key if isinstance(key, str) and ISSUE_KEY.match(key) else None
 
