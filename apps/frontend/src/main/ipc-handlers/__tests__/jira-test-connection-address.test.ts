@@ -28,6 +28,8 @@ vi.mock("node:child_process", async (importOriginal) => ({
 	spawn: state.spawn,
 }));
 
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "python" }));
+vi.mock("../../python-detector", () => ({ parsePythonCommand: (command: string) => [command, []] }));
 vi.mock("../../project-store", () => ({
 	projectStore: {
 		getProject: (id: string) =>

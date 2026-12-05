@@ -83,6 +83,7 @@ describe("Jira connection test", () => {
 			instanceUrl: "https://example.atlassian.net",
 			email: "someone@example.com",
 			apiToken: "a-token",
+			projectKey: "WP",
 		});
 	});
 

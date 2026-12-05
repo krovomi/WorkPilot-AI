@@ -377,7 +377,6 @@ export interface ProjectEnvConfig {
 	jiraEmail?: string; // Atlassian account email
 	jiraApiToken?: string; // Jira API token
 	jiraProjectKey?: string; // Jira project key (e.g., PROJ)
-	jiraAutoSync?: boolean; // Auto-sync issues on project load
 
 	// CI/CD pipeline loop (« Build rouge » — see ci-pipeline-service.ts)
 	// Azure DevOps / GitHub / GitLab credentials are reused from the sections

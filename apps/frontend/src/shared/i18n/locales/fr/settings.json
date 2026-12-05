@@ -1284,16 +1284,14 @@
 		"apiTokenDescription": "Générez un jeton sur",
 		"apiTokenLink": "Jetons API Atlassian",
 		"apiTokenPlaceholder": "Entrez votre jeton API Jira",
-		"autoSync": "Synchronisation auto des tickets",
-		"autoSyncDescription": "Synchroniser automatiquement les tickets Jira à l'ouverture du projet",
 		"connected": "Connecté",
 		"connectionFailed": "Échec de la connexion",
-		"description": "Configurer et gérer la synchronisation des tickets Jira Cloud",
+		"description": "Connecter un projet Jira pour importer ses tickets dans le Kanban",
 		"email": "E-mail",
 		"emailDescription": "L'adresse e-mail associée à votre compte Atlassian",
 		"emailPlaceholder": "utilisateur@exemple.com",
 		"enable": "Activer l'intégration Jira",
-		"enableDescription": "Synchroniser les tickets avec Jira Cloud pour un suivi bidirectionnel des tâches",
+		"enableDescription": "Importer des tickets Jira dans le Kanban, avec leurs images et leurs critères d'acceptation",
 		"bridgeUnavailable": "Le test de connexion n'est pas disponible dans cet environnement",
 		"instance": "Instance",
 		"instanceUrl": "URL de l'instance Jira",
@@ -3278,5 +3276,16 @@
 		"retentionHint": "Après leur dernière mise à jour, sur la branche des captures. 0 : sans limite.",
 		"branch": "Branche des captures",
 		"branchHint": "Jamais fusionnée, sans historique commun avec le code."
+	},
+	"jiraErrors": {
+		"JIRA_NOT_CONFIGURED": "Jira n'est pas configuré pour ce projet : renseignez l'URL, l'e-mail et le jeton API dans les réglages du projet.",
+		"JIRA_PROJECT_KEY_REQUIRED": "Indiquez la clé du projet Jira (par exemple PROJ) dans les réglages du projet.",
+		"JIRA_AUTH_FAILED": "Jira refuse ces identifiants : vérifiez l'e-mail et le jeton API (un jeton expire au bout d'un an au plus).",
+		"JIRA_PROJECT_NOT_FOUND": "Ce projet Jira n'existe pas ou ce compte ne le voit pas : vérifiez la clé du projet.",
+		"JIRA_ISSUE_NOT_FOUND": "Ce ticket n'existe pas ou ce compte ne le voit pas.",
+		"JIRA_UNREACHABLE": "Impossible de joindre Jira à cette adresse : vérifiez l'URL et la connexion réseau.",
+		"JIRA_INVALID_PROJECT_KEY": "Clé de projet Jira invalide : une lettre suivie de lettres, de chiffres ou de « _ ».",
+		"JIRA_INVALID_ISSUE_KEY": "Clé de ticket invalide : elle s'écrit PROJ-123.",
+		"JIRA_PYTHON_UNAVAILABLE": "L'environnement Python de WorkPilot n'est pas prêt : ouvrez les réglages pour le réparer, puis réessayez."
 	}
 }
