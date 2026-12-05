@@ -1239,7 +1239,8 @@
 			"deleted": "Deleted",
 			"renamed": "Renamed",
 			"unknown": "Touched by a subtask"
-		}
+		},
+		"readFailed": "The file could not be read."
 	},
 	"visualProof": {
 		"apiSmoke": {
@@ -1688,7 +1689,8 @@
 		"doneDescription_one": "{{count}} test file written into the worktree.",
 		"doneDescription_other": "{{count}} test files written into the worktree.",
 		"destinationAppliesToBatch": "This directory is used for every file in this run.",
-		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff."
+		"outsideWorktree": "The tests were written to {{path}}, outside this task's worktree, so they are not part of its diff.",
+		"writeFailed": "Could not write the test file into the worktree."
 	},
 	"interview": {
 		"banner": "Clarify the spec before starting: the agent asks you 3-5 targeted questions.",
