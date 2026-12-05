@@ -5,6 +5,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ProjectEnvConfig } from "../../../../../shared/types";
+import { useForgeAccountsStore } from "../../../../stores/forge-accounts-store";
 import { JiraIntegration } from "../JiraIntegration";
 
 const testJiraConnection = vi.fn();
@@ -39,6 +40,7 @@ beforeEach(() => {
 });
 afterEach(() => {
 	delete api.testJiraConnection;
+	useForgeAccountsStore.setState({ accounts: [], loaded: false, error: null });
 });
 
 describe("JiraIntegration — form", () => {
@@ -100,6 +102,37 @@ describe("JiraIntegration — form", () => {
 		update.mockClear();
 		fireEvent.change(screen.getByLabelText("Instance type"), { target: { value: "mainframe" } });
 		expect(update).not.toHaveBeenCalled();
+	});
+
+	it("uses a saved Jira account in place of the address and token fields", async () => {
+		useForgeAccountsStore.setState({
+			loaded: true,
+			error: null,
+			accounts: [
+				{ id: "acc-1", forge: "jira", label: "Corp", host: "https://jira.corp.test", hasToken: true, createdAt: "" },
+				{ id: "acc-2", forge: "gitlab", label: "GL", host: "https://gitlab.com", hasToken: true, createdAt: "" },
+			],
+		});
+		testJiraConnection.mockResolvedValue({ success: true, data: { connected: true } });
+		const { unmount } = show({ jiraEnabled: true });
+		const picker = screen.getByLabelText("Account");
+		expect([...picker.querySelectorAll("option")].map((option) => option.textContent)).toEqual([
+			"This project's own token",
+			"Corp",
+		]);
+		fireEvent.change(picker, { target: { value: "acc-1" } });
+		expect(update).toHaveBeenLastCalledWith({ jiraAccountId: "acc-1" });
+		unmount();
+
+		show({ jiraEnabled: true, jiraAccountId: "acc-1", jiraProjectKey: "OPS" });
+		expect(screen.queryByLabelText(/Jira Instance URL/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText(/^API Token/)).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("Instance type")).not.toBeInTheDocument();
+		expect(screen.getByLabelText(/Default Project Key/)).toHaveValue("OPS");
+		await act(async () => {
+			fireEvent.click(testButton());
+		});
+		expect(testJiraConnection).toHaveBeenCalledWith(expect.objectContaining({ accountId: "acc-1", projectKey: "OPS" }));
 	});
 
 	it("masks the token until asked, and asks the parent to flip it", () => {

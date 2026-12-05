@@ -3161,12 +3161,12 @@
 		"saveDetected": "L'enregistrer dans les réglages"
 	},
 	"forgeAccounts": {
-		"navLabel": "Comptes des forges",
-		"title": "Comptes des forges",
-		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps et Bitbucket (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
-		"empty": "Aucun compte de forge enregistré.",
+		"navLabel": "Comptes des forges et Jira",
+		"title": "Comptes des forges et Jira",
+		"description": "Enregistrez une fois vos comptes GitHub, GitLab, Azure DevOps, Bitbucket et Jira (travail, perso, un client…). Chaque projet choisit ensuite celui qu'il utilise dans ses propres réglages. Les jetons restent chiffrés sur cet ordinateur et ne sont plus jamais affichés.",
+		"empty": "Aucun compte enregistré.",
 		"add": "Ajouter un compte",
-		"forge": "Forge",
+		"forge": "Service",
 		"label": "Nom",
 		"labelPlaceholder": "Travail, Perso, Client X…",
 		"gitlabHost": "Instance GitLab",
@@ -3192,10 +3192,12 @@
 			"ownToken": "Le jeton propre à ce projet",
 			"withUsername": "{{label}} ({{username}})",
 			"missing": "Compte supprimé",
-			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges.",
-			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges.",
+			"hint": "Un compte enregistré apporte son jeton et son adresse. Gérez les comptes dans Réglages, Comptes des forges et Jira.",
+			"noneHint": "Pour utiliser le même compte dans plusieurs projets, enregistrez-le une fois dans Réglages, Comptes des forges et Jira.",
 			"missingHint": "Le compte qu'utilisait ce projet a été supprimé : choisissez-en un autre ou saisissez un jeton pour ce projet."
-		}
+		},
+		"jiraHost": "Adresse du site Jira",
+		"jiraEmail": "E-mail du compte Atlassian"
 	},
 	"serverReplayLinks": {
 		"navLabel": "Liens de rejeu",

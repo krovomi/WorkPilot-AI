@@ -11,7 +11,10 @@ summary: >-
 
 Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `JIRA_EMAIL`,
 `JIRA_API_TOKEN` (chiffré, voir [secrets-at-rest.md](secrets-at-rest.md)), `JIRA_PROJECT_KEY` et
-`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`).
+`JIRA_DEPLOYMENT` (`cloud`, `datacenter`, absent = `auto`). Ou un compte Jira enregistré une fois
+pour l'app (Réglages, Comptes des forges et Jira) que le projet nomme par `JIRA_ACCOUNT_ID` :
+`withJiraAccount` met alors son adresse, son type, son e-mail et son jeton à la place des champs
+du projet, pour les appels Jira seulement ([forge-accounts.md](forge-accounts.md#les-comptes-jira)).
 
 ## Cloud ou Data Center
 
@@ -124,6 +127,7 @@ son `prUrl`, comme sur le bureau.
 un run `merge` réussi le passe à `status_on_merge`. La carte garde, dans ses deux copies, les
 marqueurs du bureau avec les mêmes valeurs : la PR liée (`jiraPrLinked`), le statut appliqué
 (`jiraMovedOnPr`, `jiraMovedOnMerge`). Une étape ne se refait que pour une autre PR ou un statut
-nouvellement choisi, et un ticket déjà au statut voulu est marqué comme fait. Les appels partent avec le jeton du membre qui a lancé le run, vers un hôte encore
-autorisé, hors projet en hors-ligne strict, et seulement si le runner offre l'opération. Un refus
-est journalisé par son seul code et retenté au run suivant.
+nouvellement choisi, et un ticket déjà au statut voulu est marqué comme fait. Les appels partent
+avec le jeton du membre qui a lancé le run, vers un hôte encore autorisé, hors projet en hors-ligne
+strict, et seulement si le runner offre l'opération. Un refus est journalisé par son seul code et
+retenté au run suivant.

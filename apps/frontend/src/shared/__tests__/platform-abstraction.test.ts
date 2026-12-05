@@ -51,11 +51,11 @@ const ALLOWED = new Map<string, string>([
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 	[
-		"main/claude-profile/credential-utils.ts:2166",
+		"main/claude-profile/credential-utils.ts:2161",
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 	[
-		"main/claude-profile/credential-utils.ts:2894",
+		"main/claude-profile/credential-utils.ts:2889",
 		"message « Unsupported platform » : la plateforme brute est l'information",
 	],
 ]);
