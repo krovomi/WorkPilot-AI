@@ -74,7 +74,7 @@ export function JiraSearchBar({ choices, onChange }: JiraSearchBarProps) {
 						}}
 					/>
 					<div className="flex items-center justify-between gap-2">
-						<p className="text-[11px] text-muted-foreground">{t("jiraImport.jqlHint")}</p>
+						<p className="text-2xs text-muted-foreground">{t("jiraImport.jqlHint")}</p>
 						<div className="flex gap-1">
 							{choices.jql && (
 								<Button
