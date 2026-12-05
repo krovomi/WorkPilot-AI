@@ -45,21 +45,6 @@ def require_permission(*permissions: str) -> Callable[..., Principal]:
     return _check
 
 
-def require_any_permission(*permissions: str) -> Callable[..., Principal]:
-    """Require at least one of the listed permissions."""
-    _assert_known(*permissions)
-
-    def _check(principal: Principal = Depends(get_principal)) -> Principal:
-        if not principal.has_any(*permissions):
-            raise HTTPException(
-                status_code=403,
-                detail=f"Requires one of: {', '.join(sorted(permissions))}",
-            )
-        return principal
-
-    return _check
-
-
 def require_platform_admin(
     principal: Principal = Depends(get_principal),
 ) -> Principal:

@@ -485,18 +485,6 @@ class TaskQueue:
                     return self._tasks.pop(i)
             return None
 
-    def peek(self) -> ScheduledTask | None:
-        """Return the highest-priority due task without removing it.
-
-        Returns:
-            The next due task, or None.
-        """
-        with self._lock:
-            for task in self._tasks:
-                if task.is_due:
-                    return task
-            return None
-
     def remove(self, task_id: str) -> bool:
         """Remove a task by ID.
 
