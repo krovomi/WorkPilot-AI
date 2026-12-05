@@ -67,17 +67,30 @@ export function CreatePRDialog({
 	const [isAnalyzing, setIsAnalyzing] = useState(false);
 	const [analysisError, setAnalysisError] = useState<string | null>(null);
 	const [isRetryingProof, setIsRetryingProof] = useState(false);
+	const [retryProofError, setRetryProofError] = useState<string | null>(null);
 
-	// Relance la preuve visuelle automatisée sur la PR existante.
+	// Relance la preuve visuelle automatisée sur la PR existante. Un échec est
+	// dit sous le bouton : sans cela, le bouton revenait sans rien expliquer.
 	const handleRetryVisualProof = async () => {
 		setIsRetryingProof(true);
+		setRetryProofError(null);
 		try {
-			const response = await window.electronAPI?.runVisualProof?.(task.id);
-			if (response?.success && response.data) {
-				setResult((prev) =>
-					prev ? { ...prev, visualProof: response.data } : prev,
+			const response = await window.electronAPI.runVisualProof(task.id);
+			if (response.success && response.data) {
+				const visualProof = response.data;
+				// The dialog may have been reopened meanwhile: no PR to attach it to then.
+				setResult((prev) => (prev ? { ...prev, visualProof } : prev));
+			} else {
+				setRetryProofError(
+					response.error || t("taskReview:pr.visualProof.retryFailed"),
 				);
 			}
+		} catch (err) {
+			setRetryProofError(
+				err instanceof Error
+					? err.message
+					: t("taskReview:pr.visualProof.retryFailed"),
+			);
 		} finally {
 			setIsRetryingProof(false);
 		}
@@ -96,6 +109,7 @@ export function CreatePRDialog({
 			setImpactFeatures("");
 			setAnalyzedBody(null);
 			setAnalysisError(null);
+			setRetryProofError(null);
 		}
 	}, [open, worktreeStatus?.baseBranch, task.title]);
 
@@ -187,7 +201,7 @@ export function CreatePRDialog({
 		try {
 			const prResult = await onCreatePR({
 				targetBranch: targetBranch || undefined,
-				title: prTitle || undefined,
+				title: prTitle,
 				draft: isDraft,
 				customBody,
 				...(includeWalkthrough && { includeWalkthrough: true }),
@@ -219,16 +233,13 @@ export function CreatePRDialog({
 		onOpenChange(false);
 	};
 
+	// Both links only render with their URL.
 	const handleOpenPR = () => {
-		if (result?.prUrl && window.electronAPI?.openExternal) {
-			window.electronAPI.openExternal(result.prUrl);
-		}
+		window.electronAPI.openExternal(result?.prUrl as string);
 	};
 
 	const handleOpenExistingPR = () => {
-		if (existingPrUrl && window.electronAPI?.openExternal) {
-			window.electronAPI.openExternal(existingPrUrl);
-		}
+		window.electronAPI.openExternal(existingPrUrl as string);
 	};
 
 	return (
@@ -293,10 +304,11 @@ export function CreatePRDialog({
 									{result.visualProof.commentUrl && (
 										<button
 											type="button"
-											onClick={() => {
-												const url = result.visualProof?.commentUrl;
-												if (url) window.electronAPI?.openExternal?.(url);
-											}}
+											onClick={() =>
+												window.electronAPI.openExternal(
+													result.visualProof?.commentUrl as string,
+												)
+											}
 											className="mt-2 text-xs text-primary hover:underline flex items-center gap-1 bg-transparent border-none cursor-pointer p-0"
 										>
 											{t("taskReview:pr.visualProof.openComment")}
@@ -317,6 +329,11 @@ export function CreatePRDialog({
 											)}
 											{t("taskReview:pr.visualProof.retry")}
 										</Button>
+									)}
+									{retryProofError && (
+										<p role="alert" className="mt-2 text-xs text-destructive">
+											{retryProofError}
+										</p>
 									)}
 								</div>
 							)}

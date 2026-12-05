@@ -68,7 +68,7 @@ export function SyncFromBranchDialog({
 		}
 
 		if (!projectPath) {
-			setBranchLoadError("Project path is not available");
+			setBranchLoadError(t("taskReview:syncBranch.errors.noProjectPath"));
 			return;
 		}
 
@@ -84,15 +84,19 @@ export function SyncFromBranchDialog({
 				if (res.success && res.data && res.data.length > 0) {
 					setBranches(res.data);
 				} else if (!res.success) {
-					setBranchLoadError(res.error || "Failed to load branches");
+					setBranchLoadError(
+						res.error || t("taskReview:syncBranch.errors.loadFailed"),
+					);
 				} else {
-					setBranchLoadError("No branches found in this repository");
+					setBranchLoadError(t("taskReview:syncBranch.errors.noBranches"));
 				}
 			})
 			.catch((err: unknown) => {
 				if (!isMounted) return;
 				setBranchLoadError(
-					err instanceof Error ? err.message : "Failed to load branches",
+					err instanceof Error
+						? err.message
+						: t("taskReview:syncBranch.errors.loadFailed"),
 				);
 			})
 			.finally(() => {
@@ -102,10 +106,10 @@ export function SyncFromBranchDialog({
 		return () => {
 			isMounted = false;
 		};
-	}, [open, projectPath]);
+	}, [open, projectPath, t]);
 
+	// The sync button stays disabled until a source branch is picked.
 	const handleSync = async () => {
-		if (!sourceBranch) return;
 		setIsSyncing(true);
 		setResult(null);
 
