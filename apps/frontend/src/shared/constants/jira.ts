@@ -52,3 +52,26 @@ export function resolvedJiraDeployment(url: string, deployment: unknown): "cloud
 	if (deployment === "cloud" || deployment === "datacenter") return deployment;
 	return isJiraCloudAddress(url) ? "cloud" : "datacenter";
 }
+
+/**
+ * The agents' Jira MCP server: `auto` (Atlassian's own for Cloud, the
+ * community `mcp-atlassian` for Data Center), either one, or none
+ * (`apps/backend/core/jira_mcp.py`).
+ */
+export const JIRA_MCP_SERVERS = ["auto", "official", "community", "off"] as const;
+
+export type JiraMcpServer = (typeof JIRA_MCP_SERVERS)[number];
+
+export const isJiraMcpServer = (value: unknown): value is JiraMcpServer =>
+	typeof value === "string" && (JIRA_MCP_SERVERS as readonly string[]).includes(value);
+
+/** A Jira status id, as `/project/{key}/statuses` names it. */
+export const isJiraStatusId = (value: unknown): value is string =>
+	typeof value === "string" && /^\d{1,18}$/.test(value);
+
+/** A status of a Jira project, offered for the write-back choices. */
+export interface JiraProjectStatus {
+	id: string;
+	name: string;
+	category: string | null;
+}

@@ -364,6 +364,7 @@ export const IPC_CHANNELS = {
 	JIRA_CHECK_CONNECTION: "jira:checkConnection",
 	JIRA_TEST_CONNECTION: "jira:testConnection",
 	JIRA_GET_ATTACHMENTS: "jira:getAttachments",
+	JIRA_LIST_STATUSES: "jira:listStatuses",
 	JIRA_SEARCH_ISSUES: "jira:searchIssues",
 	JIRA_GET_ISSUES_BY_KEY: "jira:getIssuesByKey",
 	JIRA_GET_PROJECT_META: "jira:getProjectMeta",

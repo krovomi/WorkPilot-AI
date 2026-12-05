@@ -1,10 +1,10 @@
 ---
 feature: Intégration Jira
 summary: >-
-  Les tickets Jira d'un projet dans le Kanban, sur Jira Cloud comme sur Data Center : le main
-  appelle le runner `runners/jira/connector_call.py` avec le Python de WorkPilot, valeurs en
-  argument, identifiants dans l'environnement, codes d'échec traduits. Jira cherche pour le panneau
-  d'import (texte, JQL, filtres) ; l'import garde points, sprint, épopée, étiquettes.
+  Les tickets Jira d'un projet dans le Kanban, sur Jira Cloud comme sur Data Center, par le
+  runner `runners/jira/connector_call.py` (identifiants dans l'environnement) : recherche et import
+  riche (points, sprint, épopée) ; une carte renvoie lien de PR, commentaire et statut à son ticket ;
+  les agents ont un serveur MCP Jira construit depuis les mêmes réglages.
 ---
 
 # Intégration Jira
@@ -15,6 +15,8 @@ Réglages du projet (`.workpilot/.env`) : `JIRA_ENABLED`, `JIRA_INSTANCE_URL`, `
 pour l'app (Réglages, Comptes des forges et Jira) que le projet nomme par `JIRA_ACCOUNT_ID` :
 `withJiraAccount` met alors son adresse, son type, son e-mail et son jeton à la place des champs
 du projet, pour les appels Jira seulement ([forge-accounts.md](forge-accounts.md#les-comptes-jira)).
+Retour vers Jira et serveur MCP des agents : `JIRA_PR_COMMENT`, `JIRA_STATUS_ON_PR`,
+`JIRA_STATUS_ON_MERGE`, `JIRA_MCP_SERVER`, `JIRA_MCP_WRITE` (plus bas).
 
 ## Cloud ou Data Center
 
@@ -141,9 +143,6 @@ colonne, le sprint du tableau, les étiquettes et le sous-projet restent ceux de
 actualisation ne déplace jamais une carte. Un ticket que Jira ne connaît plus est compté, sa carte
 laissée telle quelle.
 
-Rien ne repart encore vers Jira : l'ancien interrupteur « Synchro auto » n'était lu par rien et a
-été retiré.
-
 ## Mode serveur et mobile
 
 Un projet du serveur d'équipe décrit son Jira une fois, dans `project_jira_configs` (révision
@@ -167,7 +166,7 @@ l'opérateur coupe Jira pour le projet.
 | `GET /config` | `integration.read` | la configuration du projet, sans identifiant |
 | `PUT` / `DELETE /config` | `integration.write` + rôle membre du projet | la change ou la retire |
 | `POST /test` | `integration.read` | le jeton de l'appelant ouvre-t-il ce Jira ? |
-| `POST /issues` | `integration.read` | les tickets récents, chacun avec la carte qui l'a déjà importé |
+| `POST /issues` | `integration.read` | une page de la recherche du bureau (`search_issues` : mots, mes tickets, sprint en cours, ouverts, curseur), chaque ticket avec la carte qui l'a déjà importé |
 | `POST /import` | `task.write` + `integration.read` + rôle membre | jusqu'à 20 tickets en cartes |
 
 Les appels sont ceux du bureau : `runners/jira/connector_call.py`, appelé **dans** le processus
@@ -179,7 +178,8 @@ terminée. La politique hors-ligne stricte du projet bloque tout appel.
 
 L'import écrit la carte comme celui du bureau (`shared_features/jira_cards.py`, portage de
 `jiraImportMetadata`) : clé, lien, statut, type, priorité et catégorie lus en anglais et en
-français, critères d'acceptation, images jointes acceptées par le tableau (PNG, JPEG, GIF, WebP ;
+français, critères d'acceptation, place dans le travail (catégorie de statut, points, sprint,
+parent, epic, composants), étiquettes et sous-projet du tableau, images jointes acceptées par le tableau (PNG, JPEG, GIF, WebP ;
 pas de SVG côté serveur). Un ticket que le tableau a déjà ne crée pas de seconde carte (un import
 à la fois par projet). Rien d'autre de Jira n'est gardé, et rien n'en est journalisé (RGPD).
 
@@ -210,3 +210,56 @@ nouvellement choisi, et un ticket déjà au statut voulu est marqué comme fait.
 avec le jeton du membre qui a lancé le run, vers un hôte encore autorisé, hors projet en hors-ligne
 strict, et seulement si le runner offre l'opération. Un refus est journalisé par son seul code et
 retenté au run suivant.
+
+## Retour vers Jira
+
+Une carte importée de Jira (`jiraIdentifier`) écrit sur son ticket, depuis le main
+(`main/jira-write-back.ts`), avec les identifiants du projet :
+
+| Quand | Ce qui part | Réglage (`.workpilot/.env`) |
+|---|---|---|
+| la PR s'ouvre | lien de la PR dans les « liens web » du ticket (`globalId` = adresse : le même lien est mis à jour, jamais doublé) | toujours |
+| la PR s'ouvre | un commentaire avec l'adresse, dans la langue de l'app | `JIRA_PR_COMMENT` (absent = oui, `false` = non) |
+| la PR s'ouvre | le ticket passe au statut choisi | `JIRA_STATUS_ON_PR` (id de statut, vide = ne pas bouger) |
+| la PR est fusionnée | le ticket passe au statut choisi | `JIRA_STATUS_ON_MERGE` |
+
+Les statuts proposés sont ceux des workflows du projet (`/project/{clé}/statuses`, canal
+`jira:listStatuses`, lu avec ce que l'écran affiche, enregistré ou non). Un déplacement prend la
+transition qui mène à ce statut depuis le statut actuel ; s'il n'y en a pas, rien ne bouge (le
+workflow décide), et le choix est tenu pour appliqué. Chaque étape a lieu une fois par carte et
+par PR : la carte garde `jiraPrLinked`, `jiraMovedOnPr`, `jiraMovedOnMerge`.
+
+L'étape « PR ouverte » part juste après « Créer la PR » de l'app, et de nouveau depuis la veille
+des PR (`worktree-purge/merged-watch.ts`, toutes les 5 minutes) pour une PR ouverte autrement ;
+la fusion part de la même veille. Un Jira qui ne répond pas ne change rien et est réessayé au
+tour suivant, trois fois au plus par lancement de l'app. Rien d'autre que l'adresse de la PR, le
+titre de la carte et la clé du ticket ne part ; rien n'est gardé hors de la carte (RGPD).
+Opérations du runner : `list_statuses`, `link_pull_request`, `move_issue` ; Cloud (v3, ADF avec
+lien) comme Data Center (v2, wiki markup `[url]`).
+
+## Serveur MCP Jira des agents
+
+Un agent auquel le projet ajoute `jira` (Outils des agents, `AGENT_MCP_<agent>_ADD`) reçoit un
+serveur construit depuis ces mêmes réglages (`apps/backend/core/jira_mcp.py`), sans rien ressaisir :
+
+| `JIRA_MCP_SERVER` | Serveur |
+|---|---|
+| `auto` (défaut) | Atlassian pour Cloud, `mcp-atlassian` pour Data Center |
+| `official` | `https://mcp.atlassian.com/v2/mcp`, e-mail + jeton en `Authorization: Basic` (Cloud seulement ; Atlassian n'accepte qu'un jeton **avec portées**, `read:jira-work` au moins, et seulement si l'admin de l'organisation a autorisé l'authentification par jeton d'API) |
+| `community` | `uvx mcp-atlassian==<version figée>` (sooperset, PyPI) : `JIRA_PERSONAL_TOKEN` sur Data Center, `JIRA_USERNAME` + `JIRA_API_TOKEN` sur Cloud, `JIRA_PROJECTS_FILTER` = la clé du projet, `TOOLSETS=default` |
+| `off` | aucun |
+
+Il est **en lecture seule** sauf `JIRA_MCP_WRITE=true` : un ticket est un contenu externe (S2),
+l'agent qui l'a lu ne modifie pas Jira de lui-même. Le serveur communautaire le tient lui-même
+(`READ_ONLY_MODE`) ; pour celui d'Atlassian, seuls ses outils de lecture passent, nommés dans
+`OFFICIAL_READ_TOOLS` : règles `allowed_tools` du SDK Claude, filtre du pont de la boucle WorkPilot
+(`MCPToolManager._pinned`). Un agent CLI (Codex, OpenCode, ACP) ouvre ses serveurs lui-même et ne
+peut être filtré : il reçoit le serveur communautaire, et celui d'Atlassian seulement quand
+l'écriture est autorisée. Un serveur personnalisé nommé `jira` garde la priorité ; rien en
+hors-ligne strict. Le serveur ne reçoit que ses variables, jamais l'environnement du backend.
+Sur le bureau, il lit les identifiants du `.workpilot/.env` du projet. Un projet qui nomme un
+compte Jira enregistré (`JIRA_ACCOUNT_ID`) prête l'adresse et le jeton du compte à ses agents
+(`main/forge/jira-mcp-env.ts`) seulement quand ce serveur démarrera : Jira non désactivé,
+`JIRA_MCP_SERVER` autre que `off`, un agent du projet qui a `jira`, aucun serveur personnalisé
+nommé `jira`. Le backend ne s'en sert que pour construire l'environnement de ce serveur ; un
+compte disparu ne prête aucun jeton, jamais celui du projet.

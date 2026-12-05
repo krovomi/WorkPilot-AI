@@ -550,6 +550,10 @@ export interface TaskMetadata {
 	jiraUrl?: string; // Jira issue URL
 	jiraState?: string; // Jira issue state
 	jiraType?: string; // Jira issue type (Bug, Story, Task, etc.)
+	// What was written back to the issue (main/jira-write-back.ts), once each
+	jiraPrLinked?: string; // the PR address linked from the issue
+	jiraMovedOnPr?: string; // the Jira status id applied when the PR opened
+	jiraMovedOnMerge?: string; // the Jira status id applied when the PR was merged
 	/** Jira's status category (new, indeterminate, done), the same in every language. */
 	jiraStateCategory?: "new" | "indeterminate" | "done";
 	/** The issue's story points in Jira; a card's points when it has no smart estimate. */

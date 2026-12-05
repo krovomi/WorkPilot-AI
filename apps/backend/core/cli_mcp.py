@@ -68,14 +68,19 @@ def cli_mcp_servers(
     if not project_dir:
         return []
     try:
+        from core.jira_mcp import cli_safe, is_builtin
         from core.mcp_pinning import pin_verdicts, probe_tools
         from core.mcp_tools import load_mcp_server_configs_for
 
-        servers = load_mcp_server_configs_for(
+        loaded = load_mcp_server_configs_for(
             agent_type, str(project_dir), spec_dir=spec_dir
         )
+        # WorkPilot's own Jira server is not pinned; a CLI opens it itself, so
+        # it gets it only where no filter is needed (`core.jira_mcp.cli_safe`).
+        builtin = [cfg for cfg in loaded if is_builtin(cfg) and cli_safe(cfg)]
+        servers = [cfg for cfg in loaded if not is_builtin(cfg)]
         if not servers:
-            return []
+            return builtin
         verdicts = pin_verdicts(
             project_dir, [(cfg, probe_tools(project_dir, cfg)) for cfg in servers]
         )
@@ -91,7 +96,7 @@ def cli_mcp_servers(
         for cfg in servers
         if (v := verdicts.get(str(cfg.get("id")))) is not None and v.exposed
     ]
-    return [cfg for cfg in exposed if cfg is not None]
+    return [cfg for cfg in exposed if cfg is not None] + builtin
 
 
 def _str_map(value: object) -> dict[str, str]:

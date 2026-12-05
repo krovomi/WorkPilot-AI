@@ -14,6 +14,13 @@ credentials come from the environment only (``JIRA_URL``, ``JIRA_EMAIL``,
 project's default key in ``JIRA_PROJECT_KEY``. Jira Data Center needs no
 e-mail: its personal access token is enough.
 
+Besides reading (``test_connection``, ``list_issues``, ``search_issues``,
+``get_issue``, ``get_issues``, ``get_image_attachments``, ``project_meta``),
+it writes a card's progress back to its issue:
+``list_statuses`` (the choices the settings offer), ``link_pull_request``
+(the PR linked from the issue, commented once when asked) and ``move_issue``
+(the transition that leads to a status id).
+
 The team server calls the same operations in its own process, with a
 project's settings and the member's own token instead of the environment
 (``call_with``): every ``JIRA_*`` value is read through ``_setting``.
@@ -42,6 +49,9 @@ OPERATIONS = (
     "list_issues",
     "get_issue",
     "get_image_attachments",
+    "list_statuses",
+    "link_pull_request",
+    "move_issue",
     "search_issues",
     "get_issues",
     "project_meta",
@@ -65,6 +75,16 @@ IMAGE_TYPES = frozenset(
 )
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 MAX_IMAGES = 10
+#: A pull request address: http(s), no space, nothing that ends a wiki-markup
+#: link (``[``, ``]``, ``|``) or an HTML attribute.
+PR_URL = re.compile(r"^https?://[^\s\[\]|<>\"'`\\]{1,2000}$")
+#: A Jira status id.
+STATUS_ID = re.compile(r"^\d{1,18}$")
+#: The comment under the PR link, in the app's language.
+PR_COMMENT = {
+    "en": "Pull request opened by WorkPilot AI:",
+    "fr": "Pull request ouverte par WorkPilot AI :",
+}
 
 
 #: The settings of the call in progress when the server makes it; None reads
@@ -105,6 +125,32 @@ def _issue_key(value: Any) -> str:
     if not ISSUE_KEY.match(key):
         raise CallError("JIRA_INVALID_ISSUE_KEY", f"Invalid Jira issue key: {key}")
     return key.upper()
+
+
+def _pr_url(value: Any) -> str:
+    url = str(value or "").strip()
+    if not PR_URL.match(url):
+        raise CallError("JIRA_API_ERROR", "Invalid pull request address")
+    return url
+
+
+def _status_id(value: Any) -> str:
+    status = str(value or "").strip()
+    if not STATUS_ID.match(status):
+        raise CallError("JIRA_API_ERROR", "Invalid Jira status")
+    return status
+
+
+def _link_pull_request(connector: Any, issue_key: str, params: dict[str, Any]) -> Any:
+    """Links the PR from the issue; comments it once when asked."""
+    url = _pr_url(params.get("pr_url"))
+    title = " ".join(str(params.get("title") or "").split())[:200] or url
+    connector.add_remote_link(issue_key, url, title)
+    commented = params.get("comment") is True
+    if commented:
+        language = "fr" if params.get("language") == "fr" else "en"
+        connector.add_link_comment(issue_key, PR_COMMENT[language], url)
+    return {"linked": True, "commented": commented}
 
 
 def _connector() -> tuple[Any, str]:
@@ -288,6 +334,18 @@ def call(operation: str, params: dict[str, Any]) -> Any:
         connector, _url = _connector()
         return _image_attachments(connector, issue_key)
 
+    if operation == "link_pull_request":
+        issue_key = _issue_key(params.get("issue_key"))
+        _pr_url(params.get("pr_url"))
+        connector, _url = _connector()
+        return _link_pull_request(connector, issue_key, params)
+
+    if operation == "move_issue":
+        issue_key = _issue_key(params.get("issue_key"))
+        status_id = _status_id(params.get("status_id"))
+        connector, _url = _connector()
+        return connector.move_to_status(issue_key, status_id)
+
     if operation == "search_issues":
         return _search(params, default_key)
 
@@ -300,6 +358,13 @@ def call(operation: str, params: dict[str, Any]) -> Any:
     key = _project_key(params.get("project_key")) or default_key
     if not key:
         raise CallError("JIRA_PROJECT_KEY_REQUIRED", "Jira project key is required")
+
+    if operation == "list_statuses":
+        connector, _url = _connector()
+        return [
+            {"id": s.status_id, "name": s.name, "category": s.category or None}
+            for s in connector.list_statuses(key)
+        ]
 
     if operation == "project_meta":
         connector, _url = _connector()
