@@ -181,6 +181,31 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+describe("the runners' environment", () => {
+	it("leaves out the credentials the main process carries, keeps the runner's own", async () => {
+		vi.stubEnv("OPENAI_API_KEY", "sk-test-0001"); // pragma: allowlist secret
+		vi.stubEnv("GITHUB_TOKEN", "sk-test-0002"); // pragma: allowlist secret
+		try {
+			await queue.startRoadmapGeneration("p1", project, false, false, false);
+			await queue.startIdeationGeneration("p2", project, {
+				enabledTypes: [],
+				includeRoadmapContext: true,
+				includeKanbanContext: true,
+			} as never);
+			for (const run of h.spawned) {
+				expect(run.options.env.OPENAI_API_KEY).toBeUndefined();
+				expect(run.options.env.GITHUB_TOKEN).toBeUndefined();
+				// The profile's token is the runner's own: it stays.
+				expect(run.options.env.CLAUDE_CODE_OAUTH_TOKEN).toBe("sk-test-0000"); // pragma: allowlist secret
+				expect(run.options.env.PATH).toBeTruthy();
+			}
+			expect(h.spawned).toHaveLength(2);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+});
+
 describe("roadmap", () => {
 	it("starts the runner with the chosen options and the runner environment", async () => {
 		await queue.startRoadmapGeneration("p1", project, true, true, true, {
