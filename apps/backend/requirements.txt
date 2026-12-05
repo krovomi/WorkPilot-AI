@@ -32,13 +32,13 @@ pywin32>=312; sys_platform == "win32"
 tzdata>=2026.6
 
 # Pydantic for structured output schemas
-pydantic>=2.14.3
+pydantic>=2.14.4
 
 # Rich for beautiful CLI formatting (intent recognition)
 rich>=15.0.0
 
 # Error tracking (optional - requires SENTRY_DSN environment variable)
-sentry-sdk>=2.75.0
+sentry-sdk>=3.0.1
 
 # Security-First Features
 # Basic secret scanning is built-in, these enhance capabilities
@@ -62,7 +62,7 @@ PyJWT[crypto]>=2.15.1     # JWT access/refresh tokens + Entra ID JWKS validation
 cryptography>=50.0.2     # Fernet encryption for per-user integration secrets
 email-validator>=2.4.0   # pydantic EmailStr support (auth schemas)
 requests>=2.34.2
-httpx[http2]>=0.28.1
+httpx[http2]>=0.29.0
 # Imported unconditionally by the Copilot / GitHub Models agent client
 # (core/agent_client.py). It was
 # never declared, so those code paths raised ModuleNotFoundError at runtime on
