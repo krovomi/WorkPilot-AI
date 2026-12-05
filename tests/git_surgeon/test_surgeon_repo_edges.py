@@ -103,14 +103,19 @@ def _sign_head(root: Path) -> str:
         " ",
         " -----END PGP SIGNATURE-----",
     ]
-    sha = _git(
-        root,
-        "hash-object",
-        "-t",
-        "commit",
-        "-w",
-        "--stdin",
-        stdin="\n".join(raw) + "\n",
+    # Bytes, not text: on Windows a text pipe turns each LF into CRLF and git
+    # refuses the object.
+    sha = (
+        subprocess.run(
+            ["git", "hash-object", "-t", "commit", "-w", "--stdin"],
+            cwd=root,
+            check=True,
+            capture_output=True,
+            input=("\n".join(raw) + "\n").encode("utf-8"),
+            env=_env(),
+        )
+        .stdout.decode("utf-8")
+        .strip()
     )
     _git(root, "update-ref", "refs/heads/feature", sha)
     return sha
