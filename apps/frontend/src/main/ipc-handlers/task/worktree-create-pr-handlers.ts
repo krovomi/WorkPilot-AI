@@ -44,6 +44,8 @@ import {
 } from "./worktree-pr-helpers";
 import { PR_CREATION_TIMEOUT_MS } from "./worktree-handler-utils";
 import { triggerCicdAfterAgentPR } from "./worktree-pr-cicd";
+import { defaultWriteBackDeps, jiraPrOpened } from "../../jira-write-back";
+import { writeMetadata } from "./stack-handlers";
 
 export function registerWorktreeCreatePRHandlers(
 	pythonEnvManager: PythonEnvManager,
@@ -301,6 +303,14 @@ export function registerWorktreeCreatePRHandlers(
 										project.autoBuildPath,
 										task.specId,
 										debug,
+									);
+									// A card imported from Jira: the PR linked from its
+									// issue, commented, moved (in the background, once).
+									void jiraPrOpened(
+										task,
+										project,
+										result.prUrl,
+										defaultWriteBackDeps(writeMetadata),
 									);
 									if (result.alreadyExists) {
 										debug(

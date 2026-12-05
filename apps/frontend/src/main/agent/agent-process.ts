@@ -24,6 +24,7 @@ import { getToolInfo } from "../cli-tool-manager";
 import { getAugmentedEnv } from "../env-utils";
 import { isWindows, killProcessGracefully } from "../platform";
 import { readProjectForgeEnv } from "../forge/forge-credentials";
+import { withJiraMcpAccount } from "../forge/jira-mcp-env";
 import { projectStore } from "../project-store";
 import {
 	chainHasOtherProvider,
@@ -834,7 +835,7 @@ export class AgentProcessManager {
 
 		// Skip empty values to prevent overriding valid values from other sources
 		return Object.fromEntries(
-			Object.entries(readProjectForgeEnv(project)).filter(([, value]) => value),
+			Object.entries(withJiraMcpAccount(readProjectForgeEnv(project))).filter(([, value]) => value),
 		);
 	}
 

@@ -122,6 +122,11 @@ def mcp_tools_for_servers(servers: list[str]) -> list[str]:
             from harness.tools.code_search import MCP_TOOL_NAMES as CODE_TOOL_NAMES
 
             tools.extend(CODE_TOOL_NAMES)
+        elif server == "jira":
+            # Read-only unless the project allows writes (core/jira_mcp.py).
+            from core.jira_mcp import sdk_allowed_tools as jira_tools
+
+            tools.extend(jira_tools())
         # workpilot tools are already added via config["auto_claude_tools"]
 
     return tools

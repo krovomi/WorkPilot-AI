@@ -16,6 +16,11 @@ vi.mock("../../task-state-manager", () => ({ taskStateManager: { handleManualSta
 vi.mock("../../ipc-handlers/task/stack-handlers", () => ({ writeMetadata: vi.fn() }));
 vi.mock("../../ipc-handlers/task/split-merge-watch", () => ({ offlineStrict: () => false }));
 vi.mock("../../ipc-handlers/utils", () => ({ safeSendToRenderer: vi.fn() }));
+vi.mock("../../jira-write-back", () => ({
+	defaultWriteBackDeps: vi.fn(),
+	jiraPrMerged: vi.fn(async () => undefined),
+	jiraPrOpened: vi.fn(async () => undefined),
+}));
 vi.mock("../../pr-state", () => ({ readPrState: vi.fn() }));
 const { settings } = vi.hoisted(() => ({ settings: { current: undefined as Record<string, unknown> | undefined } }));
 vi.mock("../../settings-utils", () => ({ readSettingsFile: () => settings.current }));
@@ -115,6 +120,17 @@ describe("followMergedPrs", () => {
 		expect(onMerged).toHaveBeenCalledTimes(1);
 		expect(onMerged).toHaveBeenCalledWith(tasks[0], project);
 		expect(order).toEqual(["done", "ci:001-pr"]);
+	});
+
+	it("hands each card whose PR is still open to the Jira write-back, with its PR", async () => {
+		tasks.push(card("001-pr"), card("002-open"));
+		deps.readState.mockImplementation(async (url) => (url.endsWith("/6") ? "merged" : "open"));
+		const onOpen = vi.fn(async () => undefined);
+
+		await followMergedPrs(project, { ...deps, onOpen });
+
+		expect(onOpen).toHaveBeenCalledTimes(1);
+		expect(onOpen).toHaveBeenCalledWith(tasks[1], project, "https://github.com/o/r/pull/8");
 	});
 
 	it("changes nothing for a PR that is open, closed or unreadable", async () => {

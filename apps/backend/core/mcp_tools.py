@@ -149,11 +149,11 @@ def load_mcp_server_configs_for(
         for s in load_mcp_server_configs(project_dir)
         if _validate_custom_mcp_server(s)
     ]
-    if not servers:
-        return []
 
     from agents.tools_pkg import get_required_mcp_servers
     from core.client import load_project_mcp_config
+    from core.jira_mcp import SERVER_ID as JIRA
+    from core.jira_mcp import bridge_entry as jira_entry
 
     mcp_config = dict(load_project_mcp_config(Path(project_dir))) if project_dir else {}
     # The servers this bridge actually has — the env var may name some the
@@ -162,7 +162,24 @@ def load_mcp_server_configs_for(
     allowed = set(
         get_required_mcp_servers(agent_type, None, False, mcp_config, spec_dir=spec_dir)
     )
-    return [entry for entry in servers if entry["id"] in allowed]
+    kept = [entry for entry in servers if entry["id"] in allowed]
+    # WorkPilot's own Jira server, built from the project's Jira settings
+    # (`core/jira_mcp.py`), unless a custom server already takes the name.
+    if (
+        JIRA in allowed
+        and all(e["id"] != JIRA for e in kept)
+        and not _airgapped(project_dir)
+    ):
+        if entry := jira_entry():
+            kept.append(entry)
+    return kept
+
+
+def _airgapped(project_dir: str | None) -> bool:
+    """Strict offline (rule S7): no remote server for this project."""
+    from offline_policy import airgap_status
+
+    return bool(airgap_status(project_dir)["airgapStrict"]) if project_dir else False
 
 
 def _server_id(entry: dict[str, Any], index: int) -> str:
@@ -303,7 +320,24 @@ class MCPToolManager:
             )
 
     def _pinned(self, opened: list[tuple]) -> dict[str, frozenset[str]]:
-        """The tools of each server the person approved (`mcp_pins`)."""
+        """The tools of each server the person approved (`mcp_pins`).
+
+        WorkPilot's own Jira server is not a custom one: its tools are those
+        `core.jira_mcp.allowed_tool` lets through (read-only by default).
+        """
+        from core.jira_mcp import allowed_tool, is_builtin  # noqa: PLC0415
+
+        builtin = {
+            sid: frozenset(t.name for t in tools if allowed_tool(t.name, cfg))
+            for sid, cfg, _s, tools in opened
+            if is_builtin(cfg)
+        }
+        custom = [entry for entry in opened if not is_builtin(entry[1])]
+        return {**self._custom_pinned(custom), **builtin}
+
+    def _custom_pinned(self, opened: list[tuple]) -> dict[str, frozenset[str]]:
+        if not opened:
+            return {}
         if not self._project_dir:
             logger.warning(
                 "[mcp] no project to read the MCP pins from: no tool bridged"

@@ -5,6 +5,7 @@
 import type { EngineTrio, TaskKind } from "./task";
 import type { RemoteProvider } from "../utils/git-remote-provider";
 import type { TestPlacementMode } from "./suite-placement";
+import type { JiraMcpServer } from "../constants/jira";
 
 export interface Project {
 	id: string;
@@ -381,6 +382,16 @@ export interface ProjectEnvConfig {
 	jiraDeployment?: "auto" | "cloud" | "datacenter";
 	jiraApiToken?: string; // Jira API token
 	jiraProjectKey?: string; // Jira project key (e.g., PROJ)
+	/** Comment the issue with the PR link when its card's PR opens (on unless false). */
+	jiraPrComment?: boolean;
+	/** The Jira status id an issue moves to when its card's PR opens; "" leaves it. */
+	jiraStatusOnPr?: string;
+	/** The Jira status id an issue moves to when its card's PR is merged; "" leaves it. */
+	jiraStatusOnMerge?: string;
+	/** The agents' Jira MCP server (`apps/backend/core/jira_mcp.py`). */
+	jiraMcpServer?: JiraMcpServer;
+	/** Whether the agents' Jira MCP server may change Jira (read-only otherwise). */
+	jiraMcpWrite?: boolean;
 
 	// CI/CD pipeline loop (« Build rouge » — see ci-pipeline-service.ts)
 	// Azure DevOps / GitHub / GitLab credentials are reused from the sections
