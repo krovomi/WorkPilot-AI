@@ -302,4 +302,32 @@ describe("DiffViewDialog", () => {
 		expect(screen.getByText("Nothing to merge")).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Expand all" })).toBeNull();
 	});
+
+	it("lists folders before files at every level, and marks a renamed file in both views", async () => {
+		const { dialog } = renderDialog({
+			diff: {
+				files: [
+					file("b.md", "modified", 1, 0),
+					file("zeta/y.ts", "added", 1, 0),
+					file("a.md", "renamed", 0, 0, "@@ rename @@"),
+					file("lib/x.ts", "added", 1, 0),
+				],
+				summary: "",
+			} as WorktreeDiff,
+		});
+		const rows = within(dialog).getAllByText(/^(lib|zeta|x\.ts|y\.ts|a\.md|b\.md)$/).map((n) => n.textContent);
+		expect(rows).toEqual(["lib", "x.ts", "zeta", "y.ts", "a.md", "b.md"]);
+		expect(within(dialog).getByText("renamed")).toHaveClass("bg-warning/10");
+		await userEvent.click(within(dialog).getByRole("combobox"));
+		await userEvent.click(await screen.findByRole("option", { name: "Flat list" }));
+		expect(within(dialog).getByText("renamed")).toHaveClass("bg-warning/10");
+	});
+
+	it("opens an empty editor on a file that is empty", async () => {
+		(globalThis.electronAPI.worktreeReadFile as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ success: true });
+		const { dialog } = renderDialog();
+		await userEvent.click(within(dialog).getAllByRole("button", { name: "Edit" })[0]);
+		await waitFor(() => expect(stubProps("CodeEditor").value).toBe(""));
+	});
 });
+

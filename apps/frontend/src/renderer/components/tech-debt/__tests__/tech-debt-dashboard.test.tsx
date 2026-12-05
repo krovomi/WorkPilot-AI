@@ -80,7 +80,7 @@ beforeEach(async () => {
 afterEach(cleanup);
 
 const scanButton = () => screen.getByRole("button", { name: "Scan now" });
-const itemsColumn = () => screen.getByRole("heading", { name: /^Top \d+ items$/ }).closest("section") as HTMLElement;
+const itemsColumn = () => screen.getByRole("heading", { name: /^Top \d+ items?$/ }).closest("section") as HTMLElement;
 
 describe("TechDebtDashboard", () => {
 	it("shows the saved items of the selected project on arrival, without scanning", async () => {
@@ -91,7 +91,7 @@ describe("TechDebtDashboard", () => {
 		expect(api.listDebtItems).toHaveBeenCalledWith({ projectPath: "/a", minScore: 0 });
 		expect(api.scanTechDebt).not.toHaveBeenCalled();
 		expect(screen.getByLabelText("Project path")).toHaveValue("/a");
-		expect(screen.getByRole("heading", { name: "Top 1 items" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: "Top 1 item" })).toBeInTheDocument();
 		expect(screen.getByText("12.5")).toBeInTheDocument();
 		expect(screen.getByText("2.1")).toBeInTheDocument();
 		expect(screen.getByText("src/one.ts:7")).toBeInTheDocument();

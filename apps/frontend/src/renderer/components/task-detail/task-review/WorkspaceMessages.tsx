@@ -50,7 +50,6 @@ export function NoWorkspaceMessage({
 }: NoWorkspaceMessageProps) {
 	const { t } = useTranslation();
 	const [isMarkingDone, setIsMarkingDone] = useState(false);
-	const [isProceeding, setIsProceeding] = useState(false);
 
 	// Prefer the guarded Definition-of-Done flow when the parent wired it;
 	// otherwise fall back to the direct mark-as-done (backward compatible).
@@ -66,13 +65,12 @@ export function NoWorkspaceMessage({
 	const isPlanReview =
 		task?.status === "human_review" && task.reviewReason === "plan_review";
 
+	// Only a task in human review offers this button, so the task is there.
 	const handleMarkDone = async () => {
-		if (!task) return;
-
 		setIsMarkingDone(true);
 		try {
 			// A refused move keeps the panel open on the task.
-			const result = await persistTaskStatus(task.id, "done");
+			const result = await persistTaskStatus((task as Task).id, "done");
 			if (result.success) onClose?.();
 		} catch (err) {
 			console.error("Error marking task as done:", err);
@@ -81,16 +79,13 @@ export function NoWorkspaceMessage({
 		}
 	};
 
-	const handleProceedToCoding = async () => {
-		if (!task) return;
-
-		setIsProceeding(true);
+	// Only a plan in review offers this button, so the task is there. Starting
+	// only sends a message to the main process: there is nothing to wait for.
+	const handleProceedToCoding = () => {
 		try {
-			startTask(task.id);
+			startTask((task as Task).id);
 		} catch (err) {
 			console.error("Error proceeding to coding:", err);
-		} finally {
-			setIsProceeding(false);
 		}
 	};
 
@@ -153,22 +148,12 @@ export function NoWorkspaceMessage({
 			{isPlanReview ? (
 				<Button
 					onClick={handleProceedToCoding}
-					disabled={isProceeding}
 					size="sm"
 					variant="default"
 					className="w-full"
 				>
-					{isProceeding ? (
-						<>
-							<Loader2 className="h-4 w-4 mr-2 animate-spin" />
-							{t("taskReview:workspace.updating")}
-						</>
-					) : (
-						<>
-							<Play className="h-4 w-4 mr-2" />
-							{t("taskReview:workspace.proceedToCoding")}
-						</>
-					)}
+					<Play className="h-4 w-4 mr-2" />
+					{t("taskReview:workspace.proceedToCoding")}
 				</Button>
 			) : (
 				task?.status === "human_review" && (
@@ -289,9 +274,9 @@ export function StagedInProjectMessage({
 		}
 	};
 
+	// Only offered when the parent passed onReviewAgain.
 	const handleReviewAgain = async () => {
-		if (!onReviewAgain) return;
-
+		const reviewAgain = onReviewAgain as () => void;
 		setIsResetting(true);
 		setError(null);
 
@@ -305,7 +290,7 @@ export function StagedInProjectMessage({
 			}
 
 			// Trigger re-render by calling parent callback
-			onReviewAgain();
+			reviewAgain();
 		} catch (err) {
 			console.error("Error resetting staged state:", err);
 			setError(

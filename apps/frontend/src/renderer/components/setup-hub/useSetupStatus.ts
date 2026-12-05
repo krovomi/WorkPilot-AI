@@ -179,7 +179,8 @@ export function computeSetupCategories(
 		: aiCategory.items;
 	const total = countableItems.length;
 	const completed = countableItems.filter((i) => i.state === "done").length;
-	const percent = total === 0 ? 100 : Math.round((completed / total) * 100);
+	// Never 0 items: the AI-providers row always counts.
+	const percent = Math.round((completed / total) * 100);
 
 	return { categories, completed, total, percent, hasProject };
 }

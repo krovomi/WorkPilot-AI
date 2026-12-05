@@ -146,3 +146,43 @@ def test_one_side_without_its_api_or_a_browser(shop, tmp_path):
         {"method": "GET", "path": "/api/orders/1", "status": None}
     ]
     assert any("did not start" in p for p in seen["problems"])
+
+
+def test_a_side_replayed_in_a_browser_says_what_the_page_showed(
+    shop, tmp_path, monkeypatch
+):
+    from verify import replay as replay_module
+    from verify import tools as tools_module
+
+    root, _spec = shop
+
+    class Browser:
+        available = True
+
+        async def console(self):
+            return "msgid=1 [error] orders.js: total is undefined (1 args)"
+
+        async def network(self):
+            return "reqid=1 GET http://127.0.0.1:5173/api/orders?page=2 [200]"
+
+        async def screenshot(self, path):
+            path.write_bytes(b"\x89PNG")
+            return True
+
+    async def browser(self, target=None):
+        return Browser()
+
+    async def nothing(*_args):
+        return []
+
+    monkeypatch.setattr(tools_module.VerifyToolbox, "browser", browser)
+    monkeypatch.setattr(replay_module, "launch_targets", nothing)
+    monkeypatch.setattr(replay_module, "replay_scenario", nothing)
+    record = {"scenario": [{"action": "navigate", "url": "http://127.0.0.1:1/"}]}
+    shot = tmp_path / "shot.png"
+
+    seen = asyncio.run(observe_side(root, tmp_path / "side-spec", record, shot))
+
+    assert seen["console"] == ["[error] orders.js: total is undefined"]
+    assert seen["network"] == {"GET /api/orders": "200"}
+    assert seen["screenshot"] == str(shot)

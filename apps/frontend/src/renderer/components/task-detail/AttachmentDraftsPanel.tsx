@@ -78,6 +78,7 @@ export function AttachmentDraftsPanel({
 
 	const payload = entry?.data ?? null;
 	const busy = entry?.busy ?? null;
+	const whiteboards = entry?.whiteboards ?? {};
 	const requirements = pendingRequirements(payload);
 	const criteria = pendingCriteria(payload);
 	const tables = activeTables(payload);
@@ -351,7 +352,7 @@ export function AttachmentDraftsPanel({
 					available={payload.vision.available}
 					reason={payload.vision.reason}
 					busy={busy === "converting"}
-					results={entry?.whiteboards ?? {}}
+					results={whiteboards}
 					onConvert={(path) => void handleConvert(path)}
 				/>
 			)}
@@ -379,10 +380,9 @@ function RuleTableRow({
 	const [copied, setCopied] = useState(false);
 	const test = table.tests.find((d) => d.language === language) ?? table.tests[0];
 
-	const copy = async () => {
-		if (!test) return;
+	const copy = async (code: string) => {
 		try {
-			await navigator.clipboard.writeText(test.code);
+			await navigator.clipboard.writeText(code);
 			setCopied(true);
 		} catch {
 			setCopied(false);
@@ -464,7 +464,7 @@ function RuleTableRow({
 							size="sm"
 							variant="ghost"
 							className="ml-auto h-6 px-2 text-3xs"
-							onClick={() => void copy()}
+							onClick={() => void copy(test.code)}
 						>
 							<ClipboardCopy className="mr-1 h-3 w-3" aria-hidden />
 							{copied ? t("tasks:docintel.rules.copied") : t("tasks:docintel.rules.copy")}

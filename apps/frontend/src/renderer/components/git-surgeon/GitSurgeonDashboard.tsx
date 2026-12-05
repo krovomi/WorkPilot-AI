@@ -114,14 +114,19 @@ export function GitSurgeonDashboard({
 }
 
 function ReportBody({ plan }: { readonly plan: SurgeryPlan }): React.ReactElement {
-	const { t } = useTranslation("gitSurgeon");
+	const { t, i18n } = useTranslation("gitSurgeon");
+	// Sizes in the app's language: "1.5 MB" in English, "1,5 Mo" in French.
+	const megabytes = (mb: number, digits: number) =>
+		t("sizeMb", {
+			mb: mb.toLocaleString(i18n.language, { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+		});
 	return (
 		<>
 			<Stats>
 				<Stat label={t("issues")} value={plan.issues.length} tone="violet" />
 				<Stat
 					label={t("savings")}
-					value={`${plan.estimatedSizeSavingsMb.toFixed(1)} MB`}
+					value={megabytes(plan.estimatedSizeSavingsMb, 1)}
 					tone="green"
 				/>
 				<Stat label={t("plannedActions")} value={plan.actions.length} />
@@ -137,11 +142,12 @@ function ReportBody({ plan }: { readonly plan: SurgeryPlan }): React.ReactElemen
 				<Section kicker={t("kickers.issues")} title={t("issuesTitle")} tone="violet">
 					<div className="grid gap-2.5">
 						{plan.issues.map((issue) => {
-							const tone = SEVERITY_TONES[issue.severity.toLowerCase()] ?? "amber";
+							const severity = issue.severity.toLowerCase();
+							const tone = SEVERITY_TONES[severity] ?? "amber";
 							return (
 								<Panel key={`${issue.commitSha}-${issue.filePath}`} rail tone={tone}>
 									<div className="wp-chips">
-										<Chip tone={tone}>{issue.severity}</Chip>
+										<Chip tone={tone}>{t(`severities.${severity}`, { defaultValue: issue.severity })}</Chip>
 										<Chip tone="muted" dot={false}>
 											{t(`issueTypes.${issue.issueType}`)}
 										</Chip>
@@ -151,7 +157,7 @@ function ReportBody({ plan }: { readonly plan: SurgeryPlan }): React.ReactElemen
 										<span className="font-mono">{issue.commitSha.slice(0, 8)}</span>
 										{issue.filePath && <span className="font-mono">{issue.filePath}</span>}
 										{issue.sizeBytes > 0 && (
-											<span>{(issue.sizeBytes / 1024 / 1024).toFixed(2)} MB</span>
+											<span>{megabytes(issue.sizeBytes / 1024 / 1024, 2)}</span>
 										)}
 									</div>
 								</Panel>
@@ -167,7 +173,7 @@ function ReportBody({ plan }: { readonly plan: SurgeryPlan }): React.ReactElemen
 						{plan.actions.map((action) => (
 							<Panel key={action.action} className="flex items-center gap-3 py-2.5">
 								<Chip tone="violet" dot={false}>
-									{action.action}
+									{t(`actionTypes.${action.action}`, { defaultValue: action.action })}
 								</Chip>
 								<span className="text-sm">{action.description}</span>
 							</Panel>
