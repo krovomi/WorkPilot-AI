@@ -603,6 +603,8 @@ def _path_values(
         # A card's PR capture: its position in the list and before / after.
         "index": "0",
         "side": "before",
+        # A tracker a card can be linked to (shared_features.tracker_links).
+        "tracker": "jira",
     }
 
 
