@@ -37,32 +37,28 @@ def test_a_folder_that_does_not_exist_is_refused_by_every_route(tmp_path: Path):
 
 def test_a_generation_is_captured_then_deleted(tmp_path: Path):
     project = str(tmp_path)
-    assert capture(CaptureRequest(project_path=project, label="v1", report=JUNIT))[
-        "success"
-    ]
-    assert delete("v1", project) == {"success": True, "deleted": True}
-    assert delete("v1", project) == {"success": True, "deleted": False}
-    assert list_generations(project)["generations"] == []
+    captured = capture(CaptureRequest(project_path=project, label="v1", report=JUNIT))
+    assert captured["success"]
+    first, second = delete("v1", project), delete("v1", project)
+    assert first == {"success": True, "deleted": True}
+    assert second == {"success": True, "deleted": False}
+    listed = list_generations(project)
+    assert listed["generations"] == []
 
 
 def test_a_label_that_does_not_hold_is_refused(tmp_path: Path):
     project = str(tmp_path)
     bad = "../escape"
-    assert (
-        capture(CaptureRequest(project_path=project, label=bad, report=JUNIT))[
-            "success"
-        ]
-        is False
+    captured = capture(CaptureRequest(project_path=project, label=bad, report=JUNIT))
+    compared = compare(
+        CompareRequest(
+            project_path=project, baseline_label="never-captured", report=JUNIT
+        )
     )
-    assert (
-        compare(
-            CompareRequest(
-                project_path=project, baseline_label="never-captured", report=JUNIT
-            )
-        )["success"]
-        is False
-    )
-    assert delete(bad, project)["success"] is False
+    deleted = delete(bad, project)
+    assert captured["success"] is False
+    assert compared["success"] is False
+    assert deleted["success"] is False
 
 
 def test_an_archive_that_breaks_is_reported_without_its_detail(

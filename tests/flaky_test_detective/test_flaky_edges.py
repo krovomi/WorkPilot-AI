@@ -122,7 +122,8 @@ def test_a_test_in_a_file_that_cannot_be_read_or_is_a_link_is_not_found(
         (tmp_path / "tests" / "test_b.py").symlink_to(tmp_path / "tests" / "test_a.py")
         files.append("tests/test_b.py")
     except (OSError, NotImplementedError):
-        pass
+        # No symbolic links here: the unreadable file is still checked.
+        files = ["tests/test_a.py"]
     read_text = Path.read_text
 
     def unreadable(self, *args, **kwargs):
