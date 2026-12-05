@@ -120,9 +120,9 @@ export function TaskLogsSearchBar({
 	};
 
 	const counter = regexError
-		? t("tasks:logs.search.invalidRegex", "Expression invalide")
+		? t("tasks:logs.search.invalidRegex")
 		: current >= 0
-			? t("tasks:logs.search.position", "{{current}}/{{total}}", {
+			? t("tasks:logs.search.position", {
 					current: current + 1,
 					total,
 				})
@@ -142,17 +142,17 @@ export function TaskLogsSearchBar({
 		{
 			flag: "caseSensitive",
 			icon: CaseSensitive,
-			label: t("tasks:logs.search.caseSensitive", "Respecter la casse (Alt+C)"),
+			label: t("tasks:logs.search.caseSensitive"),
 		},
 		{
 			flag: "wholeWord",
 			icon: WholeWord,
-			label: t("tasks:logs.search.wholeWord", "Mot entier (Alt+W)"),
+			label: t("tasks:logs.search.wholeWord"),
 		},
 		{
 			flag: "regex",
 			icon: Regex,
-			label: t("tasks:logs.search.regex", "Expression régulière (Alt+R)"),
+			label: t("tasks:logs.search.regex"),
 		},
 	];
 
@@ -167,14 +167,8 @@ export function TaskLogsSearchBar({
 						value={query}
 						onChange={(e) => onQueryChange(e.target.value)}
 						onKeyDown={onKeyDown}
-						placeholder={t(
-							"tasks:logs.search.placeholder",
-							"Rechercher dans les logs…",
-						)}
-						aria-label={t(
-							"tasks:logs.search.ariaLabel",
-							"Rechercher dans les logs",
-						)}
+						placeholder={t("tasks:logs.search.placeholder")}
+						aria-label={t("tasks:logs.search.ariaLabel")}
 						aria-invalid={regexError ? true : undefined}
 						title={regexError ?? undefined}
 						className={cn(
@@ -214,11 +208,8 @@ export function TaskLogsSearchBar({
 					type="button"
 					onClick={onPrevious}
 					disabled={!isActive || total === 0}
-					aria-label={t(
-						"tasks:logs.search.previous",
-						"Résultat précédent (Maj+Entrée)",
-					)}
-					title={t("tasks:logs.search.previous", "Résultat précédent (Maj+Entrée)")}
+					aria-label={t("tasks:logs.search.previous")}
+					title={t("tasks:logs.search.previous")}
 					className={ICON_BUTTON}
 				>
 					<ChevronUp className="h-4 w-4" />
@@ -227,8 +218,8 @@ export function TaskLogsSearchBar({
 					type="button"
 					onClick={onNext}
 					disabled={!isActive || total === 0}
-					aria-label={t("tasks:logs.search.next", "Résultat suivant (Entrée)")}
-					title={t("tasks:logs.search.next", "Résultat suivant (Entrée)")}
+					aria-label={t("tasks:logs.search.next")}
+					title={t("tasks:logs.search.next")}
 					className={ICON_BUTTON}
 				>
 					<ChevronDown className="h-4 w-4" />
@@ -237,8 +228,8 @@ export function TaskLogsSearchBar({
 					type="button"
 					onClick={() => setFiltersOpen((v) => !v)}
 					aria-expanded={filtersOpen}
-					aria-label={t("tasks:logs.search.filters", "Filtres")}
-					title={t("tasks:logs.search.filters", "Filtres")}
+					aria-label={t("tasks:logs.search.filters")}
+					title={t("tasks:logs.search.filters")}
 					className={cn(
 						ICON_BUTTON,
 						"relative",
@@ -256,8 +247,8 @@ export function TaskLogsSearchBar({
 					<button
 						type="button"
 						onClick={() => onQueryChange("")}
-						aria-label={t("tasks:logs.search.clear", "Effacer la recherche")}
-						title={t("tasks:logs.search.clear", "Effacer la recherche")}
+						aria-label={t("tasks:logs.search.clear")}
+						title={t("tasks:logs.search.clear")}
 						className={ICON_BUTTON}
 					>
 						<X className="h-3.5 w-3.5" />
@@ -267,7 +258,7 @@ export function TaskLogsSearchBar({
 
 			{filtersOpen && (
 				<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-2xs">
-					<FilterGroup label={t("tasks:logs.search.filterPhase", "Phase")}>
+					<FilterGroup label={t("tasks:logs.search.filterPhase")}>
 						{phases.map((phase) => (
 							<FilterChip
 								key={phase}
@@ -278,7 +269,7 @@ export function TaskLogsSearchBar({
 							</FilterChip>
 						))}
 					</FilterGroup>
-					<FilterGroup label={t("tasks:logs.search.filterKind", "Type")}>
+					<FilterGroup label={t("tasks:logs.search.filterKind")}>
 						{LOG_ENTRY_KINDS.map((kind) => (
 							<FilterChip
 								key={kind}
@@ -295,7 +286,7 @@ export function TaskLogsSearchBar({
 							onClick={onResetFilters}
 							className="ml-auto rounded px-1.5 py-0.5 text-muted-foreground underline-offset-2 transition-colors hover:text-foreground hover:underline"
 						>
-							{t("tasks:logs.search.resetFilters", "Réinitialiser")}
+							{t("tasks:logs.search.resetFilters")}
 						</button>
 					)}
 				</div>

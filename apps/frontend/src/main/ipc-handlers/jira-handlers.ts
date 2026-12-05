@@ -1,7 +1,6 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import type { BrowserWindow } from "electron";
-import { ipcMain } from "electron";
 import { IPC_CHANNELS, MASKED_SECRET_CHAR } from "../../shared/constants";
 import type {
 	ImageAttachment,
@@ -18,6 +17,7 @@ import { envWithoutCredentials } from "../utils/child-env";
 import { SECRET_FOR_NEW_ADDRESS, sameEndpoint } from "../utils/masked-secret";
 import { getEffectiveSourcePath } from "../updater/path-resolver";
 import { connectorsRoot } from "../utils/connectors-path";
+import { jiraIpcMain } from "./jira-ipc-guard";
 
 /** The shared connectors package, in the repository or in the installed app. */
 function connectorSrcPath(): string {
@@ -211,7 +211,7 @@ except Exception as e:
 		});
 	};
 
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_CHECK_CONNECTION,
 		async (_, projectId: string): Promise<IPCResult<JiraSyncStatus>> => {
 			const project = projectStore.getProject(projectId);
@@ -265,7 +265,7 @@ except Exception as e:
 		},
 	);
 
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ISSUES,
 		async (
 			_,
@@ -319,7 +319,7 @@ except Exception as e:
 	// the project backlog and is capped), this resolves any issue — including
 	// sub-tasks/custom types or issues outside the listed window — so the
 	// import search can find it by key.
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ISSUE,
 		async (
 			_,
@@ -370,7 +370,7 @@ except Exception as e:
 	// project's credentials so the renderer never holds the token. Returned as
 	// task attachments: TASK_CREATE writes them to attachments/, where the
 	// attachments preflight reads them before planning.
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_GET_ATTACHMENTS,
 		async (
 			_,
@@ -397,7 +397,7 @@ except Exception as e:
 		},
 	);
 
-	ipcMain.handle(
+	jiraIpcMain.handle(
 		IPC_CHANNELS.JIRA_TEST_CONNECTION,
 		async (
 			_,

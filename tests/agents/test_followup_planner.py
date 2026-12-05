@@ -308,3 +308,40 @@ async def test_a_hot_swap_marker_that_cannot_be_read_is_an_ordinary_end(
     await planner.run_followup_planner(project, spec, "test-model")
 
     assert len(prompts) == 1
+
+
+@pytest.mark.asyncio
+async def test_a_jev_assessment_is_added_to_the_prompt_as_advice(followup, monkeypatch):
+    from integrations.jev import adapters
+    from integrations.jev.models import JevAnswer, JevOutcome
+
+    async def assess(_run, _text):
+        return JevOutcome(
+            status="evaluated",
+            answers={"scope": JevAnswer(type="choice", value="small", confidence=0.8)},
+        )
+
+    monkeypatch.setattr(adapters, "assess_planning", assess)
+    project, spec, sessions, _ = followup
+    prompts = sessions(_plans(spec, "completed", "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+    assert prompts[0].endswith(
+        "Optional JEV assessment (advisory only; does not prove tests pass or "
+        "authorize approval):\n- scope: small; confidence: 0.8"
+    )
+
+
+@pytest.mark.asyncio
+async def test_without_a_task_log_the_reset_notice_is_printed(
+    followup, monkeypatch, capsys
+):
+    from context_mgmt.reset_limit import MAX_CONSECUTIVE_RESETS
+
+    monkeypatch.setattr(planner, "get_task_logger", lambda _spec: None)
+    project, spec, sessions, _ = followup
+    reset = ("context_reset", "", {"context_reset": True, "action": "clear"})
+    sessions(*[reset] * MAX_CONSECUTIVE_RESETS, _plans(spec, "completed", "pending"))
+
+    assert await planner.run_followup_planner(project, spec, "test-model") is True
+    assert "automatic compact/clear is off" in capsys.readouterr().out

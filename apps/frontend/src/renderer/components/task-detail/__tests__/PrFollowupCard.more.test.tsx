@@ -70,7 +70,7 @@ describe("PrFollowupCard", () => {
 	it("says the fix was pushed and how many threads went to the fixer, from the task's own PR link", async () => {
 		render(<PrFollowupCard task={task} />);
 		expect(await screen.findByText("Fix pushed: 01234567")).toBeInTheDocument();
-		expect(screen.getByText("2 review thread(s) given to the fixer")).toBeInTheDocument();
+		expect(screen.getByText("2 review threads given to the fixer")).toBeInTheDocument();
 		expect(screen.getByText("Following")).toBeInTheDocument();
 		// No reason of its own: the card says what it does.
 		expect(screen.getByText(/Keeps driving the pull request/)).toBeInTheDocument();

@@ -116,6 +116,42 @@ class TestPlanFile:
         assert plan["phases"][0]["subtasks"][0]["description"] == "CSV"
         assert plan["phases"][0]["name"] == "Phase 1"
 
+    @pytest.mark.parametrize(
+        "phases",
+        [
+            3,
+            "one phase",
+            [
+                3,
+                {"id": "2", "subtasks": "write the CSV"},
+                {"id": "3", "subtasks": [{"id": "3.1", "description": "CSV"}, 7]},
+            ],
+        ],
+    )
+    def test_phases_of_an_odd_shape_are_left_for_the_validator(self, spec_dir, phases):
+        """No crash: what cannot be renamed stays as written, the rest is fixed."""
+        (spec_dir / "implementation_plan.json").write_text(
+            json.dumps({"phases": phases}), encoding="utf-8"
+        )
+
+        assert auto_fix_plan(spec_dir) is True
+
+        plan = json.loads(
+            (spec_dir / "implementation_plan.json").read_text(encoding="utf-8")
+        )
+        assert plan["feature"] == "Unnamed Feature"
+        assert plan["workflow_type"] == "feature"
+        if isinstance(phases, list):
+            assert plan["phases"][0] == 3
+            assert plan["phases"][1]["subtasks"] == "write the CSV"
+            assert plan["phases"][1]["name"] == "Phase 2"
+            assert plan["phases"][2]["subtasks"] == [
+                {"id": "3.1", "description": "CSV", "status": "pending"},
+                7,
+            ]
+        else:
+            assert plan["phases"] == phases
+
 
 def test_an_editor_that_removes_its_file_returns_nothing(tmp_path, monkeypatch):
     script = tmp_path / "remove.py"

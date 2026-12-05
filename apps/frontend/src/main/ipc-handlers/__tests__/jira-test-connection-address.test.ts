@@ -60,12 +60,14 @@ describe("jira:testConnection and the stored token's instance", () => {
 	});
 
 	it("refuses another instance with the mask, and never runs the check", async () => {
-		for (const url of ["https://elsewhere.example.org", "", 42]) {
+		for (const url of ["https://elsewhere.example.org", ""]) {
 			await expect(test(url)).resolves.toEqual({
 				success: false,
 				error: "Enter the token again for the new address",
 			});
 		}
+		// Not an address at all: refused before the handler runs.
+		await expect(Promise.resolve().then(() => test(42))).rejects.toThrow("Invalid Jira arguments");
 		expect(state.spawn).not.toHaveBeenCalled();
 	});
 

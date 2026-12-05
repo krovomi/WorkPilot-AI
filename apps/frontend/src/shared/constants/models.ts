@@ -130,10 +130,14 @@ export function getContextWindowForModel(model: string | undefined): number {
 	return DEFAULT_CONTEXT_WINDOW;
 }
 
-/** Returns whether the selected provider supports extended thinking */
+/**
+ * Returns whether the selected provider supports extended thinking. Claude is
+ * named "anthropic" by the settings and "claude" by the backend: both count.
+ */
 export function providerSupportsThinking(provider: string): boolean {
 	return [
 		"anthropic",
+		"claude",
 		"openai",
 		"google",
 		"deepseek",

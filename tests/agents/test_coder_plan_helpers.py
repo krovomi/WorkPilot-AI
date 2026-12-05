@@ -472,3 +472,25 @@ def test_the_window_runs_the_phases_the_plan_touches_and_names_the_rest(
     )
     assert "api-review: passed" in out
     assert "api-review skipped" not in out
+
+
+def test_a_recovered_plan_that_is_still_invalid_returns_its_errors(
+    spec: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Recovery found a document, but no plan the validator accepts."""
+    _write(spec / "implementation_plan.json", '{"feature": "login"}')
+    recovered: list[Path] = []
+
+    def recover(spec_dir, project_dir, task_logger, response_text):
+        recovered.append(spec_dir)
+        return True
+
+    monkeypatch.setattr(coder, "_recover_implementation_plan", recover)
+
+    ok, errors = coder._validate_and_fix_implementation_plan(
+        spec, _project(spec), None, response_text="```json\n{}\n```"
+    )
+
+    assert recovered == [spec]
+    assert not ok
+    assert errors
