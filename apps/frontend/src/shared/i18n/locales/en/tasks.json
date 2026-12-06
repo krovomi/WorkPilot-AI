@@ -3647,6 +3647,44 @@
 			"daysOnly": "{{days}} d"
 		}
 	},
+	"timeRanges": {
+		"unit": {
+			"minutes": "{{value}} min",
+			"hours": "{{value}} h",
+			"days": "{{value}} d"
+		},
+		"span": {
+			"minutes": "{{low}}–{{high}} min",
+			"hours": "{{low}}–{{high}} h",
+			"days": "{{low}}–{{high}} d"
+		},
+		"spanMixed": "{{low}} – {{high}}",
+		"ruleLabel": "Agents alone {{agents}}, with AI help {{mix}}, without AI {{manual}}.",
+		"actualLabel": "The agents took {{actual}}.",
+		"scenario": {
+			"agents": "Agents alone",
+			"mix": "With AI help",
+			"manual": "Without AI"
+		},
+		"source": {
+			"measured": "measured on this project's tasks of the same kind",
+			"measured_project": "measured on this project's tasks",
+			"jira": "time logged in Jira",
+			"declared": "time declared by the team",
+			"scale": "your team's scale",
+			"factor": "AI-help factor applied to the scale",
+			"defaults": "starting values, no history yet"
+		},
+		"reliability": {
+			"high": "high reliability",
+			"medium": "medium reliability",
+			"low": "low reliability"
+		},
+		"tick15m": "15 min",
+		"tick1h": "1 h",
+		"tick1d": "1 d",
+		"tick1w": "1 wk"
+	},
 	"approvalTier": {
 		"cardBadge": "{{tier}} · {{outcome}}",
 		"tooltip": "Approval tier: {{outcome}}. Why: {{reasons}}",

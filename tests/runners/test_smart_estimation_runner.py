@@ -136,9 +136,9 @@ class TestSmartEstimationRunner:
     ):
         """No duration prediction ever leaves the runner.
 
-        The service still computes one for its own scoring, but the product
-        rule is to never give a duration, so the field is dropped at the source
-        rather than hidden in the UI.
+        The service still computes one for its own scoring, but a duration is
+        only ever shown as a sourced range (estimation_calibration/time_ranges),
+        so the single figure is dropped at the source rather than hidden in the UI.
         """
         mock_estimation_service.analyze_task_description.return_value.similar_tasks = [
             {"build_id": "b-1", "spec_name": "old task", "duration_hours": 4.2}
