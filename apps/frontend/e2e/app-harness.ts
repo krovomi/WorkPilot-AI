@@ -112,25 +112,28 @@ export async function launchIsolatedApp(
 			XDG_DATA_HOME: path.join(home, ".local", "share"),
 		},
 	});
-	const firstRenderMs = options.firstRenderMs ?? FIRST_RENDER_MS;
-	const page = await mainWindow(app, options.firstRenderMs ?? 30_000);
-	// The first Electron start on a fresh CI runner is cold (binary, caches):
-	// it once needed more than 60 s to render, where later starts take 2 s.
-	// `e2e/warm-up.ts` pays that start once, before the first spec.
-	await page.waitForFunction(
-		() => (document.getElementById("root")?.childElementCount ?? 0) > 0,
-		null,
-		{ timeout: firstRenderMs },
-	);
-	return {
-		app,
-		page,
-		root,
-		close: async () => {
-			await app.close();
-			rmSync(root, { recursive: true, force: true });
-		},
+	const close = async () => {
+		await app.close();
+		rmSync(root, { recursive: true, force: true });
 	};
+	const firstRenderMs = options.firstRenderMs ?? FIRST_RENDER_MS;
+	try {
+		const page = await mainWindow(app, options.firstRenderMs ?? 30_000);
+		// The first Electron start on a fresh CI runner is cold (binary, caches):
+		// it once needed more than 60 s to render, where later starts take 2 s.
+		// `e2e/warm-up.ts` pays that start once, before the first spec.
+		await page.waitForFunction(
+			() => (document.getElementById("root")?.childElementCount ?? 0) > 0,
+			null,
+			{ timeout: firstRenderMs },
+		);
+		return { app, page, root, close };
+	} catch (error) {
+		// An app that never rendered still runs, with its local backend on its
+		// fixed port: left open, the next launch would talk to it instead.
+		await close().catch(() => undefined);
+		throw error;
+	}
 }
 
 /** A git repository with one commit, as `Open existing project` expects. */
