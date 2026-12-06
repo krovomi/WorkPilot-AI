@@ -1,7 +1,9 @@
 /**
  * The Kanban's « Rapports » (Jira's agile reports): the active sprint's
  * burndown, the velocity of the closed sprints, the cumulative flow, the
- * cycle time, the weekly throughput and the ends that were not a success.
+ * cycle time, the weekly throughput and the ends that were not a success;
+ * with the task time ranges on, « Estimé contre réel » and « Temps gagné »
+ * (`TimeReports.tsx`).
  * Read from the project's cards and sprints, whatever the board's filters;
  * the figures come from `lib/kanban-reports.ts`.
  *
@@ -24,14 +26,18 @@ import {
 	throughput,
 	velocityBars,
 } from "../../../lib/kanban-reports";
+import { useTimeEstimates } from "../../../hooks/useTimeEstimates";
 import { useSprintStore } from "../../../stores/sprint-store";
 import { useTaskStore } from "../../../stores/task-store";
 import { Button } from "../../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../../ui/tabs";
 import { BarChart, FigureTable, LineChart, shortDay, StackedChart, type Tone } from "./ReportCharts";
+import { EstimatesReport, SavedReport } from "./TimeReports";
 
-const REPORTS = ["burndown", "velocity", "flow", "cycle", "throughput", "ends"] as const;
+const REPORTS = ["burndown", "velocity", "flow", "cycle", "throughput", "ends", "estimates", "saved"] as const;
+/** The tabs read from the time ranges, hidden while a project turns them off. */
+const TIME_REPORTS: ReadonlySet<Report> = new Set(["estimates", "saved"]);
 type Report = (typeof REPORTS)[number];
 
 const BAND_TONES: Record<FlowBand, Tone> = { todo: "muted", doing: "warning", review: "info", done: "success" };
@@ -223,6 +229,8 @@ function BoardReportsDialog({ onOpenChange }: { onOpenChange: (open: boolean) =>
 	const tasks = useTaskStore((s) => s.tasks);
 	const [now] = useState(() => Date.now());
 	const [report, setReport] = useState<Report>("burndown");
+	const timeOn = useTimeEstimates().settings.enabled;
+	const shown = REPORTS.filter((item) => timeOn || !TIME_REPORTS.has(item));
 	return (
 		<Dialog open onOpenChange={onOpenChange}>
 			<DialogContent className="sm:max-w-3xl">
@@ -231,8 +239,8 @@ function BoardReportsDialog({ onOpenChange }: { onOpenChange: (open: boolean) =>
 					<DialogDescription>{t("tasks:kanban.reports.description")}</DialogDescription>
 				</DialogHeader>
 				<Tabs value={report} onValueChange={(value) => setReport(value as Report)}>
-					<TabsList className="flex-wrap">
-						{REPORTS.map((item) => (
+					<TabsList className="h-auto flex-wrap">
+						{shown.map((item) => (
 							<TabsTrigger key={item} value={item}>
 								{t(`tasks:kanban.reports.tabs.${item}`)}
 							</TabsTrigger>
@@ -256,6 +264,16 @@ function BoardReportsDialog({ onOpenChange }: { onOpenChange: (open: boolean) =>
 					<TabsContent value="ends">
 						<EndsReport tasks={tasks} />
 					</TabsContent>
+					{timeOn && (
+						<>
+							<TabsContent value="estimates">
+								<EstimatesReport tasks={tasks} />
+							</TabsContent>
+							<TabsContent value="saved">
+								<SavedReport tasks={tasks} now={now} />
+							</TabsContent>
+						</>
+					)}
 				</Tabs>
 			</DialogContent>
 		</Dialog>

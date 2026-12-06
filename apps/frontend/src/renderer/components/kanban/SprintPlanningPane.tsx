@@ -55,6 +55,8 @@ export interface PlanningPaneProps {
 	renderChips?: (task: Task) => ReactNode;
 	/** Shown in place of the points of a card without any (« Estimate »). */
 	renderUnestimated?: (task: Task) => ReactNode;
+	/** Shown before a card's points in the time unit (its ranges on a small ruler, nothing without points). */
+	renderTime?: (task: Task) => ReactNode;
 	header?: ReactNode;
 	/** List items after the cards (the proposal's rows, « Proposer le sprint »). */
 	after?: ReactNode;
@@ -78,6 +80,7 @@ export function PlanningPane({
 	canEdit,
 	renderChips,
 	renderUnestimated,
+	renderTime,
 	header,
 	after,
 	footer,
@@ -198,6 +201,7 @@ export function PlanningPane({
 									{t(`tasks:form.classification.values.priority.${priority}`)}
 								</span>
 							)}
+							{renderTime?.(task)}
 							{points === 0 && renderUnestimated ? (
 								renderUnestimated(task)
 							) : (
