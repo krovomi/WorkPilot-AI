@@ -16,9 +16,8 @@ import { TIME_SCENARIOS, type CardTime, type ScenarioTime } from "./types";
 export function TimeSection({ time, hoursPerDay }: { time: CardTime | undefined; hoursPerDay: number }) {
 	const { t, i18n } = useTranslation();
 	const theme = useTheme();
-	const estimate = time?.estimate;
-	if (!estimate) return null;
-	const actual = time?.actualMinutes ?? null;
+	if (!time?.estimate) return null;
+	const { estimate, actualMinutes: actual } = time;
 	const duration = (minutes: number) => formatWorkDuration(minutes, hoursPerDay, t, i18n.language);
 	const basis = (scenario: ScenarioTime) => {
 		const source = t(`timeRanges.source.${scenario.source}`);
