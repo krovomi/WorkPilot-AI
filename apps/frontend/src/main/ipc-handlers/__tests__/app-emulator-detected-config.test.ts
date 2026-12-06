@@ -85,7 +85,20 @@ async function startUntilSpawned(config: unknown, count: number): Promise<void> 
 		await new Promise((resolve) => setImmediate(resolve));
 	}
 	appEmulatorService.stopServer();
-	await vi.advanceTimersByTimeAsync(1000);
+	// The port probe answers through real sockets: its refusal can arrive after
+	// one advance and schedule its retry on the fake clock. Keep the clock
+	// moving until the start has finished, or the start never returns.
+	let settled = false;
+	void result.finally(() => {
+		settled = true;
+	});
+	await vi.waitFor(
+		async () => {
+			await vi.advanceTimersByTimeAsync(1000);
+			if (!settled) throw new Error("the start has not finished yet");
+		},
+		{ timeout: 10_000, interval: 20 },
+	);
 	await result;
 }
 
