@@ -13,6 +13,7 @@ import type {
 	TaskChangesSnapshot,
 } from "../../../shared/types/task-changes";
 import {
+	type ChangesFeed,
 	type ChangesRead,
 	type ChangesSource,
 	TaskChangesService,
@@ -250,6 +251,72 @@ describe("TaskChangesService", () => {
 		service.unwatch("t1");
 		onPath?.(path.join(ROOT, "a.cs"));
 		await vi.advanceTimersByTimeAsync(500);
+		expect(world.reads).toBe(1);
+	});
+});
+
+describe("a source that pushes its reads (a server card)", () => {
+	function pushing() {
+		const made = makeWorld({ root: null });
+		let feed: ChangesFeed | null = null;
+		let stopped = 0;
+		const source: ChangesSource = {
+			...made.source,
+			kind: "server",
+			pollMs: 1000,
+			livePollMs: 20_000,
+			subscribe: (f) => {
+				feed = f;
+				return () => {
+					stopped++;
+				};
+			},
+		};
+		return { ...made, source, feed: () => feed as unknown as ChangesFeed, stopped: () => stopped };
+	}
+
+	it("applies a pushed read without asking the source", async () => {
+		const { world, service, source, pushed, feed } = pushing();
+		await service.watch("srv", source);
+		expect(world.reads).toBe(1);
+		feed().push({ files: [entry("a.cs"), entry("b.cs")], baseBranch: "main" });
+		await vi.advanceTimersByTimeAsync(0);
+		expect(world.reads).toBe(1);
+		expect(pushed.at(-1)?.files.map((f) => f.path)).toEqual(["a.cs", "b.cs"]);
+		expect(pushed.at(-1)?.lastChangedPath).toBe("b.cs");
+		feed().push(null);
+		await vi.advanceTimersByTimeAsync(0);
+		expect(pushed.at(-1)?.exists).toBe(false);
+		feed().push();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(world.reads).toBe(2);
+	});
+
+	it("polls slowly while the pushes flow, faster when they stop", async () => {
+		const { world, service, source, feed } = pushing();
+		await service.watch("srv", source);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(world.reads).toBe(2);
+		feed().live(true);
+		feed().live(true);
+		await vi.advanceTimersByTimeAsync(5000);
+		expect(world.reads).toBe(2);
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(world.reads).toBe(3);
+		feed().live(false);
+		await vi.advanceTimersByTimeAsync(1000);
+		expect(world.reads).toBe(4);
+	});
+
+	it("stops following with the last watcher, and ignores a late push", async () => {
+		const { world, service, source, feed, stopped } = pushing();
+		await service.watch("srv", source);
+		const late = feed();
+		service.unwatch("srv");
+		expect(stopped()).toBe(1);
+		late.push({ files: [], baseBranch: null });
+		late.live(true);
+		await vi.advanceTimersByTimeAsync(30_000);
 		expect(world.reads).toBe(1);
 	});
 });

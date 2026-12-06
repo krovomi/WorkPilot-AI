@@ -7,8 +7,10 @@
  *  - on a local disk, on file-system events (debounced), plus a slow
  *    heartbeat that catches what events do not show (a commit only moves
  *    `.git`, which is not watched);
- *  - on a share or across WSL, where events get lost, and for a server card
- *    or a task with no worktree yet, by polling.
+ *  - on a share or across WSL, where events get lost, and for a task with
+ *    no worktree yet, by polling;
+ *  - for a server card, on the reads the server pushes (`subscribe`), with
+ *    a slow safety poll while its stream is up and a faster one otherwise.
  * A read is pushed (`updated`) only when the list changed, with the file the
  * agent touched last so the panel can follow it. Reads never overlap: a
  * change during a read schedules exactly one more.
@@ -31,6 +33,14 @@ export interface ChangesRead {
 	baseBranch: string | null;
 }
 
+/** What a source that pushes its reads (a server card) tells its session. */
+export interface ChangesFeed {
+	/** A new read (null: no workspace yet), or, without one, "read now". */
+	push(read?: ChangesRead | null): void;
+	/** Whether the pushes flow: the session polls slowly while they do. */
+	live(on: boolean): void;
+}
+
 export interface ChangesSource {
 	kind: TaskChangesSnapshot["source"];
 	/** Folder whose events trigger a read; null to poll only. */
@@ -39,6 +49,10 @@ export interface ChangesSource {
 	read(): Promise<ChangesRead | null>;
 	/** Polling period of this source, when it is polled (a server is asked less often). */
 	pollMs?: number;
+	/** Polling period while the source's pushes flow (its safety read). */
+	livePollMs?: number;
+	/** Follow the source's pushes; returns the way to stop. */
+	subscribe?(feed: ChangesFeed): () => void;
 }
 
 export interface WatcherHandle {
@@ -78,6 +92,11 @@ interface Session {
 	candidate: string | null;
 	last: TaskChangesSnapshot | null;
 	closed: boolean;
+	/** The source's pushes flow. */
+	live: boolean;
+	/** A read the source pushed, applied by the next read in turn. */
+	pushed: ChangesRead | null | undefined;
+	unsubscribe: (() => void) | null;
 }
 
 function fingerprint(snapshot: TaskChangesSnapshot): string {
@@ -128,10 +147,14 @@ export class TaskChangesService extends EventEmitter {
 				candidate: null,
 				last: null,
 				closed: false,
+				live: false,
+				pushed: undefined,
+				unsubscribe: null,
 			};
 			this.sessions.set(taskId, session);
 			this.evictOldest();
 			this.arm(session);
+			this.subscribe(session);
 		}
 		await this.refresh(session);
 		return session.last ?? this.emptySnapshot(session);
@@ -170,6 +193,9 @@ export class TaskChangesService extends EventEmitter {
 		session.closed = true;
 		this.sessions.delete(session.taskId);
 		this.stopWatching(session);
+		const unsubscribe = session.unsubscribe;
+		session.unsubscribe = null;
+		unsubscribe?.();
 		if (session.debounce) clearTimeout(session.debounce);
 		session.debounce = null;
 	}
@@ -204,12 +230,29 @@ export class TaskChangesService extends EventEmitter {
 				session.watcher = null;
 			}
 		}
-		const period = watched
-			? this.options.heartbeatMs
-			: (session.source.pollMs ?? this.options.pollMs);
+		const livePoll = session.live ? session.source.livePollMs : undefined;
+		const polled = livePoll ?? session.source.pollMs ?? this.options.pollMs;
+		const period = watched ? this.options.heartbeatMs : polled;
 		session.timer = setInterval(() => {
 			void this.refresh(session);
 		}, period);
+	}
+
+	/** A source that pushes its reads: each push is read in turn. */
+	private subscribe(session: Session): void {
+		if (!session.source.subscribe) return;
+		session.unsubscribe = session.source.subscribe({
+			push: (read) => {
+				if (session.closed) return;
+				if (read !== undefined) session.pushed = read;
+				void this.refresh(session);
+			},
+			live: (on) => {
+				if (session.closed || session.live === on) return;
+				session.live = on;
+				this.arm(session);
+			},
+		});
 	}
 
 	private onEvent(session: Session, absolute: string): void {
@@ -257,7 +300,10 @@ export class TaskChangesService extends EventEmitter {
 	private async readOnce(session: Session): Promise<void> {
 		let next: TaskChangesSnapshot;
 		try {
-			const read = await session.source.read();
+			const pushed = session.pushed;
+			session.pushed = undefined;
+			const read =
+				pushed === undefined ? await session.source.read() : pushed;
 			if (read === null) {
 				next = this.emptySnapshot(session);
 			} else {
