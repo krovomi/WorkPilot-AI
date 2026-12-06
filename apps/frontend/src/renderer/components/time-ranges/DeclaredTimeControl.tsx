@@ -136,7 +136,7 @@ export function DeclaredTimeControl({ task }: { readonly task: Task }) {
 					);
 				})}
 			</div>
-			<p className="flex items-start gap-1.5 text-[11px] text-muted-foreground">
+			<p className="flex items-start gap-1.5 text-2xs text-muted-foreground">
 				<ShieldCheck className="mt-px size-3 shrink-0" aria-hidden />
 				{t(`${base}.privacy`)}
 			</p>

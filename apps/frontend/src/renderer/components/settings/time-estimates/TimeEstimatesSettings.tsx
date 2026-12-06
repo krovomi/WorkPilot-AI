@@ -181,7 +181,7 @@ export function TimeEstimatesSettings({
 						onValue={(value) => update({ mixFactor: [Math.min(value, resolved.mixFactor[0]), value] })}
 					/>
 				</div>
-				<p className="text-[11px] text-muted-foreground">{t(`${BASE}.mix.why`)}</p>
+				<p className="text-2xs text-muted-foreground">{t(`${BASE}.mix.why`)}</p>
 			</SettingsGroup>
 
 			<SettingsGroup title={t(`${BASE}.work.title`)} description={t(`${BASE}.work.help`)}>

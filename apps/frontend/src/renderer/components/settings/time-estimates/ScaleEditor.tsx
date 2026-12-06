@@ -88,8 +88,8 @@ export function ScaleEditor({
 		<div className="space-y-3">
 			<div className="grid grid-cols-[3.5rem_auto_1fr] items-center gap-x-3 gap-y-2">
 				<span />
-				<span className="text-[11px] text-muted-foreground">{t(`${base}.hoursHeader`)}</span>
-				<div className="relative h-4 text-[10px] text-muted-foreground" aria-hidden>
+				<span className="text-2xs text-muted-foreground">{t(`${base}.hoursHeader`)}</span>
+				<div className="relative h-4 text-3xs text-muted-foreground" aria-hidden>
 					{RULE_TICKS.map((tick) => (
 						<span key={tick.key} className="absolute -translate-x-1/2" style={{ left: `${rulePosition(tick.minutes)}%` }}>
 							{t(`tasks:timeRanges.${tick.key}`)}
@@ -115,7 +115,7 @@ export function ScaleEditor({
 										className="h-7 w-16 px-2 text-xs tabular-nums"
 									/>
 								))}
-								<span className="text-[11px] text-muted-foreground">{t(`${base}.unit`)}</span>
+								<span className="text-2xs text-muted-foreground">{t(`${base}.unit`)}</span>
 							</div>
 							<div className="relative h-2.5 rounded-full bg-muted">
 								<Span pair={scale[index]} className={SCENARIO_COLOR.manual} />
@@ -174,7 +174,7 @@ export function ScaleEditor({
 					</span>
 				)}
 			</div>
-			<p className="text-[11px] text-muted-foreground">{t(`${base}.refineData`)}</p>
+			<p className="text-2xs text-muted-foreground">{t(`${base}.refineData`)}</p>
 		</div>
 	);
 }
