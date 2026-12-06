@@ -31,7 +31,8 @@ Demandé le 22 novembre 2026 (« les mêmes options que les Kanbans de Jira »),
   l'historique des statuts. Rien ne sort de la machine.
 - **Le projet entier, pas les filtres du tableau** : comme les rapports de Jira, un filtre ne
   change pas la vélocité de l'équipe.
-- **Mesuré, jamais estimé** (règle « aucune estimation de durée ») : le temps de cycle dit combien
+- **Mesuré, jamais estimé** (une durée ne s'estime qu'en fourchette sourcée :
+  [task-time-ranges.md](task-time-ranges.md)) : le temps de cycle dit combien
   de temps les tâches finies ont pris ; aucun rapport ne prédit une date de fin. Les points restent
   le score de l'estimation intelligente.
 - **Les tâches d'avant l'historique** : une tâche terminée sans historique compte à sa dernière

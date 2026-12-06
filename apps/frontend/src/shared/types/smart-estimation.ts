@@ -6,8 +6,9 @@
  *
  * No duration field appears here on purpose. `smart_estimation_service`
  * computes one for its own scoring, but `smart_estimation_runner` strips it
- * before emitting: the product rule is to never give a duration prediction,
- * and a field that never crosses the boundary cannot leak into the UI later.
+ * before emitting: a duration is only shown as a sourced range, calibrated on
+ * the project's measured agent time (`shared/utils/time-ranges.ts`), and a
+ * field that never crosses the boundary cannot leak into the UI later.
  */
 
 /** One historical build the estimator considered comparable. */

@@ -105,6 +105,11 @@ export interface ProjectSettings {
 	 * (`ai-account-pins.ts`); a card's own pin wins. Absent = default account.
 	 */
 	aiAccounts?: import("./ai-accounts").AiAccountPins;
+	/**
+	 * Time ranges of this project's cards (agents, mix, manual): the team's
+	 * scale and factors, all optional (`shared/utils/time-ranges.ts`).
+	 */
+	timeEstimates?: import("./time-ranges").TimeEstimateSettings;
 }
 
 /** The kinds of task the automatic split measures (the others stay whole). */

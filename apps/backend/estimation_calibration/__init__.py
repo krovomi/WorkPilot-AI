@@ -4,7 +4,8 @@ A per-repository record of what each merged spec was estimated to need
 against what it actually used (cost, tokens, QA iterations, files changed),
 and the correction factors learned from it. No model call: a median of
 ratios with outliers excluded, so every provider feeds the same dataset.
-No duration is estimated or recorded anywhere (product rule).
+The calibration records no duration: time ranges are estimated apart, from
+the agents' measured time (time_ranges.py, docs/architecture/task-time-ranges.md).
 
 See docs/architecture/smart-estimation.md.
 """
