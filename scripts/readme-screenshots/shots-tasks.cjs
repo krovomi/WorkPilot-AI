@@ -59,24 +59,36 @@ function liveChanges() {
 		file("src/checkout/Payment.tsx", "added", 87, 0, true),
 		file("src/checkout/stripe.ts", "modified", 12, 3, true),
 	];
-	const snapshot = {
+	// Three successive reads: the agent writes stripe.ts, then Payment.tsx;
+	// the activity rail tells the difference between two reads.
+	const read = (list, last, secondsAgo) => ({
 		taskId,
 		exists: true,
-		files,
-		additions: files.reduce((n, f) => n + f.additions, 0),
-		deletions: files.reduce((n, f) => n + f.deletions, 0),
+		files: list,
+		additions: list.reduce((n, f) => n + f.additions, 0),
+		deletions: list.reduce((n, f) => n + f.deletions, 0),
 		baseBranch: "develop",
-		lastChangedPath: "src/checkout/Payment.tsx",
-		updatedAt: new Date().toISOString(),
+		lastChangedPath: last,
+		updatedAt: new Date(Date.now() - secondsAgo * 1000).toISOString(),
 		source: "worktree",
-	};
+	});
+	const committed = files.filter((f) => !f.uncommitted);
+	const reads = [
+		read(committed, "src/checkout/CheckoutPage.tsx", 60),
+		read([...committed, files[6]], "src/checkout/stripe.ts", 30),
+		read(files, "src/checkout/Payment.tsx", 0),
+	];
 	o.watchTaskChanges = async (id) =>
 		id === taskId
-			? { success: true, data: snapshot }
+			? { success: true, data: reads[0] }
 			: {
 					success: true,
-					data: { ...snapshot, taskId: id, exists: false, files: [], additions: 0, deletions: 0, lastChangedPath: null },
+					data: { ...reads[0], taskId: id, exists: false, files: [], additions: 0, deletions: 0, lastChangedPath: null },
 				};
+	o.onTaskChangesUpdated = (callback) => {
+		window.__DEMO_CHANGES_PUSH__ = (i) => callback({ ...reads[i], updatedAt: new Date().toISOString() });
+		return () => {};
+	};
 	o.getWorktreeStatus = async (id) => ({
 		success: true,
 		data:
@@ -232,7 +244,11 @@ function shots() {
 	return {
 		// « Changes »: the files of the future PR by subtask, the file the agent writes open.
 		"task-changes": async (page) => {
-			await openTaskTab(page, /^Changes/);
+			await openTaskTab(page, /Changes/);
+			for (const i of [1, 2]) {
+				await page.evaluate((n) => window.__DEMO_CHANGES_PUSH__?.(n), i);
+				await page.waitForTimeout(900);
+			}
 			await page.getByText("Payment.tsx").first().click();
 			await page.waitForTimeout(1500);
 		},
