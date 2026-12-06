@@ -22,6 +22,7 @@ const { chromium } = require(
 );
 
 const trackerShots = require("./shots-trackers.cjs");
+const taskShots = require("./shots-tasks.cjs");
 
 const OUT =
 	process.env.OUT || path.join(REPO, ".github", "assets", "screenshots");
@@ -245,6 +246,7 @@ const INIT = {
 	"interrupted-cards": interruptedBoard,
 	"interrupted-tasks": interruptedBoard,
 	...trackerShots.INIT,
+	...taskShots.INIT,
 };
 
 const SHOTS = {
@@ -357,6 +359,8 @@ const SHOTS = {
 	},
 	// Jira, linked tickets, « Right now », Scheduling (shots-trackers.cjs).
 	...trackerShots.shots({ openSettingsSection: (page, label) => openSettingsSection(page, label) }),
+	// The task panel's « Changes » and « Working docs » tabs (shots-tasks.cjs).
+	...taskShots.shots(),
 };
 
 /** Opens the planning view of Sprint 13 from the « Sprints » menu. */

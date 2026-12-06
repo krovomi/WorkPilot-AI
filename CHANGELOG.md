@@ -14,6 +14,69 @@ Changes not released yet are not written here: each PR adds a fragment to
 folds them into a new section at release time (`python scripts/changelog.py preview`
 shows the next notes). Two open PRs no longer edit the same lines.
 
+## 1.8.0 - Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol »
+
+Un nouvel onglet Changements montre en direct, pendant que l'agent écrit, les fichiers qui composeront la
+pull request d'une tâche, rangés par sous-tâche, par dossier ou en graphe, avec le diff du fichier en cours
+d'écriture ; l'ancien onglet Fichiers devient Documents de travail et montre tout ce que l'agent a préparé.
+Chaque tâche estimée reçoit trois fourchettes de temps sourcées (agents seuls, avec l'aide de l'IA, sans
+IA), additionnées dans la planification du sprint et comparées au temps réel dans les rapports, sur le
+bureau, le serveur d'équipe et le téléphone. « Tout mettre à jour » met à jour toutes les CLI d'agents en
+même temps, et WorkPilot prend sa nouvelle identité visuelle « Plan de vol ».
+
+### ✨ Nouveautés
+
+- **Nouvelle identité visuelle « Plan de vol »** : nouvelle icône de l'app sur Windows, macOS et Linux (lisible jusqu'à 16 px), fond de la fenêtre d'installation macOS, et le symbole en tête du menu prend la couleur du thème actif.
+- **Nouvelle icône de l'app mobile sur iOS et Android** : le « W » en quatre jambages de l'identité
+  « Plan de vol », sur fond sombre `#0E1014`, avec l'icône adaptative et l'icône monochrome
+  (icônes à thème d'Android 13+) ; les notifications Android prennent l'accent jaune `#EAF26C`.
+- **Le logo « Plan de vol » en tête des e-mails du serveur d'équipe** : l'invitation, la
+  réinitialisation du mot de passe et le rapport d'usage affichent le nouveau logo à la place du
+  titre texte. L'image voyage dans le message (pièce intégrée) : aucune image n'est chargée depuis
+  Internet à l'ouverture de l'e-mail.
+- **« Tout mettre à jour » lance toutes les mises à jour des CLI en même temps** au lieu de l'une après l'autre : chaque ligne du panneau « Outils CLI » affiche sa propre mise à jour en cours, le bouton compte celles qui sont terminées (« Mise à jour… 1/3 ») et un échec n'arrête pas les autres. Seules les mises à jour par pnpm ou Homebrew, qui partagent un état pour tous les paquets globaux, attendent leur tour entre elles ; npm et les outils de mise à jour propres à chaque CLI tournent côte à côte.
+- **Tout le panneau de tâche mène à « Changements »** : la carte « En ce moment » montre en direct le
+  nombre de fichiers modifiés et le dernier écrit (un clic l'ouvre), un clic sur une sous-tâche
+  ouvre Changements filtré sur ses fichiers (ou directement sur l'un d'eux), et la carte de revue a
+  un bouton « Changements ». L'onglet « Graphe des modifications » disparaît : le graphe est une
+  vue de Changements.
+- **Changements en direct en mode serveur et sur le téléphone** : pendant qu'un agent travaille sur
+  une carte du serveur, le serveur pousse à chaque modification la liste des fichiers de la future
+  PR (fichiers en cours d'écriture compris) au bureau et à l'app mobile, au lieu d'être relu toutes
+  les 4 secondes ; l'écran de la carte au téléphone marque le fichier qui vient de changer et ouvre
+  le diff de n'importe quel fichier, même pas encore commité.
+- **Nouvel onglet « Changements » dans le détail de tâche** (« Changes » en anglais) : les fichiers qui composeront la future PR, mis à jour en direct pendant que l'agent écrit, quel que soit le langage du projet ou le provider IA. Ils se rangent par sous-tâche, par dossier ou en graphe ; le diff du fichier ouvert se relit tout seul, et « Suivre l'agent » ouvre le fichier qu'il est en train d'écrire. Un fil d'activité dit ce qui vient de changer (fichier créé, modifié, supprimé, sous-tâche terminée). Avant le premier fichier, l'onglet renvoie vers les Documents de travail ; à la revue, un bouton mène à la revue ; une fois la branche fusionnée, il montre les fichiers enregistrés par les sous-tâches. La section « Créés ou modifiés par la tâche » quitte les Documents de travail pour cet onglet.
+- **Règle des temps sur les cartes** : chaque carte estimée montre sous son titre une petite règle (de 5 min à 3 semaines) avec trois fourchettes, agents seuls, une personne aidée de l'IA et une personne sans IA. Pendant le run, un point montre le temps des agents jusqu'ici ; une fois la tâche finie, un trait montre leur temps réel et une pastille dit s'il tombe dans la fourchette. Le survol détaille la source et la fiabilité de chaque fourchette, la carte « Temps estimé » du détail montre le réel et le temps gagné, la liste a une colonne « Temps estimé » et la frise l'ajoute à l'infobulle de chaque barre.
+- **Fourchettes de temps des tâches (moteur)** : chaque carte estimée peut maintenant recevoir trois fourchettes de temps, agents seuls, une personne aidée de l'IA et une personne sans IA, avec leur source et leur fiabilité. Elles sont calibrées sans modèle sur le temps réellement passé par les agents du projet, et les points restent l'unité du sprint. L'affichage sur les cartes, le détail, la planification et les rapports arrive dans les lots suivants.
+- **Fourchettes de temps : les sources humaines** : le temps passé noté sur les tickets Jira importés nourrit maintenant la fourchette « sans IA ». Une nouvelle page **Paramètres › Projet › Temps estimés** montre d'où vient chaque fourchette, permet de régler le barème de l'équipe (et de le faire **affiner par l'IA**, quel que soit le fournisseur), le facteur d'aide de l'IA, la relecture et la journée de travail. Sur une tâche finie, une personne peut, si le projet l'autorise, **déclarer le temps passé** : une tranche, avec ou sans l'aide de l'IA, sans son nom. Désactivé par défaut ; en mode serveur, seul un administrateur l'ouvre pour l'organisation (les membres en sont informés), et le refermer efface les temps déclarés.
+- **Temps estimés sur le téléphone** : en mode serveur, l'app mobile montre la règle des temps sous chaque carte estimée du tableau, et une section « Temps estimé » sur la carte (chaque fourchette avec sa source et sa fiabilité, le temps réel des agents et le temps gagné). Le serveur les calcule comme le bureau, sans modèle, à partir du seul temps des agents. Le total « avec l'aide de l'IA » d'un sprint n'apparaît plus jamais plus lent que « sans IA ».
+- **Temps dans la planification du sprint et les rapports** : un bouton « Points / Temps » dans la planification montre ce que représente le sprint avec les agents seuls, avec l'aide de l'IA et sans IA, le temps gagné prévu, les tâches non estimées, la fourchette de chaque carte et si les fourchettes tiennent sur les dernières tâches finies. Le bandeau du sprint donne le temps qui reste, et les Rapports gagnent « Estimé contre réel » et « Temps gagné ». Les points restent l'unité du sprint.
+- **L'onglet « Fichiers » du détail de tâche devient « Documents de travail »** (« Working docs » en anglais). Il montre tout ce que l'agent a préparé pour faire la tâche, avec des noms clairs et une courte description : la demande, la spécification, le plan, le contexte du code, la complexité, les rapports de QA, ainsi que tous les autres fichiers générés pour Claude ou un autre provider (Markdown, JSON, texte, sous-dossiers compris). Ils sont rangés en « Ce que la tâche doit faire », « Comment l'agent s'y prend » et « Rapports et autres fichiers ». Le plan se lit en phases et sous-tâches avec leur état, la demande par rubrique, le Markdown mis en forme, et le texte brut reste à un clic (bascule Lisible / Brut). Un fichier qui n'est pas du texte ou qui est trop gros est nommé sans aperçu.
+
+### 🐛 Corrections
+
+- **Fourchettes de temps** : le scénario « sans IA » est dessiné en orange au lieu d'ambre, une teinte que l'app réserve aux avertissements.
+- **Tickets liés (mode serveur)** : quand le commentaire sur le ticket n'a pas pu être écrit ou retiré, la réponse nomme toujours un code connu que l'écran sait traduire.
+
+### 🛠️ Qualité
+
+- **Moteur des changements en direct d'une tâche** : l'application suit le worktree d'une tâche et
+  remonte, fichier par fichier, ce qui composera la future PR (ajouts, suppressions, renommages,
+  fichiers non encore commités), groupé par sous-tâche. Base du futur onglet « Changements » ;
+  fonctionne en local (y compris WSL et chemins réseau, par relevé périodique) et en mode serveur.
+
+### 🧪 Filets de test
+
+- **CI plus stable** : le test qui surveille les fichiers de coûts réécrit le fichier jusqu'à ce que le changement soit annoncé (macOS peut manquer une écriture faite juste après le début de la surveillance), et les tests E2E démarrent l'app une première fois avant le premier test, pour que son démarrage à froid ne compte contre aucun test. Le test de démarrage de l'App Emulator fait avancer son horloge simulée jusqu'à la fin du démarrage, même quand la réponse de la vérification du port arrive en retard, et le test de l'installation d'Ollama ouvre une connexion neuve à chaque requête au lieu de réutiliser une connexion déjà fermée par le test précédent.
+
+### 📚 Documentation
+
+- **Le README et le wiki portent l'identité « Plan de vol »** : une bannière claire ou sombre selon le thème de GitHub, en anglais et en français, en tête des deux README et de l'accueil du wiki ; [`docs/brand.md`](docs/brand.md) entre dans l'index de la documentation.
+- **Règle des temps** : README EN/FR, FEATURES et wiki décrivent les trois fourchettes de temps (agents seuls, avec l'aide de l'IA, sans IA), le sprint en temps et « Estimé contre réel », avec de nouvelles captures. Sur le téléphone, la notice de ce que mesure le serveur dit quand l'équipe peut déclarer son temps, et le serveur ne lit plus un temps déclaré quand la déclaration est coupée.
+- **Changements et Documents de travail** : README EN/FR, FEATURES et wiki décrivent les deux onglets et « Tout mettre à jour » des CLI, avec deux nouvelles captures (claire et sombre) ; les captures du README sont refaites avec le nouveau logo et la règle des temps sur les cartes.
+
+---
+
 ## 1.7.0 - Jira de bout en bout, des tâches liées aux tickets, Azure OpenAI et des tâches planifiées
 
 Jira Cloud et Data Center se branchent une fois par compte et chaque projet choisit le sien : la recherche

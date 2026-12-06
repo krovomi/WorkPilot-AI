@@ -68,8 +68,8 @@ barre de phase des Logs affiche déjà (sous-tâche en cours, sinon dernier
 message traduit), les sous-tâches terminées, et mène aux onglets Logs et
 Sous-tâches (où l'on écrit à l'agent).
 
-Les autres onglets du panneau (Sous-tâches, Logs, Documents de travail, Graphe, Visual
-proof, Émulateur, Mobile, Vérification, Delta d'architecture) sont des vues
+Les autres onglets du panneau (Sous-tâches, Logs, Changements, Documents de travail,
+Captures, Émulateur, Mobile, Vérification, Delta d'architecture) sont des vues
 pleine hauteur, pas des cartes : ils restent des onglets du panneau.
 
 L'onglet **Documents de travail** (ex-« Fichiers », EN « Working docs » ;

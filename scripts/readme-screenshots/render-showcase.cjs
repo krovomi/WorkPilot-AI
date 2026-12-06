@@ -343,6 +343,10 @@ const FRAME_TITLES = {
 	scheduler: "WorkPilot AI — Scheduled tasks",
 	"scheduler-light": "WorkPilot AI — Scheduled tasks",
 	"menu-customize": "WorkPilot AI — Customize the menu",
+	"task-changes": "WorkPilot AI — Task, changes",
+	"task-changes-light": "WorkPilot AI — Task, changes",
+	"working-docs": "WorkPilot AI — Task, working docs",
+	"working-docs-light": "WorkPilot AI — Task, working docs",
 };
 
 async function shoot(browser, html, file, scale) {
