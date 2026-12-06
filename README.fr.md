@@ -1,4 +1,11 @@
-# WorkPilot AI
+<h1 align="center">
+<a href=".github/assets/brand/png/readme-banner-fr-light.png">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/png/readme-banner-fr-dark.png">
+  <img alt="WorkPilot AI. Décrivez-la. Les agents IA planifient, codent, testent et ouvrent la PR. Toutes les stacks, tous les fournisseurs IA, sur votre machine." src=".github/assets/brand/png/readme-banner-fr-light.png" width="100%">
+</picture>
+</a>
+</h1>
 
 [English](README.md) · **Français**
 
