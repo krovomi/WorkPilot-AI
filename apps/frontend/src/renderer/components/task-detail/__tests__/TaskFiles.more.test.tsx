@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 /**
- * L'onglet Fichiers, au-delà du cas nominal : lectures qui échouent, diff
+ * L'onglet Documents de travail (ex-Fichiers), au-delà du cas nominal : lectures qui échouent, diff
  * affiché à la place du texte, JSON mis en forme, navigation au clavier,
  * ouverture dans l'IDE, et les réponses qui arrivent après un autre choix.
  */
@@ -83,20 +83,30 @@ afterEach(() => {
 });
 
 describe("TaskFiles listing", () => {
-	it("shows its folder under a nested file, and the spec folder sorted spec.md first", async () => {
-		api.listDirectory.mockResolvedValue({
+	it("shows its folder under a nested file, and the spec folder by group, known documents first", async () => {
+		api.listDirectory.mockImplementation(async (dir: string) => ({
 			success: true,
-			data: [
-				{ name: "b.json", path: `${SPECS}/b.json`, isDirectory: false },
-				{ name: "memory", path: `${SPECS}/memory`, isDirectory: true },
-				{ name: "a.md", path: `${SPECS}/a.md`, isDirectory: false },
-				{ name: "spec.md", path: `${SPECS}/spec.md`, isDirectory: false },
-			],
-		});
+			data:
+				dir === SPECS
+					? [
+							{ name: "memory", path: `${SPECS}/memory`, isDirectory: true },
+							{ name: "b.json", path: `${SPECS}/b.json`, isDirectory: false },
+							{ name: "a.md", path: `${SPECS}/a.md`, isDirectory: false },
+							{ name: "spec.md", path: `${SPECS}/spec.md`, isDirectory: false },
+						]
+					: [{ name: "notes.md", path: `${dir}/notes.md`, isDirectory: false }],
+		}));
 		renderFiles(makeTask({ specsPath: SPECS }));
 
-		const names = (await screen.findAllByRole("option")).map((o) => o.getAttribute("title"));
-		expect(names).toEqual(["src/app/main.ts", "spec.md", "a.md", "b.json"]);
+		await screen.findByRole("option", { name: /memory\/notes\.md/ });
+		const names = screen.getAllByRole("option").map((o) => o.getAttribute("title"));
+		expect(names).toEqual([
+			"src/app/main.ts",
+			"spec.md",
+			"a.md",
+			"b.json",
+			"memory/notes.md",
+		]);
 		expect(screen.getByText("src/app")).toBeInTheDocument();
 	});
 
@@ -113,7 +123,9 @@ describe("TaskFiles listing", () => {
 		expect(
 			await screen.findByText("The task created or changed no files"),
 		).toBeInTheDocument();
-		expect(screen.getByText("No files found")).toBeInTheDocument();
+		expect(
+			screen.getByText("The task has no working documents yet"),
+		).toBeInTheDocument();
 		expect(screen.getByText("Select a file to view its contents")).toBeInTheDocument();
 	});
 
@@ -215,6 +227,8 @@ describe("TaskFiles content", () => {
 		withDiff([]);
 		renderFiles(makeTask({ specsPath: SPECS }));
 
+		// Readable first, the raw JSON one click away.
+		fireEvent.click(await screen.findByRole("button", { name: "Raw" }));
 		await waitFor(() =>
 			expect(document.querySelector("pre")?.textContent).toBe(
 				'{\n  "phases": [\n    1\n  ]\n}',
