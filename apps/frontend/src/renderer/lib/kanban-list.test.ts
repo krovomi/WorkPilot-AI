@@ -75,6 +75,13 @@ describe("sortRows", () => {
 		expect(by("updated")).toEqual(["c", "d", "a", "b"]);
 	});
 
+	it("sorts by the agents' estimated time, and without an estimate puts every row last", () => {
+		const medians: Record<string, number> = { c: 40, d: 90 };
+		const agentsMedian = (task: Task) => medians[task.id] ?? null;
+		expect(ids(sortRows(rows, { field: "time", direction: "desc" }, { ...context, agentsMedian }))).toEqual(["d", "c", "a", "b"]);
+		expect(by("time")).toEqual(["a", "b", "c", "d"]);
+	});
+
 	it("puts the rows without the value last, in either direction", () => {
 		expect(by("area", "desc")).toEqual(["a", "c", "b", "d"]);
 		expect(by("priority")).toEqual(["a", "b", "c", "d"]);

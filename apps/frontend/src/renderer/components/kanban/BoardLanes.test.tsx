@@ -205,6 +205,8 @@ describe("BoardLanes as a list", () => {
 			"Sprint 12",
 			"web",
 			"3",
+			// The agents' range from WorkPilot's starting values (3 points).
+			"10–45 min",
 			expect.stringMatching(/2026/),
 		]);
 		expect(within(beta).getByLabelText("Blocked")).toBeInTheDocument();
@@ -216,6 +218,7 @@ describe("BoardLanes as a list", () => {
 			"Done",
 			"—",
 			"Unknown sprint",
+			"—",
 			"—",
 			"—",
 			"—",
@@ -260,7 +263,7 @@ describe("BoardLanes as a list", () => {
 		});
 		localStorage.setItem("kanban-lanes-p", JSON.stringify({ layout: "timeline", grouping: "priority" }));
 		const finished = {
-			...card("d", { priority: "high" }),
+			...card("d", { priority: "high", smartEstimate: { complexityScore: 3 } } as Task["metadata"]),
 			status: "done",
 			createdAt: day(-6),
 			statusHistory: [
@@ -279,7 +282,10 @@ describe("BoardLanes as a list", () => {
 		expect(within(screen.getByTestId("kanban-sprint-banner")).getByText("Sprint 12")).toBeInTheDocument();
 		const high = screen.getByRole("region", { name: "High" });
 		expect(within(high).getByRole("img", { name: /^Planning: since .+, still running$/ })).toBeInTheDocument();
-		expect(within(high).getByRole("img", { name: /^Done: .+ to .+$/ })).toBeInTheDocument();
+		const done = within(high).getByRole("img", { name: /^Done: .+ to .+$/ });
+		// An estimated card's bar adds its time ranges and the agents' real time.
+		expect(done.getAttribute("title")).toMatch(/ · Agents alone .+ The agents took 10\.5 d, above the range\.$/);
+		// Three calendar days of agents' time are 72 h, or 10.5 working days of 7 h.
 		await user.click(within(high).getByRole("button", { name: "Card a" }));
 		expect(onOpenTask).toHaveBeenCalledWith(expect.objectContaining({ id: "a" }));
 		const fold = within(high).getByRole("button", { name: /High/ });
