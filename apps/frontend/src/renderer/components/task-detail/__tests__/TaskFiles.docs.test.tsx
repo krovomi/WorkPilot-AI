@@ -72,7 +72,6 @@ function renderDocs(task: Partial<Task> = {}) {
 						...task,
 					} as Task
 				}
-				projectPath="/repo"
 			/>
 		</TooltipProvider>,
 	);
@@ -211,39 +210,6 @@ describe("TaskFiles working documents", () => {
 		expect(screen.getAllByRole("option")).toHaveLength(400);
 		expect(api.listDirectory).not.toHaveBeenCalledWith(`${SPECS}/a/b/c`);
 		expect(screen.queryByText("Failed to load files")).not.toBeInTheDocument();
-	});
-
-	it("still lists the task's own files above the documents, a JSON one formatted", async () => {
-		withFolders({ [SPECS]: [fileNode(SPECS, "spec.md")] });
-		api.getWorktreeStatus.mockResolvedValue({
-			success: true,
-			data: { exists: true, worktreePath: "/wt" },
-		});
-		api.getWorktreeDiff.mockResolvedValue({
-			success: true,
-			data: {
-				files: [{ path: "appsettings.json", status: "modified", additions: 1, deletions: 0 }],
-				summary: "",
-			},
-		});
-		api.worktreeReadFile.mockResolvedValue({ success: true, data: '{"a":1}' });
-		renderDocs();
-
-		// The task's own file comes first and opens first, formatted.
-		await waitFor(
-			() => expect(document.querySelector("pre")?.textContent).toBe('{\n  "a": 1\n}'),
-			{ timeout: 3000 },
-		);
-		fireEvent.click(screen.getByRole("option", { name: /The specification/ }));
-		expect(
-			await screen.findByRole("heading", { name: "Notes" }, { timeout: 3000 }),
-		).toBeInTheDocument();
-		fireEvent.click(screen.getByRole("option", { name: /appsettings\.json/ }));
-		await waitFor(
-			() => expect(document.querySelector("pre")?.textContent).toBe('{\n  "a": 1\n}'),
-			{ timeout: 3000 },
-		);
-		expect(screen.queryByRole("button", { name: "Raw" })).not.toBeInTheDocument();
 	});
 
 	it("says when the spec folder holds no document yet", async () => {

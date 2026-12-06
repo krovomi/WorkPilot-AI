@@ -1247,6 +1247,93 @@
 			"effortSentAs": "sent as"
 		}
 	},
+	"changes": {
+		"tab": "Changes",
+		"loading": "Reading the changes…",
+		"error": "The task's changes could not be read",
+		"phase": {
+			"waiting": "Waiting for the first file",
+			"live": "Live",
+			"review": "Ready for review",
+			"prOpen": "PR open",
+			"merged": "Merged"
+		},
+		"waitingRunning": "The agent is preparing the task. The code will show here as soon as it writes into the project.",
+		"waitingIdle": "The code will show here as soon as the agent writes into the project.",
+		"mergedInto": "into {{branch}}",
+		"openPr": "View the PR",
+		"fileCount_one": "{{count}} file",
+		"fileCount_other": "{{count}} files",
+		"uncommitted_one": "{{count}} file not committed",
+		"uncommitted_other": "{{count}} files not committed",
+		"updatedAt": "updated at {{time}}",
+		"truncated": "Too many files: the list is cut.",
+		"fromSubtasks": "The branch is merged: these are the files the subtasks recorded, as they are in the project.",
+		"openWorktree": "Open the worktree",
+		"openReview": "Go to review",
+		"follow": "Follow the agent",
+		"ide": "IDE",
+		"binary": "binary",
+		"view": {
+			"label": "Group by",
+			"folders": "Folders",
+			"subtasks": "Subtasks",
+			"graph": "Graph"
+		},
+		"status": {
+			"added": "Created",
+			"modified": "Modified",
+			"deleted": "Deleted",
+			"renamed": "Renamed",
+			"unknown": "Touched by a subtask"
+		},
+		"tree": {
+			"label": "Files of the future PR",
+			"root": "Repository root",
+			"subtask": "{{number}}. {{title}}",
+			"unclaimed": "Outside any subtask",
+			"noFileYet": "No file yet",
+			"noFileDone": "No file changed",
+			"uncommitted": "Not committed yet",
+			"state": {
+				"pending": "to do",
+				"in_progress": "in progress",
+				"completed": "done",
+				"blocked": "blocked",
+				"failed": "failed"
+			}
+		},
+		"diff": {
+			"loading": "Reading the diff",
+			"error": "This file's diff could not be read",
+			"binary": "Binary file: no diff to show. Open it in the IDE.",
+			"noLines": "No changed line to show for this file.",
+			"nowhereToRead": "The project folder cannot be found.",
+			"recordedNote": "The file as it is in the project today."
+		},
+		"activity": {
+			"title": "Activity",
+			"live": "live",
+			"empty": "Nothing new since the panel opened.",
+			"emptyLive": "The agent's writes will show here.",
+			"kind": {
+				"created": "creates",
+				"modified": "edits",
+				"deleted": "deletes",
+				"renamed": "renames",
+				"reverted": "restores",
+				"subtaskDone": "Subtask done:"
+			}
+		},
+		"empty": {
+			"title": "No project file has changed yet",
+			"bodyRunning": "While planning, the agent does not touch the code. Its notes, the spec and the plan are in Working docs. This tab fills in by itself from the first write.",
+			"bodyIdle": "The task has not written into the project yet. The request, the spec and the plan are in Working docs. This tab fills in by itself as soon as the agent writes.",
+			"openWorkingDocs": "Open the Working docs",
+			"mergedTitle": "No file to show",
+			"mergedBody": "The task's branch is merged and no subtask recorded a file."
+		}
+	},
 	"files": {
 		"title": "Working docs",
 		"tab": "Working docs",
@@ -1258,19 +1345,8 @@
 		"retry": "Retry",
 		"selectFile": "Select a file to view its contents",
 		"openInIDE": "Open in IDE",
-		"taskChanges": "Created or changed by the task",
-		"noTaskChanges": "The task created or changed no files",
-		"fromSubtasks": "From the files the subtasks recorded",
-		"errorLoadingChanges": "Could not list the task's files",
 		"emptyFile": "Empty file",
 		"refresh": "Refresh",
-		"status": {
-			"added": "Created",
-			"modified": "Modified",
-			"deleted": "Deleted",
-			"renamed": "Renamed",
-			"unknown": "Touched by a subtask"
-		},
 		"readFailed": "The file could not be read.",
 		"noDocs": "The task has no working documents yet",
 		"docGroups": {

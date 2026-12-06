@@ -1247,6 +1247,93 @@
 			"effortSentAs": "envoyé comme"
 		}
 	},
+	"changes": {
+		"tab": "Changements",
+		"loading": "Lecture des changements…",
+		"error": "Impossible de lire les changements de la tâche",
+		"phase": {
+			"waiting": "En attente du premier fichier",
+			"live": "En direct",
+			"review": "Prête pour la revue",
+			"prOpen": "PR ouverte",
+			"merged": "Fusionnée"
+		},
+		"waitingRunning": "L'agent prépare la tâche. Le code apparaîtra ici dès qu'il écrira dans le projet.",
+		"waitingIdle": "Le code apparaîtra ici dès que l'agent écrira dans le projet.",
+		"mergedInto": "dans {{branch}}",
+		"openPr": "Voir la PR",
+		"fileCount_one": "{{count}} fichier",
+		"fileCount_other": "{{count}} fichiers",
+		"uncommitted_one": "{{count}} fichier non commité",
+		"uncommitted_other": "{{count}} fichiers non commités",
+		"updatedAt": "mis à jour à {{time}}",
+		"truncated": "Trop de fichiers : la liste est coupée.",
+		"fromSubtasks": "La branche est fusionnée : voici les fichiers enregistrés par les sous-tâches, tels qu'ils sont dans le projet.",
+		"openWorktree": "Ouvrir le worktree",
+		"openReview": "Voir la revue",
+		"follow": "Suivre l'agent",
+		"ide": "IDE",
+		"binary": "binaire",
+		"view": {
+			"label": "Regrouper",
+			"folders": "Dossiers",
+			"subtasks": "Sous-tâches",
+			"graph": "Graphe"
+		},
+		"status": {
+			"added": "Créé",
+			"modified": "Modifié",
+			"deleted": "Supprimé",
+			"renamed": "Renommé",
+			"unknown": "Touché par une sous-tâche"
+		},
+		"tree": {
+			"label": "Fichiers de la future PR",
+			"root": "Racine du dépôt",
+			"subtask": "{{number}}. {{title}}",
+			"unclaimed": "Hors sous-tâche",
+			"noFileYet": "Pas encore de fichier",
+			"noFileDone": "Aucun fichier modifié",
+			"uncommitted": "Pas encore commité",
+			"state": {
+				"pending": "à faire",
+				"in_progress": "en cours",
+				"completed": "terminée",
+				"blocked": "bloquée",
+				"failed": "en échec"
+			}
+		},
+		"diff": {
+			"loading": "Lecture du diff",
+			"error": "Le diff de ce fichier n'a pas pu être lu",
+			"binary": "Fichier binaire : pas de diff à montrer. Ouvrez-le dans l'IDE.",
+			"noLines": "Aucune ligne modifiée à montrer pour ce fichier.",
+			"nowhereToRead": "Le dossier du projet est introuvable.",
+			"recordedNote": "Le fichier tel qu'il est aujourd'hui dans le projet."
+		},
+		"activity": {
+			"title": "Activité",
+			"live": "en direct",
+			"empty": "Rien de nouveau depuis l'ouverture du panneau.",
+			"emptyLive": "Les écritures de l'agent apparaîtront ici.",
+			"kind": {
+				"created": "crée",
+				"modified": "modifie",
+				"deleted": "supprime",
+				"renamed": "renomme",
+				"reverted": "rétablit",
+				"subtaskDone": "Sous-tâche terminée :"
+			}
+		},
+		"empty": {
+			"title": "Aucun fichier du projet n'a encore changé",
+			"bodyRunning": "Pendant la planification, l'agent ne touche pas au code. Ses notes, la spécification et le plan sont dans Documents de travail. Cet onglet se remplira tout seul dès la première écriture.",
+			"bodyIdle": "La tâche n'a pas encore écrit dans le projet. La demande, la spécification et le plan sont dans Documents de travail. Cet onglet se remplira tout seul dès que l'agent écrira.",
+			"openWorkingDocs": "Ouvrir les Documents de travail",
+			"mergedTitle": "Aucun fichier à montrer",
+			"mergedBody": "La branche de la tâche est fusionnée et aucune sous-tâche n'a enregistré de fichier."
+		}
+	},
 	"files": {
 		"title": "Documents de travail",
 		"tab": "Documents de travail",
@@ -1258,19 +1345,8 @@
 		"retry": "Réessayer",
 		"selectFile": "Sélectionnez un fichier pour voir son contenu",
 		"openInIDE": "Ouvrir dans l'IDE",
-		"taskChanges": "Créés ou modifiés par la tâche",
-		"noTaskChanges": "La tâche n'a créé ni modifié aucun fichier",
-		"fromSubtasks": "D'après les fichiers enregistrés par les sous-tâches",
-		"errorLoadingChanges": "Impossible de lister les fichiers de la tâche",
 		"emptyFile": "Fichier vide",
 		"refresh": "Actualiser",
-		"status": {
-			"added": "Créé",
-			"modified": "Modifié",
-			"deleted": "Supprimé",
-			"renamed": "Renommé",
-			"unknown": "Touché par une sous-tâche"
-		},
 		"readFailed": "Le fichier n'a pas pu être lu.",
 		"noDocs": "La tâche n'a pas encore de document de travail",
 		"docGroups": {

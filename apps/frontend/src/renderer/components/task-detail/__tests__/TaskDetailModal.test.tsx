@@ -885,11 +885,11 @@ describe("plan, tabs and dialogs", () => {
 		});
 		renderModal(makeTask({ specsPath: "/repo/one/.workpilot/specs/001-spec" }));
 		const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-		expect(tabs.slice(8)).toEqual(["Verification", "Architecture"]);
+		expect(tabs.slice(9)).toEqual(["Verification", "Architecture"]);
 		act(() => {
 			callStub("TaskOverview", "onOpenVerify");
 		});
-		expect(screen.getAllByRole("tab")[8]).toHaveAttribute("data-state", "active");
+		expect(screen.getAllByRole("tab")[9]).toHaveAttribute("data-state", "active");
 		expect(useVerifyStore.getState().load).toHaveBeenCalledWith("t1", {
 			projectDir: "/repo/one",
 			specId: "001-spec",
