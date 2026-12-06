@@ -35,6 +35,8 @@ import { formatDate, timeAgo } from "../../../../../ui/format";
 import { Icon, type IconName } from "../../../../../ui/Icon";
 import { Avatar, Chip } from "../../../../../ui/kit";
 import { columnColor, RADIUS, SPACE, TYPE, useTheme } from "../../../../../ui/theme";
+import { TimeSection } from "../../../../../time-ranges/TimeSection";
+import { useCardTimes } from "../../../../../time-ranges/useCardTimes";
 
 const WORKING_POLL_MS = 5_000;
 
@@ -55,6 +57,8 @@ export default function CardScreen() {
 	// Bumped after each action, so the approval section reads the server again.
 	const [revision, setRevision] = useState(0);
 	const working = !!data && (!!activeRun(data.runs) || ACTIVE_COLUMNS.has(data.card.column));
+	// The ranges learn from the whole board: read again when this card moves.
+	const times = useCardTimes(projectId, data?.card.column ?? "");
 	// The files of the future pull request, pushed by the server as the agent writes them.
 	const live = useLiveChanges(projectId, cardId, working);
 	const patchOf = useCallback(
@@ -250,6 +254,8 @@ export default function CardScreen() {
 			)}
 
 			<SettingsSection settings={details.settings} />
+
+			<TimeSection time={times?.cards[cardId]} hoursPerDay={times?.hoursPerDay ?? 7} />
 
 			<TrackerLinksSection projectId={projectId} cardId={cardId} canWrite={can("task.write")} />
 

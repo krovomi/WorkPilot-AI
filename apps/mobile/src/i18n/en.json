@@ -1457,5 +1457,54 @@
 		"comment": "Write a comment on the ticket naming this task",
 		"commentHint": "Written once, with your own token, so the task can be found from the ticket. Unlinking removes it.",
 		"commentFailed": "Done, but the comment on the ticket could not be written or removed: {{reason}}"
+	},
+	"timeRanges": {
+		"title": "Estimated time",
+		"titleDone": "Estimated and actual time",
+		"points_one": "{{count}} pt",
+		"points_other": "{{count}} pts",
+		"unit": {
+			"minutes": "{{value}} min",
+			"hours": "{{value}} h",
+			"days": "{{value}} d"
+		},
+		"span": {
+			"minutes": "{{low}}–{{high}} min",
+			"hours": "{{low}}–{{high}} h",
+			"days": "{{low}}–{{high}} d"
+		},
+		"spanMixed": "{{low}} – {{high}}",
+		"ruleLabel": "Agents alone {{agents}}, with AI help {{mix}}, without AI {{manual}}.",
+		"actualLabel": "The agents took {{actual}}.",
+		"scenario": {
+			"agents": "Agents alone",
+			"mix": "With AI help",
+			"manual": "Without AI"
+		},
+		"source": {
+			"measured": "measured on this project's tasks of the same type",
+			"measured_project": "measured on this project's tasks",
+			"jira": "time logged in Jira",
+			"declared": "time declared by the team",
+			"scale": "your team's scale",
+			"factor": "AI-help factor applied to the scale",
+			"defaults": "starting values, no history yet"
+		},
+		"reliability": {
+			"high": "high reliability",
+			"medium": "medium reliability",
+			"low": "low reliability"
+		},
+		"withSamples_one": "{{source}} ({{count}} task)",
+		"withSamples_other": "{{source}} ({{count}} tasks)",
+		"basis": "{{source}} · {{reliability}}",
+		"withReview": "{{basis}} · + PR review {{review}}",
+		"gainExpected": "Expected gain ≈ {{gain}}",
+		"gainDone": "Time saved ≈ {{gain}}",
+		"privacy": "Only the agents' working time is measured. Nothing is counted per person.",
+		"tick15m": "15 min",
+		"tick1h": "1 h",
+		"tick1d": "1 d",
+		"tick1w": "1 wk"
 	}
 }
