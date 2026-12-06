@@ -53,7 +53,7 @@ onglets**, par la question que se pose la personne. La table qui fait foi est
 
 | Onglet | Répond à | Cartes |
 |---|---|---|
-| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, « En ce moment » (ce que fait une tâche qui tourne), revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), mode objectif, Best-of-N, vues MCP Apps |
+| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, « En ce moment » (ce que fait une tâche qui tourne), revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), « Temps estimé » (`time-ranges/TaskTimeEstimateCard.tsx`, voir `task-time-ranges.md`), mode objectif, Best-of-N, vues MCP Apps |
 | **Qualité** | ce qui a été construit est-il juste ? | JEV, traçabilité du spec, design system UI/UX, revue visuelle (OCR), boucle de vérification |
 | **Coûts et contexte** | que coûte-t-elle, que lisent et retiennent les agents ? | profil d'exécution (ce que l'effort achète), pièces jointes et ADR, hermes, cerveau partagé, rtk |
 
@@ -87,14 +87,27 @@ demande par champ, le Markdown rendu sans HTML brut, sans lien actif ni image
 chargée, tout autre JSON en valeurs nommées), avec la bascule Lisible / Brut ;
 un fichier qui n'est pas du texte ou dépasse 1 Mo est nommé, sans aperçu.
 
-En attendant l'onglet **Changements**, la section « Créés ou modifiés par la
-tâche » reste en tête de liste (`task-files-model.ts`) : le diff du worktree
-(`getWorktreeDiff`, la même liste que « Fichiers modifiés » de la revue), lu
-dans le worktree ; quand ce diff est vide ou absent (branche fusionnée,
-worktree supprimé), les fichiers enregistrés par les sous-tâches, lus dans le
-projet. Une tâche créée ou dupliquée depuis le tableau porte son `specsPath`
-dès sa création, comme une tâche chargée du disque ; une carte du serveur peut
-ne pas en avoir.
+L'onglet **Changements** (EN « Changes » ; `task-changes/TaskChanges.tsx`,
+mise en page « Cockpit ») montre les fichiers de la future PR, en direct, à
+partir du moteur de [task-changes-live.md](task-changes-live.md) : à gauche
+l'arbre (`ChangesTree.tsx`) par sous-tâche (`groupChangesBySubtask`, choix par
+défaut dès qu'un plan existe) ou par dossier, au centre le diff du fichier ouvert
+(`ChangeDiffPane.tsx`, `TASK_FILE_DIFF` à l'ouverture et relu sans écran blanc
+quand ses compteurs changent, disposition Auto / Unifiée / Côte à côte
+partagée), à droite l'activité (`ChangesActivity.tsx`, fichiers créés, modifiés,
+supprimés, renommés ou rétablis et sous-tâches terminées, déduits de deux
+lectures successives par `stores/task-changes-activity-store.ts`, gardés tant
+que la fenêtre vit). La vue **Graphe** y intègre `TaskChangeGraph`, relu quand
+la liste change. « Suivre l'agent » ouvre le fichier qu'il écrit
+(`lastChangedPath`) ; choisir un fichier le coupe. Moments
+(`changes-view-model.ts`) : avant le premier fichier (renvoi vers Documents de
+travail), en direct, prête pour la revue (« Voir la revue »), PR ouverte, et
+fusionnée : le diff contre la base est alors vide, la liste vient des fichiers
+enregistrés par les sous-tâches, lus dans le projet. L'étiquette de l'onglet
+(`ChangesTabLabel.tsx`, point vert et nombre de fichiers) tient la surveillance
+tant que le panneau est ouvert. Une tâche créée ou dupliquée depuis le tableau
+porte son `specsPath` dès sa création, comme une tâche chargée du disque ; une
+carte du serveur peut ne pas en avoir.
 
 L'onglet **Sous-tâches** (`TaskSubtasks.tsx`) place sous chaque sous-tâche
 bloquée ou échouée ce qu'elle attend de la personne (`BlockedSubtaskHelp.tsx`) :

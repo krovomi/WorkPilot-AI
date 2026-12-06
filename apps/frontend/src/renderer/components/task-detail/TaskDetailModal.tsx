@@ -85,6 +85,8 @@ import { useTaskDetail } from "./hooks/useTaskDetail";
 import { PlanConflictBadge } from "./PlanConflictBadge";
 import { TaskStatusMoveBadge } from "./TaskStatusMoveBadge";
 import { TaskFiles } from "./TaskFiles";
+import { ChangesTabLabel } from "./task-changes/ChangesTabLabel";
+import { TaskChanges } from "./task-changes/TaskChanges";
 import { TaskLogs } from "./TaskLogs";
 import { TaskPauseControls } from "./TaskPauseControls";
 import { TaskWaitingBanner } from "./TaskWaitingBanner";
@@ -1270,6 +1272,9 @@ function TaskDetailModalContent({
 									<TaskDetailTab value="logs">
 										{t("tasks:modal.tabs.logs")}
 									</TaskDetailTab>
+									<TaskDetailTab value="changes">
+										<ChangesTabLabel task={task} isRunning={state.isRunning} />
+									</TaskDetailTab>
 									{showFilesTab && (
 										<TaskDetailTab value="files">
 											{t("tasks:files.tab")}
@@ -1403,17 +1408,29 @@ function TaskDetailModalContent({
 									/>
 								</TabsContent>
 
-								{/* Files Tab */}
+								{/* Changes Tab: the future PR's files, live */}
+								<TabsContent
+									value="changes"
+									className="flex-1 min-h-0 overflow-hidden mt-0"
+								>
+									<TaskChanges
+										key={task.id}
+										task={task}
+										projectPath={projectPath}
+										isRunning={state.isRunning}
+										onOpenTab={state.setActiveTab}
+										canOpenWorkingDocs={showFilesTab}
+										canOpenReview={state.needsReview}
+									/>
+								</TabsContent>
+
+								{/* Working documents Tab (the spec folder) */}
 								{showFilesTab && (
 									<TabsContent
 										value="files"
 										className="flex-1 min-h-0 overflow-hidden mt-0"
 									>
-										<TaskFiles
-											key={task.id}
-											task={task}
-											projectPath={projectPath}
-										/>
+										<TaskFiles key={task.id} task={task} />
 									</TabsContent>
 								)}
 

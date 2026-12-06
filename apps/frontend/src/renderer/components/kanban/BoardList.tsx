@@ -1,6 +1,6 @@
 /**
  * The board as a list (Jira's list view): one row per card, its status,
- * priority, sprint, sub-project, points and last change. A header sorts the
+ * priority, sprint, sub-project, points, estimated time and last change. A header sorts the
  * rows (`lib/kanban-list.ts`); with lanes, each lane is a section of its own.
  * A row opens its card, as a card does on the board.
  *
@@ -19,6 +19,8 @@ import { LIST_SORT_FIELDS, type ListRow, type ListSortField, nextListSort, sortR
 import { cn } from "../../lib/utils";
 import { useKanbanLanesStore } from "../../stores/kanban-lanes-store";
 import { useSprintStore } from "../../stores/sprint-store";
+import { useTimeEstimates } from "../../hooks/useTimeEstimates";
+import { TimeRangeCell } from "../time-ranges/TimeRangeCell";
 
 /** A section of the list: a lane, or the whole board without lanes. */
 export interface ListSection {
@@ -112,6 +114,9 @@ function Row({ row, onOpenTask }: { row: ListRow; onOpenTask?: (task: Task) => v
 			<td className="max-w-[12rem] truncate px-3 py-1.5 text-muted-foreground">{sprintLabel}</td>
 			<td className="max-w-[12rem] truncate px-3 py-1.5 text-muted-foreground">{metadata?.area || NONE}</td>
 			<td className="px-3 py-1.5 tabular-nums text-muted-foreground">{points || NONE}</td>
+			<td className="whitespace-nowrap px-3 py-1.5 text-xs text-muted-foreground">
+				<TimeRangeCell task={task} />
+			</td>
 			<td className="whitespace-nowrap px-3 py-1.5 tabular-nums text-muted-foreground">
 				{task.updatedAt ? formatAppDate(task.updatedAt) : NONE}
 			</td>
@@ -123,10 +128,12 @@ export function BoardList({ sections, columnOrder, collapsed, onToggleSection, o
 	const { t } = useTranslation(["tasks"]);
 	const sort = useKanbanLanesStore((s) => s.listSort);
 	const sprints = useSprintStore((s) => s.sprints);
+	const { estimate } = useTimeEstimates();
 	const sorted = useMemo(() => {
-		const context = { columnOrder, sprints: orderedSprints(sprints) };
+		const agentsMedian = (task: Task) => estimate(task)?.agents.range.median ?? null;
+		const context = { columnOrder, sprints: orderedSprints(sprints), agentsMedian };
 		return sections.map((section) => ({ ...section, rows: sortRows(section.rows, sort, context) }));
-	}, [sections, sort, columnOrder, sprints]);
+	}, [sections, sort, columnOrder, sprints, estimate]);
 	const empty = sorted.every((section) => section.rows.length === 0);
 
 	return (

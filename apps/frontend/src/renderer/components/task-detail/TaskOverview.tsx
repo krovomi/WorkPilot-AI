@@ -33,6 +33,7 @@ import { SpecInterviewBanner } from "./SpecInterviewDialog";
 import { SpecTraceabilityCard } from "./SpecTraceabilityCard";
 import { TaskJevCard } from "./TaskJevCard";
 import { TaskLiveCard } from "./TaskLiveCard";
+import { TaskTimeEstimateCard } from "../time-ranges/TaskTimeEstimateCard";
 import { TaskMetadata } from "./TaskMetadata";
 import { UiUxDesignCard } from "./UiUxDesignCard";
 import { VerifyLoopCard } from "./VerifyLoopCard";
@@ -127,6 +128,8 @@ export function TaskOverview({
 		ciPipeline: <CiPipelineCard task={task} />,
 		prFollowup: <PrFollowupCard task={task} />,
 		task: <TaskMetadata task={task} editable={editable} />,
+		// Les fourchettes de temps (agents, mix, sans IA) et, une fois finie, le réel et le temps gagné.
+		timeEstimate: <TaskTimeEstimateCard task={task} />,
 		// Le mode objectif : la commande qui dit « fini », et ses plafonds.
 		goal: <GoalCard task={task} editable={editable} />,
 		// Best-of-N : la tâche construite N fois, classée, la personne choisit.
