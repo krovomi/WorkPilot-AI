@@ -41,9 +41,10 @@ from server.db.models import ProjectRole
 from server.services import push
 from server.services.events import emit_board_event
 from server.services.needs_you import set_approval_check
+from server.services.run_manager import add_run_follower
 from server.services.status_history import plan_status, record_status_change
 from shared_board import attachments as card_images
-from shared_board import captures, listing, review, steering, unblock
+from shared_board import captures, listing, live_changes, review, steering, unblock
 from shared_board import settings as card_settings
 from shared_board.cards import _card_or_404, _index_row, _require_writer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -432,6 +433,8 @@ def _approval_pending(directory: Path) -> bool:
 
 # A finished spec waiting for this approval is notified as a plan to approve.
 push.set_approval_check(_approval_pending)
+# Each run pushes its card's changes to the board while it works.
+add_run_follower(live_changes.follow_changes)
 
 # The board as a list of summarised cards, for the phone app: its own module.
 router.add_api_route("/cards", listing.list_board_cards, methods=["GET"])
@@ -439,6 +442,15 @@ router.add_api_route("/cards", listing.list_board_cards, methods=["GET"])
 # Reviewing a card's work from the app (its changes, a request for changes):
 # its own module, on this router.
 router.add_api_route("/cards/{card_id}/changes", review.card_changes, methods=["GET"])
+# The live list of a card's changes and one file's patch (live_changes.py).
+router.add_api_route(
+    "/cards/{card_id}/changes/snapshot",
+    live_changes.card_changes_snapshot,
+    methods=["GET"],
+)
+router.add_api_route(
+    "/cards/{card_id}/changes/patch", live_changes.card_change_patch, methods=["GET"]
+)
 router.add_api_route(
     "/cards/{card_id}/request-changes", review.request_changes, methods=["POST"]
 )

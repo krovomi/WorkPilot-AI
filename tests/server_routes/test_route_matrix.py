@@ -245,6 +245,8 @@ RULES: dict[tuple[str, str], Rule] = {
     ("PATCH", "/api/board/cards/{card_id}/settings"): scoped("task.write"),
     ("POST", "/api/board/cards/{card_id}/approve"): scoped("review.approve"),
     ("GET", "/api/board/cards/{card_id}/changes"): scoped("task.read"),
+    ("GET", "/api/board/cards/{card_id}/changes/snapshot"): scoped("task.read"),
+    ("GET", "/api/board/cards/{card_id}/changes/patch"): scoped("task.read"),
     ("POST", "/api/board/cards/{card_id}/request-changes"): scoped("review.approve"),
     ("GET", "/api/board/cards/{card_id}/approvals"): scoped("task.read"),
     ("PUT", "/api/board/cards/{card_id}/criticality"): scoped("review.approve"),
