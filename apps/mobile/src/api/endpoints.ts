@@ -151,6 +151,12 @@ export function api(client: ServerClient) {
 		members: (projectId: string) => client.request<ProjectMember[]>("GET", `/projects/${enc(projectId)}/members`),
 		changes: (projectId: string, cardId: string) =>
 			client.request<CardChanges>("GET", cardsPath(projectId, cardId, "changes")),
+		/** The live list (no patch), read again as the agent writes; read by `card/live-changes.ts`. */
+		changesSnapshot: (projectId: string, cardId: string) =>
+			client.request<unknown>("GET", cardsPath(projectId, cardId, "changes/snapshot")),
+		/** One file of the live list with its patch; the server answers only for a listed file. */
+		changePatch: (projectId: string, cardId: string, file: string) =>
+			client.request<unknown>("GET", `${cardsPath(projectId, cardId, "changes/patch")}&file=${enc(file)}`),
 		logs: async (projectId: string, cardId: string) =>
 			(await client.request<{ logs: TaskLogs | null }>("GET", cardsPath(projectId, cardId, "logs"))).logs,
 		steering: async (projectId: string, cardId: string) =>

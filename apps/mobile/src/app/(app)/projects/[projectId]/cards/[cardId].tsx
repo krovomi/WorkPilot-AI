@@ -1,5 +1,5 @@
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import type { AgentRun } from "../../../../../api/types";
@@ -20,6 +20,7 @@ import { ACTIVE_COLUMNS, boardColumn } from "../../../../../board/columns";
 import { ApprovalSection } from "../../../../../card/ApprovalSection";
 import { CapturesSection } from "../../../../../card/CapturesSection";
 import { ChangesSection } from "../../../../../card/ChangesSection";
+import { readPatch } from "../../../../../card/live-changes";
 import { LogsSection } from "../../../../../card/LogsSection";
 import { canEditCard, EditCard } from "../../../../../card/EditCard";
 import { LongText } from "../../../../../card/LongText";
@@ -27,6 +28,7 @@ import { SettingsSection } from "../../../../../card/SettingsSection";
 import { SteeringSection } from "../../../../../card/SteeringSection";
 import { TrackerLinksSection } from "../../../../../card/TrackerLinksSection";
 import { useCard } from "../../../../../board/useCard";
+import { useLiveChanges } from "../../../../../card/useLiveChanges";
 import { describeError } from "../../../../../i18n";
 import { Button, ErrorBanner, Field, Loading, Section } from "../../../../../ui/components";
 import { formatDate, timeAgo } from "../../../../../ui/format";
@@ -53,6 +55,12 @@ export default function CardScreen() {
 	// Bumped after each action, so the approval section reads the server again.
 	const [revision, setRevision] = useState(0);
 	const working = !!data && (!!activeRun(data.runs) || ACTIVE_COLUMNS.has(data.card.column));
+	// The files of the future pull request, pushed by the server as the agent writes them.
+	const live = useLiveChanges(projectId, cardId, working);
+	const patchOf = useCallback(
+		async (path: string) => readPatch(await api.changePatch(projectId, cardId, path)),
+		[api, projectId, cardId],
+	);
 
 	// While an agent works on the card, read it again: its column, runs and
 	// changes move without anyone touching the phone.
@@ -275,6 +283,9 @@ export default function CardScreen() {
 
 			<ChangesSection
 				changes={changes}
+				live={live.changes}
+				following={live.following}
+				onPatch={patchOf}
 				onOpenFile={(file) =>
 					router.push({
 						pathname: "/projects/[projectId]/cards/[cardId]/files",

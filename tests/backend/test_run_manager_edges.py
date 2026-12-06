@@ -160,3 +160,44 @@ async def test_a_status_for_a_run_gone_changes_nothing() -> None:
 
     async with factory() as db:
         assert (await db.execute(select(AgentRun))).scalars().all() == []
+
+
+async def test_a_registered_follower_runs_beside_the_run_and_stops_with_it(
+    monkeypatch,
+) -> None:
+    factory = await _fresh_db()
+    project_id, spec = await _spec(factory)
+    manager = rm.RunManager()
+    _quiet(monkeypatch, manager)
+    seen: list[tuple[Path, str, str]] = []
+    stopped: list[bool] = []
+
+    async def _follow(root: Path, project: str, card: str) -> None:
+        seen.append((root, project, card))
+        try:
+            await asyncio.sleep(3600)
+        except asyncio.CancelledError:
+            stopped.append(True)
+            raise
+
+    class _Agent:
+        returncode = 0
+
+        async def communicate(self):
+            await asyncio.sleep(0.05)
+            return None, b""
+
+    async def _spawn(*_a, **_k):
+        return _Agent()
+
+    monkeypatch.setattr(rm.asyncio, "create_subprocess_exec", _spawn)
+    rm.add_run_follower(_follow)
+    rm.add_run_follower(_follow)  # once, however often it is added
+    try:
+        await manager.start_run(spec, project_id, "/tmp/p", "build", "u1")
+        await _until_ended(manager, spec.id)
+    finally:
+        rm.remove_run_follower(_follow)
+        rm.remove_run_follower(_follow)
+    assert seen == [(Path("/tmp/p"), project_id, "001-x")]
+    assert stopped == [True]
