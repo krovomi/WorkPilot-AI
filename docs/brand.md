@@ -12,6 +12,7 @@ par-dessus elle. Choisi le 2026-12-06 parmi trois directions (planche de travail
 | [`.github/assets/brand/png/`](../.github/assets/brand/png/) | Exports pour le README, le wiki et les réseaux |
 | `apps/frontend/resources/` | Icônes Electron : `icon.png`, `icon-256.png`, `icon.ico` (16 → 256), `icon.icns` (16 → 1024), `icons/` (Linux), `dmg-background.png` |
 | `apps/frontend/src/renderer/components/brand/BrandMark.tsx` | Le symbole dans l'app, aux couleurs du thème |
+| `apps/backend/server/assets/email-logo.png` | Logo horizontal sur fond clair, en tête des e-mails HTML du serveur d'équipe (pièce intégrée, `server/services/email_brand.py`) |
 
 Les textes des SVG sont vectorisés (Inter Display, la police de l'app, licence OFL) : ils
 s'affichent partout, GitHub compris, sans police installée.
