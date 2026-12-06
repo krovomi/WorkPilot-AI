@@ -102,7 +102,7 @@ Ce que les vues partagent (lots 2 à 4), pour qu'elles ne se marchent pas dessus
 |---|---|
 | `renderer/hooks/useTimeEstimates.ts` | l'historique d'un tableau calculé une fois, les réglages du projet ouvert, `estimate(task)` |
 | `renderer/components/time-ranges/TimeRangeRule.tsx` | la règle : trois traits sur une échelle log de 5 min à 3 semaines, temps réel (trait foncé), agents au travail (point qui pulse), lue d'une phrase par les lecteurs d'écran |
-| `renderer/components/time-ranges/rule-scale.ts` | l'échelle, ses graduations, les couleurs (violet, sarcelle, ambre : teintes moyennes lisibles sur les sept thèmes, sans `dark:`) |
+| `renderer/components/time-ranges/rule-scale.ts` | l'échelle, ses graduations, les couleurs (violet, sarcelle, orange : teintes moyennes lisibles sur les sept thèmes, sans `dark:` ; jamais `amber` ni `green`, réservées aux statuts par `tests/test_renderer_status_colors.py`) |
 | `renderer/components/time-ranges/time-range-format.ts` | « 25–50 min », « 6 h – 1,5 j », dans la langue de l'app |
 | `tasks:timeRanges.*` (en, fr) | unités, scénarios, sources, fiabilités, graduations |
 

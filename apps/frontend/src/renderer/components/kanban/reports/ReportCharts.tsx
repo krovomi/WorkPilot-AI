@@ -22,7 +22,7 @@ export const TONES = {
 	destructive: "text-destructive",
 	/** The time-range scenarios' fixed colours (`time-ranges/rule-scale.ts`). */
 	agents: "text-violet-500",
-	manual: "text-amber-500",
+	manual: "text-orange-500",
 } as const;
 export type Tone = keyof typeof TONES;
 
