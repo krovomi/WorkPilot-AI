@@ -1339,7 +1339,7 @@
 		"openWorktree": "Open the worktree",
 		"openReview": "Go to review",
 		"follow": "Follow the agent",
-		"ide": "IDE",
+		"ide": "Open in the IDE",
 		"binary": "binary",
 		"view": {
 			"label": "Group by",

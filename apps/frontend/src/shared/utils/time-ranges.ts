@@ -323,10 +323,22 @@ export function timeTotals(tasks: readonly Task[], history: TimeHistory, setting
 		if (estimate) estimates.push(estimate);
 		else unestimated++;
 	}
+	const manual = sumTimeRanges(estimates.map((e) => e.manual.range));
+	let mix = sumTimeRanges(estimates.map((e) => e.mix.range));
+	// With an AI-help factor of at most 1, each card's mix is at most its manual
+	// time, so their sums are too: the approximation, which widens the mix by
+	// the factor's spread, must not show a mix slower than no AI at all.
+	if (settings.mixFactor[1] <= 1) {
+		mix = {
+			low: Math.min(mix.low, manual.low),
+			median: Math.min(mix.median, manual.median),
+			high: Math.min(mix.high, manual.high),
+		};
+	}
 	return {
 		agents: sumTimeRanges(estimates.map((e) => e.agents.range)),
-		mix: sumTimeRanges(estimates.map((e) => e.mix.range)),
-		manual: sumTimeRanges(estimates.map((e) => e.manual.range)),
+		mix,
+		manual,
 		estimated: estimates.length,
 		unestimated,
 	};

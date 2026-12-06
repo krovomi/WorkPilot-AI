@@ -1339,7 +1339,7 @@
 		"openWorktree": "Ouvrir le worktree",
 		"openReview": "Voir la revue",
 		"follow": "Suivre l'agent",
-		"ide": "IDE",
+		"ide": "Ouvrir dans l'IDE",
 		"binary": "binaire",
 		"view": {
 			"label": "Regrouper",
