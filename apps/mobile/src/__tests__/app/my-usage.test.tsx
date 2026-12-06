@@ -117,9 +117,20 @@ describe("the notice of what is measured", () => {
 		expect(await screen.findByText("What this server measures about you")).toBeTruthy();
 		expect(screen.getByText("• The days you were connected, and when you were last seen")).toBeTruthy();
 		expect(screen.queryByText(/Screen counts are kept/)).toBeNull();
+		expect(screen.queryByText(/how long a finished task took/)).toBeNull();
 		await fireEvent.press(screen.getByRole("button", { name: "I understand" }));
 		await waitFor(() => expect(server.called("POST /users/me/usage-notice")).toHaveLength(1));
 		expect(screen.queryByText("What this server measures about you")).toBeNull();
+	});
+
+	it("says that time may be declared on finished tasks once an admin allows it", async () => {
+		fakeServer({
+			"GET /projects": [],
+			"GET /users/me/usage-notice": { ...NOTICE, declared_time: true },
+			"POST /users/me/usage-notice": { ...NOTICE, due: false },
+		});
+		await openApp("/");
+		expect(await screen.findByText(/how long a finished task took: a bracket .*without your name/)).toBeTruthy();
 	});
 
 	it("stays away when read already, and a failed record is not shown", async () => {

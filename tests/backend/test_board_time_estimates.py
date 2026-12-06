@@ -151,6 +151,10 @@ def test_jira_time_and_declarations_feed_the_human_scenarios():
     assert shown["manual"]["samples"] == 5
     assert shown["mix"]["source"] == "declared"
     assert shown["mix"]["samples"] == 5
+    # Declaring stopped by the admin: the declarations are not read.
+    off = card_times(cards, declared=False)["cards"]["300-odd"]["estimate"]
+    assert off["mix"]["source"] == "factor"
+    assert off["manual"]["source"] == "jira"
 
 
 async def test_the_route_reads_the_clone_cards_and_skips_odd_files(tmp_path):
@@ -180,9 +184,31 @@ async def test_the_route_reads_the_clone_cards_and_skips_odd_files(tmp_path):
     assert read["002-big"] == ({}, {})
     assert read["003-broken"] == ({}, {})
 
-    shown = await time_estimates(_scope(pid, oid, clone, "viewer"))
-    assert set(shown["cards"]) == {"001-first"}
-    assert shown["cards"]["001-first"]["actualMinutes"] == 12
+    from server.db import engine as db_engine
+    from server.db.models import Organization
+    from server.services import usage_settings
+
+    async with db_engine.get_session_factory()() as db:
+        shown = await time_estimates(_scope(pid, oid, clone, "viewer"), db)
+        assert set(shown["cards"]) == {"001-first"}
+        assert shown["cards"]["001-first"]["actualMinutes"] == 12
+
+        # Declared times count only while the organization allows declaring.
+        meta = {
+            "smartEstimate": {"complexityScore": 2},
+            "declaredTime": {"mode": "mix", "bracket": "1-2h"},
+        }
+        for i in range(5):
+            card = specs / f"01{i}-told"
+            card.mkdir()
+            (card / "task_metadata.json").write_text(json.dumps(meta), encoding="utf-8")
+        off = await time_estimates(_scope(pid, oid, clone, "viewer"), db)
+        assert off["cards"]["001-first"]["estimate"]["mix"]["source"] == "factor"
+        org = await db.get(Organization, oid)
+        usage_settings.store(org, usage_settings.UsageSettings(declared_time=True))
+        await db.commit()
+        on = await time_estimates(_scope(pid, oid, clone, "viewer"), db)
+        assert on["cards"]["001-first"]["estimate"]["mix"]["source"] == "declared"
     assert read_cards(tmp_path / "nowhere") == {}
 
 

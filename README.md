@@ -1,4 +1,11 @@
-# WorkPilot AI
+<h1 align="center">
+<a href=".github/assets/brand/png/readme-banner-en-light.png">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/png/readme-banner-en-dark.png">
+  <img alt="WorkPilot AI. Describe it. AI agents plan, code, test and open the pull request. Any stack, any AI provider, runs on your machine." src=".github/assets/brand/png/readme-banner-en-light.png" width="100%">
+</picture>
+</a>
+</h1>
 
 **English** · [Français](README.fr.md)
 
@@ -128,7 +135,34 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 </tr>
 </table>
 
-**Agile board, as in Jira** ([sprints](docs/architecture/kanban-sprints.md), [swimlanes](docs/architecture/kanban-swimlanes.md), [list](docs/architecture/kanban-list-view.md), [timeline](docs/architecture/kanban-timeline.md), [reports](docs/architecture/kanban-reports.md)): tasks that end without success get their own columns, **Failed** and **Abandoned** (with why: duplicate, won't do, PR closed…), and a task can be flagged **Blocked** with its reason. Plan in **sprints** (start, close with carry-over, points from Smart Estimation, never a duration), cut the board into **swimlanes** by sprint, sub-project, priority, type, source or parent, and switch between **Board**, **List** (sortable columns) and **Timeline** (each task from its start to its end, the sprints along the top). **Reports** draw the burndown, velocity, cumulative flow, cycle time, throughput and unsuccessful ends. **Labels**, quick filters (Blocked, Changed this week, My tasks on a team server) and saved views keep a board readable; finished tasks can archive themselves after 7, 14 or 30 days.
+**Agile board, as in Jira** ([sprints](docs/architecture/kanban-sprints.md), [swimlanes](docs/architecture/kanban-swimlanes.md), [list](docs/architecture/kanban-list-view.md), [timeline](docs/architecture/kanban-timeline.md), [reports](docs/architecture/kanban-reports.md)): tasks that end without success get their own columns, **Failed** and **Abandoned** (with why: duplicate, won't do, PR closed…), and a task can be flagged **Blocked** with its reason. Plan in **sprints** (start, close with carry-over, points from Smart Estimation as the sprint's unit), cut the board into **swimlanes** by sprint, sub-project, priority, type, source or parent, and switch between **Board**, **List** (sortable columns) and **Timeline** (each task from its start to its end, the sprints along the top). **Reports** draw the burndown, velocity, cumulative flow, cycle time, throughput and unsuccessful ends. **Labels**, quick filters (Blocked, Changed this week, My tasks on a team server) and saved views keep a board readable; finished tasks can archive themselves after 7, 14 or 30 days.
+
+**Time ruler** ([design](docs/architecture/task-time-ranges.md)): each estimated task shows three realistic time ranges on one small ruler from 5 minutes to 3 weeks: **agents alone**, a person **with AI help** and a person **without AI**, each with its source and reliability. The agents' range is calibrated without any model on the time your agents really spent on the project's finished tasks; the human ranges come from the time logged on imported Jira issues, your team's points-to-hours scale (which any provider can refine), or times the team chooses to declare. Once a task is done, its real agent time lands on the ruler and the time saved is shown. Sprint planning adds up the ranges (probabilistically, not bound by bound), and Reports compare estimated with real and show the time saved. Only the agents' machine time is measured, nothing is counted per person, and on a team server declaring time stays off until an admin turns it on. Works the same on a server and on the phone.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/time-ruler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/time-ruler-light.png">
+  <img alt="Estimated and real time of a finished task: three ranges on one ruler, the agents' real time, the time saved" src=".github/assets/showcase/time-ruler.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/sprint-time.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-time-light.png">
+  <img alt="A sprint in time: agents alone, with AI help and without AI, summed as ranges, and whether past ranges held" src=".github/assets/showcase/sprint-time.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
 
 **Plan and propose a sprint** ([planning](docs/architecture/kanban-sprints.md), [proposal](docs/architecture/sprint-proposal.md)): « Plan » puts the backlog and the sprint side by side, with a capacity gauge in points against the velocity of the last 3 sprints (team availability in %, a 20-point target for a first sprint). Drag tasks across or press → / ←, undo the last move, filter the backlog (urgent, bugs, not estimated) and « Estimate » a task without points; carried-over tasks and tasks waiting on one left in the backlog are marked. **Propose the sprint** fills it up to its capacity: the rules rank the backlog and add a task's blockers first, the selected provider's model composes the sprint and gives a reason per task, and the best tasks that don't fit stay below the line. Variants: Balanced, More careful (80 %), Bugs first, Around the goal; a goal is suggested when the sprint has none. Nothing moves until you add the tasks, and it works without a model too. The model only reads a task's title, the start of its description, priority, type, points, labels and dependencies, never who works on it.
 

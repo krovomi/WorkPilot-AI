@@ -28,6 +28,9 @@ export function UsageNoticeModal({ notice, onClose }: { notice: UsageNotice | nu
 							</Text>
 						))}
 						<Text style={[TYPE.small, { color: theme.text }]}>{t("usageNotice.never")}</Text>
+						{notice?.declared_time ? (
+							<Text style={[TYPE.small, { color: theme.text }]}>{t("usageNotice.declaredTime")}</Text>
+						) : null}
 						{notice ? (
 							<>
 								<Text style={[TYPE.small, { color: theme.text }]}>

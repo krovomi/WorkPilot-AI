@@ -3368,6 +3368,7 @@
 			"pages": "Combien de fois par jour vous ouvrez chaque page de l'app (son nom seulement)"
 		},
 		"never": "Jamais un prompt, du code, un texte saisi ou un nom de fichier.",
+		"declaredTime": "Vous pouvez, si vous le souhaitez, dire combien de temps une tâche finie a pris : une tranche (« 1–2 h »), enregistrée sur la tâche sans votre nom et lue seulement en agrégé, pour estimer les tâches suivantes.",
 		"retention": "Ces chiffres sont conservés {{days}} jours.",
 		"pageRetention": "Les comptes de pages sont conservés {{days}} jours.",
 		"visibleTo": "Lisible par : {{roles}}, et les administrateurs de la plateforme du serveur.",
@@ -3419,6 +3420,83 @@
 		"retentionHint": "Après leur dernière mise à jour, sur la branche des captures. 0 : sans limite.",
 		"branch": "Branche des captures",
 		"branchHint": "Jamais fusionnée, sans historique commun avec le code."
+	},
+	"timeEstimates": {
+		"navLabel": "Temps estimés",
+		"title": "Temps estimés",
+		"description": "Les fourchettes de temps des cartes : agents seuls, une personne avec l'aide de l'IA, une personne sans IA. Les points restent l'unité du sprint.",
+		"enabled": "Afficher les fourchettes de temps",
+		"enabledHelp": "Sur les cartes, le détail des tâches, la planification du sprint et les rapports.",
+		"sources": {
+			"title": "D'où viennent les fourchettes",
+			"help": "Chaque scénario prend la meilleure source disponible ; la fourchette se resserre à mesure que l'historique grandit.",
+			"measured_one": "mesuré sur {{count}} tâche finie de ce projet",
+			"measured_other": "mesuré sur {{count}} tâches finies de ce projet",
+			"agentsWaiting": "valeurs de départ ({{count}} tâche mesurée sur {{needed}} nécessaires)",
+			"logged_one": "temps passé noté sur {{count}} ticket Jira ou déclaré",
+			"logged_other": "temps passé noté sur {{count}} tickets Jira ou déclarés",
+			"scale": "barème de votre équipe ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
+			"startingScale": "barème de départ ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
+			"declared_one": "temps déclaré sur {{count}} tâche",
+			"declared_other": "temps déclarés sur {{count}} tâches",
+			"factor": "facteur d'aide de l'IA appliqué au barème ({{count}} temps déclarés sur {{needed}} pour s'en passer)"
+		},
+		"scale": {
+			"title": "Barème de l'équipe, sans IA",
+			"help": "Combien d'heures une personne de l'équipe met sans IA, selon les points. Les autres points sont interpolés. Le temps passé des tickets Jira importés le remplace dès qu'il y en a assez.",
+			"hoursHeader": "de – à",
+			"points_one": "{{count}} pt",
+			"points_other": "{{count}} pts",
+			"low_one": "Heures au plus bas pour {{count}} point",
+			"low_other": "Heures au plus bas pour {{count}} points",
+			"high_one": "Heures au plus haut pour {{count}} point",
+			"high_other": "Heures au plus haut pour {{count}} points",
+			"unit": "h",
+			"refine": "Affiner avec l'IA",
+			"refining": "Lecture des cartes…",
+			"refineData": "« Affiner avec l'IA » envoie à votre modèle, quel que soit son fournisseur, le titre, le début de la description, le type et les points de 30 cartes estimées au plus. Aucun nom, aucun temps.",
+			"proposalTitle_one": "Proposition tirée de {{count}} carte",
+			"proposalTitle_other": "Proposition tirée de {{count}} cartes",
+			"proposalLevel_one": "{{count}} pt : {{low}}–{{high}} h",
+			"proposalLevel_other": "{{count}} pts : {{low}}–{{high}} h",
+			"apply": "Appliquer au barème",
+			"dismiss": "Ignorer",
+			"reset": "Revenir aux valeurs de départ",
+			"refineErrors": {
+				"no_cards": "Aucune carte n'a encore de points : estimez-en quelques-unes d'abord.",
+				"no_answer": "Le modèle n'a pas donné de barème utilisable. Réessayez, ou vérifiez votre fournisseur d'IA.",
+				"server_unreachable": "Le serveur ne répond pas : les cartes n'ont pas pu être lues.",
+				"unknown_project": "Ce projet est introuvable."
+			}
+		},
+		"mix": {
+			"title": "Avec l'aide de l'IA",
+			"help": "Tant que l'équipe n'a pas déclaré assez de temps, la fourchette « avec l'aide de l'IA » est celle « sans IA » multipliée par ce facteur.",
+			"low": "Au mieux (% du temps sans IA)",
+			"high": "Au pire (% du temps sans IA)",
+			"why": "Large exprès : une étude a mesuré une tâche isolée faite 56 % plus vite avec Copilot, une autre des développeurs expérimentés 19 % plus lents dans leur propre dépôt."
+		},
+		"work": {
+			"title": "Relecture et journée de travail",
+			"help": "La relecture de la PR des agents par une personne, affichée à part, et la longueur d'une journée pour lire « 1,5 j ».",
+			"reviewLow": "Relecture, au moins (min)",
+			"reviewHigh": "Relecture, au plus (min)",
+			"hoursPerDay": "Heures par journée"
+		},
+		"declare": {
+			"title": "Temps déclaré par l'équipe",
+			"help": "Sur une tâche finie, une personne peut dire combien de temps elle y a passé, avec ou sans l'aide de l'IA. Ces temps affinent les fourchettes des tâches suivantes.",
+			"label": "Permettre de déclarer le temps passé sur une tâche finie",
+			"serverOn": "Activé par les administrateurs de votre organisation, qui en ont informé les membres.",
+			"serverOff": "Désactivé. Sur un projet du serveur, seuls les administrateurs de l'organisation peuvent l'activer (Administration, Usage).",
+			"privacy": {
+				"optional": "Facultatif, et désactivé par défaut.",
+				"anonymous": "Enregistré sur la tâche sans le nom de la personne.",
+				"brackets": "En tranches (« 1–2 h »), jamais en minutes exactes.",
+				"aggregate": "Lu seulement en agrégé, à partir de 5 tâches : aucun chiffre par personne.",
+				"never": "Aucun temps humain n'est mesuré automatiquement : seul celui des agents l'est."
+			}
+		}
 	},
 	"jiraErrors": {
 		"JIRA_NOT_CONFIGURED": "Jira n'est pas configuré pour ce projet : renseignez l'URL, l'e-mail et le jeton API dans les réglages du projet.",

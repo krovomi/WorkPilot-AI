@@ -322,8 +322,9 @@ def test_git_outputs_are_parsed_with_renames_and_binaries():
         parse_porcelain,
     )
 
+    # "\x00" before a digit: "\00" would be one octal escape and eat the digit.
     numstat = parse_numstat(
-        "1\t2\ta.py\x00-\t-\timg.png\x000\t0\t\x00old.py\x00new.py\x00junk\x00"
+        "1\t2\ta.py\0-\t-\timg.png\x000\t0\t\0old.py\0new.py\0junk\0"
     )
     assert numstat == [
         {"additions": 1, "deletions": 2, "binary": False, "path": "a.py"},

@@ -278,6 +278,62 @@ async def test_a_batch_that_collides_twice_is_refused(world, monkeypatch):
             )
 
 
+async def test_declared_times_are_off_until_turned_on_and_erased_when_turned_off(
+    world,
+):
+    """Declaring a finished card's time: off by default, kept while the switch
+    stays on, every declared time of the organization erased when it goes off."""
+    import json as json_module
+
+    settings = await world.ok("admin_a", "GET", SETTINGS)
+    assert settings["declared_time"] is False
+    assert settings["declared_time_since"] is None
+
+    on = await world.ok(
+        "admin_a", "PUT", SETTINGS, json={"page_activity": False, "declared_time": True}
+    )
+    assert on["declared_time"] is True and on["declared_time_since"]
+    # A body without the field keeps it, and keeps the date it was turned on.
+    kept = await world.ok("admin_a", "PUT", SETTINGS, json={"page_activity": False})
+    assert kept["declared_time"] is True
+    assert kept["declared_time_since"] == on["declared_time_since"]
+
+    clone = world.clone("a")
+    cards = clone / ".workpilot" / "specs"
+    workspace_copy = clone / ".workpilot/worktrees/tasks/001-a/.workpilot/specs/001-a"
+    for folder in (cards / "001-a", cards / "002-b", workspace_copy):
+        folder.mkdir(parents=True, exist_ok=True)
+    declared = {
+        "declaredTime": {"mode": "mix", "bracket": "1-2h"},
+        "category": "bug_fix",
+    }
+    for folder in (cards / "001-a", workspace_copy):
+        (folder / "task_metadata.json").write_text(
+            json_module.dumps(declared), encoding="utf-8"
+        )
+    (cards / "002-b" / "task_metadata.json").write_text("not json", encoding="utf-8")
+
+    off = await world.ok(
+        "admin_a",
+        "PUT",
+        SETTINGS,
+        json={"page_activity": False, "declared_time": False},
+    )
+    assert off["declared_time"] is False and off["declared_time_since"] is None
+    for folder in (cards / "001-a", workspace_copy):
+        left = json_module.loads(
+            (folder / "task_metadata.json").read_text(encoding="utf-8")
+        )
+        assert left == {"category": "bug_fix"}
+    history = await world.ok(
+        "admin_a",
+        "GET",
+        "/admin/audit",
+        params={"action": "org.usage_settings.updated"},
+    )
+    assert history[0]["payload"]["declared_times_erased"] == 2
+
+
 def test_stored_settings_that_are_not_settings_read_as_the_default():
     from server.services import usage_settings
 
@@ -290,6 +346,8 @@ def test_stored_settings_that_are_not_settings_read_as_the_default():
                 "page_activity_since": 3,
                 "usage_retention_days": True,
                 "page_activity_retention_days": 5,
+                "declared_time": 1,
+                "declared_time_since": 2,
             }
         }
     )

@@ -6,6 +6,10 @@ export interface UsageSettings {
 	/** Null keeps the server's retention (`defaults`). */
 	usage_retention_days: number | null;
 	page_activity_retention_days: number | null;
+	/** Members may declare a finished card's time (bracket, no author); off by default. */
+	declared_time: boolean;
+	/** When declaration was last turned on (ISO 8601). */
+	declared_time_since: string | null;
 	defaults: { usage_retention_days: number; page_activity_retention_days: number };
 }
 
@@ -14,6 +18,8 @@ export interface UsageSettingsUpdate {
 	page_activity: boolean;
 	usage_retention_days: number | null;
 	page_activity_retention_days: number | null;
+	/** Absent keeps the organization's setting (an older app sends none). */
+	declared_time?: boolean;
 }
 
 export type UsageResult<T> = { ok: true; data: T } | { ok: false; error: string };
@@ -189,6 +195,8 @@ export interface UsageNotice {
 	due: boolean;
 	measured: string[];
 	page_activity: boolean;
+	/** Members may declare the time a person spent on a finished card. */
+	declared_time?: boolean;
 	usage_retention_days: number;
 	page_activity_retention_days: number;
 	visible_to: string[];

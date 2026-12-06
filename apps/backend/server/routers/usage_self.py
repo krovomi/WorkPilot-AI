@@ -97,7 +97,10 @@ async def usage_notice_seen(
             action=usage_self.NOTICE_SEEN,
             actor_id=user.id,
             org_id=org_id,
-            payload={"page_activity": notice["page_activity"]},
+            payload={
+                "page_activity": notice["page_activity"],
+                "declared_time": notice["declared_time"],
+            },
             request=request,
         )
         await db.commit()

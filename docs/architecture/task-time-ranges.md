@@ -129,6 +129,29 @@ centaines de cartes calcule son historique une fois par changement de la liste, 
 
 Une carte sans points ne montre rien (un tiret dans la liste). Rien n'est affiché par personne.
 
+## Les sources humaines (lot 4)
+
+- **Jira** : le connecteur demande le champ système `timespent` (secondes passées sur le ticket
+  lui-même, sous-tâches à part) ; `jiraTrackedMetadata` (bureau) et `tracked_metadata`
+  (`shared_features/jira_cards.py`, serveur) l'écrivent en `jiraTimeSpentSeconds` à l'import et à
+  « Actualiser depuis Jira », et le retirent quand le ticket n'a plus rien. Jamais un journal de
+  travail ni son auteur.
+- **Paramètres › Projet › Temps estimés** (`settings/time-estimates/`) : d'où vient chaque
+  scénario aujourd'hui et combien d'exemples manquent, le barème de l'équipe dessiné sur la règle,
+  le facteur d'aide en pourcentage, la relecture, la journée, et l'interrupteur de déclaration.
+- **Affiner avec l'IA** (`main/time-ranges/scale-refine.ts`, IPC `TIME_RANGES_REFINE_SCALE`) : le
+  modèle de la personne, quel que soit son fournisseur (`runOneShotLLM`), lit au plus 30 cartes
+  estimées (titre, début de description, type, points, en données citées) et propose un barème ;
+  chaque niveau est relu (présent, positif, borné, jamais plus court que le précédent), sinon rien.
+  Rien n'est enregistré tant que la personne ne l'applique pas, puis n'enregistre ses réglages.
+- **Déclaration** (`components/time-ranges/DeclaredTimeControl.tsx`, affiché par la carte
+  « Temps estimé » du détail) : sur une carte finie, une tranche et avec ou sans IA, enregistrée
+  comme toute métadonnée (`saveCardMetadata`). Autorisée par `declareTime` du projet ; sur un
+  projet serveur, par l'interrupteur `declared_time` de l'organisation
+  (`useDeclareTimeAllowed`, lu dans le message d'usage). Le serveur la refuse (`403`) quand
+  l'interrupteur est coupé (`shared_board/api.py`) et l'efface de toutes les cartes quand on le
+  coupe (`server/services/declared_time.py`).
+
 ## Mode serveur et téléphone (lot 5)
 
 Le bureau connecté à un serveur n'a besoin de rien de plus : l'instantané du tableau lui sert déjà
@@ -139,12 +162,18 @@ calcule avec le jumeau Python, à partir des mêmes deux fichiers lus dans le cl
 plus, liens symboliques ignorés), et rend `{enabled, hoursPerDay, cards: {id: {estimate,
 actualMinutes}}}`. Les points se lisent comme `taskPoints`, le temps des agents comme
 `actualAgentMinutes` (en cours et revue IA, sur une carte finie). Les réglages « Temps estimés »
-d'un projet vivent sur chaque bureau : le serveur prend les valeurs de départ.
+d'un projet vivent sur chaque bureau : le serveur prend les valeurs de départ. Les temps déclarés ne
+sont lus que tant que l'organisation permet la déclaration (`usage_settings.declared_time`), et la
+notice d'usage du téléphone le dit alors en une ligne (`usageNotice.declaredTime`).
 
 | Écran mobile | Fichier | Ce qu'il montre |
 |---|---|---|
 | Tableau | `board/CardRow.tsx` + `time-ranges/TimeRule.tsx` | la mini-règle à trois pistes et le trait du temps réel, lue d'une phrase par le lecteur d'écran |
 | Carte | `time-ranges/TimeSection.tsx` | la règle graduée, chaque fourchette avec sa source, ses tâches et sa fiabilité, la relecture de la PR, le réel et le temps gagné, la mention RGPD |
+
+Captures du README : `time-ruler`, `sprint-time`, `time-reports` (`capture-desktop.cjs`) ; les
+données de démo donnent aux tâches finies des runs d'agents de quelques minutes (`run()` de
+`demo-data.js`), comme dans la vraie vie, pour que les fourchettes mesurées le soient aussi.
 
 `time-ranges/format.ts` reprend l'arrondi et l'échelle du bureau ; les clés sont `timeRanges.*`
 dans `src/i18n/{en,fr}.json`. La route est relue quand une carte change de colonne.
@@ -163,7 +192,8 @@ On estime des **tâches**, pas des personnes.
 - Le temps déclaré (`declaredTime`) est facultatif, éteint par défaut (`declareTime`), enregistré
   sur la carte **sans auteur**, en tranches (`lt30m` … `gt5d`), jamais en minutes ; il ne sert
   qu'agrégé, à partir de 5 tâches. En mode serveur, un admin l'active pour l'organisation, avec
-  une note aux membres, et il entre au registre `docs/server-usage-data.md` (lot 4).
+  une note aux membres (le message d'usage revient une fois), il entre au registre
+  `docs/server-usage-data.md`, et le couper efface les temps déclarés de l'organisation.
 
 ## Les lots
 

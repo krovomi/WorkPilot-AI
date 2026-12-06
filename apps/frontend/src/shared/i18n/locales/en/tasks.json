@@ -3934,7 +3934,32 @@
 		"tick15m": "15 min",
 		"tick1h": "1 h",
 		"tick1d": "1 d",
-		"tick1w": "1 wk"
+		"tick1w": "1 wk",
+		"declare": {
+			"open": "Did a person do this task? Declare the time spent",
+			"title": "Time a person spent",
+			"modeLabel": "With or without an AI's help",
+			"mode": {
+				"mix": "with an AI's help",
+				"manual": "without AI"
+			},
+			"bracket": {
+				"lt30m": "under 30 min",
+				"30m-1h": "30 min – 1 h",
+				"1-2h": "1–2 h",
+				"2-4h": "2–4 h",
+				"4h-1d": "4 h – 1 day",
+				"1-2d": "1–2 days",
+				"2-5d": "2–5 days",
+				"gt5d": "over 5 days"
+			},
+			"declared": "Time declared: {{bracket}}, {{mode}}",
+			"change": "Change",
+			"remove": "Remove",
+			"cancel": "Cancel",
+			"privacy": "Optional. Kept on the task without your name, as a bracket, never in minutes; counted only from 5 tasks on, to estimate the next ones.",
+			"failed": "The time could not be saved."
+		}
 	},
 	"approvalTier": {
 		"cardBadge": "{{tier}} · {{outcome}}",

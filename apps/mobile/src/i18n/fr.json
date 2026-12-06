@@ -1266,6 +1266,7 @@
 			"pages": "Combien de fois par jour vous ouvrez chaque écran de l'app (son nom seulement)"
 		},
 		"never": "Jamais un prompt, du code, un texte saisi ou un nom de fichier.",
+		"declaredTime": "Vous pouvez, si vous le souhaitez, dire combien de temps une tâche finie a pris : une tranche (« 1–2 h »), enregistrée sur la tâche sans votre nom et lue seulement en agrégé, pour estimer les tâches suivantes.",
 		"retention": "Ces chiffres sont conservés {{days}} jours.",
 		"pageRetention": "Les comptes d'écrans sont conservés {{days}} jours.",
 		"visibleTo": "Lisible par : {{roles}}, et les administrateurs de la plateforme du serveur.",

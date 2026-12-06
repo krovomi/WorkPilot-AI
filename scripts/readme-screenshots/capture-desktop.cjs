@@ -276,6 +276,29 @@ const SHOTS = {
 		await page.getByRole("button", { name: "Why these cards" }).click();
 		await page.waitForTimeout(800);
 	},
+	// The « Règle des temps » (docs/architecture/task-time-ranges.md): a finished
+	// card's estimated and real time, the sprint in time, estimated vs actual.
+	"time-ruler": async (page) => {
+		await page.waitForTimeout(2000);
+		await page.getByText("PDF invoices by email", { exact: true }).first().click();
+		await page.getByTestId("task-time-estimate").first().waitFor();
+		await page.getByTestId("task-time-estimate").first().scrollIntoViewIfNeeded();
+		await page.waitForTimeout(800);
+	},
+	"sprint-time": async (page) => {
+		await openSprintPlanning(page);
+		await page.getByTestId("sprint-planning-unit").getByRole("button", { name: "Time", exact: true }).click();
+		await page.getByTestId("sprint-time-totals").waitFor();
+		await page.waitForTimeout(800);
+	},
+	"time-reports": async (page) => {
+		await page.waitForTimeout(2000);
+		await page.getByRole("button", { name: "Reports" }).first().click();
+		await page.waitForTimeout(800);
+		await page.getByRole("tab", { name: "Estimated vs actual" }).click();
+		await page.getByTestId("report-estimates").waitFor();
+		await page.waitForTimeout(800);
+	},
 	"task-detail": async (page) => {
 		await page.getByText("One-page checkout", { exact: true }).first().click();
 		await page.waitForTimeout(1500);

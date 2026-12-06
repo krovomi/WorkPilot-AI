@@ -4,6 +4,7 @@ import type { Task } from "../../../shared/types";
 import { TIME_SCENARIOS, type TimeScenario } from "../../../shared/types/time-ranges";
 import { timeGain } from "../../../shared/utils/time-ranges";
 import { cn } from "../../lib/utils";
+import { DeclaredTimeControl } from "./DeclaredTimeControl";
 import { RULE_MAX_MINUTES, RULE_MIN_MINUTES, RULE_TICKS, rulePosition, SCENARIO_COLOR } from "./rule-scale";
 import { scenarioBasis } from "./scenario-basis";
 import { type TaskTime, useTaskTime } from "./task-time";
@@ -143,7 +144,7 @@ export function TaskTimeEstimateCard({ task }: { readonly task: Task }) {
 			)}
 
 			<p className="mt-2 text-2xs text-muted-foreground">{t("tasks:timeEstimate.privacy")}</p>
-			{/* Lot 4: <DeclaredTimeControl task={task} /> */}
+			<DeclaredTimeControl task={task} />
 		</section>
 	);
 }

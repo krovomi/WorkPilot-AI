@@ -687,6 +687,7 @@ def test_the_card_keeps_the_issues_place_in_the_work_as_the_desktop():
         components=["Back end", "Web"],
         tags=["auth", "AUTH", " two  words ", "x" * 31, 7, "bad\u0007"],
         assignedTo="Ada",
+        timeSpentSeconds=7200.4,
     )
     metadata = card_metadata(item)
     assert metadata["jiraStateCategory"] == "indeterminate"
@@ -699,6 +700,7 @@ def test_the_card_keeps_the_issues_place_in_the_work_as_the_desktop():
     }
     assert metadata["jiraEpic"] == {"key": "SHOP-1", "summary": "Login"}
     assert metadata["jiraComponents"] == ["Back end", "Web"]
+    assert metadata["jiraTimeSpentSeconds"] == 7200
     assert metadata["labels"] == ["auth", "two words"]
     assert metadata["area"] == "Back end"
     # Who works on it is not the board's to keep.
@@ -725,6 +727,9 @@ def test_the_card_keeps_the_issues_place_in_the_work_as_the_desktop():
             ("jiraSprint", "jiraComponents", "labels", "area"),
         ),
         ({"components": ["", "x" * 81, "a\u0001b", 3]}, ("area",)),
+        ({"timeSpentSeconds": 0}, ("jiraTimeSpentSeconds",)),
+        ({"timeSpentSeconds": True}, ("jiraTimeSpentSeconds",)),
+        ({"timeSpentSeconds": float("inf")}, ("jiraTimeSpentSeconds",)),
     ],
 )
 def test_what_jira_does_not_say_clearly_is_left_out(extra, absent):

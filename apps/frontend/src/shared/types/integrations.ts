@@ -138,6 +138,8 @@ export interface JiraWorkItem {
 	parent?: { key: string; summary: string; type: string } | null;
 	/** The issue's epic (its parent when that is an epic, or Data Center's epic link). */
 	epic?: { key: string; summary: string } | null;
+	/** Time logged on the issue itself, in seconds (Jira's `timespent`); never who logged it. */
+	timeSpentSeconds?: number | null;
 }
 
 /** A Jira sprint as an issue names it. */

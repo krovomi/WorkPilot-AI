@@ -10,8 +10,9 @@ computes the same figures with the Python twin
   working time (in progress and AI review, from the status history: machine
   time, never a person's), the time logged on their imported Jira issue and
   a time declared on them, when there is one (``metadata.declaredTime``,
-  in brackets and without an author; declaring is off unless an admin
-  allows it, and stopping it erases them);
+  in brackets and without an author), read only while the organization's
+  admin allows declaring (``usage_settings.declared_time``; stopping it
+  erases them, ``server/services/declared_time.py``);
 - for each card with points, its three ranges; for each finished card, the
   agents' real time, to place on the ruler.
 
@@ -39,6 +40,9 @@ from estimation_calibration.time_ranges import (
 )
 from fastapi import APIRouter, Depends
 from server.authz.scope import ProjectScope, resolve_project_scope
+from server.db.engine import get_db
+from server.services import usage_settings
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/api/board/time-estimates", tags=["board"])
 
@@ -138,8 +142,13 @@ def _category(metadata: Mapping[str, Any]) -> str | None:
 def card_times(
     cards: Mapping[str, tuple[Mapping[str, Any], Mapping[str, Any]]],
     raw_settings: object = None,
+    *,
+    declared: bool = True,
 ) -> dict[str, Any]:
-    """The ranges of *cards* (``id -> (metadata, status history)``)."""
+    """The ranges of *cards* (``id -> (metadata, status history)``).
+
+    *declared* false leaves out the times declared on the cards.
+    """
     settings = resolve_settings(raw_settings)
     history: dict[str, list[dict[str, Any]]] = {"agents": [], "manual": [], "mix": []}
     facts: dict[str, tuple[int, str | None, float | None]] = {}
@@ -159,14 +168,14 @@ def card_times(
             history["manual"].append(
                 {"points": points, "category": category, "minutes": jira / 60}
             )
-        declared = metadata.get("declaredTime")
+        told = metadata.get("declaredTime") if declared else None
         if (
-            isinstance(declared, Mapping)
-            and declared.get("bracket") in BRACKETS
-            and declared.get("mode") in ("mix", "manual")
+            isinstance(told, Mapping)
+            and told.get("bracket") in BRACKETS
+            and told.get("mode") in ("mix", "manual")
         ):
-            minutes = bracket_minutes(declared["bracket"], settings["hoursPerDay"])
-            history[declared["mode"]].append(
+            minutes = bracket_minutes(told["bracket"], settings["hoursPerDay"])
+            history[told["mode"]].append(
                 {"points": points, "category": category, "minutes": minutes}
             )
 
@@ -211,9 +220,11 @@ def read_cards(root: Path) -> dict[str, tuple[dict[str, Any], dict[str, Any]]]:
 @router.get("")
 async def time_estimates(
     scope: ProjectScope = Depends(resolve_project_scope),
+    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     """Each card's three time ranges (minutes) and, once finished, its agents' real time."""
     import asyncio
 
+    allowed = (await usage_settings.of_org(db, scope.org_id)).declared_time
     cards = await asyncio.to_thread(read_cards, scope.path)
-    return card_times(cards)
+    return card_times(cards, declared=allowed)

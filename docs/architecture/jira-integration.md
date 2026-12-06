@@ -121,7 +121,8 @@ L'import lui-même vit dans `renderer/lib/tracker-import.ts` (Jira et Azure DevO
 - **Pas de doublon** : un ticket dont la clé est déjà sur une carte est sauté ; le toast le dit.
 - **Ce que Jira dit du ticket** (`jiraTrackedMetadata`) : `jiraStateCategory`, `jiraStoryPoints`,
   `jiraSprint` (le sprint actif, sinon le prochain, sinon le dernier), `jiraParent`, `jiraEpic`,
-  `jiraComponents`.
+  `jiraComponents`, `jiraTimeSpentSeconds` (le champ `timespent` du ticket, source « sans IA » des
+  fourchettes de temps, `task-time-ranges.md`).
 - **Les champs du tableau** (`jiraBoardMetadata`) : les étiquettes Jira deviennent les étiquettes
   de la carte (`cleanLabels`, dix au plus), le premier composant valable devient le sous-projet
   (`area`).

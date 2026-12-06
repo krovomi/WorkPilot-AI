@@ -26,6 +26,7 @@ import {
 	Shield,
 	ShieldAlert,
 	Terminal,
+	Timer,
 	UserCheck,
 	UserPlus,
 	Users,
@@ -93,6 +94,7 @@ export function createSettingsThemes(t: Translate): Record<SettingsTheme, Settin
 			sections: [
 				{ id: "general", icon: Settings2, label: nav("general"), type: "project" },
 				{ id: "captures", icon: Camera, label: t("settings:captures.navLabel"), type: "project" },
+				{ id: "time-estimates", icon: Timer, label: t("settings:timeEstimates.navLabel"), type: "project" },
 			],
 			priority: 1,
 		},

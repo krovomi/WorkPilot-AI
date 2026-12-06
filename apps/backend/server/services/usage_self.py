@@ -66,16 +66,23 @@ async def notice_due(db: AsyncSession, user_id: str, org_id: str) -> dict:
         )
     )
     told_pages = False
+    told_declared = False
     told = False
     for payload in seen:
         told = True
-        if isinstance(payload, dict) and payload.get("page_activity") is True:
-            told_pages = True
-    due = not told or (settings.page_activity and not told_pages)
+        if isinstance(payload, dict):
+            told_pages = told_pages or payload.get("page_activity") is True
+            told_declared = told_declared or payload.get("declared_time") is True
+    due = (
+        not told
+        or (settings.page_activity and not told_pages)
+        or (settings.declared_time and not told_declared)
+    )
     return {
         "due": due,
         "measured": list(MEASURED),
         "page_activity": settings.page_activity,
+        "declared_time": settings.declared_time,
         "usage_retention_days": settings.usage_retention().days,
         "page_activity_retention_days": settings.page_activity_retention().days,
         "visible_to": await visible_to(db, org_id),

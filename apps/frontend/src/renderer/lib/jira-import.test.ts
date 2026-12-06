@@ -82,6 +82,7 @@ describe("the agile fields of a Jira issue", () => {
 		],
 		parent: { key: "WP-1", summary: "Billing", type: "Epic" },
 		epic: { key: "WP-1", summary: "Billing" },
+		timeSpentSeconds: 5400.4,
 	};
 
 	it("keeps what Jira says of the issue's place in the work", () => {
@@ -94,7 +95,14 @@ describe("the agile fields of a Jira issue", () => {
 			jiraParent: { key: "WP-1", summary: "Billing", type: "Epic" },
 			jiraEpic: { key: "WP-1", summary: "Billing" },
 			jiraComponents: ["\u0007bad", "Billing", "Payments"],
+			jiraTimeSpentSeconds: 5400,
 		});
+	});
+
+	it("keeps only a time that was really logged", () => {
+		for (const timeSpentSeconds of [0, -60, Number.POSITIVE_INFINITY, null, undefined]) {
+			expect(jiraTrackedMetadata({ ...item, timeSpentSeconds }).jiraTimeSpentSeconds).toBeUndefined();
+		}
 	});
 
 	it("clears what the issue no longer has", () => {
@@ -119,6 +127,7 @@ describe("the agile fields of a Jira issue", () => {
 			jiraParent: undefined,
 			jiraEpic: undefined,
 			jiraComponents: undefined,
+			jiraTimeSpentSeconds: undefined,
 		});
 	});
 

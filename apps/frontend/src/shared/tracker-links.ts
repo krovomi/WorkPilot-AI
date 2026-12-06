@@ -146,6 +146,7 @@ const DERIVED: Partial<Record<TrackerKind, (keyof TaskMetadata)[]>> = {
 		"jiraParent",
 		"jiraEpic",
 		"jiraComponents",
+		"jiraTimeSpentSeconds",
 		"jiraRefreshedAt",
 	],
 };

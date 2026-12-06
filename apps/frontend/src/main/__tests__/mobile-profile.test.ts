@@ -98,4 +98,11 @@ describe("settingsFromMetadata", () => {
 		});
 		expect(settingsFromMetadata({ title: "x" } as never)).toBeNull();
 	});
+
+	it("sends the time a person declared, and takes it back with null", () => {
+		expect(settingsFromMetadata({ declaredTime: { mode: "mix", bracket: "1-2h" } })).toEqual({
+			declaredTime: { mode: "mix", bracket: "1-2h" },
+		});
+		expect(settingsFromMetadata({ declaredTime: undefined })).toEqual({ declaredTime: null });
+	});
 });
