@@ -1052,6 +1052,46 @@
 				"dismiss": "Écarter",
 				"failed": "La proposition a échoué ({{error}}).",
 				"retry": "Réessayer"
+			},
+			"time": {
+				"unitLabel": "Unité de la planification",
+				"unit": {
+					"points": "Points",
+					"time": "Temps"
+				},
+				"disabled": "Les temps estimés sont désactivés pour ce projet.",
+				"noneEstimated": "Aucune tâche du sprint n'a encore de points : estimez-les pour voir leurs temps.",
+				"rowLabel": "{{scenario}} : {{range}}",
+				"gain": "Temps gagné ≈ {{time}}",
+				"gainHint_one": "si la tâche passe par les agents plutôt que sans IA (médianes).",
+				"gainHint_other": "si les {{count}} tâches passent par les agents plutôt que sans IA (médianes).",
+				"unestimated_one": "{{count}} tâche sans points ne compte pas : « Estimer » sur la carte l'ajoute.",
+				"unestimated_other": "{{count}} tâches sans points ne comptent pas : « Estimer » sur chaque carte les ajoute.",
+				"trust": {
+					"title": "Les fourchettes tiennent-elles ?",
+					"none": "Pas encore de tâche finie avec un temps d'agents mesuré : les fourchettes partent des valeurs de départ.",
+					"percent": "{{percent}} %",
+					"of_one": "de la dernière tâche finie dans sa fourchette « agents seuls »",
+					"of_other": "des {{count}} dernières tâches finies dans leur fourchette « agents seuls »",
+					"dots_one": "{{inside}} tâche sur {{count}} dans sa fourchette",
+					"dots_other": "{{inside}} tâches sur {{count}} dans leur fourchette",
+					"reading": {
+						"wide": "Bien au-dessus des 60 % visés : les fourchettes sont larges, elles se resserrent à mesure que des tâches finissent.",
+						"right": "Proche des 60 % visés : une fourchette du 20e au 80e centile bien calibrée.",
+						"narrow": "Bien en dessous des 60 % visés : le temps des agents s'écarte souvent de leur fourchette, elle s'ajuste à mesure que des tâches finissent.",
+						"few": "Trop peu de tâches finies pour juger : il en faut au moins 5."
+					}
+				},
+				"short": {
+					"agents": "Agents",
+					"mix": "Mix",
+					"manual": "Sans IA"
+				},
+				"banner": {
+					"left": "Reste",
+					"all": "En tout",
+					"label": "{{lead}} : agents seuls {{agents}}, avec l'aide de l'IA {{mix}}, sans IA {{manual}}."
+				}
 			}
 		},
 		"layout": {
@@ -1086,7 +1126,9 @@
 				"flow": "Flux cumulé",
 				"cycle": "Temps de cycle",
 				"throughput": "Débit",
-				"ends": "Fins non abouties"
+				"ends": "Fins non abouties",
+				"estimates": "Estimé contre réel",
+				"saved": "Temps gagné"
 			},
 			"burndown": {
 				"empty": "Aucun sprint en cours. Démarre-en un depuis le menu « Sprints » pour suivre son burndown.",
@@ -1141,6 +1183,30 @@
 					"prompt_too_long": "Prompt trop long",
 					"qa_rejected": "Refusée par la QA"
 				}
+			},
+			"estimates": {
+				"empty": "Pas encore de tâche finie avec des points et un temps d'agents mesuré.",
+				"summary_one": "de la dernière tâche finie dans sa fourchette « agents seuls »",
+				"summary_other": "des {{count}} dernières tâches finies dans leur fourchette « agents seuls »",
+				"target": "(visé : environ {{percent}} %)",
+				"row": "estimé {{range}}, réel {{actual}}",
+				"verdict": {
+					"below": "Plus rapide",
+					"inside": "Dans la fourchette",
+					"above": "Plus long"
+				},
+				"legendRange": "Fourchette « agents seuls » estimée avant la tâche, sans elle",
+				"legendActual": "Temps réel des agents"
+			},
+			"saved": {
+				"empty": "Aucune tâche finie ces 8 semaines avec des points et un temps d'agents mesuré.",
+				"summary_one": "sur {{count}} tâche finie en {{weeks}} semaines : agents {{agents}} mesurés, contre {{manual}} sans IA (médiane).",
+				"summary_other": "sur {{count}} tâches finies en {{weeks}} semaines : agents {{agents}} mesurés, contre {{manual}} sans IA (médianes).",
+				"chart": "Temps des agents et sans IA par semaine (heures)",
+				"agents": "Agents (mesuré)",
+				"manual": "Sans IA (estimé)",
+				"gain": "Gagné",
+				"hint": "Barres en heures par semaine. Le temps sans IA est la médiane de la fourchette de chaque tâche ; la relecture de la PR n'est pas comptée."
 			}
 		},
 		"timeline": {

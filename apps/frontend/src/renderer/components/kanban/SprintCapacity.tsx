@@ -6,12 +6,15 @@
  * before any sprint closes it is a target, {@link DEFAULT_TARGET_POINTS}
  * until set. Points only, never a duration.
  *
- * `proposed` draws points that are offered but not in the sprint yet.
+ * `proposed` draws points that are offered but not in the sprint yet. The
+ * planning view adds its « Points / Temps » switch (`toolbar`) and, in time,
+ * the sprint's times under the gauge (`below`) and the ranges' check in place
+ * of the last sprints (`aside`): `SprintTime.tsx`.
  *
  * Design: docs/architecture/kanban-sprints.md.
  */
 import { Minus, Plus, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Sprint } from "../../../shared/types";
 import { MAX_CAPACITY, sprintCapacity, velocityHistory } from "../../../shared/utils/sprints";
@@ -26,6 +29,12 @@ interface SprintCapacityProps {
 	/** Points offered but not in the sprint yet. */
 	proposed?: number;
 	canEdit: boolean;
+	/** At the end of the first line (the « Points / Temps » switch). */
+	toolbar?: ReactNode;
+	/** Under the gauge (the sprint's times). */
+	below?: ReactNode;
+	/** In place of the last sprints' points. */
+	aside?: ReactNode;
 }
 
 /** A tenth of the velocity, at least one point: one press of the stepper. */
@@ -33,7 +42,7 @@ function stepOf(velocity: number | null): number {
 	return velocity ? Math.max(1, Math.round(velocity / 10)) : 1;
 }
 
-export function SprintCapacity({ sprint, points, proposed = 0, canEdit }: SprintCapacityProps) {
+export function SprintCapacity({ sprint, points, proposed = 0, canEdit, toolbar, below, aside }: SprintCapacityProps) {
 	const { t } = useTranslation(["tasks"]);
 	const sprints = useSprintStore((s) => s.sprints);
 	const save = useSprintStore((s) => s.save);
@@ -144,6 +153,7 @@ export function SprintCapacity({ sprint, points, proposed = 0, canEdit }: Sprint
 							)}
 						</span>
 					)}
+					{toolbar && <span className="ml-auto">{toolbar}</span>}
 				</div>
 				<div
 					className="relative mt-5 h-3 rounded-full bg-muted"
@@ -192,8 +202,11 @@ export function SprintCapacity({ sprint, points, proposed = 0, canEdit }: Sprint
 								: t("tasks:kanban.sprints.capacity.lineTarget")}
 					</span>
 				</div>
+				{below && <div className="mt-3 border-t border-border/50 pt-2">{below}</div>}
 			</div>
-			{history.length > 0 ? (
+			{aside ? (
+				aside
+			) : history.length > 0 ? (
 				<ol className="flex items-end gap-2" aria-label={t("tasks:kanban.sprints.capacity.history")}>
 					{history.map((item) => (
 						<li key={item.id} className="grid justify-items-center gap-0.5" title={item.name}>
