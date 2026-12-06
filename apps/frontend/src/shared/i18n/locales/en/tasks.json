@@ -1052,6 +1052,46 @@
 				"dismiss": "Dismiss",
 				"failed": "The proposal failed ({{error}}).",
 				"retry": "Try again"
+			},
+			"time": {
+				"unitLabel": "Planning unit",
+				"unit": {
+					"points": "Points",
+					"time": "Time"
+				},
+				"disabled": "Estimated times are turned off for this project.",
+				"noneEstimated": "No card in the sprint has points yet: estimate them to see their times.",
+				"rowLabel": "{{scenario}}: {{range}}",
+				"gain": "Time saved ≈ {{time}}",
+				"gainHint_one": "if the card goes through the agents rather than without AI (medians).",
+				"gainHint_other": "if the {{count}} cards go through the agents rather than without AI (medians).",
+				"unestimated_one": "{{count}} card without points is not counted: « Estimate » on the card adds it.",
+				"unestimated_other": "{{count}} cards without points are not counted: « Estimate » on each card adds them.",
+				"trust": {
+					"title": "Do the ranges hold?",
+					"none": "No finished card with measured agent time yet: the ranges start from the default values.",
+					"percent": "{{percent}}%",
+					"of_one": "of the last finished card within its « agents alone » range",
+					"of_other": "of the last {{count}} finished cards within their « agents alone » range",
+					"dots_one": "{{inside}} of {{count}} card within its range",
+					"dots_other": "{{inside}} of {{count}} cards within their range",
+					"reading": {
+						"wide": "Well above the 60% aimed for: the ranges are wide, they narrow as cards finish.",
+						"right": "Close to the 60% aimed for: a well-calibrated 20th to 80th percentile range.",
+						"narrow": "Well below the 60% aimed for: the agents' time often leaves its range, which adjusts as cards finish.",
+						"few": "Too few finished cards to tell: it takes at least 5."
+					}
+				},
+				"short": {
+					"agents": "Agents",
+					"mix": "Mix",
+					"manual": "No AI"
+				},
+				"banner": {
+					"left": "Left",
+					"all": "In all",
+					"label": "{{lead}}: agents alone {{agents}}, with AI help {{mix}}, without AI {{manual}}."
+				}
 			}
 		},
 		"layout": {
@@ -1070,6 +1110,7 @@
 				"sprint": "Sprint",
 				"area": "Sub-project",
 				"points": "Points",
+				"time": "Estimated time",
 				"updated": "Updated"
 			}
 		},
@@ -1086,7 +1127,9 @@
 				"flow": "Cumulative flow",
 				"cycle": "Cycle time",
 				"throughput": "Throughput",
-				"ends": "Unsuccessful ends"
+				"ends": "Unsuccessful ends",
+				"estimates": "Estimated vs actual",
+				"saved": "Time saved"
 			},
 			"burndown": {
 				"empty": "No sprint in progress. Start one from the « Sprints » menu to follow its burndown.",
@@ -1141,6 +1184,30 @@
 					"prompt_too_long": "Prompt too long",
 					"qa_rejected": "Rejected by QA"
 				}
+			},
+			"estimates": {
+				"empty": "No finished card with points and measured agent time yet.",
+				"summary_one": "of the last finished card within its « agents alone » range",
+				"summary_other": "of the last {{count}} finished cards within their « agents alone » range",
+				"target": "(aimed for: about {{percent}}%)",
+				"row": "estimated {{range}}, actual {{actual}}",
+				"verdict": {
+					"below": "Faster",
+					"inside": "In range",
+					"above": "Longer"
+				},
+				"legendRange": "« Agents alone » range estimated before the card, without it",
+				"legendActual": "Agents' actual time"
+			},
+			"saved": {
+				"empty": "No card finished in the last 8 weeks with points and measured agent time.",
+				"summary_one": "on {{count}} card finished in {{weeks}} weeks: agents {{agents}} measured, against {{manual}} without AI (median).",
+				"summary_other": "on {{count}} cards finished in {{weeks}} weeks: agents {{agents}} measured, against {{manual}} without AI (medians).",
+				"chart": "Agents' time and time without AI per week (hours)",
+				"agents": "Agents (measured)",
+				"manual": "Without AI (estimated)",
+				"gain": "Saved",
+				"hint": "Bars in hours per week. The time without AI is the median of each card's range; the pull request review is not counted."
 			}
 		},
 		"timeline": {
@@ -1247,9 +1314,96 @@
 			"effortSentAs": "sent as"
 		}
 	},
+	"changes": {
+		"tab": "Changes",
+		"loading": "Reading the changes…",
+		"error": "The task's changes could not be read",
+		"phase": {
+			"waiting": "Waiting for the first file",
+			"live": "Live",
+			"review": "Ready for review",
+			"prOpen": "PR open",
+			"merged": "Merged"
+		},
+		"waitingRunning": "The agent is preparing the task. The code will show here as soon as it writes into the project.",
+		"waitingIdle": "The code will show here as soon as the agent writes into the project.",
+		"mergedInto": "into {{branch}}",
+		"openPr": "View the PR",
+		"fileCount_one": "{{count}} file",
+		"fileCount_other": "{{count}} files",
+		"uncommitted_one": "{{count}} file not committed",
+		"uncommitted_other": "{{count}} files not committed",
+		"updatedAt": "updated at {{time}}",
+		"truncated": "Too many files: the list is cut.",
+		"fromSubtasks": "The branch is merged: these are the files the subtasks recorded, as they are in the project.",
+		"openWorktree": "Open the worktree",
+		"openReview": "Go to review",
+		"follow": "Follow the agent",
+		"ide": "IDE",
+		"binary": "binary",
+		"view": {
+			"label": "Group by",
+			"folders": "Folders",
+			"subtasks": "Subtasks",
+			"graph": "Graph"
+		},
+		"status": {
+			"added": "Created",
+			"modified": "Modified",
+			"deleted": "Deleted",
+			"renamed": "Renamed",
+			"unknown": "Touched by a subtask"
+		},
+		"tree": {
+			"label": "Files of the future PR",
+			"root": "Repository root",
+			"subtask": "{{number}}. {{title}}",
+			"unclaimed": "Outside any subtask",
+			"noFileYet": "No file yet",
+			"noFileDone": "No file changed",
+			"uncommitted": "Not committed yet",
+			"state": {
+				"pending": "to do",
+				"in_progress": "in progress",
+				"completed": "done",
+				"blocked": "blocked",
+				"failed": "failed"
+			}
+		},
+		"diff": {
+			"loading": "Reading the diff",
+			"error": "This file's diff could not be read",
+			"binary": "Binary file: no diff to show. Open it in the IDE.",
+			"noLines": "No changed line to show for this file.",
+			"nowhereToRead": "The project folder cannot be found.",
+			"recordedNote": "The file as it is in the project today."
+		},
+		"activity": {
+			"title": "Activity",
+			"live": "live",
+			"empty": "Nothing new since the panel opened.",
+			"emptyLive": "The agent's writes will show here.",
+			"kind": {
+				"created": "creates",
+				"modified": "edits",
+				"deleted": "deletes",
+				"renamed": "renames",
+				"reverted": "restores",
+				"subtaskDone": "Subtask done:"
+			}
+		},
+		"empty": {
+			"title": "No project file has changed yet",
+			"bodyRunning": "While planning, the agent does not touch the code. Its notes, the spec and the plan are in Working docs. This tab fills in by itself from the first write.",
+			"bodyIdle": "The task has not written into the project yet. The request, the spec and the plan are in Working docs. This tab fills in by itself as soon as the agent writes.",
+			"openWorkingDocs": "Open the Working docs",
+			"mergedTitle": "No file to show",
+			"mergedBody": "The task's branch is merged and no subtask recorded a file."
+		}
+	},
 	"files": {
-		"title": "Files",
-		"tab": "Files",
+		"title": "Working docs",
+		"tab": "Working docs",
 		"noFiles": "No files found",
 		"loading": "Loading files...",
 		"loadingContent": "Loading content...",
@@ -1258,21 +1412,104 @@
 		"retry": "Retry",
 		"selectFile": "Select a file to view its contents",
 		"openInIDE": "Open in IDE",
-		"taskChanges": "Created or changed by the task",
-		"noTaskChanges": "The task created or changed no files",
-		"fromSubtasks": "From the files the subtasks recorded",
-		"errorLoadingChanges": "Could not list the task's files",
-		"specSection": "Specification",
 		"emptyFile": "Empty file",
 		"refresh": "Refresh",
-		"status": {
-			"added": "Created",
-			"modified": "Modified",
-			"deleted": "Deleted",
-			"renamed": "Renamed",
-			"unknown": "Touched by a subtask"
+		"readFailed": "The file could not be read.",
+		"noDocs": "The task has no working documents yet",
+		"docGroups": {
+			"request": "What the task must do",
+			"approach": "How the agent goes about it",
+			"other": "Reports and other files"
 		},
-		"readFailed": "The file could not be read."
+		"docs": {
+			"request": {
+				"name": "The request",
+				"description": "Title, description, acceptance criteria"
+			},
+			"spec": {
+				"name": "The specification",
+				"description": "Written by the agent from the request"
+			},
+			"followup": {
+				"name": "The follow-up request",
+				"description": "What is asked on top of a first delivery"
+			},
+			"humanInput": {
+				"name": "Your answers to the agent",
+				"description": "What you wrote to the agent during the task"
+			},
+			"plan": {
+				"name": "The plan",
+				"description": "Phases and subtasks, with their state"
+			},
+			"context": {
+				"name": "The code context",
+				"description": "The project files found for the task"
+			},
+			"complexity": {
+				"name": "The complexity",
+				"description": "The assessment that picks the flow and the QA"
+			},
+			"research": {
+				"name": "The research",
+				"description": "What the agent checked before writing the specification"
+			},
+			"projectIndex": {
+				"name": "The project index",
+				"description": "Languages, frameworks and services detected"
+			},
+			"qaReport": {
+				"name": "The QA report",
+				"description": "The review's verdict and its remarks"
+			},
+			"qaFixRequest": {
+				"name": "The requested fixes",
+				"description": "What QA asks to fix"
+			},
+			"manualTestPlan": {
+				"name": "The manual test plan",
+				"description": "The checks to do by hand"
+			},
+			"metadata": {
+				"name": "The task settings",
+				"description": "Model, phases and options chosen at creation"
+			}
+		},
+		"mode": {
+			"label": "Document display",
+			"readable": "Readable",
+			"raw": "Raw"
+		},
+		"notice": {
+			"binary": "This file is not text, so it has no preview. Open it in the IDE to see it.",
+			"tooLarge": "This file is too large to preview (over 1 MB). Open it in the IDE to see it."
+		},
+		"readable": {
+			"planSummary": "{{phases}} · {{steps}}",
+			"phases_one": "{{count}} phase",
+			"phases_other": "{{count}} phases",
+			"steps_one": "{{count}} subtask",
+			"steps_other": "{{count}} subtasks",
+			"noPhases": "The plan has no phase yet: the planner has not written it.",
+			"noSteps": "No subtask in this phase",
+			"phaseTitle": "Phase {{number}} · {{name}}",
+			"phaseNumber": "Phase {{number}}",
+			"finalAcceptance": "Completion criteria",
+			"status": {
+				"pending": "To do",
+				"in_progress": "In progress",
+				"completed": "Done",
+				"blocked": "Blocked",
+				"failed": "Failed"
+			},
+			"workflowType": "Task type: {{type}}",
+			"description": "Description",
+			"noDescription": "The request has no description",
+			"acceptanceCriteria": "Acceptance criteria",
+			"additionalContext": "Additional context",
+			"attachments": "Attachments",
+			"otherFields": "Other information"
+		}
 	},
 	"visualProof": {
 		"apiSmoke": {
@@ -3616,6 +3853,36 @@
 		"reasonPlaceholder": "What blocks it (optional), e.g. waiting for the API key from the client",
 		"failedTitle": "Flag not saved",
 		"failedDescription": "Could not save the flag. Please try again."
+	},
+	"timeEstimate": {
+		"title": "Estimated time",
+		"titleDone": "Estimated and real time",
+		"points_one": "{{count}} pt",
+		"points_other": "{{count}} pts",
+		"summary": "Agents alone {{agents}} · with an AI's help {{mix}} · without AI {{manual}}.",
+		"actualSentence": {
+			"below": "The agents took {{actual}}, below the range.",
+			"inside": "The agents took {{actual}}, within the range.",
+			"above": "The agents took {{actual}}, above the range."
+		},
+		"verdictChip": {
+			"below": "{{actual}} · below",
+			"inside": "{{actual}} · within range",
+			"above": "{{actual}} · above"
+		},
+		"liveChip": "agents · {{time}} so far",
+		"liveSentence": "The agents have been at it for {{time}}.",
+		"basis": "{{source}} · {{reliability}}",
+		"sourceWithSamples_one": "{{source}} ({{count}} task)",
+		"sourceWithSamples_other": "{{source}} ({{count}} tasks)",
+		"withReview": "{{basis}} · + PR review {{review}}",
+		"gainExpected": "Expected saving ≈ {{gain}}",
+		"gainExpectedDetail": "Medians: {{agents}} for the agents, {{manual}} without AI.",
+		"gainDone": "Time saved ≈ {{gain}}",
+		"gainDoneDetail": "Agents: {{actual}} measured, against {{manual}} without AI (median {{median}}).",
+		"privacy": "Only the agents' working time is measured. Nothing is counted per person.",
+		"tick5m": "5 min",
+		"tick3w": "3 wk"
 	},
 	"runFacts": {
 		"title": "How it went",

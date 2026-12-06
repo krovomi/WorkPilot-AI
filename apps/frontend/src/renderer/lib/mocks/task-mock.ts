@@ -124,6 +124,24 @@ export const taskMock = {
 
 	watchTaskLogs: async () => ({ success: true }),
 
+	watchTaskChanges: async (taskId: string) => ({
+		success: true,
+		data: {
+			taskId,
+			exists: false,
+			files: [],
+			additions: 0,
+			deletions: 0,
+			baseBranch: null,
+			lastChangedPath: null,
+			updatedAt: new Date(0).toISOString(),
+			source: "worktree" as const,
+		},
+	}),
+	unwatchTaskChanges: async () => ({ success: true }),
+	onTaskChangesUpdated: () => () => {
+		/* noop */
+	},
 	unwatchTaskLogs: async () => ({ success: true }),
 
 	// Event Listeners (no-op in browser)

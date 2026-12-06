@@ -4,7 +4,8 @@
  * (and the calendar days left), what it holds and what is done, and the
  * next step: show only its cards, plan it (the planning view), have it
  * proposed (« Proposer le sprint », the planning view on its settings),
- * start it or complete it. Nothing shows while the board has no sprint to talk about.
+ * start it or complete it. A line gives its time in the three scenarios
+ * (what is left of an active sprint, `SprintTime.tsx`). Nothing shows while the board has no sprint to talk about.
  *
  * Design: docs/architecture/kanban-sprints.md.
  */
@@ -24,6 +25,7 @@ import { useTaskStore } from "../../stores/task-store";
 import { Button } from "../ui/button";
 import { useSelectedServerProject } from "./ServerBoardNotice";
 import { SprintCompleteDialog, useSprintFailure } from "./SprintDialogs";
+import { SprintBannerTime } from "./SprintTime";
 
 function range(sprint: Sprint): string | null {
 	const format = (day: string) => formatAppDate(`${day}T00:00:00`, { day: "numeric", month: "short" });
@@ -123,6 +125,7 @@ export function SprintBanner() {
 					{canEdit ? t("tasks:kanban.sprints.banner.emptyPlan") : t("tasks:kanban.sprints.banner.empty")}
 				</span>
 			)}
+			<SprintBannerTime sprint={sprint} />
 			<div className="ml-auto flex flex-wrap items-center gap-1">
 				<Button
 					size="sm"

@@ -110,6 +110,25 @@ Les réglages vivent dans les réglages du projet (`ProjectSettings.timeEstimate
 `enabled`, `manualScale` (heures bas / haut par points), `mixFactor`, `reviewMinutes`,
 `hoursPerDay`, `declareTime`. Tous facultatifs.
 
+## Où la règle s'affiche (lot 2)
+
+Chaque vue lit `useTaskTime(task)` (`components/time-ranges/task-time.ts`) : les trois fourchettes,
+le temps réel des agents une fois la tâche finie, leur temps jusqu'ici pendant qu'ils travaillent
+(`liveAgentMinutes`, l'étape ouverte de l'historique des statuts comprise, avancée toutes les 30 s
+et seulement sur une carte au travail) et le verdict réel contre fourchette (`rangeVerdict`).
+`useTimeEstimates` garde réglages et historique en cache au niveau du module : un tableau de
+centaines de cartes calcule son historique une fois par changement de la liste, pas une fois par carte.
+
+| Vue | Fichier | Ce qu'elle montre |
+|---|---|---|
+| Carte du Kanban | `TaskCardTime.tsx` (dans `TaskCard.tsx`, mémo `sameTimeInputs`) | la mini-règle, les trois fourchettes (pastille de couleur, chiffres en couleur du texte : lisibles sur les sept thèmes), « agents · 20 min pour l'instant » pendant le run, « 20 min · dans la fourchette » une fois fini |
+| Aperçu au survol | `TaskTimePreview.tsx` (dans `kanban/TaskCardPreview.tsx`) | chaque fourchette avec sa source, le nombre de tâches, sa fiabilité ; la relecture de la PR à part |
+| Détail, onglet Avancement | `TaskTimeEstimateCard.tsx` (carte `timeEstimate` de `panel-sections.ts`) | une piste par scénario sur la même échelle graduée (5 min … 3 sem.), le réel et le verdict, le temps gagné (`timeGain`) ou le gain prévu ; la mention que seul le temps des agents est mesuré |
+| Liste | `TimeRangeCell.tsx` (colonne `time` de `lib/kanban-list.ts`) | une courte règle et la fourchette des agents ; tri par leur médiane |
+| Frise | `kanban/BoardTimeline.tsx` | l'infobulle de la barre ajoute les trois fourchettes et le réel (`timeSummary`) |
+
+Une carte sans points ne montre rien (un tiret dans la liste). Rien n'est affiché par personne.
+
 ## Les sources humaines (lot 4)
 
 - **Jira** : le connecteur demande le champ système `timespent` (secondes passées sur le ticket

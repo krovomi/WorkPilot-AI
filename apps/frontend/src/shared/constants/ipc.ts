@@ -164,6 +164,11 @@ export const IPC_CHANNELS = {
 	TASK_LOGS_CHANGED: "task:logsChanged", // Event: logs changed (main -> renderer)
 	TASK_MERGE_PROGRESS: "task:mergeProgress", // Event: merge progress update (main -> renderer)
 
+	// Live « Changements » of a task: the future PR's files while the agent writes
+	TASK_CHANGES_WATCH: "task:changesWatch", // Start (or join) watching a task's changes; answers a first read
+	TASK_CHANGES_UNWATCH: "task:changesUnwatch", // Let go of a task's changes watch
+	TASK_CHANGES_UPDATED: "task:changesUpdated", // Event: a task's changes moved (main -> renderer)
+
 	// Terminal operations
 	TERMINAL_CREATE: "terminal:create",
 	TERMINAL_DESTROY: "terminal:destroy",

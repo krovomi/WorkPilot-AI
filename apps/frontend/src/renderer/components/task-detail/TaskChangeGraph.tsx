@@ -8,7 +8,7 @@ import {
 	RefreshCw,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import ReactFlow, {
 	Background,
@@ -43,6 +43,11 @@ import { ScrollArea } from "../ui/scroll-area";
 
 export interface TaskChangeGraphProps {
 	readonly task: Task;
+	/**
+	 * Changes when the task's files change (the « Changements » tab's live
+	 * list): the diff is read again, keeping the graph on screen meanwhile.
+	 */
+	readonly refreshKey?: string;
 }
 
 type Selection = { type: "node" | "edge"; id: string } | null;
@@ -146,7 +151,7 @@ const NODE_TYPES = { change: ChangeNodeCard, lane: LaneNode };
  * bien que l'onglet répond dès qu'un diff existe et ne peut pas décrire une
  * relation que le code ne contient pas (`shared/utils/change-graph.ts`).
  */
-export function TaskChangeGraph({ task }: TaskChangeGraphProps) {
+export function TaskChangeGraph({ task, refreshKey }: TaskChangeGraphProps) {
 	const { t } = useTranslation(["tasks"]);
 	const translate = t as unknown as ChangeGraphTranslate;
 	const [state, setState] = useState<LoadState>({ phase: "loading" });
@@ -156,10 +161,16 @@ export function TaskChangeGraph({ task }: TaskChangeGraphProps) {
 
 	// Le diff est relu à chaque ouverture de l'onglet (le panneau est démonté
 	// quand on le quitte) : une tâche en cours de codage change entre deux.
+	// Une relecture demandée par la liste en direct garde le graphe affiché.
+	const quietReload = useRef<string | undefined>(refreshKey);
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reloadToken est le bouton « Relire le diff »
 	useEffect(() => {
 		let cancelled = false;
-		setState({ phase: "loading" });
+		const quiet = quietReload.current !== refreshKey;
+		quietReload.current = refreshKey;
+		setState((previous) =>
+			quiet && previous.phase === "ready" ? previous : { phase: "loading" },
+		);
 		globalThis.electronAPI
 			.getWorktreeDiff(task.id)
 			.then((result) => {
@@ -180,7 +191,7 @@ export function TaskChangeGraph({ task }: TaskChangeGraphProps) {
 		return () => {
 			cancelled = true;
 		};
-	}, [task.id, reloadToken]);
+	}, [task.id, reloadToken, refreshKey]);
 
 	const graph = useMemo<ChangeGraph | null>(() => {
 		if (state.phase !== "ready") return null;

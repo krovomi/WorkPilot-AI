@@ -11,7 +11,9 @@
  * over from the last sprint and one waiting on a card left out, with « Add
  * these too ». A planned sprint starts from here. « Proposer le sprint »
  * (SprintProposalPanel) offers the cards that fill it, in dashed violet,
- * until the person adds them.
+ * until the person adds them. « Points / Temps » adds the sprint's times in
+ * the three scenarios, each card's ranges and how well they held
+ * (`SprintTime.tsx`); points stay the sprint's unit.
  *
  * Opened from the board's sprint banner, the « Sprints » menu, and right
  * after a sprint is created; one is open at a time (`planningId` of the
@@ -34,6 +36,7 @@ import {
 	planningPools,
 	waitingOn,
 } from "../../lib/sprint-planning";
+import { useTimeEstimates } from "../../hooks/useTimeEstimates";
 import { cn, extractTextFromHtml } from "../../lib/utils";
 import { openSmartEstimation } from "../../stores/smart-estimation-store";
 import { useSprintStore } from "../../stores/sprint-store";
@@ -41,9 +44,12 @@ import { useTaskStore } from "../../stores/task-store";
 import { Button } from "../ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { TimeRangeRule } from "../time-ranges/TimeRangeRule";
+import { formatTimeRange } from "../time-ranges/time-range-format";
 import { useSelectedServerProject } from "./ServerBoardNotice";
 import { SprintCapacity } from "./SprintCapacity";
 import { useSprintFailure } from "./SprintDialogs";
+import { PlanningUnitToggle, SprintTimeTotals, SprintTimeTrust, usePlanningUnit } from "./SprintTime";
 import { PlanningPane } from "./SprintPlanningPane";
 import { offeredPoints, ProposalFooter, ProposalHeader, ProposalRows, useSprintProposal } from "./SprintProposalPanel";
 
@@ -106,7 +112,7 @@ export function SprintPlanningDialog() {
 }
 
 function PlanningView({ sprint }: { sprint: Sprint }) {
-	const { t } = useTranslation(["tasks", "common"]);
+	const { t, i18n } = useTranslation(["tasks", "common"]);
 	const sprints = useSprintStore((s) => s.sprints);
 	const openPlanning = useSprintStore((s) => s.openPlanning);
 	const closePlanning = useSprintStore((s) => s.closePlanning);
@@ -134,6 +140,9 @@ function PlanningView({ sprint }: { sprint: Sprint }) {
 	const otherActive = sprint.state === "planned" && !!activeSprint(sprints);
 	const proposed = useMemo(() => offeredPoints(offered, tasks, sprint.id), [offered, tasks, sprint.id]);
 	const proposing = canEdit && (phase === "thinking" || phase === "ready");
+	const [unit, setUnit] = usePlanningUnit();
+	const times = useTimeEstimates();
+	const inTime = unit === "time" && times.settings.enabled;
 
 	const move = useCallback(
 		async (ids: readonly string[], to: string | null, remember = true) => {
@@ -204,6 +213,21 @@ function PlanningView({ sprint }: { sprint: Sprint }) {
 			</Button>
 		) : undefined;
 
+	const rowTime = (task: Task) => {
+		const estimate = times.estimate(task);
+		if (!estimate) return null;
+		const hours = times.settings.hoursPerDay;
+		const range = (scenario: "agents" | "mix" | "manual") => formatTimeRange(estimate[scenario].range, hours, t, i18n.language);
+		return (
+			<span
+				className="hidden w-24 shrink-0 sm:block"
+				title={t("tasks:timeRanges.ruleLabel", { agents: range("agents"), mix: range("mix"), manual: range("manual") })}
+			>
+				<TimeRangeRule estimate={estimate} hoursPerDay={hours} size="mini" />
+			</span>
+		);
+	};
+
 	const quickCount = (value: PlanningQuick) => searched.filter((task) => matchesQuick(task, value)).length;
 
 	return (
@@ -218,8 +242,21 @@ function PlanningView({ sprint }: { sprint: Sprint }) {
 					</DialogDescription>
 				</DialogHeader>
 				<SprintPicker current={sprint} onPick={openPlanning} />
-				<SprintCapacity sprint={sprint} points={pools.points} proposed={proposed} canEdit={canEdit} />
-				<div className="grid max-h-[56vh] min-h-0 gap-3 md:h-[56vh] md:grid-cols-2 md:grid-rows-[minmax(0,1fr)]">
+				<SprintCapacity
+					sprint={sprint}
+					points={pools.points}
+					proposed={proposed}
+					canEdit={canEdit}
+					toolbar={times.settings.enabled ? <PlanningUnitToggle unit={unit} onChange={setUnit} /> : undefined}
+					below={inTime ? <SprintTimeTotals tasks={pools.sprint} /> : undefined}
+					aside={inTime ? <SprintTimeTrust /> : undefined}
+				/>
+				<div
+					className={cn(
+						"grid min-h-0 gap-3 md:grid-cols-2 md:grid-rows-[minmax(0,1fr)]",
+						inTime ? "max-h-[42vh] md:h-[42vh]" : "max-h-[56vh] md:h-[56vh]",
+					)}
+				>
 					<PlanningPane
 						testId="sprint-planning-backlog"
 						title={t("tasks:kanban.sprints.backlog")}
@@ -240,6 +277,7 @@ function PlanningView({ sprint }: { sprint: Sprint }) {
 						busy={busy}
 						canEdit={canEdit}
 						renderUnestimated={estimate}
+						renderTime={inTime ? rowTime : undefined}
 						header={
 							<div className="grid gap-1.5 border-b border-border/50 px-2 py-1.5">
 								<div className="relative">
@@ -307,6 +345,7 @@ function PlanningView({ sprint }: { sprint: Sprint }) {
 						canEdit={canEdit}
 						renderChips={chips}
 						renderUnestimated={estimate}
+						renderTime={inTime ? rowTime : undefined}
 						header={<ProposalHeader sprint={sprint} canEdit={canEdit} />}
 						after={proposing ? <ProposalRows sprint={sprint} tasks={tasks} busy={busy} /> : undefined}
 						footer={
