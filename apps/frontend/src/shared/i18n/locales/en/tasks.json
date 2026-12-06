@@ -1052,6 +1052,46 @@
 				"dismiss": "Dismiss",
 				"failed": "The proposal failed ({{error}}).",
 				"retry": "Try again"
+			},
+			"time": {
+				"unitLabel": "Planning unit",
+				"unit": {
+					"points": "Points",
+					"time": "Time"
+				},
+				"disabled": "Estimated times are turned off for this project.",
+				"noneEstimated": "No card in the sprint has points yet: estimate them to see their times.",
+				"rowLabel": "{{scenario}}: {{range}}",
+				"gain": "Time saved ≈ {{time}}",
+				"gainHint_one": "if the card goes through the agents rather than without AI (medians).",
+				"gainHint_other": "if the {{count}} cards go through the agents rather than without AI (medians).",
+				"unestimated_one": "{{count}} card without points is not counted: « Estimate » on the card adds it.",
+				"unestimated_other": "{{count}} cards without points are not counted: « Estimate » on each card adds them.",
+				"trust": {
+					"title": "Do the ranges hold?",
+					"none": "No finished card with measured agent time yet: the ranges start from the default values.",
+					"percent": "{{percent}}%",
+					"of_one": "of the last finished card within its « agents alone » range",
+					"of_other": "of the last {{count}} finished cards within their « agents alone » range",
+					"dots_one": "{{inside}} of {{count}} card within its range",
+					"dots_other": "{{inside}} of {{count}} cards within their range",
+					"reading": {
+						"wide": "Well above the 60% aimed for: the ranges are wide, they narrow as cards finish.",
+						"right": "Close to the 60% aimed for: a well-calibrated 20th to 80th percentile range.",
+						"narrow": "Well below the 60% aimed for: the agents' time often leaves its range, which adjusts as cards finish.",
+						"few": "Too few finished cards to tell: it takes at least 5."
+					}
+				},
+				"short": {
+					"agents": "Agents",
+					"mix": "Mix",
+					"manual": "No AI"
+				},
+				"banner": {
+					"left": "Left",
+					"all": "In all",
+					"label": "{{lead}}: agents alone {{agents}}, with AI help {{mix}}, without AI {{manual}}."
+				}
 			}
 		},
 		"layout": {
@@ -1070,6 +1110,7 @@
 				"sprint": "Sprint",
 				"area": "Sub-project",
 				"points": "Points",
+				"time": "Estimated time",
 				"updated": "Updated"
 			}
 		},
@@ -1086,7 +1127,9 @@
 				"flow": "Cumulative flow",
 				"cycle": "Cycle time",
 				"throughput": "Throughput",
-				"ends": "Unsuccessful ends"
+				"ends": "Unsuccessful ends",
+				"estimates": "Estimated vs actual",
+				"saved": "Time saved"
 			},
 			"burndown": {
 				"empty": "No sprint in progress. Start one from the « Sprints » menu to follow its burndown.",
@@ -1141,6 +1184,30 @@
 					"prompt_too_long": "Prompt too long",
 					"qa_rejected": "Rejected by QA"
 				}
+			},
+			"estimates": {
+				"empty": "No finished card with points and measured agent time yet.",
+				"summary_one": "of the last finished card within its « agents alone » range",
+				"summary_other": "of the last {{count}} finished cards within their « agents alone » range",
+				"target": "(aimed for: about {{percent}}%)",
+				"row": "estimated {{range}}, actual {{actual}}",
+				"verdict": {
+					"below": "Faster",
+					"inside": "In range",
+					"above": "Longer"
+				},
+				"legendRange": "« Agents alone » range estimated before the card, without it",
+				"legendActual": "Agents' actual time"
+			},
+			"saved": {
+				"empty": "No card finished in the last 8 weeks with points and measured agent time.",
+				"summary_one": "on {{count}} card finished in {{weeks}} weeks: agents {{agents}} measured, against {{manual}} without AI (median).",
+				"summary_other": "on {{count}} cards finished in {{weeks}} weeks: agents {{agents}} measured, against {{manual}} without AI (medians).",
+				"chart": "Agents' time and time without AI per week (hours)",
+				"agents": "Agents (measured)",
+				"manual": "Without AI (estimated)",
+				"gain": "Saved",
+				"hint": "Bars in hours per week. The time without AI is the median of each card's range; the pull request review is not counted."
 			}
 		},
 		"timeline": {
@@ -3786,6 +3853,36 @@
 		"reasonPlaceholder": "What blocks it (optional), e.g. waiting for the API key from the client",
 		"failedTitle": "Flag not saved",
 		"failedDescription": "Could not save the flag. Please try again."
+	},
+	"timeEstimate": {
+		"title": "Estimated time",
+		"titleDone": "Estimated and real time",
+		"points_one": "{{count}} pt",
+		"points_other": "{{count}} pts",
+		"summary": "Agents alone {{agents}} · with an AI's help {{mix}} · without AI {{manual}}.",
+		"actualSentence": {
+			"below": "The agents took {{actual}}, below the range.",
+			"inside": "The agents took {{actual}}, within the range.",
+			"above": "The agents took {{actual}}, above the range."
+		},
+		"verdictChip": {
+			"below": "{{actual}} · below",
+			"inside": "{{actual}} · within range",
+			"above": "{{actual}} · above"
+		},
+		"liveChip": "agents · {{time}} so far",
+		"liveSentence": "The agents have been at it for {{time}}.",
+		"basis": "{{source}} · {{reliability}}",
+		"sourceWithSamples_one": "{{source}} ({{count}} task)",
+		"sourceWithSamples_other": "{{source}} ({{count}} tasks)",
+		"withReview": "{{basis}} · + PR review {{review}}",
+		"gainExpected": "Expected saving ≈ {{gain}}",
+		"gainExpectedDetail": "Medians: {{agents}} for the agents, {{manual}} without AI.",
+		"gainDone": "Time saved ≈ {{gain}}",
+		"gainDoneDetail": "Agents: {{actual}} measured, against {{manual}} without AI (median {{median}}).",
+		"privacy": "Only the agents' working time is measured. Nothing is counted per person.",
+		"tick5m": "5 min",
+		"tick3w": "3 wk"
 	},
 	"runFacts": {
 		"title": "How it went",

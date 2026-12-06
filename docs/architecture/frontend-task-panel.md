@@ -53,7 +53,7 @@ onglets**, par la question que se pose la personne. La table qui fait foi est
 
 | Onglet | Répond à | Cartes |
 |---|---|---|
-| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, « En ce moment » (ce que fait une tâche qui tourne), revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), mode objectif, Best-of-N, vues MCP Apps |
+| **Avancement** | où en est la tâche, que lui faut-il de moi pour avancer ? | entretien de spec et formule d'exécution (préalables), question d'un agent ACP, « En ce moment » (ce que fait une tâche qui tourne), revue humaine (approbation du plan comprise), pipeline CI, suivi de la PR, la tâche (`TaskMetadata`), « Temps estimé » (`time-ranges/TaskTimeEstimateCard.tsx`, voir `task-time-ranges.md`), mode objectif, Best-of-N, vues MCP Apps |
 | **Qualité** | ce qui a été construit est-il juste ? | JEV, traçabilité du spec, design system UI/UX, revue visuelle (OCR), boucle de vérification |
 | **Coûts et contexte** | que coûte-t-elle, que lisent et retiennent les agents ? | profil d'exécution (ce que l'effort achète), pièces jointes et ADR, hermes, cerveau partagé, rtk |
 
