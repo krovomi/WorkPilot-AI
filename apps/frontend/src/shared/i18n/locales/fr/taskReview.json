@@ -79,7 +79,8 @@
 			"markAsDone": "Marquer comme terminé",
 			"discardTask": "Supprimer la tâche",
 			"viewComparison": "Voir la comparaison"
-		}
+		},
+		"openChanges": "Changements"
 	},
 	"pr": {
 		"title": "Créer une Pull Request",

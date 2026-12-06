@@ -39,6 +39,7 @@ import { UiUxDesignCard } from "./UiUxDesignCard";
 import { VerifyLoopCard } from "./VerifyLoopCard";
 import { VisualReviewCard } from "./VisualReviewCard";
 import { WorkflowProfileCard } from "./WorkflowProfileCard";
+import type { OpenChanges } from "./task-changes/changes-focus";
 
 export interface TaskOverviewProps {
 	readonly task: Task;
@@ -55,6 +56,8 @@ export interface TaskOverviewProps {
 	readonly onOpenLogs?: () => void;
 	/** Ouvre l'onglet « Sous-tâches », où l'on écrit à l'agent pendant le run. */
 	readonly onOpenSubtasks?: () => void;
+	/** Ouvre l'onglet « Changements », sur un fichier quand il est donné. */
+	readonly onOpenChanges?: OpenChanges;
 }
 
 /**
@@ -80,6 +83,7 @@ export function TaskOverview({
 	activity,
 	onOpenLogs,
 	onOpenSubtasks,
+	onOpenChanges,
 }: TaskOverviewProps) {
 	const { t } = useTranslation(["tasks"]);
 	const section = useTaskPanelStore((s) => s.section);
@@ -122,6 +126,7 @@ export function TaskOverview({
 				activity={activity}
 				onOpenLogs={onOpenLogs}
 				onOpenSubtasks={onOpenSubtasks}
+				onOpenChanges={onOpenChanges}
 			/>
 		),
 		review,
