@@ -1,11 +1,14 @@
 /**
  * A card of the board as a row: its column's stripe, its number and kind,
- * how long ago it moved, its split group, its progress and who claimed it.
+ * how long ago it moved, its split group, its progress, who claimed it and,
+ * when it has points, its time ranges on the « Règle des temps ».
  */
 
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import type { BoardCard, CardKind } from "../api/types";
+import { TimeRule } from "../time-ranges/TimeRule";
+import type { CardTime } from "../time-ranges/types";
 import { rowOpacity } from "../ui/components";
 import { timeAgo } from "../ui/format";
 import type { IconName } from "../ui/Icon";
@@ -28,8 +31,13 @@ export function CardRow({
 	onPress,
 	onGroup,
 	onQuickActions,
+	time,
+	hoursPerDay = 7,
 }: {
 	card: BoardCard;
+	/** Its time ranges, when the server serves them and the card has points. */
+	time?: CardTime;
+	hoursPerDay?: number;
 	onPress: () => void;
 	onGroup: (group: string) => void;
 	/** A long press, or the screen reader's action: the card's quick actions. */
@@ -68,6 +76,9 @@ export function CardRow({
 			<Text style={[TYPE.body, { color: theme.text, fontWeight: "600" }]} numberOfLines={3}>
 				{card.title}
 			</Text>
+			{time?.estimate ? (
+				<TimeRule estimate={time.estimate} hoursPerDay={hoursPerDay} actualMinutes={time.actualMinutes} />
+			) : null}
 			{total > 0 ? (
 				<View style={styles.progress}>
 					<View style={[styles.track, { backgroundColor: theme.elevated }]}>

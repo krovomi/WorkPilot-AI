@@ -235,6 +235,7 @@ RULES: dict[tuple[str, str], Rule] = {
     ("GET", "/api/board/stream"): needs("task.read"),
     ("GET", "/api/board/snapshot"): scoped("task.read"),
     ("GET", "/api/board/mobile-profile"): scoped("task.read"),
+    ("GET", "/api/board/time-estimates"): scoped("task.read"),
     ("GET", "/api/board/engines"): scoped("task.read"),
     ("GET", "/api/board/cards"): scoped("task.read"),
     ("POST", "/api/board/cards"): scoped("task.write"),
