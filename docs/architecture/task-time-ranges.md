@@ -96,6 +96,16 @@ apps/backend/estimation_calibration/time_ranges.py le jumeau Python (instantané
 | `rangeVerdict`, `rangeHitRate` | réel contre fourchette ; taux de réussite sur les tâches récentes |
 | `workDurationParts` | arrondi de lecture : 5 min, ½ h, ½ journée |
 
+Ce que les vues partagent (lots 2 à 4), pour qu'elles ne se marchent pas dessus :
+
+| Fichier | Rôle |
+|---|---|
+| `renderer/hooks/useTimeEstimates.ts` | l'historique d'un tableau calculé une fois, les réglages du projet ouvert, `estimate(task)` |
+| `renderer/components/time-ranges/TimeRangeRule.tsx` | la règle : trois traits sur une échelle log de 5 min à 3 semaines, temps réel (trait foncé), agents au travail (point qui pulse), lue d'une phrase par les lecteurs d'écran |
+| `renderer/components/time-ranges/rule-scale.ts` | l'échelle, ses graduations, les couleurs (violet, sarcelle, ambre : teintes moyennes lisibles sur les sept thèmes, sans `dark:`) |
+| `renderer/components/time-ranges/time-range-format.ts` | « 25–50 min », « 6 h – 1,5 j », dans la langue de l'app |
+| `tasks:timeRanges.*` (en, fr) | unités, scénarios, sources, fiabilités, graduations |
+
 Les réglages vivent dans les réglages du projet (`ProjectSettings.timeEstimates`) :
 `enabled`, `manualScale` (heures bas / haut par points), `mixFactor`, `reviewMinutes`,
 `hoursPerDay`, `declareTime`. Tous facultatifs.

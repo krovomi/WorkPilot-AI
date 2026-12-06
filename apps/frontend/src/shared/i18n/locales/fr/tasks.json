@@ -3647,6 +3647,44 @@
 			"daysOnly": "{{days}} j"
 		}
 	},
+	"timeRanges": {
+		"unit": {
+			"minutes": "{{value}} min",
+			"hours": "{{value}} h",
+			"days": "{{value}} j"
+		},
+		"span": {
+			"minutes": "{{low}}–{{high}} min",
+			"hours": "{{low}}–{{high}} h",
+			"days": "{{low}}–{{high}} j"
+		},
+		"spanMixed": "{{low}} – {{high}}",
+		"ruleLabel": "Agents seuls {{agents}}, avec l'aide de l'IA {{mix}}, sans IA {{manual}}.",
+		"actualLabel": "Les agents ont mis {{actual}}.",
+		"scenario": {
+			"agents": "Agents seuls",
+			"mix": "Avec l'aide de l'IA",
+			"manual": "Sans IA"
+		},
+		"source": {
+			"measured": "mesuré sur les tâches du même type de ce projet",
+			"measured_project": "mesuré sur les tâches de ce projet",
+			"jira": "temps passé noté dans Jira",
+			"declared": "temps déclaré par l'équipe",
+			"scale": "barème de votre équipe",
+			"factor": "facteur d'aide de l'IA appliqué au barème",
+			"defaults": "valeurs de départ, pas encore d'historique"
+		},
+		"reliability": {
+			"high": "fiabilité haute",
+			"medium": "fiabilité moyenne",
+			"low": "fiabilité faible"
+		},
+		"tick15m": "15 min",
+		"tick1h": "1 h",
+		"tick1d": "1 j",
+		"tick1w": "1 sem."
+	},
 	"approvalTier": {
 		"cardBadge": "{{tier}} · {{outcome}}",
 		"tooltip": "Niveau de validation : {{outcome}}. Pourquoi : {{reasons}}",

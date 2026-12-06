@@ -383,12 +383,13 @@ export type WorkDurationParts =
 	| { unit: "days"; days: number };
 
 /**
- * `minutes` rounded for reading: to 5 minutes under an hour, to half an hour
- * under a working day, to half a day past it (a day is `hoursPerDay` hours).
+ * `minutes` rounded for reading: to 5 minutes up to an hour and a half
+ * (« 20–75 min » reads better than « 20 min – 1 h »), to half an hour under a
+ * working day, to half a day past it (a day is `hoursPerDay` hours).
  */
 export function workDurationParts(minutes: number, hoursPerDay: number): WorkDurationParts {
-	if (minutes < 57.5) return { unit: "minutes", minutes: Math.max(5, Math.round(minutes / 5) * 5) };
+	if (minutes < 87.5) return { unit: "minutes", minutes: Math.max(5, Math.round(minutes / 5) * 5) };
 	const hours = minutes / 60;
-	if (hours < hoursPerDay - 0.25) return { unit: "hours", hours: Math.max(1, Math.round(hours * 2) / 2) };
+	if (hours < hoursPerDay - 0.25) return { unit: "hours", hours: Math.max(1.5, Math.round(hours * 2) / 2) };
 	return { unit: "days", days: Math.max(1, Math.round((hours / hoursPerDay) * 2) / 2) };
 }

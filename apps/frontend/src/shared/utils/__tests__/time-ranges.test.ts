@@ -203,7 +203,8 @@ describe("workDurationParts", () => {
 	it.each([
 		[3, { unit: "minutes", minutes: 5 }],
 		[22, { unit: "minutes", minutes: 20 }],
-		[58, { unit: "hours", hours: 1 }],
+		[58, { unit: "minutes", minutes: 60 }],
+		[80, { unit: "minutes", minutes: 80 }],
 		[100, { unit: "hours", hours: 1.5 }],
 		[6.8 * 60, { unit: "days", days: 1 }],
 		[11 * 60, { unit: "days", days: 1.5 }],
