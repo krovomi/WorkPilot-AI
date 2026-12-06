@@ -5,7 +5,8 @@
  * is the only thing the renderer sends, anything else is refused; a local
  * task is read from its worktree against its base branch, with WorkPilot's
  * files, build output and discarded files left out; a server card is read
- * from the server; a task without a worktree answers "not started".
+ * from the server and follows its pushes; a task without a worktree answers
+ * "not started".
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +18,8 @@ const state = vi.hoisted(() => ({
 	project: {} as Record<string, unknown>,
 	tasks: [] as Array<Record<string, unknown>>,
 	serverCard: null as unknown,
-	serverResult: { success: true, data: { files: [], summary: "" } } as Record<string, unknown>,
+	serverRead: null as unknown,
+	serverFeed: null as unknown,
 	sent: [] as Array<{ channel: string; payload: unknown }>,
 }));
 
@@ -31,9 +33,17 @@ vi.mock("../../../project-store", () => ({
 vi.mock("../../../server-board-actions", () => ({
 	findServerCard: (id: unknown) => (id === "srv:p:c1" ? state.serverCard : null),
 }));
-vi.mock("../../../server-board-review", () => ({
-	serverWorktreeDiff: vi.fn(async () => state.serverResult),
-	serverFileDiff: vi.fn(),
+vi.mock("../../../task-changes/server-changes", () => ({
+	readServerChanges: vi.fn(async () => {
+		if (state.serverRead instanceof Error) throw state.serverRead;
+		return state.serverRead;
+	}),
+	followServerChanges: vi.fn((_card: unknown, feed: unknown) => {
+		state.serverFeed = feed;
+		return () => {
+			state.serverFeed = null;
+		};
+	}),
 }));
 
 import { ipcMain } from "electron";
@@ -151,28 +161,32 @@ describe("TASK_CHANGES_WATCH", () => {
 		expect(result.data?.error).toBeTruthy();
 	});
 
-	it("reads a server card from the server", async () => {
+	it("reads a server card from the server and follows its pushes", async () => {
 		state.serverCard = { project: {}, cardId: "c1" };
-		state.serverResult = {
-			success: true,
-			data: { files: [{ path: "a.py", status: "modified", additions: 3, deletions: 1 }], summary: "" },
+		state.serverRead = {
+			files: [{ path: "a.py", status: "modified", additions: 3, deletions: 1, uncommitted: true }],
+			baseBranch: "main",
 		};
 		const result = await invoke(IPC_CHANNELS.TASK_CHANGES_WATCH, "srv:p:c1");
 		expect(result.data).toMatchObject({
 			source: "server",
 			exists: true,
-			files: [{ path: "a.py", additions: 3, deletions: 1, uncommitted: false }],
+			baseBranch: "main",
+			files: [{ path: "a.py", additions: 3, deletions: 1, uncommitted: true }],
 		});
+		expect(state.serverFeed).not.toBeNull();
 		taskChangesService.unwatch("srv:p:c1");
+		expect(state.serverFeed).toBeNull();
 
-		state.serverResult = { success: false, error: "No worktree found for this task" };
+		state.serverRead = null;
 		expect((await invoke(IPC_CHANNELS.TASK_CHANGES_WATCH, "srv:p:c1")).data?.exists).toBe(false);
 		taskChangesService.unwatch("srv:p:c1");
 
-		state.serverResult = { success: false, error: "" };
+		state.serverRead = new Error("Server changes unavailable");
 		expect((await invoke(IPC_CHANNELS.TASK_CHANGES_WATCH, "srv:p:c1")).data?.error).toBe(
 			"Server changes unavailable",
 		);
+		taskChangesService.unwatch("srv:p:c1");
 	});
 });
 

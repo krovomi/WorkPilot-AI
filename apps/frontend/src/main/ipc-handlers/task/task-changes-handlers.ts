@@ -5,24 +5,23 @@
  *
  * The renderer names a task id and nothing else: the worktree, the base
  * branch and the git binary come from the main process (rule S6). A server
- * card is read from the team server, polled until the server pushes its own
- * changes events.
+ * card follows the reads the team server pushes on the project's stream
+ * (`task-changes/server-changes.ts`).
  */
 import { promises as fsPromises } from "node:fs";
 import path from "node:path";
 import { app, ipcMain, type BrowserWindow } from "electron";
 import { IPC_CHANNELS } from "../../../shared/constants";
-import type {
-	IPCResult,
-	TaskChangeEntry,
-	TaskChangesSnapshot,
-} from "../../../shared/types";
+import type { IPCResult, TaskChangesSnapshot } from "../../../shared/types";
 import { isBuildOutputPath } from "../../../shared/utils/build-output-paths";
 import { getToolPath } from "../../cli-tool-manager";
 import { type ServerCard, findServerCard } from "../../server-board-actions";
-import { serverWorktreeDiff } from "../../server-board-review";
 import { startChokidarWatcher } from "../../task-changes/chokidar-watcher";
 import { makeRunGit, readTaskChanges } from "../../task-changes/read-changes";
+import {
+	followServerChanges,
+	readServerChanges,
+} from "../../task-changes/server-changes";
 import {
 	type ChangesSource,
 	TaskChangesService,
@@ -39,6 +38,8 @@ import { getEffectiveBaseBranch, gitRefExists } from "./worktree-git-refs";
 
 /** A server is asked less often than a local disk is read. */
 const SERVER_POLL_MS = 4000;
+/** While the server pushes, only a safety read now and then. */
+const SERVER_LIVE_POLL_MS = 30_000;
 /** Longest task id accepted from the renderer. */
 const MAX_TASK_ID_LENGTH = 300;
 
@@ -98,27 +99,15 @@ export function localChangesSource(
 	};
 }
 
-/** A server card: the server's view of its workspace, polled. */
+/** A server card: the server's view of its workspace, pushed as it moves. */
 export function serverChangesSource(card: ServerCard): ChangesSource {
 	return {
 		kind: "server",
 		pollMs: SERVER_POLL_MS,
+		livePollMs: SERVER_LIVE_POLL_MS,
 		watchRoot: () => null,
-		read: async () => {
-			const result = await serverWorktreeDiff(card);
-			if (!result.success || !result.data) {
-				if (result.error === "No worktree found for this task") return null;
-				throw new Error(result.error || "Server changes unavailable");
-			}
-			const files: TaskChangeEntry[] = result.data.files.map((file) => ({
-				path: file.path,
-				status: file.status,
-				additions: file.additions,
-				deletions: file.deletions,
-				uncommitted: false,
-			}));
-			return { files, baseBranch: null };
-		},
+		read: () => readServerChanges(card),
+		subscribe: (feed) => followServerChanges(card, feed),
 	};
 }
 

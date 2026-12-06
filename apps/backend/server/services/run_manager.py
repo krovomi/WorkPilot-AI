@@ -22,7 +22,7 @@ import logging
 import os
 import sys
 import tempfile
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -336,6 +336,25 @@ def remove_run_ended_listener(listener: Callable[[RunEnded], None]) -> None:
     """Stop telling ``listener`` (a test's)."""
     if listener in _run_ended:
         _run_ended.remove(listener)
+
+
+#: What a run starts beside its agent, with the clone, the project and the
+#: card, and cancels when it ends: the board's live changes
+#: (``shared_board.live_changes``), set by the board that serves them, as
+#: the server reaches nothing above it.
+RunFollower = Callable[[Path, str, str], Coroutine[None, None, None]]
+_run_followers: list[RunFollower] = []
+
+
+def add_run_follower(follower: RunFollower) -> None:
+    """Start ``follower`` beside every run from now on (once)."""
+    if follower not in _run_followers:
+        _run_followers.append(follower)
+
+
+def remove_run_follower(follower: RunFollower) -> None:
+    if follower in _run_followers:
+        _run_followers.remove(follower)
 
 
 def _tell_run_ended(event: RunEnded) -> None:
@@ -707,6 +726,7 @@ class RunManager:
         status = "failed"
         pr_url = ""
         follower: asyncio.Task[None] | None = None
+        followers: list[asyncio.Task[None]] = []
         try:
             async with self._get_semaphore():
                 if run_id in self._cancelled:
@@ -733,6 +753,12 @@ class RunManager:
                 follower = asyncio.create_task(
                     follow_status(Path(server_path), spec_name, user_id)
                 )
+                followers = [
+                    asyncio.create_task(
+                        follow(Path(server_path), project_id, spec_name)
+                    )
+                    for follow in _run_followers
+                ]
                 with tempfile.TemporaryDirectory(prefix="workpilot-run-") as scratch:
                     cmd = build_command(
                         phase,
@@ -779,6 +805,8 @@ class RunManager:
                     if phase == "pr" and proc.returncode == 0:
                         pr_url = created_pr_url(Path(scratch))
                 await stop_following(follower)
+                for task in followers:
+                    await stop_following(task)
                 if approved:
                     _keep_approval(spec_dir)
 
@@ -802,6 +830,8 @@ class RunManager:
             await self._set_run_status(run_id, "failed", error=str(e)[:2000])
         finally:
             await stop_following(follower)
+            for task in followers:
+                await stop_following(task)
             self._active.pop(run_id, None)
             self._running_specs.discard(spec_id)
             self._cancelled.discard(run_id)
