@@ -58,6 +58,7 @@ import { setupPromptOptimizerListeners } from "./prompt-optimizer-store";
 import { setupRegressionGuardianListeners } from "./regression-guardian-store";
 import { setupReleaseCoordinatorListeners } from "./release-coordinator-store";
 import { setupSandboxListeners } from "./sandbox-store";
+import { setupTaskChangesListeners } from "./task-changes-store";
 import { setupTaskRunFactsListeners } from "./task-run-facts-refresh";
 import { setupTaskSandboxListeners } from "./task-sandbox-store";
 import { setupSecureStorageListeners } from "./secure-storage-store";
@@ -153,6 +154,8 @@ const SETUPS: ReadonlyArray<readonly [string, ListenerSetup]> = [
 	["RegressionGuardian", setupRegressionGuardianListeners],
 	["ReleaseCoordinator", setupReleaseCoordinatorListeners],
 	["Sandbox", setupSandboxListeners],
+	// A watched task's « Changements » pushed while the agent writes.
+	["TaskChanges", setupTaskChangesListeners],
 	// Whether each task's commands run in the OS sandbox, for its card.
 	["TaskSandbox", setupTaskSandboxListeners],
 	// Not an IPC listener: a card's bilan (history, people, spend) read again

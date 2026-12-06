@@ -22,6 +22,7 @@ import { registerTaskExecutionHandlers } from "./execution-handlers";
 import { registerAppliedLessonsHandlers } from "./applied-lessons-handlers";
 import { registerGoalHandlers } from "./goal-handlers";
 import { registerTaskLogsHandlers } from "./logs-handlers";
+import { registerTaskChangesHandlers } from "./task-changes-handlers";
 import { registerMcpAppHandlers } from "./mcp-app-handlers";
 import { registerPrFollowupHandlers } from "./pr-followup-handlers";
 import { registerInterruptedTaskHandlers } from "./interrupted-prompt";
@@ -68,6 +69,9 @@ export function registerTaskHandlers(
 
 	// Register logs handlers (get, watch, unwatch)
 	registerTaskLogsHandlers(getMainWindow);
+
+	// Live « Changements »: the future PR's files while the agent writes
+	registerTaskChangesHandlers(getMainWindow);
 
 	// Register archive handlers (archive, unarchive)
 	registerTaskArchiveHandlers();
