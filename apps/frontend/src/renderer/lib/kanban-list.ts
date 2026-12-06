@@ -15,7 +15,7 @@ export type BoardLayout = "board" | "list" | "timeline";
 export const BOARD_LAYOUTS: readonly BoardLayout[] = ["board", "list", "timeline"];
 
 /** A list column the rows can be sorted by. */
-export type ListSortField = "title" | "status" | "priority" | "sprint" | "area" | "points" | "updated";
+export type ListSortField = "title" | "status" | "priority" | "sprint" | "area" | "points" | "time" | "updated";
 export const LIST_SORT_FIELDS: readonly ListSortField[] = [
 	"title",
 	"status",
@@ -23,6 +23,7 @@ export const LIST_SORT_FIELDS: readonly ListSortField[] = [
 	"sprint",
 	"area",
 	"points",
+	"time",
 	"updated",
 ];
 
@@ -67,7 +68,12 @@ export function rowsOf(
 export function sortRows(
 	rows: readonly ListRow[],
 	sort: ListSort | null,
-	context: { columnOrder: readonly TaskStatusColumn[]; sprints: readonly Sprint[] },
+	context: {
+		columnOrder: readonly TaskStatusColumn[];
+		sprints: readonly Sprint[];
+		/** The agents' median minutes of a card, for the « time » column; null without points. */
+		agentsMedian?: (task: Task) => number | null;
+	},
 ): ListRow[] {
 	if (!sort) return [...rows];
 	const columnRank = new Map(context.columnOrder.map((column, index) => [column, index]));
@@ -87,6 +93,8 @@ export function sortRows(
 				return metadata?.area ? metadata.area.toLocaleLowerCase() : null;
 			case "points":
 				return taskPoints(row.task) || null;
+			case "time":
+				return context.agentsMedian?.(row.task) ?? null;
 			case "updated": {
 				const time = new Date(row.task.updatedAt).getTime();
 				return Number.isNaN(time) ? null : time;

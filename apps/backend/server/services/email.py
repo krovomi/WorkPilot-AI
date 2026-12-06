@@ -20,6 +20,7 @@ import ssl
 from email.message import EmailMessage
 
 from server.config import ServerSettings, get_settings
+from server.services.email_brand import HEADER_HTML, attach_logo
 
 logger = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ def _build_invitation_message(
     msg.add_alternative(
         f"""\
 <html><body style="font-family:sans-serif;line-height:1.5">
-  <h2>WorkPilot AI</h2>
+  {HEADER_HTML}
   <p>{html.escape(inviter)} vous invite à rejoindre WorkPilot AI
      (rôle&nbsp;: <strong>{html.escape(role)}</strong>).</p>
   <p><a href="{safe_link}"
@@ -68,7 +69,7 @@ def _build_invitation_message(
 """,
         subtype="html",
     )
-    return msg
+    return attach_logo(msg)
 
 
 def _send_sync(settings: ServerSettings, msg: EmailMessage) -> None:
@@ -143,7 +144,7 @@ def _build_password_reset_message(
     msg.add_alternative(
         f"""\
 <html><body style="font-family:sans-serif;line-height:1.5">
-  <h2>WorkPilot AI</h2>
+  {HEADER_HTML}
   <p>Une demande de nouveau mot de passe a été faite pour votre compte.
      Dans l'app, sur l'écran de connexion, choisissez
      «&nbsp;Mot de passe oublié&nbsp;?&nbsp;», puis «&nbsp;J'ai un lien&nbsp;»,
@@ -160,7 +161,7 @@ def _build_password_reset_message(
 """,
         subtype="html",
     )
-    return msg
+    return attach_logo(msg)
 
 
 async def send_password_reset_email(

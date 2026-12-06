@@ -23,12 +23,13 @@ suivi d'usage la met à jour dans la même PR.
 | Consommation par run et par job | `usage_records` | personne, projet, phase, type d'agent, provider, modèle, tokens en entrée et en sortie, coût estimé, date | celle de l'organisation, sinon `WORKPILOT_USAGE_RETENTION_DAYS` (365 jours par défaut) |
 | Présence | `presence_days` | une ligne par personne, organisation et jour : le jour et l'heure de la dernière requête | même durée |
 | Activité par page (**désactivée par défaut**) | `page_visits` | une ligne par personne, organisation, jour, app (`desktop` ou `mobile`) et page : combien de fois la page a été ouverte. La page est un nom d'une liste fermée (`kanban`, `roadmap`, `projects/cards/detail`…), jamais un projet, une carte ou un texte | celle de l'organisation, sinon `WORKPILOT_PAGE_ACTIVITY_RETENTION_DAYS` (183 jours par défaut) |
-| Réglages du suivi | `audit_log`, action `org.usage_settings.updated` | qui a activé ou désactivé l'activité par page, changé une durée, avant et après | historique de l'audit |
+| Temps déclaré sur une tâche finie (**désactivé par défaut**) | `task_metadata.json` de la carte, clé `declaredTime` | une tranche (`lt30m`, `30m-1h`, `1-2h`… `gt5d`) et si une IA a aidé (`mix`) ou non (`manual`), **sans auteur**, jamais en minutes ; lu seulement en agrégé, à partir de 5 tâches, pour les fourchettes de temps | tant que la carte existe ; effacé de toutes les cartes de l'organisation quand elle désactive la déclaration |
+| Réglages du suivi | `audit_log`, action `org.usage_settings.updated` | qui a activé ou désactivé l'activité par page ou la déclaration du temps, changé une durée, avant et après, et combien de temps déclarés ont été effacés | historique de l'audit |
 | Connexions réussies | `audit_log`, action `auth.login.<méthode>` | personne, méthode (`local`, `entra`, `oidc`, `invite`), IP, navigateur, date | historique de l'audit |
 | Connexions refusées | `audit_log`, action `auth.login_failed` | méthode, raison (`bad_password`, `disabled`, `unknown_account`, `provider_refused`), IP, navigateur, date ; la personne seulement si le compte existe | historique de l'audit |
 | Jobs lancés | `audit_log`, action `project.job.started` | personne, projet, feature, identifiant du job | historique de l'audit |
 | Exports de l'onglet Usage | `audit_log`, action `usage.exported` | qui a exporté quelle table, sur quelle période, combien de lignes | historique de l'audit |
-| Message d'information lu | `audit_log`, action `usage.notice.seen` | qui l'a lu, quand, et si l'activité par page était mesurée | historique de l'audit |
+| Message d'information lu | `audit_log`, action `usage.notice.seen` | qui l'a lu, quand, et si l'activité par page était mesurée et la déclaration du temps ouverte | historique de l'audit |
 | Rapports d'usage envoyés | `usage_report_sends` | une ligne par organisation, type (`daily`, `weekly`, `monthly`) et période : comment l'envoi s'est terminé (`sent`, `failed`, `no_smtp`, `no_recipient`) et **à combien** d'adresses, jamais lesquelles | jusqu'à la suppression de l'organisation |
 | Envois du rapport | `audit_log`, actions `usage.report.sent` (l'envoi planifié) et `usage.report.sent_now` (**Envoyer maintenant**, avec qui l'a demandé) | type, période, issue, nombre d'adresses | historique de l'audit |
 | Réglages du rapport | `audit_log`, actions `usage.report.settings_updated` (heure, fuseau, jours, langue, noms, hebdomadaire, mensuel, avant et après) et `usage.report.recipients_changed` (les adresses ajoutées et retirées) | qui a changé quoi | historique de l'audit |
@@ -140,6 +141,30 @@ l'app mobile de chaque membre comptent les pages qu'il ouvre et envoient les com
 (`server/services/page_activity.py`). La désactiver efface aussitôt les comptes de
 l'organisation. Chaque changement est inscrit au journal d'audit.
 
+## Le temps déclaré sur les tâches
+
+Les fourchettes de temps des cartes (agents seuls, avec l'aide de l'IA, sans IA,
+`docs/architecture/task-time-ranges.md`) estiment des **tâches**, pas des personnes. Seul le temps
+des **agents** est mesuré, et c'est du temps machine. Aucun temps humain n'est mesuré
+automatiquement : ni activité, ni terminal, ni durée passée sur une carte.
+
+Pour affiner les scénarios humains, un membre peut dire, sur une carte finie, combien de temps une
+personne y a passé. C'est **désactivé** tant qu'un administrateur (permission `usage.write`) ne
+l'active pas dans **Administration → Usage**, après avoir dit aux membres à quoi sert ce temps ;
+le message d'information revient alors une fois à chacun. Ce qui est gardé : une tranche
+(« 1–2 h ») et si une IA a aidé, sur la carte, **sans le nom** de qui l'a déclaré ; le serveur
+refuse toute déclaration tant que l'organisation ne l'a pas activée (`403`), et accepte toujours
+qu'on la retire. Le moteur ne s'en sert qu'en agrégé, à partir de 5 tâches, et ne montre jamais
+un chiffre par personne. Comme la carte garde qui l'a créée et qui l'a déplacée, une déclaration
+peut parfois être rapprochée d'une personne : c'est pourquoi elle reste facultative, en tranches,
+et que la désactiver **efface** aussitôt tous les temps déclarés des cartes de l'organisation
+(`server/services/declared_time.py`, le nombre effacé est inscrit au journal d'audit).
+
+Le temps passé des tickets **Jira** importés (`jiraTimeSpentSeconds`) est le total du ticket que
+Jira donne déjà à l'équipe : jamais un journal de travail ni qui l'a saisi. « Affiner avec
+l'IA » (réglages du projet) envoie au modèle choisi le titre, le début de la description, le type
+et les points de 30 cartes au plus : aucun nom, aucun temps.
+
 ## Ce que voient la supervision et les traces
 
 Les métriques Prometheus (`/metrics`) et la page de santé ne comptent que par organisation, par
@@ -161,11 +186,12 @@ heure, pas ce qu'elle y a fait.
 ## L'information des membres
 
 À sa première connexion dans une organisation, chaque membre voit un message qui dit ce qui est
-mesuré (tokens, runs, jobs, connexions, présence, et l'activité par page si elle est activée),
+mesuré (tokens, runs, jobs, connexions, présence, l'activité par page si elle est activée, et la
+possibilité de déclarer le temps d'une tâche finie si elle est ouverte),
 combien de temps c'est gardé et quels rôles le lisent (`GET /users/me/usage-notice`). Le lire
 inscrit `usage.notice.seen` au journal d'audit, avec ce qui était mesuré à ce moment : c'est la
 preuve que la personne a été informée. Le message revient une fois quand l'organisation active
-l'activité par page.
+l'activité par page, et une fois quand elle ouvre la déclaration du temps.
 
 ## Les droits des personnes
 
@@ -184,7 +210,8 @@ l'activité par page.
   L'audit garde qu'un compte a été effacé, par qui et quand, jamais lequel (`user.erased`). Les
   fichiers d'un projet (cartes, mémoires) sont le travail de l'équipe et restent tels quels.
 - **Opposition** : l'activité par page reste désactivée, ou se désactive (ses comptes sont alors
-  effacés) ; pour la consommation et la présence, qui servent aussi aux quotas et aux budgets,
+  effacés) ; un temps déclaré se retire de la carte à tout moment, et la déclaration se ferme pour
+  toute l'organisation (les temps déclarés sont alors effacés) ; pour la consommation et la présence, qui servent aussi aux quotas et aux budgets,
   l'organisation abaisse la durée jusqu'à 30 jours.
 
 Sur le téléphone, **Réglages → Mon usage** montre la même chose sur 30 jours, partage le fichier

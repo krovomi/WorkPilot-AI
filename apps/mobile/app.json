@@ -2,7 +2,7 @@
 	"expo": {
 		"name": "WorkPilot AI",
 		"slug": "workpilot-ai",
-		"version": "1.7.0",
+		"version": "1.8.0",
 		"scheme": "workpilot",
 		"orientation": "default",
 		"icon": "./assets/icon.png",
@@ -22,7 +22,7 @@
 		"android": {
 			"package": "io.github.krovomi.workpilot",
 			"adaptiveIcon": {
-				"backgroundColor": "#2C3136",
+				"backgroundColor": "#0E1014",
 				"foregroundImage": "./assets/android-icon-foreground.png",
 				"backgroundImage": "./assets/android-icon-background.png",
 				"monochromeImage": "./assets/android-icon-monochrome.png"
@@ -50,7 +50,7 @@
 			[
 				"expo-notifications",
 				{
-					"color": "#2C3136"
+					"color": "#EAF26C"
 				}
 			],
 			[

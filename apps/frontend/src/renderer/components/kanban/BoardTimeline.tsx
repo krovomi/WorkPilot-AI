@@ -2,7 +2,8 @@
  * The board as a timeline (Jira's timeline): one row per card, its bar from
  * when work started to when it ended (or today, still running), the weeks
  * along the top and the sprints' dates as bands. With lanes, each lane is a
- * foldable section, as in the list. A row's title opens its card.
+ * foldable section, as in the list. A row's title opens its card; a bar's
+ * tooltip adds the card's time ranges and, once done, the agents' real time.
  *
  * Rendered by BoardLanes when the toolbar's layout is « Timeline ».
  * Design: docs/architecture/kanban-timeline.md.
@@ -17,6 +18,9 @@ import { getBoardColumn } from "../../lib/kanban-columns";
 import { barOf, position, sprintBands, timelineWindow, weekTicks } from "../../lib/kanban-timeline";
 import { cn } from "../../lib/utils";
 import { useSprintStore } from "../../stores/sprint-store";
+import { actualAgentMinutes, rangeVerdict } from "../../../shared/utils/time-ranges";
+import { useTimeEstimates } from "../../hooks/useTimeEstimates";
+import { timeSummary } from "../time-ranges/task-time";
 import type { ListSection } from "./BoardList";
 
 interface BoardTimelineProps {
@@ -35,8 +39,16 @@ function barTone(task: Task): string {
 }
 
 export function BoardTimeline({ sections, collapsed, onToggleSection, onOpenTask }: BoardTimelineProps) {
-	const { t } = useTranslation(["tasks"]);
+	const { t, i18n } = useTranslation(["tasks"]);
 	const sprints = useSprintStore((s) => s.sprints);
+	const { estimate, settings } = useTimeEstimates();
+	const timeOf = (task: Task): string | null => {
+		const value = estimate(task);
+		if (!value) return null;
+		const actual = actualAgentMinutes(task);
+		const verdict = actual !== undefined ? rangeVerdict(value.agents.range, actual) : undefined;
+		return timeSummary({ estimate: value, settings, actual, verdict }, t, i18n.language);
+	};
 	const [now] = useState(() => Date.now());
 	const rows = useMemo(() => sections.flatMap((section) => section.rows), [sections]);
 	const range = useMemo(() => timelineWindow(rows.map((row) => row.task), now), [rows, now]);
@@ -111,6 +123,8 @@ export function BoardTimeline({ sections, collapsed, onToggleSection, onOpenTask
 											start: dateOf(bar.start),
 											end: dateOf(bar.end),
 										});
+										const time = timeOf(row.task);
+										const label = time ? `${span} · ${time}` : span;
 										return (
 											<li key={row.task.id} className="flex items-center border-b border-border/30 hover:bg-muted/40">
 												<button
@@ -128,8 +142,8 @@ export function BoardTimeline({ sections, collapsed, onToggleSection, onOpenTask
 													/>
 													<div
 														role="img"
-														aria-label={span}
-														title={span}
+														aria-label={label}
+														title={label}
 														className={cn("absolute top-2 h-3 rounded-full", barTone(row.task))}
 														style={{ left: `${left}%`, width: `${width}%` }}
 													/>

@@ -17,6 +17,7 @@ import { createHookProxy } from "./utils/hookProxyFactory";
 export type ProjectSettingsSection =
 	| "general"
 	| "captures"
+	| "time-estimates"
 	| "linear"
 	| "github"
 	| "gitlab"

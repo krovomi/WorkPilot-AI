@@ -1,0 +1,99 @@
+From 7d622ac88ce46b7f4271d48abdb34e585103baa7 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 12:24:20 +0000
+Subject: [PATCH] docs(wiki): release 1.8.0 (What's new, Roadmap: live Changes,
+ Working docs, time ruler, Update all, Plan de vol identity)
+
+---
+ Home.md       |  8 ++++----
+ Roadmap.fr.md | 30 +++++++++++++++++++++++++++++-
+ Roadmap.md    | 10 +++++++++-
+ 3 files changed, 42 insertions(+), 6 deletions(-)
+
+diff --git a/Home.md b/Home.md
+index 454d8b4..15f8ea0 100644
+--- a/Home.md
++++ b/Home.md
+@@ -13,13 +13,13 @@
+ 
+ ---
+ 
+-## 🆕 What's new in 1.7.0 / Nouveautés de la 1.7.0
++## 🆕 What's new in 1.8.0 / Nouveautés de la 1.8.0
+ 
+-**Jira end to end**: Cloud, Data Center and Server, an account saved once and picked per project, Jira's own search in the import panel, imported tickets that keep their points, sprint and epic and follow their task's PR to the merge, an MCP server for the agents, on a team server and the phone too. Any task can be **linked by hand** to a Jira, Azure DevOps, GitHub or GitLab ticket, with a comment on it that names the task. **Azure OpenAI** is a real provider with one account per resource, **Settings > Scheduling** manages scheduled tasks (cron, chains of cards), a running task says **« Right now »** what it does, pull requests show **captures before and after**, and the tasks a close or a server restart interrupted are offered to resume. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
++A task's new **Changes** tab shows, live while the agent writes, the files that will make up its pull request, by subtask, by folder or as a graph, with the diff of the file being written and what just changed; **Working docs** lists everything the agent prepared (request, spec, plan read as phases, reports), and a team server pushes the changes to the desktop and the phone. The **time ruler** gives each estimated task three sourced time ranges (agents alone, with AI help, without AI), adds them up in sprint planning and compares them with the real time in Reports. **« Update all »** updates every agent CLI at the same time, and WorkPilot takes its new **« Plan de vol »** visual identity: app icons on every system and the phone, the logo in the team server's emails, and new README and wiki banners. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
+ 
+-Jira de bout en bout, des tâches liées aux tickets, Azure OpenAI et des tâches planifiées.
++Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol ».
+ 
+-Before that, **1.6.1** added sprint planning and « Propose the sprint », and **1.6.0** made the Kanban an agile board you can ask questions: see the [Roadmap](Roadmap).
++Before that, **1.7.0** brought Jira end to end, tasks linked to tickets, Azure OpenAI and scheduled tasks: see the [Roadmap](Roadmap).
+ 
+ ---
+ 
+diff --git a/Roadmap.fr.md b/Roadmap.fr.md
+index 69ecc2b..7273ae2 100644
+--- a/Roadmap.fr.md
++++ b/Roadmap.fr.md
+@@ -20,7 +20,35 @@ WorkPilot AI vise à devenir le **framework de référence pour le développemen
+ 
+ ## 🧭 Versions récentes
+ 
+-### v1.7.0 — Stable actuelle (décembre 2026)
++### v1.8.0 — Stable actuelle (décembre 2026)
++
++*Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol ».* Détail dans le
++[CHANGELOG](https://github.com/krovomi/WorkPilot-AI/blob/main/CHANGELOG.md).
++
++- **Changements en direct** : l'onglet Changements d'une tâche liste les fichiers de sa future pull
++  request pendant que l'agent écrit (ajoutés, modifiés, supprimés, renommés, pas encore commités), par
++  sous-tâche, par dossier ou en graphe, avec le diff du fichier ouvert qui se relit tout seul, « Suivre
++  l'agent » et un fil d'activité ; « En ce moment », les sous-tâches et la carte de revue y mènent, et le
++  graphe des modifications en devient une vue. Sur un serveur d'équipe, le serveur pousse chaque
++  modification au bureau et au téléphone, qui ouvre le diff de n'importe quel fichier
++- **Documents de travail** (l'ancien onglet « Fichiers ») : la demande, la spécification, le plan lu en
++  phases et étapes avec leur état, le contexte du code, la complexité, les rapports de QA et tous les
++  autres fichiers écrits pour n'importe quel provider, lisibles ou bruts
++- **Règle des temps** : trois fourchettes de temps par tâche estimée (agents seuls, avec l'aide de l'IA,
++  sans IA), chacune avec sa source et sa fiabilité, sur les cartes, la tâche, la liste et la frise ; celle
++  des agents calibrée sans modèle sur leur temps réel, les humaines sur le temps noté dans Jira, le
++  barème de l'équipe (affinable par l'IA) ou le temps déclaré (coupé par défaut, réservé à
++  l'administrateur sur un serveur) ; planification du sprint en points ou en temps, rapports « Estimé
++  contre réel » et « Temps gagné » ; aussi sur un serveur d'équipe et le téléphone. Les points restent
++  l'unité du sprint
++- **« Tout mettre à jour »** dans Outils CLI lance toutes les mises à jour des CLI d'agents en même
++  temps ; un échec n'arrête plus les autres
++- **Identité visuelle « Plan de vol »** : nouvelle icône de l'app sur Windows, macOS et Linux, nouvelles
++  icônes iOS et Android (avec les icônes à thème d'Android 13), le logo dans les e-mails du serveur
++  d'équipe (intégré, rien n'est chargé depuis Internet), des bannières README et wiki qui suivent le
++  thème clair ou sombre de GitHub, et la charte dans `docs/brand.md`
++
++### v1.7.0 — 5 décembre 2026
+ 
+ *Jira de bout en bout, des tâches liées aux tickets, Azure OpenAI et des tâches planifiées.* Détail dans le
+ [CHANGELOG](https://github.com/krovomi/WorkPilot-AI/blob/main/CHANGELOG.md).
+diff --git a/Roadmap.md b/Roadmap.md
+index 32dd93d..cd15a7e 100644
+--- a/Roadmap.md
++++ b/Roadmap.md
+@@ -26,7 +26,15 @@ The view is reachable from the desktop app's menu and, like the rest of the Kanb
+ 
+ ## Recent releases
+ 
+-### v1.7.0 — current stable (December 2026)
++### v1.8.0 — current stable (December 2026)
++
++- **Changes, live**: a task's Changes tab lists the files of its future pull request while the agent writes (added, modified, deleted, renamed, not committed yet), by subtask, by folder or as a graph, with the open file's diff refreshed by itself, « Follow the agent » and an activity rail; « Right now », the subtasks and the review card lead to it, and the change graph became one of its views. On a team server the server pushes each change to the desktop and the phone, which opens any file's diff
++- **Working docs** (formerly « Files »): the request, the spec, the plan read as phases and steps with their state, the code context, the complexity, the QA reports and every other file written for any provider, readable or raw
++- **Time ruler**: three time ranges per estimated task (agents alone, with AI help, without AI), each with its source and reliability, on the cards, the task, the list and the timeline; the agents' range is calibrated without any model on their real time, the human ones on Jira's logged time, the team's scale (refinable by AI) or declared time (off by default, admin-only on a server); sprint planning in points or time, « Estimated vs actual » and « Time saved » reports; on a team server and the phone too. Points stay the sprint's unit
++- **« Update all »** in CLI Tools runs every agent CLI update at the same time; one failure no longer stops the others
++- **« Plan de vol » visual identity**: new app icon on Windows, macOS and Linux, new iOS and Android icons (with Android 13 themed icons), the logo in the team server's emails (embedded, nothing loaded from the Internet), README and wiki banners that follow GitHub's light or dark theme, and the brand charter in `docs/brand.md`
++
++### v1.7.0 — December 5, 2026
+ 
+ - **Jira end to end**: Jira Cloud, Data Center and Server (API token, scoped token or personal access token), an account saved once in Settings > Forge and Jira accounts and picked per project; the import panel lets Jira run the search (words, my tickets, current sprint, unfinished, JQL, more pages); an imported ticket keeps its points, sprint, epic, parent, labels and component, is never imported twice and can be refreshed; the PR's link, a comment and a status change go back to the ticket when the PR opens and merges; agents get the project's Jira as an MCP server, read-only unless allowed; the same on a team server with each member's token, and on the phone
+ - **Linked tickets**: link a task by hand to a Jira ticket, an Azure DevOps work item or a GitHub or GitLab issue, read before the link, with a comment on the ticket that names the task (removed at unlink), a badge per ticket on the card and search by key; on the desktop, a team server and the phone
+-- 
+2.43.0
+

@@ -313,6 +313,12 @@ const FRAME_TITLES = {
 	"interrupted-tasks-light": "WorkPilot AI — Resume interrupted tasks",
 	"sprint-planning": "WorkPilot AI — Plan a sprint",
 	"sprint-planning-light": "WorkPilot AI — Plan a sprint",
+	"time-ruler": "WorkPilot AI — Estimated and real time",
+	"time-ruler-light": "WorkPilot AI — Estimated and real time",
+	"sprint-time": "WorkPilot AI — A sprint in time",
+	"sprint-time-light": "WorkPilot AI — A sprint in time",
+	"time-reports": "WorkPilot AI — Estimated vs actual",
+	"time-reports-light": "WorkPilot AI — Estimated vs actual",
 	"sprint-proposal": "WorkPilot AI — Propose the sprint",
 	"sprint-proposal-light": "WorkPilot AI — Propose the sprint",
 	"task-detail": "WorkPilot AI — Task",
@@ -337,6 +343,10 @@ const FRAME_TITLES = {
 	scheduler: "WorkPilot AI — Scheduled tasks",
 	"scheduler-light": "WorkPilot AI — Scheduled tasks",
 	"menu-customize": "WorkPilot AI — Customize the menu",
+	"task-changes": "WorkPilot AI — Task, changes",
+	"task-changes-light": "WorkPilot AI — Task, changes",
+	"working-docs": "WorkPilot AI — Task, working docs",
+	"working-docs-light": "WorkPilot AI — Task, working docs",
 };
 
 async function shoot(browser, html, file, scale) {

@@ -207,6 +207,13 @@
 		"fileToggle": "Afficher ou masquer les modifications de {{path}}",
 		"noPatch": "Aucune différence à afficher pour ce fichier (binaire ou trop volumineux).",
 		"patchTruncated": "La différence s'arrête ici ; la suite se lit sur le bureau.",
+		"liveChanges": "En direct",
+		"writing": "En cours d'écriture",
+		"justChanged": "Vient de changer",
+		"liveUnreadable": "Le serveur n'a pas pu lire les changements de cette carte.",
+		"liveTruncated": "Seuls les premiers fichiers sont listés.",
+		"moreFiles_one": "{{count}} autre fichier",
+		"moreFiles_other": "{{count}} autres fichiers",
 		"qaReport": "Rapport QA",
 		"showReport": "Afficher tout le rapport",
 		"hideReport": "Masquer le rapport",
@@ -1259,6 +1266,7 @@
 			"pages": "Combien de fois par jour vous ouvrez chaque écran de l'app (son nom seulement)"
 		},
 		"never": "Jamais un prompt, du code, un texte saisi ou un nom de fichier.",
+		"declaredTime": "Vous pouvez, si vous le souhaitez, dire combien de temps une tâche finie a pris : une tranche (« 1–2 h »), enregistrée sur la tâche sans votre nom et lue seulement en agrégé, pour estimer les tâches suivantes.",
 		"retention": "Ces chiffres sont conservés {{days}} jours.",
 		"pageRetention": "Les comptes d'écrans sont conservés {{days}} jours.",
 		"visibleTo": "Lisible par : {{roles}}, et les administrateurs de la plateforme du serveur.",
@@ -1450,5 +1458,54 @@
 		"comment": "Écrire sur le ticket un commentaire qui nomme cette tâche",
 		"commentHint": "Écrit une fois, avec votre propre jeton, pour retrouver la tâche depuis le ticket. Délier le retire.",
 		"commentFailed": "C'est fait, mais le commentaire du ticket n'a pas pu être écrit ou retiré : {{reason}}"
+	},
+	"timeRanges": {
+		"title": "Temps estimé",
+		"titleDone": "Temps estimé et réel",
+		"points_one": "{{count}} pt",
+		"points_other": "{{count}} pts",
+		"unit": {
+			"minutes": "{{value}} min",
+			"hours": "{{value}} h",
+			"days": "{{value}} j"
+		},
+		"span": {
+			"minutes": "{{low}}–{{high}} min",
+			"hours": "{{low}}–{{high}} h",
+			"days": "{{low}}–{{high}} j"
+		},
+		"spanMixed": "{{low}} – {{high}}",
+		"ruleLabel": "Agents seuls {{agents}}, avec l'aide de l'IA {{mix}}, sans IA {{manual}}.",
+		"actualLabel": "Les agents ont mis {{actual}}.",
+		"scenario": {
+			"agents": "Agents seuls",
+			"mix": "Avec l'aide de l'IA",
+			"manual": "Sans IA"
+		},
+		"source": {
+			"measured": "mesuré sur les tâches du même type de ce projet",
+			"measured_project": "mesuré sur les tâches de ce projet",
+			"jira": "temps passé noté dans Jira",
+			"declared": "temps déclaré par l'équipe",
+			"scale": "barème de votre équipe",
+			"factor": "facteur d'aide de l'IA appliqué au barème",
+			"defaults": "valeurs de départ, pas encore d'historique"
+		},
+		"reliability": {
+			"high": "fiabilité haute",
+			"medium": "fiabilité moyenne",
+			"low": "fiabilité faible"
+		},
+		"withSamples_one": "{{source}} ({{count}} tâche)",
+		"withSamples_other": "{{source}} ({{count}} tâches)",
+		"basis": "{{source}} · {{reliability}}",
+		"withReview": "{{basis}} · + relecture de la PR {{review}}",
+		"gainExpected": "Gain prévu ≈ {{gain}}",
+		"gainDone": "Temps gagné ≈ {{gain}}",
+		"privacy": "Seul le temps de travail des agents est mesuré. Rien n'est compté par personne.",
+		"tick15m": "15 min",
+		"tick1h": "1 h",
+		"tick1d": "1 j",
+		"tick1w": "1 sem."
 	}
 }

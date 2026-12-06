@@ -342,3 +342,58 @@ describe("card screen", () => {
 		expect(screen.getByText("paused")).toBeTruthy();
 	});
 });
+
+describe("card screen, live changes", () => {
+	/** A stream that opens at once, and lets the test push an event. */
+	class OpenSocket {
+		static last: OpenSocket | null = null;
+		onopen: (() => void) | null = null;
+		onmessage: ((message: { data: unknown }) => void) | null = null;
+		onclose: (() => void) | null = null;
+		constructor() {
+			OpenSocket.last = this;
+			queueMicrotask(() => this.onopen?.());
+		}
+		close() {}
+	}
+	const realWebSocket = globalThis.WebSocket;
+	afterEach(() => {
+		globalThis.WebSocket = realWebSocket;
+	});
+
+	const FILE = { path: "src/search.ts", status: "added", additions: 3, deletions: 0, uncommitted: true };
+
+	it("follows the files the agent writes, and reads one file's diff from the server", async () => {
+		globalThis.WebSocket = OpenSocket as unknown as typeof WebSocket;
+		const state = { card: card({ column: "in_progress" }), details: details({ column: "in_progress", spec: "x" }), runs: [run("running")] };
+		const server = serveCard(state, {
+			[`GET ${CARD_PATH}/changes/snapshot`]: { exists: true, files: [FILE], lastChangedPath: null },
+			[`GET ${CARD_PATH}/changes/patch`]: { ...FILE, patch: "@@ -0,0 +1 @@\n+export const search = 1;" },
+		});
+		await openApp("/projects/p1/cards/007-search");
+		expect(await screen.findByText("src/search.ts")).toBeTruthy();
+		expect(await screen.findByText("Live")).toBeTruthy();
+		expect(screen.getByText("Being written")).toBeTruthy();
+
+		const pushed = { ...FILE, path: "src/index.ts", additions: 1 };
+		await act(async () => {
+			OpenSocket.last?.onmessage?.({
+				data: JSON.stringify({
+					event_type: "card_changes",
+					data: {
+						spec: "007-search",
+						complete: true,
+						snapshot: { exists: true, files: [pushed, FILE], lastChangedPath: "src/index.ts" },
+					},
+				}),
+			});
+		});
+		expect(await screen.findByText("src/index.ts")).toBeTruthy();
+		expect(screen.getByText("Just changed")).toBeTruthy();
+
+		await fireEvent.press(screen.getByRole("button", { name: /src\/search\.ts/ }));
+		expect(await screen.findByText("+export const search = 1;")).toBeTruthy();
+		const asked = server.called(`GET ${CARD_PATH}/changes/patch`);
+		expect(asked.at(-1)?.query.get("file")).toBe("src/search.ts");
+	});
+});

@@ -49,6 +49,8 @@ export * from "./roadmap";
 export * from "./settings";
 export * from "./smart-estimation";
 export * from "./task";
+// Live « Changements » of a task: the future PR's files, pushed while the agent writes
+export * from "./task-changes";
 export * from "./interrupted-tasks";
 export * from "./team-room";
 export * from "./task-sandbox";
@@ -59,6 +61,7 @@ export * from "./test-generation";
 export * from "./terminal";
 // Time Travel types (Temporal debugger for AI agents)
 export * from "./time-travel";
+export * from "./time-ranges";
 // Goal mode (a command decides when the task is done)
 export * from "./goal";
 export * from "./applied-lessons";

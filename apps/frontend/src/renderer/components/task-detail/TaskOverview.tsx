@@ -33,11 +33,13 @@ import { SpecInterviewBanner } from "./SpecInterviewDialog";
 import { SpecTraceabilityCard } from "./SpecTraceabilityCard";
 import { TaskJevCard } from "./TaskJevCard";
 import { TaskLiveCard } from "./TaskLiveCard";
+import { TaskTimeEstimateCard } from "../time-ranges/TaskTimeEstimateCard";
 import { TaskMetadata } from "./TaskMetadata";
 import { UiUxDesignCard } from "./UiUxDesignCard";
 import { VerifyLoopCard } from "./VerifyLoopCard";
 import { VisualReviewCard } from "./VisualReviewCard";
 import { WorkflowProfileCard } from "./WorkflowProfileCard";
+import type { OpenChanges } from "./task-changes/changes-focus";
 
 export interface TaskOverviewProps {
 	readonly task: Task;
@@ -54,6 +56,8 @@ export interface TaskOverviewProps {
 	readonly onOpenLogs?: () => void;
 	/** Ouvre l'onglet « Sous-tâches », où l'on écrit à l'agent pendant le run. */
 	readonly onOpenSubtasks?: () => void;
+	/** Ouvre l'onglet « Changements », sur un fichier quand il est donné. */
+	readonly onOpenChanges?: OpenChanges;
 }
 
 /**
@@ -79,6 +83,7 @@ export function TaskOverview({
 	activity,
 	onOpenLogs,
 	onOpenSubtasks,
+	onOpenChanges,
 }: TaskOverviewProps) {
 	const { t } = useTranslation(["tasks"]);
 	const section = useTaskPanelStore((s) => s.section);
@@ -121,12 +126,15 @@ export function TaskOverview({
 				activity={activity}
 				onOpenLogs={onOpenLogs}
 				onOpenSubtasks={onOpenSubtasks}
+				onOpenChanges={onOpenChanges}
 			/>
 		),
 		review,
 		ciPipeline: <CiPipelineCard task={task} />,
 		prFollowup: <PrFollowupCard task={task} />,
 		task: <TaskMetadata task={task} editable={editable} />,
+		// Les fourchettes de temps (agents, mix, sans IA) et, une fois finie, le réel et le temps gagné.
+		timeEstimate: <TaskTimeEstimateCard task={task} />,
 		// Le mode objectif : la commande qui dit « fini », et ses plafonds.
 		goal: <GoalCard task={task} editable={editable} />,
 		// Best-of-N : la tâche construite N fois, classée, la personne choisit.

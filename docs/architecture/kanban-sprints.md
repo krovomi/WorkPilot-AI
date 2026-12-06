@@ -4,7 +4,8 @@ summary: >-
   Un sprint (nom, objectif, dates) regroupe des cartes : planifié, en cours (un seul à la fois),
   terminé (figé). Le main tient le fichier .workpilot/sprints.json d'un projet local, le serveur
   celui du clone d'un projet serveur, avec les mêmes règles. Les points sont le score de
-  l'estimation intelligente, jamais une durée.
+  l'estimation intelligente et restent l'unité du sprint ; « Points / Temps » montre à côté ses
+  fourchettes de temps.
 ---
 
 # Sprints du Kanban
@@ -35,7 +36,18 @@ local comme sur le serveur (`BOARD_ONLY_KEYS` de `shared_board/settings.py`, qui
 (`smartEstimate.adjustedScore`, sinon `complexityScore`), arrondi et borné à 13 (`taskPoints`) ;
 sinon, pour une carte importée de Jira, les story points de son ticket (`jiraStoryPoints`, arrondis,
 100 au plus : [jira-integration.md](jira-integration.md)) ; une carte sans l'un ni l'autre compte 0
-et le menu dit combien il y en a. Aucune durée n'est estimée.
+et le menu dit combien il y en a. Un point n'est pas une durée : les durées sont des fourchettes
+tirées des points et de l'historique ([task-time-ranges.md](task-time-ranges.md)), lues à côté.
+
+**Temps.** La vue de planification a un bouton « Points / Temps » (choix gardé sur la machine,
+`SprintTime.tsx`). En temps, la jauge reste en points ; dessous, les cartes du sprint dans les trois
+scénarios (agents seuls, avec l'aide de l'IA, sans IA) sur la règle logarithmique des fourchettes,
+sommées par le moteur (`timeTotals`, loi log-normale) et non borne à borne, le temps gagné prévu
+(médiane sans IA moins médiane des agents), les cartes sans points qui ne comptent pas ; à droite,
+« Les fourchettes tiennent-elles ? » (part des dernières tâches finies dans leur fourchette, une
+pastille par tâche) ; chaque carte montre sa petite règle. Le bandeau dit le temps d'un sprint
+planifié, et ce qui reste d'un sprint en cours (ses cartes non terminées). Rien quand le projet
+éteint les fourchettes ; aucun chiffre par membre.
 
 Au démarrage, le sprint garde ce qu'il contient (`committed` : cartes et points), pour le burndown
 du lot 6. À la fin, il garde son bilan (`report` : cartes et points terminés, cartes et points

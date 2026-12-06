@@ -465,3 +465,28 @@ async def test_a_lookup_on_an_empty_board_finds_no_card(jira, monkeypatch):
             "jira", LookupBody(key="SHOP-9"), _request(), _scope(jira), db
         )
     assert answer["cardId"] is None
+
+
+@pytest.mark.parametrize(
+    ("error", "code"),
+    [
+        (ValueError("TRACKER_SAVE_FAILED"), "TRACKER_SAVE_FAILED"),
+        (ValueError(""), "TRACKER_SAVE_FAILED"),
+        (ValueError("disk full at /srv/clone/task.json"), "TRACKER_SAVE_FAILED"),
+        (
+            HTTPException(409, {"code": "JIRA_AUTH_FAILED", "message": "no"}),
+            "JIRA_AUTH_FAILED",
+        ),
+        (
+            HTTPException(502, {"code": "SOMETHING_ELSE", "message": "trace"}),
+            "TRACKER_SAVE_FAILED",
+        ),
+        (HTTPException(403, {"code": 3}), "TRACKER_FORBIDDEN"),
+        (HTTPException(403, "Missing permission: vcs.write"), "TRACKER_FORBIDDEN"),
+        (HTTPException(409, "Offline project"), "TRACKER_SAVE_FAILED"),
+    ],
+)
+def test_a_comment_failure_answers_a_known_code_only(error, code):
+    from shared_features.tracker_links import _code
+
+    assert _code(error) == code

@@ -155,4 +155,25 @@ describe("TaskChangeGraph", () => {
 			expect(screen.getByText(/diff de cette tâche n'est pas disponible/)).toBeInTheDocument(),
 		);
 	});
+
+	it("relit le diff quand la liste en direct change, sans effacer le graphe", async () => {
+		mockGetWorktreeDiff.mockResolvedValue(diff);
+		const { rerender } = render(<TaskChangeGraph task={task} refreshKey="a" />);
+		await screen.findByText("node:src/App.Domain/UserProfile.cs#UserProfile");
+
+		let answer: (value: unknown) => void = () => undefined;
+		mockGetWorktreeDiff.mockReturnValueOnce(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		rerender(<TaskChangeGraph task={task} refreshKey="b" />);
+		await waitFor(() => expect(mockGetWorktreeDiff).toHaveBeenCalledTimes(2));
+		// Pendant la relecture, le graphe reste là.
+		expect(screen.getByText("node:src/App.Domain/UserProfile.cs#UserProfile")).toBeInTheDocument();
+		answer(diff);
+		await waitFor(() =>
+			expect(screen.getByText("node:src/App.Domain/UserProfile.cs#UserProfile")).toBeInTheDocument(),
+		);
+	});
 });

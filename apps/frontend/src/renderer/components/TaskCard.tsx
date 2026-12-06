@@ -80,6 +80,8 @@ import { InterruptedBadge } from "./interrupted-tasks/InterruptedBadge";
 import { cardInterruption } from "../lib/interrupted-task";
 import { TaskCardPreview } from "./kanban/TaskCardPreview";
 import { sameRunFacts, TaskRunFactsRow } from "./kanban/TaskRunFacts";
+import { sameTimeInputs } from "./time-ranges/task-time";
+import { TaskCardTime } from "./time-ranges/TaskCardTime";
 import { sameCaptures } from "./task-captures/captures-state";
 import { TaskCapturesBadge } from "./task-captures/TaskCapturesBadge";
 import {
@@ -1157,6 +1159,8 @@ function taskCardPropsAreEqual(
 		prevTask.verification?.score === nextTask.verification?.score &&
 		// The finished card's run facts (time, spend, people).
 		sameRunFacts(prevTask, nextTask) &&
+		// The time ruler: points, category, and the run's history.
+		sameTimeInputs(prevTask, nextTask) &&
 		// The camera badge (captures for the PR).
 		sameCaptures(prevTask, nextTask) &&
 		// Check if any subtask statuses changed (compare all subtasks)
@@ -1596,6 +1600,9 @@ export const TaskCard = memo(function TaskCard({
 							reviewReasonInfo={reviewReasonInfo}
 							t={t}
 						/>
+
+						{/* The time ruler: agents, mix and manual ranges, the real time once done */}
+						<TaskCardTime task={task} />
 
 						{/* Once done: agents' time, tokens and cost, creator and launcher */}
 						<TaskRunFactsRow task={task} />

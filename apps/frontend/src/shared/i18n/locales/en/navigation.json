@@ -422,8 +422,8 @@
 		"checking": "CLI tools: checking…",
 		"title": "CLI tools",
 		"updateAll": "Update all ({{count}})",
-		"updateAllTooltip": "Update {{names}}, one after the other",
-		"updatingAll": "Updating {{current}}/{{total}}…"
+		"updateAllTooltip": "Update {{names}} at the same time",
+		"updatingAll": "Updating… {{done}}/{{total}}"
 	},
 	"rail": {
 		"label": "Menu spaces"

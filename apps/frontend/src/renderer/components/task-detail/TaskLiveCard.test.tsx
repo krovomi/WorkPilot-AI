@@ -7,6 +7,9 @@ import "@testing-library/jest-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import i18n from "../../../shared/i18n";
 import type { ExecutionProgress, Subtask, Task } from "../../../shared/types";
+import type { TaskChangesSnapshot } from "../../../shared/types/task-changes";
+import { resetTaskChangesActivityForTests } from "../../stores/task-changes-activity-store";
+import { resetTaskChangesForTests, useTaskChangesStore } from "../../stores/task-changes-store";
 import { TaskLiveCard } from "./TaskLiveCard";
 
 function makeTask(overrides: Partial<Task> = {}): Task {
@@ -106,5 +109,71 @@ describe("TaskLiveCard", () => {
 		render(<TaskLiveCard task={makeTask()} onOpenSubtasks={vi.fn()} />);
 		expect(screen.queryByRole("button", { name: "View logs" })).not.toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Guide the agent" })).toBeInTheDocument();
+	});
+
+	describe("with « Changements »", () => {
+		const savedApi = globalThis.electronAPI;
+		const watch = vi.fn();
+		const unwatch = vi.fn(async () => ({ success: true }));
+		const snap = (extra: Partial<TaskChangesSnapshot> = {}): TaskChangesSnapshot => ({
+			taskId: "t1",
+			exists: true,
+			files: [
+				{ path: "src/a.ts", status: "modified", additions: 3, deletions: 1, uncommitted: false },
+				{ path: "src/b.ts", status: "added", additions: 5, deletions: 0, uncommitted: true },
+			],
+			additions: 8,
+			deletions: 1,
+			baseBranch: "main",
+			lastChangedPath: "src/b.ts",
+			updatedAt: "2026-12-06T10:00:00.000Z",
+			source: "worktree",
+			...extra,
+		});
+		beforeEach(() => {
+			(globalThis as unknown as { electronAPI: unknown }).electronAPI = {
+				watchTaskChanges: watch,
+				unwatchTaskChanges: unwatch,
+			};
+		});
+		afterEach(() => {
+			resetTaskChangesForTests();
+			resetTaskChangesActivityForTests();
+			(globalThis as unknown as { electronAPI: unknown }).electronAPI = savedApi;
+		});
+
+		it("counts the future PR's files and opens the last one written", async () => {
+			watch.mockResolvedValue({ success: true, data: snap() });
+			const onOpenChanges = vi.fn();
+			render(<TaskLiveCard task={makeTask()} onOpenChanges={onOpenChanges} />);
+			expect(await screen.findByText("2 files changed")).toBeInTheDocument();
+			expect(screen.getByText("+8")).toBeInTheDocument();
+			expect(screen.getByText("−1")).toBeInTheDocument();
+			fireEvent.click(screen.getByRole("button", { name: "last: src/b.ts" }));
+			expect(onOpenChanges).toHaveBeenLastCalledWith({ path: "src/b.ts" });
+			fireEvent.click(screen.getByRole("button", { name: "See the changes" }));
+			expect(onOpenChanges).toHaveBeenLastCalledWith();
+			expect(watch).toHaveBeenCalledWith("t1");
+		});
+
+		it("says nothing of the files before the first one, nor without a last one", async () => {
+			watch.mockResolvedValue({ success: true, data: snap({ exists: false, files: [] }) });
+			const { unmount } = render(<TaskLiveCard task={makeTask()} onOpenChanges={vi.fn()} />);
+			await vi.waitFor(() => expect(useTaskChangesStore.getState().byTask.t1).toBeDefined());
+			expect(screen.queryByText(/files? changed/)).not.toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "See the changes" })).toBeInTheDocument();
+			unmount();
+			expect(unwatch).toHaveBeenCalledWith("t1");
+
+			watch.mockResolvedValue({ success: true, data: snap({ lastChangedPath: null }) });
+			render(<TaskLiveCard task={makeTask()} onOpenChanges={vi.fn()} />);
+			expect(await screen.findByText("2 files changed")).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: /^last:/ })).not.toBeInTheDocument();
+		});
+
+		it("does not watch a task that is not running", () => {
+			render(<TaskLiveCard task={makeTask({ status: "human_review" })} onOpenChanges={vi.fn()} />);
+			expect(watch).not.toHaveBeenCalled();
+		});
 	});
 });

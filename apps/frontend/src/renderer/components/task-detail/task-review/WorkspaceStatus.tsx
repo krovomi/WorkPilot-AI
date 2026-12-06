@@ -5,6 +5,7 @@ import {
 	Code,
 	Eye,
 	FileCode,
+	FileDiff,
 	Folder,
 	FolderX,
 	GitBranch,
@@ -66,6 +67,8 @@ interface WorkspaceStatusProps {
 	readonly isCreatingPR?: boolean;
 	readonly existingPrUrl?: string | null;
 	readonly onShowDiffDialog: (show: boolean) => void;
+	/** Opens the task's « Changements » tab, the live view of the same files. */
+	readonly onOpenChanges?: () => void;
 	/** Opens the guided review (the diff grouped by the plan's subtasks). */
 	readonly onShowGuidedReview?: () => void;
 	readonly onShowDiscardDialog: (show: boolean) => void;
@@ -131,6 +134,7 @@ export function WorkspaceStatus({
 	isCreatingPR,
 	existingPrUrl,
 	onShowDiffDialog,
+	onOpenChanges,
 	onShowGuidedReview,
 	onShowDiscardDialog,
 	onShowConflictDialog,
@@ -481,6 +485,17 @@ export function WorkspaceStatus({
 							>
 								<ListChecks className="h-3.5 w-3.5 mr-1" />
 								{t("taskReview:guided.button")}
+							</Button>
+						)}
+						{onOpenChanges && (
+							<Button
+								variant="ghost"
+								size="sm"
+								onClick={onOpenChanges}
+								className="h-7 px-2 text-xs"
+							>
+								<FileDiff className="h-3.5 w-3.5 mr-1" />
+								{t("taskReview:merge.openChanges")}
 							</Button>
 						)}
 						<Button

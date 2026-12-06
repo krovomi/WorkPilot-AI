@@ -4,7 +4,9 @@
  *
  * Page activity is off until an administrator turns it on, once the members
  * have been told what is measured; turning it off erases the counts kept so
- * far. A retention left empty keeps the server's. The server checks the
+ * far. Declaring a finished card's time (the time ranges' human source) is
+ * off too until turned on; turning it off erases every declared time. A
+ * retention left empty keeps the server's. The server checks the
  * permission and the bounds again; this tab only offers what it would accept.
  */
 import { useCallback, useEffect, useState } from "react";
@@ -36,6 +38,7 @@ export function UsageSettings() {
 	const canWrite = usePermission("usage.write");
 	const [settings, setSettings] = useState<UsageSettings | null>(null);
 	const [pageActivity, setPageActivity] = useState(false);
+	const [declaredTime, setDeclaredTime] = useState(false);
 	const [usageDays, setUsageDays] = useState("");
 	const [pageDays, setPageDays] = useState("");
 	const [status, setStatus] = useState<Status>("loading");
@@ -44,6 +47,7 @@ export function UsageSettings() {
 	const show = useCallback((next: UsageSettings) => {
 		setSettings(next);
 		setPageActivity(next.page_activity);
+		setDeclaredTime(next.declared_time === true);
 		setUsageDays(next.usage_retention_days?.toString() ?? "");
 		setPageDays(next.page_activity_retention_days?.toString() ?? "");
 	}, []);
@@ -67,6 +71,7 @@ export function UsageSettings() {
 	const pages = daysOf(pageDays);
 	const valid = usage !== undefined && pages !== undefined;
 	const erasing = settings?.page_activity === true && !pageActivity;
+	const erasingDeclared = settings?.declared_time === true && !declaredTime;
 
 	async function save() {
 		const bridge = api();
@@ -75,6 +80,7 @@ export function UsageSettings() {
 		setError(null);
 		const result = await bridge.setUsageSettings({
 			page_activity: pageActivity,
+			declared_time: declaredTime,
 			usage_retention_days: usage,
 			page_activity_retention_days: pages,
 		});
@@ -122,6 +128,32 @@ export function UsageSettings() {
 				{erasing && (
 					<p role="status" className="text-xs text-warning">
 						{t("usage.pageActivity.erase")}
+					</p>
+				)}
+			</section>
+
+			<section className="space-y-2">
+				<h3 className="text-sm font-semibold">{t("usage.declaredTime.title")}</h3>
+				<p className="text-sm text-muted-foreground">{t("usage.declaredTime.what")}</p>
+				<label className="flex items-center gap-2 text-sm">
+					<input
+						type="checkbox"
+						checked={declaredTime}
+						disabled={!canWrite}
+						onChange={(e) => setDeclaredTime(e.target.checked)}
+					/>
+					{t("usage.declaredTime.toggle")}
+				</label>
+				<p className="text-xs text-muted-foreground">
+					{settings?.declared_time && settings.declared_time_since
+						? t("usage.declaredTime.since", {
+								date: formatAppDateTime(settings.declared_time_since),
+							})
+						: t("usage.declaredTime.inform")}
+				</p>
+				{erasingDeclared && (
+					<p role="status" className="text-xs text-warning">
+						{t("usage.declaredTime.erase")}
 					</p>
 				)}
 			</section>

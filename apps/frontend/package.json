@@ -1,6 +1,6 @@
 {
 	"name": "workpilot-ai-ui",
-	"version": "1.7.0",
+	"version": "1.8.0",
 	"type": "module",
 	"description": "Desktop UI for WorkPilot AI autonomous coding framework",
 	"homepage": "https://github.com/krovomi/WorkPilot-AI",
@@ -267,6 +267,27 @@
 			"target": [
 				"dmg",
 				"zip"
+			]
+		},
+		"dmg": {
+			"background": "resources/dmg-background.png",
+			"iconSize": 80,
+			"window": {
+				"width": 540,
+				"height": 380
+			},
+			"contents": [
+				{
+					"x": 130,
+					"y": 190,
+					"type": "file"
+				},
+				{
+					"x": 410,
+					"y": 190,
+					"type": "link",
+					"path": "/Applications"
+				}
 			]
 		},
 		"win": {

@@ -559,6 +559,11 @@ export interface TaskMetadata {
 	jiraStateCategory?: "new" | "indeterminate" | "done";
 	/** The issue's story points in Jira; a card's points when it has no smart estimate. */
 	jiraStoryPoints?: number;
+	/**
+	 * Time logged on the Jira issue, in seconds: the team without AI, read by
+	 * the time-range engine (`shared/utils/time-ranges.ts`).
+	 */
+	jiraTimeSpentSeconds?: number;
 	/** The Jira sprint the issue is planned in (the active one, else the next). */
 	jiraSprint?: { id: number; name: string; state: "active" | "future" | "closed" };
 	/** The issue's parent in Jira: the epic of a story, the story of a sub-task. */
@@ -647,9 +652,16 @@ export interface TaskMetadata {
 	 * Last Smart Estimation run for this task: a 1-13 complexity score with the
 	 * confidence and risk factors behind it. Informational — the queue orders
 	 * by `priority` alone, because a complexity score is not an urgency score.
-	 * Carries no duration: see `shared/types/smart-estimation.ts`.
+	 * Carries no duration: time ranges are derived from the points and the
+	 * project's history (`shared/utils/time-ranges.ts`).
 	 */
 	smartEstimate?: TaskSmartEstimate;
+
+	/**
+	 * Time a person declared once the task was done, in a bracket and without
+	 * any author (opt-in per project): `shared/types/time-ranges.ts`.
+	 */
+	declaredTime?: import("./time-ranges").DeclaredTaskTime;
 
 	// Type-specific metadata (from different idea types)
 	securitySeverity?: "low" | "medium" | "high" | "critical";

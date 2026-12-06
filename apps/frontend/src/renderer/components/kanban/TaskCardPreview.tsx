@@ -9,6 +9,7 @@ import { useKanbanBlockerStore } from "../../stores/kanban-blocker-store";
 import { CardTypeChip } from "./CardTypeChip";
 import { TaskCapturesPreview } from "../task-captures/TaskCapturesBadge";
 import { TaskRunFactsDetails } from "./TaskRunFacts";
+import { TaskTimePreview } from "../time-ranges/TaskTimePreview";
 
 /** Room for a few sentences: the card itself clamps the description to two lines. */
 const PREVIEW_DESCRIPTION_CHARS = 320;
@@ -24,7 +25,8 @@ interface TaskCardPreviewProps {
  * What a Kanban card shows after the pointer rests on it
  * (`hooks/useHoverPreview.ts`): the type and what decided it, the full
  * title, more of the description, the classification, the state (phase and
- * progress, or what blocks it), the origin, the engine and the last activity.
+ * progress, or what blocks it), the origin, the engine, the last activity
+ * and the time ranges.
  * Rendered only while open, so a board of hundreds of cards pays nothing.
  */
 export function TaskCardPreview({
@@ -119,6 +121,7 @@ export function TaskCardPreview({
 					</span>
 				</div>
 			</div>
+			<TaskTimePreview task={task} />
 			<TaskRunFactsDetails task={task} />
 			<TaskCapturesPreview task={task} />
 		</div>

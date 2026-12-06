@@ -43,6 +43,8 @@ export interface UsageNotice {
 	due: boolean;
 	measured: string[];
 	page_activity: boolean;
+	/** Members may declare how long a finished task took (in brackets, without their name); absent on an older server. */
+	declared_time?: boolean;
 	usage_retention_days: number;
 	page_activity_retention_days: number;
 	visible_to: string[];

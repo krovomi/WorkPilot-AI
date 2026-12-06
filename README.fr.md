@@ -1,4 +1,11 @@
-# WorkPilot AI
+<h1 align="center">
+<a href=".github/assets/brand/png/readme-banner-fr-light.png">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/png/readme-banner-fr-dark.png">
+  <img alt="WorkPilot AI. Décrivez-la. Les agents IA planifient, codent, testent et ouvrent la PR. Toutes les stacks, tous les fournisseurs IA, sur votre machine." src=".github/assets/brand/png/readme-banner-fr-light.png" width="100%">
+</picture>
+</a>
+</h1>
 
 [English](README.md) · **Français**
 
@@ -130,7 +137,34 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
-**Tableau agile, comme Jira** ([sprints](docs/architecture/kanban-sprints.md), [couloirs](docs/architecture/kanban-swimlanes.md), [liste](docs/architecture/kanban-list-view.md), [frise](docs/architecture/kanban-timeline.md), [rapports](docs/architecture/kanban-reports.md)) : les tâches qui finissent sans succès ont leurs colonnes, **Échec** et **Abandonnée** (avec la raison : doublon, ne sera pas fait, PR fermée…), et une tâche peut être marquée **Bloquée** avec ce qui la bloque. Planifiez en **sprints** (démarrage, clôture avec report, points issus de Smart Estimation, jamais une durée), coupez le tableau en **couloirs** par sprint, sous-projet, priorité, type, source ou tâche parente, et passez de **Tableau** à **Liste** (colonnes triables) ou **Frise** (chaque tâche de son début à sa fin, les sprints en tête). Les **Rapports** tracent le burndown, la vélocité, le flux cumulé, le temps de cycle, le débit et les fins non abouties. **Étiquettes**, filtres rapides (Bloquées, Modifiées cette semaine, Mes tâches sur un serveur d'équipe) et vues enregistrées gardent le tableau lisible ; les tâches terminées peuvent s'archiver d'elles-mêmes après 7, 14 ou 30 jours.
+**Tableau agile, comme Jira** ([sprints](docs/architecture/kanban-sprints.md), [couloirs](docs/architecture/kanban-swimlanes.md), [liste](docs/architecture/kanban-list-view.md), [frise](docs/architecture/kanban-timeline.md), [rapports](docs/architecture/kanban-reports.md)) : les tâches qui finissent sans succès ont leurs colonnes, **Échec** et **Abandonnée** (avec la raison : doublon, ne sera pas fait, PR fermée…), et une tâche peut être marquée **Bloquée** avec ce qui la bloque. Planifiez en **sprints** (démarrage, clôture avec report, points issus de Smart Estimation comme unité du sprint), coupez le tableau en **couloirs** par sprint, sous-projet, priorité, type, source ou tâche parente, et passez de **Tableau** à **Liste** (colonnes triables) ou **Frise** (chaque tâche de son début à sa fin, les sprints en tête). Les **Rapports** tracent le burndown, la vélocité, le flux cumulé, le temps de cycle, le débit et les fins non abouties. **Étiquettes**, filtres rapides (Bloquées, Modifiées cette semaine, Mes tâches sur un serveur d'équipe) et vues enregistrées gardent le tableau lisible ; les tâches terminées peuvent s'archiver d'elles-mêmes après 7, 14 ou 30 jours.
+
+**Règle des temps** ([conception](docs/architecture/task-time-ranges.md)) : chaque tâche estimée montre trois fourchettes de temps réalistes sur une petite règle de 5 minutes à 3 semaines : **agents seuls**, une personne **aidée de l'IA** et une personne **sans IA**, chacune avec sa source et sa fiabilité. La fourchette des agents est calibrée sans modèle sur le temps que vos agents ont réellement passé sur les tâches finies du projet ; les fourchettes humaines viennent du temps noté sur les tickets Jira importés, du barème points → heures de l'équipe (qu'un fournisseur au choix peut affiner) ou des temps que l'équipe choisit de déclarer. Une fois la tâche finie, le temps réel des agents s'inscrit sur la règle avec le temps gagné. La planification du sprint additionne les fourchettes (en probabilités, pas borne à borne) et les Rapports comparent l'estimé au réel et montrent le temps gagné. Seul le temps machine des agents est mesuré, rien n'est compté par personne, et sur un serveur d'équipe la déclaration reste coupée tant qu'un admin ne l'active pas. Pareil en mode serveur et sur le téléphone.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/time-ruler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/time-ruler-light.png">
+  <img alt="Temps estimé et réel d'une tâche finie : trois fourchettes sur une même règle, le temps réel des agents, le temps gagné" src=".github/assets/showcase/time-ruler.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/sprint-time.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-time-light.png">
+  <img alt="Un sprint en temps : agents seuls, avec l'aide de l'IA et sans IA, additionnés en fourchettes, et si les fourchettes passées ont tenu" src=".github/assets/showcase/sprint-time.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
 
 **Planifier et proposer un sprint** ([planification](docs/architecture/kanban-sprints.md), [proposition](docs/architecture/sprint-proposal.md)) : « Planifier » met le backlog et le sprint côte à côte, avec une jauge de capacité en points face à la vélocité des 3 derniers sprints (disponibilité de l'équipe en %, une cible de 20 points pour un premier sprint). Glissez les tâches d'un côté à l'autre ou appuyez sur → / ←, annulez le dernier déplacement, filtrez le backlog (urgentes, bugs, non estimées) et « Estimez » une tâche sans points ; les tâches reportées et celles qui attendent une tâche restée au backlog sont signalées. **Proposer le sprint** le remplit jusqu'à sa capacité : les règles classent le backlog et ajoutent d'abord ce qu'une tâche attend, le modèle du provider choisi compose le sprint et donne une raison par tâche, et les meilleures tâches qui ne tiennent pas restent sous la ligne. Variantes : Équilibré, Plus prudent (80 %), Bugs d'abord, Autour du but ; un but est suggéré quand le sprint n'en a pas. Rien ne bouge avant que vous ajoutiez les tâches, et cela marche aussi sans modèle. Le modèle ne lit que le titre d'une tâche, le début de sa description, sa priorité, son type, ses points, ses étiquettes et ses dépendances, jamais qui travaille dessus.
 
@@ -242,11 +276,38 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
+**Changements et documents de travail** ([changements en direct](docs/architecture/task-changes-live.md), [panneau de tâche](docs/architecture/frontend-task-panel.md)) : l'onglet **Changements** d'une tâche montre les fichiers qui composeront sa pull request, mis à jour en direct pendant que l'agent écrit, quel que soit le langage du projet ou le provider IA. On les range par sous-tâche, par dossier ou en graphe ; le diff du fichier ouvert se relit tout seul, « Suivre l'agent » ouvre le fichier qu'il est en train d'écrire, et un fil d'activité dit ce qui vient de changer (fichier créé, modifié, supprimé, sous-tâche terminée). Avant le premier fichier, l'onglet renvoie vers les documents de travail ; une fois la branche fusionnée, il montre les fichiers enregistrés par les sous-tâches. **Documents de travail** (l'ancien onglet « Fichiers ») liste tout ce que l'agent a préparé pour la tâche, avec des noms clairs : la demande, la spécification, le plan lu en phases et étapes avec leur état, le contexte du code, la complexité, les rapports de QA et tous les autres fichiers écrits pour Claude ou un autre provider, lisibles ou bruts. « En ce moment », une sous-tâche ou la carte de revue mènent chacune droit à Changements. Sur un serveur d'équipe, le serveur pousse chaque modification au bureau et au téléphone, dont la carte marque le fichier qui vient de changer et ouvre le diff de n'importe quel fichier.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, les fichiers modifiés, le graphe des modifications, les captures avant/après et l'émulateur.
+<a href=".github/assets/showcase/task-changes.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-changes-light.png">
+  <img alt="L'onglet Changements d'une tâche qui tourne : les fichiers de la future pull request par sous-tâche, le fichier en cours d'écriture ouvert avec son diff, et le fil d'activité" src=".github/assets/showcase/task-changes.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/working-docs.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/working-docs-light.png">
+  <img alt="Documents de travail : ce que la tâche doit faire, comment l'agent s'y prend, rapports et autres fichiers ; le plan lu en phases et étapes avec leur état" src=".github/assets/showcase/working-docs.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, ses Changements en direct et ses documents de travail, les captures avant/après et l'émulateur.
 
 ![Détail d'une tâche et ses sous-tâches](.github/assets/showcase/task-detail.png)
 
@@ -450,7 +511,7 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 | **OpenRouter**, **Hugging Face** | Clé d'API : des centaines de modèles derrière une seule passerelle, la liste en direct limitée aux modèles qui appellent des outils, prix et fenêtre lus chez la passerelle ([passerelles](docs/architecture/gateway-providers.md)) |
 | **Azure OpenAI** | L'endpoint de la ressource, sa clé et les noms de ses déploiements ; un compte par ressource, la clé n'étant envoyée qu'à son propre endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Modèles locaux** | Ollama, LM Studio ou llama.cpp, sans clé |
-| **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI** |
+| **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI**, où « Tout mettre à jour » les met toutes à jour en même temps |
 
 Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI avec son endpoint ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
 

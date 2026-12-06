@@ -62,8 +62,10 @@ class SmartEstimationRunner:
 
             # Prepare structured result.
             #
-            # Duration predictions are dropped here rather than hidden in the
-            # UI: the product rule is to never give one, and a field that never
+            # The service's single duration figure is dropped here rather than
+            # hidden in the UI: a duration is only ever shown as a range with
+            # its source, calibrated on the project's measured agent time
+            # (estimation_calibration/time_ranges.py), and a field that never
             # crosses the boundary cannot leak into a tooltip later. The service
             # still computes it for its own scoring; nothing downstream sees it.
             #

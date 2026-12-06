@@ -26,6 +26,7 @@ import { JiraIntegration } from "../integrations/JiraIntegration";
 import { LinearIntegration } from "../integrations/LinearIntegration";
 import type { ProjectSettingsSection } from "../ProjectSettingsContent";
 import { SettingsSection } from "../SettingsSection";
+import { TimeEstimatesSettings } from "../time-estimates/TimeEstimatesSettings";
 
 interface SectionRouterProps {
 	activeSection: ProjectSettingsSection;
@@ -146,6 +147,13 @@ export function SectionRouter({
 							updateEnvConfig={updateEnvConfig}
 						/>
 					</InitializationGuard>
+				</SettingsSection>
+			);
+
+		case "time-estimates":
+			return (
+				<SettingsSection title={t("timeEstimates.title")} description={t("timeEstimates.description")}>
+					<TimeEstimatesSettings project={project} settings={settings} setSettings={setSettings} />
 				</SettingsSection>
 			);
 

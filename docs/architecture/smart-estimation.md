@@ -31,8 +31,9 @@ apps/frontend/src/renderer/components/smart-estimation/EstimationCalibrationPane
 ## Ce qui est comparé
 
 Quatre métriques, toutes indépendantes du provider : coût, tokens, itérations de QA, fichiers
-modifiés. **Aucune durée** : la règle produit est de ne jamais en estimer, donc aucune n'est
-enregistrée ni affichée.
+modifiés. **Aucune durée** ici : les durées ne s'estiment qu'en fourchette, à partir du temps
+mesuré des agents ([task-time-ranges.md](task-time-ranges.md)) ; la calibration n'en enregistre
+et n'en affiche aucune.
 
 - **L'estimé** est celui que le dialogue a gardé sur la tâche (`task_metadata.json`,
   `smartEstimate.calibrationInputs`) : pour chaque métrique, le chiffre générique (`base`) et le

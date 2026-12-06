@@ -22,6 +22,7 @@ const { chromium } = require(
 );
 
 const trackerShots = require("./shots-trackers.cjs");
+const taskShots = require("./shots-tasks.cjs");
 
 const OUT =
 	process.env.OUT || path.join(REPO, ".github", "assets", "screenshots");
@@ -245,6 +246,7 @@ const INIT = {
 	"interrupted-cards": interruptedBoard,
 	"interrupted-tasks": interruptedBoard,
 	...trackerShots.INIT,
+	...taskShots.INIT,
 };
 
 const SHOTS = {
@@ -274,6 +276,29 @@ const SHOTS = {
 		await page.getByRole("button", { name: "Propose", exact: true }).click();
 		await page.getByTestId("sprint-proposal-ready").waitFor();
 		await page.getByRole("button", { name: "Why these cards" }).click();
+		await page.waitForTimeout(800);
+	},
+	// The « Règle des temps » (docs/architecture/task-time-ranges.md): a finished
+	// card's estimated and real time, the sprint in time, estimated vs actual.
+	"time-ruler": async (page) => {
+		await page.waitForTimeout(2000);
+		await page.getByText("PDF invoices by email", { exact: true }).first().click();
+		await page.getByTestId("task-time-estimate").first().waitFor();
+		await page.getByTestId("task-time-estimate").first().scrollIntoViewIfNeeded();
+		await page.waitForTimeout(800);
+	},
+	"sprint-time": async (page) => {
+		await openSprintPlanning(page);
+		await page.getByTestId("sprint-planning-unit").getByRole("button", { name: "Time", exact: true }).click();
+		await page.getByTestId("sprint-time-totals").waitFor();
+		await page.waitForTimeout(800);
+	},
+	"time-reports": async (page) => {
+		await page.waitForTimeout(2000);
+		await page.getByRole("button", { name: "Reports" }).first().click();
+		await page.waitForTimeout(800);
+		await page.getByRole("tab", { name: "Estimated vs actual" }).click();
+		await page.getByTestId("report-estimates").waitFor();
 		await page.waitForTimeout(800);
 	},
 	"task-detail": async (page) => {
@@ -334,6 +359,8 @@ const SHOTS = {
 	},
 	// Jira, linked tickets, « Right now », Scheduling (shots-trackers.cjs).
 	...trackerShots.shots({ openSettingsSection: (page, label) => openSettingsSection(page, label) }),
+	// The task panel's « Changes » and « Working docs » tabs (shots-tasks.cjs).
+	...taskShots.shots(),
 };
 
 /** Opens the planning view of Sprint 13 from the « Sprints » menu. */
