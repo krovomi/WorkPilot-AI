@@ -430,6 +430,60 @@ describe("diff reads that fail", () => {
 	});
 });
 
+describe("opened from another part of the panel", () => {
+	const plan = [subtask("1", "completed", ["src/a.ts"]), subtask("2", "in_progress"), subtask("3", "pending")];
+	const files = [file("src/a.ts"), file("src/b.ts", { uncommitted: true }), file("docs/c.md")];
+
+	it("shows only a subtask's files until the filter is cleared", async () => {
+		first(snapshot(files));
+		const { rerender } = renderTab(makeTask({ subtasks: plan, status: "human_review" }), {
+			focus: { subtaskId: "1", seq: 1 },
+		});
+		expect(await screen.findByText("Subtask 1 · Step 1")).toBeInTheDocument();
+		expect(screen.getByRole("option", { name: /a\.ts/ })).toBeInTheDocument();
+		expect(screen.queryByRole("option", { name: /b\.ts/ })).not.toBeInTheDocument();
+		// One subtask's files, by folder: no other subtask's heading.
+		expect(screen.queryByText("2. Step 2")).not.toBeInTheDocument();
+		expect(await screen.findByTestId("diff")).toHaveTextContent("@@ diff of src/a.ts");
+
+		// The same request again (re-render) is not applied twice.
+		fireEvent.click(screen.getByRole("button", { name: "Show every file" }));
+		rerender(
+			<TaskChanges
+				task={makeTask({ subtasks: plan, status: "human_review" })}
+				isRunning={false}
+				onOpenTab={onOpenTab}
+				focus={{ subtaskId: "1", seq: 1 }}
+			/>,
+		);
+		expect(screen.queryByText("Subtask 1 · Step 1")).not.toBeInTheDocument();
+		expect(screen.getByRole("option", { name: /b\.ts/ })).toBeInTheDocument();
+	});
+
+	it("says when the subtask wrote nothing yet", async () => {
+		first(snapshot(files));
+		renderTab(makeTask({ subtasks: plan, status: "human_review" }), { focus: { subtaskId: "3", seq: 1 } });
+		expect(await screen.findByText("Subtask 3 · Step 3")).toBeInTheDocument();
+		expect(screen.getByText("This subtask has not changed any file yet.")).toBeInTheDocument();
+	});
+
+	it("names a subtask the plan no longer lists by its id only", async () => {
+		first(snapshot(files));
+		renderTab(makeTask({ subtasks: plan, status: "human_review" }), { focus: { subtaskId: "gone", seq: 1 } });
+		expect(await screen.findByText("This subtask has not changed any file yet.")).toBeInTheDocument();
+	});
+
+	it("opens the asked file, even when the read lists it later, and stops following the agent", async () => {
+		first(snapshot([file("src/a.ts")], { lastChangedPath: "src/a.ts" }));
+		renderTab(makeTask({ subtasks: plan }), { focus: { path: "docs/c.md", seq: 1 } });
+		expect(await screen.findByTestId("diff")).toHaveTextContent("@@ diff of src/a.ts");
+		act(() => push(snapshot(files, { lastChangedPath: "src/b.ts" })));
+		await waitFor(() => expect(screen.getByTestId("diff")).toHaveTextContent("@@ diff of docs/c.md"));
+		act(() => push(snapshot(files, { lastChangedPath: "src/a.ts" })));
+		expect(screen.getByTestId("diff")).toHaveTextContent("@@ diff of docs/c.md");
+	});
+});
+
 describe("ChangesTabLabel", () => {
 	it("counts the files and shows a dot while the agent writes", async () => {
 		first(snapshot([file("a.ts"), file("b.ts")]));

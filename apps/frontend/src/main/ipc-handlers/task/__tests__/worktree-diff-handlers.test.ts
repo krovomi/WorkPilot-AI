@@ -35,7 +35,10 @@ vi.mock("../../../project-store", () => ({
 vi.mock("../../../server-board-actions", () => ({ findServerCard: () => state.serverCard }));
 vi.mock("../../../server-board-review", () => ({
 	serverWorktreeDiff: vi.fn(async () => ({ success: true, data: { files: [], summary: "server" } })),
-	serverFileDiff: vi.fn(async (_card: unknown, file: string) => ({
+}));
+
+vi.mock("../../../task-changes/server-changes", () => ({
+	serverChangeFile: vi.fn(async (_card: unknown, file: string) => ({
 		success: true,
 		data: { path: file, status: "modified", additions: 0, deletions: 0 },
 	})),

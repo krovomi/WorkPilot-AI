@@ -67,6 +67,8 @@ interface TaskReviewProps {
 	readonly onDiscard: () => void;
 	readonly onShowDiscardDialog: (show: boolean) => void;
 	readonly onShowDiffDialog: (show: boolean) => void;
+	/** Opens the « Changements » tab. */
+	readonly onOpenChanges?: () => void;
 	readonly onStageOnlyChange: (value: boolean) => void;
 	readonly onShowConflictDialog: (show: boolean) => void;
 	readonly onLoadMergePreview: () => void;
@@ -123,6 +125,7 @@ export function TaskReview({
 	onDiscard,
 	onShowDiscardDialog,
 	onShowDiffDialog,
+	onOpenChanges,
 	onStageOnlyChange,
 	onShowConflictDialog,
 	onLoadMergePreview,
@@ -181,6 +184,7 @@ export function TaskReview({
 					isCreatingPR={isCreatingPR}
 					existingPrUrl={task.prUrl ?? task.metadata?.prUrl}
 					onShowDiffDialog={onShowDiffDialog}
+					onOpenChanges={onOpenChanges}
 					onShowGuidedReview={() => setShowGuidedReview(true)}
 					onShowDiscardDialog={onShowDiscardDialog}
 					onShowConflictDialog={onShowConflictDialog}

@@ -236,6 +236,12 @@ describe("BoardLanes as a list", () => {
 		expect(titles()).toEqual(["Beta", "Alpha"]);
 		await user.click(within(header).getByRole("button"));
 		expect(header).toHaveAttribute("aria-sort", "none");
+
+		// By the agents' estimated time: a card without points goes last either way.
+		const time = screen.getByRole("columnheader", { name: "Estimated time" });
+		await user.click(within(time).getByRole("button"));
+		expect(time).toHaveAttribute("aria-sort", "ascending");
+		expect(titles()).toEqual(["Beta", "Alpha"]);
 	});
 
 	it("cuts the list into the lanes' sections, folds one, and says when nothing matches", async () => {
@@ -272,7 +278,7 @@ describe("BoardLanes as a list", () => {
 			],
 		} as unknown as Task;
 		const onOpenTask = list(
-			[{ ...card("a", { priority: "high" }), createdAt: day(-4) } as unknown as Task],
+			[{ ...card("a", { priority: "high", smartEstimate: { complexityScore: 2 } } as Task["metadata"]), createdAt: day(-4) } as unknown as Task],
 			[finished, { ...card("x"), metadata: { abandoned: true, abandonedAt: day(-1) } } as unknown as Task],
 		);
 		const timeline = screen.getByTestId("kanban-timeline");
@@ -281,7 +287,8 @@ describe("BoardLanes as a list", () => {
 		// The active sprint is named above the board too.
 		expect(within(screen.getByTestId("kanban-sprint-banner")).getByText("Sprint 12")).toBeInTheDocument();
 		const high = screen.getByRole("region", { name: "High" });
-		expect(within(high).getByRole("img", { name: /^Planning: since .+, still running$/ })).toBeInTheDocument();
+		// A card not yet done: its ranges, without a real time.
+		expect(within(high).getByRole("img", { name: /^Planning: since .+, still running · Agents alone .+ without AI [^.]+\.$/ })).toBeInTheDocument();
 		const done = within(high).getByRole("img", { name: /^Done: .+ to .+$/ });
 		// An estimated card's bar adds its time ranges and the agents' real time.
 		expect(done.getAttribute("title")).toMatch(/ · Agents alone .+ The agents took 10\.5 d, above the range\.$/);

@@ -79,7 +79,8 @@
 			"markAsDone": "Mark as Done",
 			"discardTask": "Discard Task",
 			"viewComparison": "View Comparison"
-		}
+		},
+		"openChanges": "Changes"
 	},
 	"pr": {
 		"title": "Create Pull Request",

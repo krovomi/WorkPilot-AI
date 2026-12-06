@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { callStub, resetStubs, stubModule, stubProps } from "../../../../__tests__/helpers/stub-component";
+import { callStub, resetStubs, stubModule } from "../../../../__tests__/helpers/stub-component";
 import i18n from "../../../../shared/i18n";
 import type { Subtask, Task } from "../../../../shared/types";
 import { TooltipProvider } from "../../ui/tooltip";
@@ -17,7 +17,6 @@ import { TaskSubtasks } from "../TaskSubtasks";
 vi.mock("../PlanApprovalSection", () => stubModule("PlanApprovalSection"));
 vi.mock("../TaskSteeringPanel", () => stubModule("TaskSteeringPanel"));
 vi.mock("../TaskResetButton", () => stubModule("TaskResetButton"));
-vi.mock("../SubtaskFilesViewer", () => stubModule("SubtaskFilesViewer"));
 vi.mock("../TaskCodeEditor", () => stubModule("TaskCodeEditor"));
 vi.mock("../BlockedSubtaskHelp", () => stubModule("BlockedSubtaskHelp", "HumanResolutionNote"));
 
@@ -42,8 +41,14 @@ function makeTask(subtasks: Subtask[], overrides: Partial<Task> = {}): Task {
 
 const wrapper = ({ children }: { children: ReactNode }) => <TooltipProvider>{children}</TooltipProvider>;
 
-function renderSubtasks(task: Task, onUpdatePlan?: (phases: unknown[]) => Promise<boolean>) {
-	return render(<TaskSubtasks task={task} onUpdatePlan={onUpdatePlan} />, { wrapper });
+function renderSubtasks(
+	task: Task,
+	onUpdatePlan?: (phases: unknown[]) => Promise<boolean>,
+	onOpenChanges?: (focus?: { subtaskId?: string; path?: string }) => void,
+) {
+	return render(<TaskSubtasks task={task} onUpdatePlan={onUpdatePlan} onOpenChanges={onOpenChanges} />, {
+		wrapper,
+	});
 }
 
 afterEach(async () => {
@@ -95,32 +100,33 @@ describe("TaskSubtasks", () => {
 		expect(screen.getByText(/^Requested on /)).toBeInTheDocument();
 	});
 
-	it("opens a subtask's files by click or keyboard, and comes back", async () => {
-		renderSubtasks(makeTask(PLAN));
-		const [, second] = screen.getAllByRole("button", { name: /Do / });
+	it("opens « Changements » on a subtask's files by click or keyboard", async () => {
+		const onOpenChanges = vi.fn();
+		renderSubtasks(makeTask(PLAN), undefined, onOpenChanges);
+		const [first, second] = screen.getAllByRole("button", { name: /Do / });
 		await userEvent.click(second);
-		expect(stubProps("SubtaskFilesViewer")).toMatchObject({
-			files: PLAN[1].files,
-			subtaskTitle: "Do b",
-			taskId: "t1",
-		});
-		act(() => {
-			callStub("SubtaskFilesViewer", "onClose");
-		});
-		const first = screen.getAllByRole("button", { name: /Do / })[0];
+		expect(onOpenChanges).toHaveBeenLastCalledWith({ subtaskId: "b" });
+		onOpenChanges.mockClear();
 		fireEvent.keyDown(first, { key: "Tab" });
-		expect(screen.queryByTestId("stub-SubtaskFilesViewer")).toBeNull();
 		fireEvent.keyDown(first.querySelector("span") as HTMLElement, { key: "Enter" });
-		expect(screen.queryByTestId("stub-SubtaskFilesViewer")).toBeNull();
+		expect(onOpenChanges).not.toHaveBeenCalled();
 		fireEvent.keyDown(first, { key: " " });
-		expect(stubProps("SubtaskFilesViewer").subtaskTitle).toBe("Do a");
+		expect(onOpenChanges).toHaveBeenLastCalledWith({ subtaskId: "a" });
 	});
 
-	it("opens a subtask that came without a file list, and keeps a long description whole", async () => {
-		const long = "x".repeat(81);
-		renderSubtasks(makeTask([{ ...subtask("e", { description: long }), files: undefined } as unknown as Subtask]));
-		await userEvent.click(screen.getByRole("button", { name: new RegExp(long) }));
-		expect(stubProps("SubtaskFilesViewer").files).toEqual([]);
+	it("opens one of a subtask's files in « Changements », not the whole subtask", async () => {
+		const onOpenChanges = vi.fn();
+		renderSubtasks(makeTask(PLAN), undefined, onOpenChanges);
+		await userEvent.click(screen.getByRole("button", { name: "two.ts" }));
+		expect(onOpenChanges).toHaveBeenCalledTimes(1);
+		expect(onOpenChanges).toHaveBeenCalledWith({ subtaskId: "b", path: "src/two.ts" });
+	});
+
+	it("does nothing on click when the panel offers no « Changements »", async () => {
+		renderSubtasks(makeTask(PLAN));
+		await userEvent.click(screen.getAllByRole("button", { name: /Do / })[1]);
+		await userEvent.click(screen.getByRole("button", { name: "one.ts" }));
+		expect(screen.getAllByText("Do b").length).toBeGreaterThan(0);
 	});
 
 	it("edits a pending subtask's files and saves the whole plan", async () => {

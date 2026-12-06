@@ -123,6 +123,16 @@ describe("worktree", () => {
 		expect(onShowGuidedReview).toHaveBeenCalled();
 	});
 
+	it("leads to the « Changements » tab when the panel offers it", async () => {
+		const onOpenChanges = vi.fn();
+		renderStatus({ onOpenChanges });
+		await userEvent.click(button("Changes"));
+		expect(onOpenChanges).toHaveBeenCalledOnce();
+		cleanup();
+		renderStatus();
+		expect(screen.queryByRole("button", { name: "Changes" })).not.toBeInTheDocument();
+	});
+
 	it("falls back to the base branch, then main, as the merge target", () => {
 		const { update } = renderStatus({
 			worktreeStatus: { ...STATUS, currentProjectBranch: undefined },

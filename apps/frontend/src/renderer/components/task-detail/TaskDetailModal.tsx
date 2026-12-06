@@ -87,6 +87,7 @@ import { TaskStatusMoveBadge } from "./TaskStatusMoveBadge";
 import { TaskFiles } from "./TaskFiles";
 import { ChangesTabLabel } from "./task-changes/ChangesTabLabel";
 import { TaskChanges } from "./task-changes/TaskChanges";
+import { useChangesFocus } from "./task-changes/changes-focus";
 import { TaskLogs } from "./TaskLogs";
 import { TaskPauseControls } from "./TaskPauseControls";
 import { TaskWaitingBanner } from "./TaskWaitingBanner";
@@ -103,7 +104,6 @@ import {
 	isContextActiveStatus,
 	useContextUsageStore,
 } from "../../stores/context-usage-store";
-import { TaskChangeGraph } from "./TaskChangeGraph";
 import { EditableTaskTitle } from "./EditableTaskTitle";
 import { TaskOverview } from "./TaskOverview";
 import { TaskReview } from "./TaskReview";
@@ -552,6 +552,8 @@ function TaskDetailModalContent({
 	const { t } = useTranslation(["tasks", "mobile"]);
 	const { toast } = useToast();
 	const state = useTaskDetail({ task });
+	// Another part of the panel (live card, subtasks, review) leads to « Changements ».
+	const { focus: changesFocus, openChanges } = useChangesFocus(state.setActiveTab);
 	const hasContextUsage = useContextUsageStore((s) => !!s.usage[task.id]);
 	const { maximized, toggle: toggleMaximized } = useDialogMaximize(
 		"workpilot:task-detail-maximized",
@@ -1280,9 +1282,6 @@ function TaskDetailModalContent({
 											{t("tasks:files.tab")}
 										</TaskDetailTab>
 									)}
-									<TaskDetailTab value="changeGraph">
-										{t("tasks:changeGraph.tab")}
-									</TaskDetailTab>
 									<TaskDetailTab value="captures">
 										{t("tasks:captures.tab")}
 									</TaskDetailTab>
@@ -1320,6 +1319,7 @@ function TaskDetailModalContent({
 										activity={currentPhaseActivity}
 										onOpenLogs={() => state.setActiveTab("logs")}
 										onOpenSubtasks={() => state.setActiveTab("subtasks")}
+										onOpenChanges={openChanges}
 										review={
 											state.needsReview ? (
 											<TaskReview
@@ -1351,6 +1351,7 @@ function TaskDetailModalContent({
 												onDiscard={handleDiscard}
 												onShowDiscardDialog={state.setShowDiscardDialog}
 												onShowDiffDialog={state.setShowDiffDialog}
+												onOpenChanges={() => openChanges()}
 												onStageOnlyChange={state.setStageOnly}
 												onShowConflictDialog={state.setShowConflictDialog}
 												onLoadMergePreview={state.loadMergePreview}
@@ -1375,16 +1376,13 @@ function TaskDetailModalContent({
 									value="subtasks"
 									className="flex-1 min-h-0 overflow-hidden mt-0"
 								>
-									<TaskSubtasks task={task} onUpdatePlan={handleUpdatePlan} />
+									<TaskSubtasks
+										task={task}
+										onUpdatePlan={handleUpdatePlan}
+										onOpenChanges={openChanges}
+									/>
 								</TabsContent>
 
-								{/* Change graph Tab — the task's path, drawn from its diff */}
-								<TabsContent
-									value="changeGraph"
-									className="flex-1 min-h-0 overflow-hidden mt-0"
-								>
-									<TaskChangeGraph task={task} />
-								</TabsContent>
 
 								{/* Logs Tab */}
 								<TabsContent
@@ -1421,6 +1419,7 @@ function TaskDetailModalContent({
 										onOpenTab={state.setActiveTab}
 										canOpenWorkingDocs={showFilesTab}
 										canOpenReview={state.needsReview}
+										focus={changesFocus}
 									/>
 								</TabsContent>
 
