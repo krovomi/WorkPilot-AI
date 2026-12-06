@@ -130,7 +130,34 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
-**Tableau agile, comme Jira** ([sprints](docs/architecture/kanban-sprints.md), [couloirs](docs/architecture/kanban-swimlanes.md), [liste](docs/architecture/kanban-list-view.md), [frise](docs/architecture/kanban-timeline.md), [rapports](docs/architecture/kanban-reports.md)) : les tâches qui finissent sans succès ont leurs colonnes, **Échec** et **Abandonnée** (avec la raison : doublon, ne sera pas fait, PR fermée…), et une tâche peut être marquée **Bloquée** avec ce qui la bloque. Planifiez en **sprints** (démarrage, clôture avec report, points issus de Smart Estimation, jamais une durée), coupez le tableau en **couloirs** par sprint, sous-projet, priorité, type, source ou tâche parente, et passez de **Tableau** à **Liste** (colonnes triables) ou **Frise** (chaque tâche de son début à sa fin, les sprints en tête). Les **Rapports** tracent le burndown, la vélocité, le flux cumulé, le temps de cycle, le débit et les fins non abouties. **Étiquettes**, filtres rapides (Bloquées, Modifiées cette semaine, Mes tâches sur un serveur d'équipe) et vues enregistrées gardent le tableau lisible ; les tâches terminées peuvent s'archiver d'elles-mêmes après 7, 14 ou 30 jours.
+**Tableau agile, comme Jira** ([sprints](docs/architecture/kanban-sprints.md), [couloirs](docs/architecture/kanban-swimlanes.md), [liste](docs/architecture/kanban-list-view.md), [frise](docs/architecture/kanban-timeline.md), [rapports](docs/architecture/kanban-reports.md)) : les tâches qui finissent sans succès ont leurs colonnes, **Échec** et **Abandonnée** (avec la raison : doublon, ne sera pas fait, PR fermée…), et une tâche peut être marquée **Bloquée** avec ce qui la bloque. Planifiez en **sprints** (démarrage, clôture avec report, points issus de Smart Estimation comme unité du sprint), coupez le tableau en **couloirs** par sprint, sous-projet, priorité, type, source ou tâche parente, et passez de **Tableau** à **Liste** (colonnes triables) ou **Frise** (chaque tâche de son début à sa fin, les sprints en tête). Les **Rapports** tracent le burndown, la vélocité, le flux cumulé, le temps de cycle, le débit et les fins non abouties. **Étiquettes**, filtres rapides (Bloquées, Modifiées cette semaine, Mes tâches sur un serveur d'équipe) et vues enregistrées gardent le tableau lisible ; les tâches terminées peuvent s'archiver d'elles-mêmes après 7, 14 ou 30 jours.
+
+**Règle des temps** ([conception](docs/architecture/task-time-ranges.md)) : chaque tâche estimée montre trois fourchettes de temps réalistes sur une petite règle de 5 minutes à 3 semaines : **agents seuls**, une personne **aidée de l'IA** et une personne **sans IA**, chacune avec sa source et sa fiabilité. La fourchette des agents est calibrée sans modèle sur le temps que vos agents ont réellement passé sur les tâches finies du projet ; les fourchettes humaines viennent du temps noté sur les tickets Jira importés, du barème points → heures de l'équipe (qu'un fournisseur au choix peut affiner) ou des temps que l'équipe choisit de déclarer. Une fois la tâche finie, le temps réel des agents s'inscrit sur la règle avec le temps gagné. La planification du sprint additionne les fourchettes (en probabilités, pas borne à borne) et les Rapports comparent l'estimé au réel et montrent le temps gagné. Seul le temps machine des agents est mesuré, rien n'est compté par personne, et sur un serveur d'équipe la déclaration reste coupée tant qu'un admin ne l'active pas. Pareil en mode serveur et sur le téléphone.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/time-ruler.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/time-ruler-light.png">
+  <img alt="Temps estimé et réel d'une tâche finie : trois fourchettes sur une même règle, le temps réel des agents, le temps gagné" src=".github/assets/showcase/time-ruler.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/sprint-time.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/sprint-time-light.png">
+  <img alt="Un sprint en temps : agents seuls, avec l'aide de l'IA et sans IA, additionnés en fourchettes, et si les fourchettes passées ont tenu" src=".github/assets/showcase/sprint-time.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
 
 **Planifier et proposer un sprint** ([planification](docs/architecture/kanban-sprints.md), [proposition](docs/architecture/sprint-proposal.md)) : « Planifier » met le backlog et le sprint côte à côte, avec une jauge de capacité en points face à la vélocité des 3 derniers sprints (disponibilité de l'équipe en %, une cible de 20 points pour un premier sprint). Glissez les tâches d'un côté à l'autre ou appuyez sur → / ←, annulez le dernier déplacement, filtrez le backlog (urgentes, bugs, non estimées) et « Estimez » une tâche sans points ; les tâches reportées et celles qui attendent une tâche restée au backlog sont signalées. **Proposer le sprint** le remplit jusqu'à sa capacité : les règles classent le backlog et ajoutent d'abord ce qu'une tâche attend, le modèle du provider choisi compose le sprint et donne une raison par tâche, et les meilleures tâches qui ne tiennent pas restent sous la ligne. Variantes : Équilibré, Plus prudent (80 %), Bugs d'abord, Autour du but ; un but est suggéré quand le sprint n'en a pas. Rien ne bouge avant que vous ajoutiez les tâches, et cela marche aussi sans modèle. Le modèle ne lit que le titre d'une tâche, le début de sa description, sa priorité, son type, ses points, ses étiquettes et ses dépendances, jamais qui travaille dessus.
 

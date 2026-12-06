@@ -1266,6 +1266,7 @@
 			"pages": "How many times a day you open each screen of the app (its name only)"
 		},
 		"never": "Never a prompt, code, typed text or file name.",
+		"declaredTime": "You may, if you wish, say how long a finished task took: a bracket (“1–2 h”), kept on the task without your name and read only in aggregate, to estimate the next tasks.",
 		"retention": "These figures are kept {{days}} days.",
 		"pageRetention": "Screen counts are kept {{days}} days.",
 		"visibleTo": "Readable by: {{roles}}, and the server's platform administrators.",
