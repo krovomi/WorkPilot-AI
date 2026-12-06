@@ -135,14 +135,48 @@ def _fail(status: int, code: str) -> HTTPException:
     return HTTPException(status_code=status, detail={"code": code, "message": code})
 
 
+#: The codes a comment failure may name in an answer: the tracker's own and
+#: the Jira runner's, each mapped to itself. Any other text of a failure is
+#: not sent back; the answer then names a generic code.
+_COMMENT_ERROR_CODES: dict[str, str] = {
+    code: code
+    for code in (
+        "TRACKER_NOT_CONFIGURED",
+        "TRACKER_NOT_SUPPORTED",
+        "TRACKER_INVALID_KEY",
+        "TRACKER_TICKET_NOT_FOUND",
+        "TRACKER_NOT_LINKED",
+        "TRACKER_SAVE_FAILED",
+        "TRACKER_TOKEN_MISSING",
+        "TRACKER_FORBIDDEN",
+        "TRACKER_UNREACHABLE",
+        "JIRA_API_ERROR",
+        "JIRA_AUTH_FAILED",
+        "JIRA_HOST_NOT_ALLOWED",
+        "JIRA_INVALID_ISSUE_KEY",
+        "JIRA_ISSUE_NOT_FOUND",
+        "JIRA_NOT_CONFIGURED",
+        "JIRA_TOKEN_MISSING",
+        "JIRA_UNREACHABLE",
+    )
+}
+
+
 def _code(error: HTTPException | ValueError) -> str:
-    """The code a failure names, for the screen to translate."""
+    """The code a failure names, for the screen to translate: one of
+    ``_COMMENT_ERROR_CODES``, never the failure's own text."""
     if isinstance(error, ValueError):
-        return str(error) or "TRACKER_SAVE_FAILED"
+        return _COMMENT_ERROR_CODES.get(str(error), "TRACKER_SAVE_FAILED")
+    fallback = (
+        "TRACKER_FORBIDDEN" if error.status_code == 403 else "TRACKER_SAVE_FAILED"
+    )
     detail = error.detail
-    if isinstance(detail, dict) and isinstance(detail.get("code"), str):
-        return detail["code"]
-    return "TRACKER_FORBIDDEN" if error.status_code == 403 else "TRACKER_SAVE_FAILED"
+    named = detail.get("code") if isinstance(detail, dict) else None
+    return (
+        _COMMENT_ERROR_CODES.get(named, fallback)
+        if isinstance(named, str)
+        else fallback
+    )
 
 
 def _tracker(tracker: str) -> str:
