@@ -68,18 +68,33 @@ barre de phase des Logs affiche déjà (sous-tâche en cours, sinon dernier
 message traduit), les sous-tâches terminées, et mène aux onglets Logs et
 Sous-tâches (où l'on écrit à l'agent).
 
-Les autres onglets du panneau (Sous-tâches, Logs, Fichiers, Graphe, Visual
+Les autres onglets du panneau (Sous-tâches, Logs, Documents de travail, Graphe, Visual
 proof, Émulateur, Mobile, Vérification, Delta d'architecture) sont des vues
 pleine hauteur, pas des cartes : ils restent des onglets du panneau.
 
-L'onglet **Fichiers** (`TaskFiles.tsx`, liste dans `task-files-model.ts`)
-montre d'abord les fichiers que la tâche a créés, modifiés ou supprimés : le
-diff du worktree (`getWorktreeDiff`, la même liste que « Fichiers modifiés » de
-la revue), lu dans le worktree ; quand ce diff est vide ou absent (branche
-fusionnée, worktree supprimé), les fichiers enregistrés par les sous-tâches,
-lus dans le projet. Le dossier de spécification (`.md`, `.json`) vient
-dessous. Une tâche créée ou dupliquée depuis le tableau porte son `specsPath`
-dès sa création, comme une tâche chargée du disque.
+L'onglet **Documents de travail** (ex-« Fichiers », EN « Working docs » ;
+`TaskFiles.tsx`) montre ce que les agents ont préparé pour faire la tâche :
+tout le dossier de spécification, sous-dossiers compris (3 niveaux, 400
+fichiers au plus, fichiers cachés exclus), quel que soit le provider qui l'a
+écrit. `working-docs-model.ts` nomme les documents connus (La demande
+`requirements.json`, La spécification `spec.md`, Le plan
+`implementation_plan.json`, Le contexte du code `context.json`, La complexité
+`complexity_assessment.json`, les rapports de QA…) et les range en trois
+groupes : « Ce que la tâche doit faire », « Comment l'agent s'y prend »,
+« Rapports et autres fichiers » ; un autre fichier garde son nom.
+`WorkingDocView.tsx` les affiche lisibles (le plan en phases et sous-tâches, la
+demande par champ, le Markdown rendu sans HTML brut, sans lien actif ni image
+chargée, tout autre JSON en valeurs nommées), avec la bascule Lisible / Brut ;
+un fichier qui n'est pas du texte ou dépasse 1 Mo est nommé, sans aperçu.
+
+En attendant l'onglet **Changements**, la section « Créés ou modifiés par la
+tâche » reste en tête de liste (`task-files-model.ts`) : le diff du worktree
+(`getWorktreeDiff`, la même liste que « Fichiers modifiés » de la revue), lu
+dans le worktree ; quand ce diff est vide ou absent (branche fusionnée,
+worktree supprimé), les fichiers enregistrés par les sous-tâches, lus dans le
+projet. Une tâche créée ou dupliquée depuis le tableau porte son `specsPath`
+dès sa création, comme une tâche chargée du disque ; une carte du serveur peut
+ne pas en avoir.
 
 L'onglet **Sous-tâches** (`TaskSubtasks.tsx`) place sous chaque sous-tâche
 bloquée ou échouée ce qu'elle attend de la personne (`BlockedSubtaskHelp.tsx`) :
