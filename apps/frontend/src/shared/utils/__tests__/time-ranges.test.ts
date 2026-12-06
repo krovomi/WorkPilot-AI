@@ -171,6 +171,21 @@ describe("sprint totals", () => {
 		expect(totals.manual.high).toBeLessThan(highs);
 	});
 
+	it("never shows a mix slower than no AI when the AI-help factor is at most 1", () => {
+		const cards = [3, 5, 5, 8, 8, 13, 13].map((points) => task({ points }));
+		const empty = { agents: [], manual: [], mix: [] };
+		const raw = sumTimeRanges(
+			cards.map((card) => estimateTaskTime(card, empty, settings)?.mix.range).filter((r): r is TimeRange => !!r),
+		);
+		const totals = timeTotals(cards, empty, settings);
+		expect(raw.high).toBeGreaterThan(totals.manual.high);
+		expect(totals.mix.high).toBe(totals.manual.high);
+		expect(totals.mix.low).toBeLessThanOrEqual(totals.manual.low);
+		const faster = resolveTimeSettings({ mixFactor: [1.2, 2] });
+		const loose = timeTotals(cards, empty, faster);
+		expect(loose.mix.high).toBeGreaterThan(loose.manual.high);
+	});
+
 	it("says how much the agents save, from their real time once known", () => {
 		const estimate = estimateTime(5, undefined, { agents: [], manual: [], mix: [] }, settings);
 		if (!estimate) throw new Error("expected an estimate");

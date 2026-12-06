@@ -1,8 +1,8 @@
 /**
  * The ruler every time range is drawn on: a log scale from 5 minutes to three
  * weeks of working days, so ten minutes and three days fit on one line. The
- * agents (violet), mix (teal) and manual (amber) spans sit side by side; the
- * gap between violet and amber is what the AI saves.
+ * agents (violet), mix (teal) and manual (orange) spans sit side by side; the
+ * gap between violet and orange is what the AI saves.
  */
 import type { TimeScenario } from "../../../shared/types/time-ranges";
 
@@ -32,11 +32,11 @@ export const RULE_TICKS: ReadonlyArray<{ minutes: number; key: string }> = [
 export const SCENARIO_COLOR: Record<TimeScenario, string> = {
 	agents: "bg-violet-500",
 	mix: "bg-teal-500",
-	manual: "bg-amber-500",
+	manual: "bg-orange-500",
 };
 
 export const SCENARIO_TEXT: Record<TimeScenario, string> = {
 	agents: "text-violet-500",
 	mix: "text-teal-500",
-	manual: "text-amber-500",
+	manual: "text-orange-500",
 };

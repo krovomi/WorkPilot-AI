@@ -1,4 +1,4 @@
-import { MessageSquare, Radio, ScrollText } from "lucide-react";
+import { FileDiff, MessageSquare, Radio, ScrollText } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Task } from "../../../shared/types";
 import { useFormatRelativeTime } from "../../hooks/useFormatRelativeTime";
@@ -6,6 +6,8 @@ import { cn } from "../../lib/utils";
 import { executionPhaseLabelKey } from "../PhaseProgressIndicator";
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
+import type { OpenChanges } from "./task-changes/changes-focus";
+import { useTaskChanges } from "./task-changes/use-task-changes";
 
 export interface TaskLiveCardProps {
 	readonly task: Task;
@@ -15,6 +17,8 @@ export interface TaskLiveCardProps {
 	readonly onOpenLogs?: () => void;
 	/** Opens the Subtasks tab, where the person can write to the agent. */
 	readonly onOpenSubtasks?: () => void;
+	/** Opens the « Changements » tab, on a file when one is given. */
+	readonly onOpenChanges?: OpenChanges;
 }
 
 /** Phases where the run waits instead of working. */
@@ -31,7 +35,13 @@ const WAITING_PHASES = new Set(["rate_limit_paused", "auth_failure_paused"]);
  *
  * Renders nothing when the task is not running.
  */
-export function TaskLiveCard({ task, activity, onOpenLogs, onOpenSubtasks }: TaskLiveCardProps) {
+export function TaskLiveCard({
+	task,
+	activity,
+	onOpenLogs,
+	onOpenSubtasks,
+	onOpenChanges,
+}: TaskLiveCardProps) {
 	const { t } = useTranslation(["tasks"]);
 	const formatRelativeTime = useFormatRelativeTime();
 
@@ -76,8 +86,16 @@ export function TaskLiveCard({ task, activity, onOpenLogs, onOpenSubtasks }: Tas
 				</p>
 			)}
 
-			{(onOpenLogs || onOpenSubtasks) && (
+			{onOpenChanges && <LiveChanges task={task} onOpenChanges={onOpenChanges} />}
+
+			{(onOpenLogs || onOpenSubtasks || onOpenChanges) && (
 				<div className="mt-3 flex flex-wrap gap-2">
+					{onOpenChanges && (
+						<Button size="sm" variant="outline" onClick={() => onOpenChanges()}>
+							<FileDiff className="mr-1 h-3.5 w-3.5" aria-hidden />
+							{t("tasks:panel.live.openChanges")}
+						</Button>
+					)}
 					{onOpenLogs && (
 						<Button size="sm" variant="outline" onClick={onOpenLogs}>
 							<ScrollText className="mr-1 h-3.5 w-3.5" aria-hidden />
@@ -93,5 +111,36 @@ export function TaskLiveCard({ task, activity, onOpenLogs, onOpenSubtasks }: Tas
 				</div>
 			)}
 		</div>
+	);
+}
+
+/**
+ * The future PR as the agent writes it: how many files, the lines, and the
+ * file written last, which opens in « Changements ». Mounted only while the
+ * task runs, so the watch lives as long as the card shows.
+ */
+function LiveChanges({ task, onOpenChanges }: { task: Task; onOpenChanges: OpenChanges }) {
+	const { t } = useTranslation(["tasks"]);
+	const { snapshot } = useTaskChanges(task.id, task.subtasks);
+	if (!snapshot?.exists || snapshot.files.length === 0) return null;
+	const last = snapshot.lastChangedPath;
+	return (
+		<p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+			<span>{t("tasks:panel.live.files", { count: snapshot.files.length })}</span>
+			<span className="font-mono">
+				<span className="text-success">{`+${snapshot.additions}`}</span>{" "}
+				<span className="text-destructive">{`−${snapshot.deletions}`}</span>
+			</span>
+			{last && (
+				<button
+					type="button"
+					onClick={() => onOpenChanges({ path: last })}
+					title={last}
+					className="min-w-0 max-w-full truncate text-left hover:text-foreground hover:underline"
+				>
+					{t("tasks:panel.live.lastFile", { path: last })}
+				</button>
+			)}
+		</p>
 	);
 }

@@ -147,7 +147,6 @@
   "apps/frontend/src/renderer/components/task-detail/AttachmentDraftsPanel.tsx": 3,
   "apps/frontend/src/renderer/components/task-detail/BestOfNCard.tsx": 1,
   "apps/frontend/src/renderer/components/task-detail/EditableTaskTitle.tsx": 1,
-  "apps/frontend/src/renderer/components/task-detail/SubtaskFilesViewer.tsx": 3,
   "apps/frontend/src/renderer/components/task-detail/TaskChangeGraph.tsx": 1,
   "apps/frontend/src/renderer/components/task-detail/TaskLogs.tsx": 4,
   "apps/frontend/src/renderer/components/task-detail/TaskMetadata.tsx": 10,

@@ -101,7 +101,7 @@ vi.mock("../TaskReview", () => stubModule("TaskReview"));
 vi.mock("../TaskSubtasks", () => stubModule("TaskSubtasks"));
 vi.mock("../TaskLogs", () => stubModule("TaskLogs"));
 vi.mock("../TaskFiles", () => stubModule("TaskFiles"));
-vi.mock("../TaskChangeGraph", () => stubModule("TaskChangeGraph"));
+vi.mock("../task-changes/TaskChanges", () => stubModule("TaskChanges"));
 vi.mock("../TaskVisualProof", () => stubModule("TaskVisualProof"));
 vi.mock("../TaskEmulator", () => stubModule("TaskEmulator"));
 vi.mock("../TaskMobilePreview", () => stubModule("TaskMobilePreview"));
@@ -625,6 +625,14 @@ describe("review card", () => {
 			...overrides,
 		});
 
+	it("leads from the review to « Changements »", () => {
+		renderModal(review());
+		act(() => {
+			callStub("TaskReview", "onOpenChanges");
+		});
+		expect(stubProps("TaskChanges").focus).toEqual({ path: undefined, subtaskId: undefined, seq: 1 });
+	});
+
 	it("sends the open line comments with a change request", async () => {
 		api.restore();
 		api = installRendererApi({
@@ -885,15 +893,33 @@ describe("plan, tabs and dialogs", () => {
 		});
 		renderModal(makeTask({ specsPath: "/repo/one/.workpilot/specs/001-spec" }));
 		const tabs = screen.getAllByRole("tab").map((tab) => tab.textContent);
-		expect(tabs.slice(9)).toEqual(["Verification", "Architecture"]);
+		expect(tabs.slice(8)).toEqual(["Verification", "Architecture"]);
 		act(() => {
 			callStub("TaskOverview", "onOpenVerify");
 		});
-		expect(screen.getAllByRole("tab")[9]).toHaveAttribute("data-state", "active");
+		expect(screen.getAllByRole("tab")[8]).toHaveAttribute("data-state", "active");
 		expect(useVerifyStore.getState().load).toHaveBeenCalledWith("t1", {
 			projectDir: "/repo/one",
 			specId: "001-spec",
 		});
+	});
+
+	it("leads to « Changements » from the live card and the subtasks, on what was asked", async () => {
+		renderModal(makeTask());
+		const changesTab = () => screen.getAllByRole("tab").find((tab) => tab.getAttribute("data-state") === "active");
+		expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).not.toContain("Change graph");
+		act(() => {
+			callStub("TaskOverview", "onOpenChanges", { path: "src/a.ts" });
+		});
+		expect(changesTab()?.getAttribute("id")).toMatch(/changes$/);
+		expect(stubProps("TaskChanges").focus).toEqual({ path: "src/a.ts", subtaskId: undefined, seq: 1 });
+
+		await userEvent.click(screen.getAllByRole("tab")[1]);
+		act(() => {
+			callStub("TaskSubtasks", "onOpenChanges", { subtaskId: "s2" });
+		});
+		expect(changesTab()?.getAttribute("id")).toMatch(/changes$/);
+		expect(stubProps("TaskChanges").focus).toEqual({ path: undefined, subtaskId: "s2", seq: 2 });
 	});
 
 	it("opens the edit, duplicate and sync dialogs", async () => {

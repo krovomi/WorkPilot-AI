@@ -14,7 +14,8 @@ import type {
 } from "../../../shared/types";
 import { getToolPath } from "../../cli-tool-manager";
 import { findServerCard } from "../../server-board-actions";
-import { serverFileDiff, serverWorktreeDiff } from "../../server-board-review";
+import { serverWorktreeDiff } from "../../server-board-review";
+import { serverChangeFile } from "../../task-changes/server-changes";
 import {
 	TRACE_SUMMARY_FILE,
 	type TraceSummary,
@@ -228,7 +229,7 @@ export function registerWorktreeDiffHandlers(): void {
 			filePath: string,
 		): Promise<IPCResult<WorktreeDiffFile>> => {
 			const serverCard = findServerCard(taskId);
-			if (serverCard) return serverFileDiff(serverCard, filePath);
+			if (serverCard) return serverChangeFile(serverCard, filePath);
 			try {
 				const { task, project } = findTaskAndProject(taskId);
 				if (!task || !project) {

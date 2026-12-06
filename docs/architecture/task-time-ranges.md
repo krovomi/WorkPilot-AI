@@ -102,7 +102,7 @@ Ce que les vues partagent (lots 2 à 4), pour qu'elles ne se marchent pas dessus
 |---|---|
 | `renderer/hooks/useTimeEstimates.ts` | l'historique d'un tableau calculé une fois, les réglages du projet ouvert, `estimate(task)` |
 | `renderer/components/time-ranges/TimeRangeRule.tsx` | la règle : trois traits sur une échelle log de 5 min à 3 semaines, temps réel (trait foncé), agents au travail (point qui pulse), lue d'une phrase par les lecteurs d'écran |
-| `renderer/components/time-ranges/rule-scale.ts` | l'échelle, ses graduations, les couleurs (violet, sarcelle, ambre : teintes moyennes lisibles sur les sept thèmes, sans `dark:`) |
+| `renderer/components/time-ranges/rule-scale.ts` | l'échelle, ses graduations, les couleurs (violet, sarcelle, orange : teintes moyennes lisibles sur les sept thèmes, sans `dark:` ; jamais `amber` ni `green`, réservées aux statuts par `tests/test_renderer_status_colors.py`) |
 | `renderer/components/time-ranges/time-range-format.ts` | « 25–50 min », « 6 h – 1,5 j », dans la langue de l'app |
 | `tasks:timeRanges.*` (en, fr) | unités, scénarios, sources, fiabilités, graduations |
 
@@ -151,6 +151,30 @@ Une carte sans points ne montre rien (un tiret dans la liste). Rien n'est affich
   (`useDeclareTimeAllowed`, lu dans le message d'usage). Le serveur la refuse (`403`) quand
   l'interrupteur est coupé (`shared_board/api.py`) et l'efface de toutes les cartes quand on le
   coupe (`server/services/declared_time.py`).
+
+## Mode serveur et téléphone (lot 5)
+
+Le bureau connecté à un serveur n'a besoin de rien de plus : l'instantané du tableau lui sert déjà
+`status_history.json` et `task_metadata.json` de chaque carte, et `useTimeEstimates` calcule comme
+pour un projet local. Le téléphone ne fait tourner aucun moteur : la route
+`GET /api/board/time-estimates?project_id=` (`shared_board/time_estimates.py`, droit `task.read`)
+calcule avec le jumeau Python, à partir des mêmes deux fichiers lus dans le clone (500 cartes au
+plus, liens symboliques ignorés), et rend `{enabled, hoursPerDay, cards: {id: {estimate,
+actualMinutes}}}`. Les points se lisent comme `taskPoints`, le temps des agents comme
+`actualAgentMinutes` (en cours et revue IA, sur une carte finie). Les réglages « Temps estimés »
+d'un projet vivent sur chaque bureau : le serveur prend les valeurs de départ.
+
+| Écran mobile | Fichier | Ce qu'il montre |
+|---|---|---|
+| Tableau | `board/CardRow.tsx` + `time-ranges/TimeRule.tsx` | la mini-règle à trois pistes et le trait du temps réel, lue d'une phrase par le lecteur d'écran |
+| Carte | `time-ranges/TimeSection.tsx` | la règle graduée, chaque fourchette avec sa source, ses tâches et sa fiabilité, la relecture de la PR, le réel et le temps gagné, la mention RGPD |
+
+`time-ranges/format.ts` reprend l'arrondi et l'échelle du bureau ; les clés sont `timeRanges.*`
+dans `src/i18n/{en,fr}.json`. La route est relue quand une carte change de colonne.
+
+Le total d'un sprint en « mix » ne dépasse jamais celui « sans IA » quand le facteur d'aide de l'IA
+vaut au plus 1 (`timeTotals`) : chaque carte y est plus rapide, la somme aussi, même si
+l'approximation de Fenton–Wilkinson, élargie par l'écart du facteur, dirait le contraire.
 
 ## RGPD
 

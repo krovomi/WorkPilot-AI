@@ -1339,7 +1339,7 @@
 		"openWorktree": "Ouvrir le worktree",
 		"openReview": "Voir la revue",
 		"follow": "Suivre l'agent",
-		"ide": "IDE",
+		"ide": "Ouvrir dans l'IDE",
 		"binary": "binaire",
 		"view": {
 			"label": "Regrouper",
@@ -1399,6 +1399,12 @@
 			"openWorkingDocs": "Ouvrir les Documents de travail",
 			"mergedTitle": "Aucun fichier à montrer",
 			"mergedBody": "La branche de la tâche est fusionnée et aucune sous-tâche n'a enregistré de fichier."
+		},
+		"filter": {
+			"subtask": "Sous-tâche {{number}} · {{title}}",
+			"subtaskUnnumbered": "{{title}}",
+			"clear": "Afficher tous les fichiers",
+			"empty": "Cette sous-tâche n'a encore modifié aucun fichier."
 		}
 	},
 	"files": {
@@ -2017,31 +2023,6 @@
 		"failedCount_other": "{{count}} échouées",
 		"changeRequest": "Modification demandée",
 		"requestedAt": "Demandée le {{date}}",
-		"filesViewer": {
-			"filesModified_one": "{{count}} fichier modifié",
-			"filesModified_other": "{{count}} fichiers modifiés",
-			"expandAll": "Tout déplier",
-			"collapseAll": "Tout replier",
-			"noFiles": "Aucun fichier modifié pour l'instant",
-			"noFilesHint": "Les fichiers apparaîtront ici au fil des modifications",
-			"loading": "Chargement des modifications…",
-			"loadError": "Impossible de charger les modifications de cette tâche",
-			"viewDiff": "Voir les modifications",
-			"hideDiff": "Masquer les modifications",
-			"noDiff": "Aucune modification enregistrée pour ce fichier",
-			"stats": {
-				"files": "Fichiers",
-				"folders": "Dossiers",
-				"additions": "Ajouts",
-				"deletions": "Suppressions"
-			},
-			"status": {
-				"added": "Ajouté",
-				"modified": "Modifié",
-				"deleted": "Supprimé",
-				"renamed": "Renommé"
-			}
-		},
 		"unblock": {
 			"regionLabel": "Ce que cette sous-tâche attend de vous",
 			"title": {
@@ -2640,7 +2621,6 @@
 		}
 	},
 	"changeGraph": {
-		"tab": "Graphe des modifications",
 		"title": "Le chemin de cette tâche",
 		"description": "Chaque nœud est un élément que la tâche a créé, modifié ou supprimé, rangé dans sa couche ; chaque arête est un lien lu dans le code. Cliquez sur un nœud ou une arête pour lire ce qu'il fait.",
 		"loading": "Lecture du diff de la tâche…",
@@ -2856,7 +2836,11 @@
 			"noActivity": "L'agent démarre, rien à lire pour l'instant.",
 			"subtasks": "Sous-tâches terminées : {{done}}/{{total}}",
 			"openLogs": "Voir les logs",
-			"steer": "Guider l'agent"
+			"steer": "Guider l'agent",
+			"openChanges": "Voir les changements",
+			"files_one": "{{count}} fichier modifié",
+			"files_other": "{{count}} fichiers modifiés",
+			"lastFile": "dernier : {{path}}"
 		},
 		"pendingDecisions_one": "1 décision en attente",
 		"pendingDecisions_other": "{{count}} décisions en attente"

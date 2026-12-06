@@ -115,9 +115,15 @@ export function ChangeDiffPane({
 				)}
 				{loaded.kind === "patch" && <DiffModeToggle value={mode} onChange={changeMode} />}
 				{onOpenInIDE && (
-					<Button variant="outline" size="sm" className="h-7 gap-1.5 text-xs" onClick={onOpenInIDE}>
+					<Button
+						variant="outline"
+						size="icon"
+						className="h-7 w-7"
+						onClick={onOpenInIDE}
+						aria-label={t("tasks:changes.ide")}
+						title={t("tasks:changes.ide")}
+					>
 						<ExternalLink className="h-3.5 w-3.5" aria-hidden />
-						{t("tasks:changes.ide")}
 					</Button>
 				)}
 			</div>

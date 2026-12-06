@@ -1339,7 +1339,7 @@
 		"openWorktree": "Open the worktree",
 		"openReview": "Go to review",
 		"follow": "Follow the agent",
-		"ide": "IDE",
+		"ide": "Open in the IDE",
 		"binary": "binary",
 		"view": {
 			"label": "Group by",
@@ -1399,6 +1399,12 @@
 			"openWorkingDocs": "Open the Working docs",
 			"mergedTitle": "No file to show",
 			"mergedBody": "The task's branch is merged and no subtask recorded a file."
+		},
+		"filter": {
+			"subtask": "Subtask {{number}} · {{title}}",
+			"subtaskUnnumbered": "{{title}}",
+			"clear": "Show every file",
+			"empty": "This subtask has not changed any file yet."
 		}
 	},
 	"files": {
@@ -2017,31 +2023,6 @@
 		"failedCount_other": "{{count}} failed",
 		"changeRequest": "Change requested",
 		"requestedAt": "Requested on {{date}}",
-		"filesViewer": {
-			"filesModified_one": "{{count}} file modified",
-			"filesModified_other": "{{count}} files modified",
-			"expandAll": "Expand all",
-			"collapseAll": "Collapse all",
-			"noFiles": "No files modified yet",
-			"noFilesHint": "Files will appear here as changes are made",
-			"loading": "Loading changes…",
-			"loadError": "Unable to load changes for this task",
-			"viewDiff": "View changes",
-			"hideDiff": "Hide changes",
-			"noDiff": "No recorded changes for this file",
-			"stats": {
-				"files": "Files",
-				"folders": "Folders",
-				"additions": "Additions",
-				"deletions": "Deletions"
-			},
-			"status": {
-				"added": "Added",
-				"modified": "Modified",
-				"deleted": "Deleted",
-				"renamed": "Renamed"
-			}
-		},
 		"unblock": {
 			"regionLabel": "What this subtask needs from you",
 			"title": {
@@ -2640,7 +2621,6 @@
 		}
 	},
 	"changeGraph": {
-		"tab": "Change graph",
 		"title": "The path of this task",
 		"description": "Each node is something the task created, modified or deleted, placed in its layer; each edge is a link read in the code. Click a node or an edge to read what it does.",
 		"loading": "Reading the task diff…",
@@ -2856,7 +2836,11 @@
 			"noActivity": "The agent is starting, nothing to read yet.",
 			"subtasks": "Subtasks done: {{done}}/{{total}}",
 			"openLogs": "View logs",
-			"steer": "Guide the agent"
+			"steer": "Guide the agent",
+			"openChanges": "See the changes",
+			"files_one": "{{count}} file changed",
+			"files_other": "{{count}} files changed",
+			"lastFile": "last: {{path}}"
 		},
 		"pendingDecisions_one": "1 decision waiting",
 		"pendingDecisions_other": "{{count}} decisions waiting"
