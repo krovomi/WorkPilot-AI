@@ -274,11 +274,38 @@ Step-by-step installation, provider setup, Windows notes and troubleshooting: [d
 </tr>
 </table>
 
+**Changes and working docs** ([live changes](docs/architecture/task-changes-live.md), [task panel](docs/architecture/frontend-task-panel.md)): a task's **Changes** tab shows the files that will make up its pull request, updated live while the agent writes, whatever the project's language or the AI provider. Group them by subtask, by folder or as a graph; the open file's diff refreshes by itself, « Follow the agent » opens the file it is writing, and an activity rail says what just changed (file created, modified, deleted, subtask done). Before the first file, the tab points to the working docs; once the branch is merged, it shows the files the subtasks recorded. **Working docs** (formerly « Files ») lists everything the agent prepared for the task, with clear names: the request, the specification, the plan read as phases and steps with their state, the code context, the complexity, the QA reports and every other file written for Claude or another provider, readable or raw. « Right now », a subtask or the review card each lead straight to Changes. On a team server, the server pushes each change to the desktop and to the phone, whose card marks the file that just changed and opens any file's diff.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Task detail**: the plan split into subtasks with the files each touches, the « Right now » card while it runs, the « Guide the agent » box to steer the running agent, its linked tickets, logs, changed files, the change graph, the before/after captures and the emulator.
+<a href=".github/assets/showcase/task-changes.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-changes-light.png">
+  <img alt="A running task's Changes tab: the files of the future pull request by subtask, the file being written open with its diff, and the activity rail" src=".github/assets/showcase/task-changes.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/working-docs.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/working-docs-light.png">
+  <img alt="Working docs: what the task must do, how the agent goes about it, reports and other files; the plan read as phases and steps with their state" src=".github/assets/showcase/working-docs.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Task detail**: the plan split into subtasks with the files each touches, the « Right now » card while it runs, the « Guide the agent » box to steer the running agent, its linked tickets, logs, its live Changes and working docs, the before/after captures and the emulator.
 
 ![Task detail with its subtasks](.github/assets/showcase/task-detail.png)
 
@@ -482,7 +509,7 @@ The full list, with every detail, is in **[docs/FEATURES.md](docs/FEATURES.md)**
 | **OpenRouter**, **Hugging Face** | API key: hundreds of models behind one gateway, the live list limited to models that call tools, price and context read from the gateway ([gateways](docs/architecture/gateway-providers.md)) |
 | **Azure OpenAI** | The resource's endpoint, its key and the names of its deployments; one account per resource, the key only ever sent to its own endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Local models** | Ollama, LM Studio or llama.cpp, no key |
-| **Agent CLIs** | Codex, OpenCode, Antigravity, pi, Hermes: installed and updated in one click from the **CLI Tools** sidebar |
+| **Agent CLIs** | Codex, OpenCode, Antigravity, pi, Hermes: installed and updated in one click from the **CLI Tools** sidebar, where « Update all » updates every CLI at the same time |
 
 Several accounts per provider can be registered: several keys for each API-key provider (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI with its endpoint; AWS as a key pair and region), Claude's sign-in profiles, and one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account, switched from its popover; each account shows its spend against an optional monthly budget, and a project or a single Kanban card can pin its own account. On a team server, each member keeps their own accounts ([AI accounts](docs/architecture/ai-accounts.md)). With automatic failover on, a task stopped by a rate limit, a spent quota, a refused key or a lost connection first resumes on the other accounts of its provider, then on the next entry of the chain you order (Claude accounts, API profiles, Copilot, OpenAI, Mistral, Ollama…), at the phase where it stopped. The usage breakdown names each account's plan as the provider reports it (Claude Pro or Max, ChatGPT Plus or Pro, Copilot…) or says it is billed by API key. Keys are stored in the OS keyring and shown masked; the interface never receives their value. Meta, AWS and Cursor can be configured but have no agent client yet: their builds run on Claude, and the task says so. Variables and defaults: [docs/CONFIGURATION.md](docs/CONFIGURATION.md).
 

@@ -1,0 +1,70 @@
+From 1af34006abbfa9bacf1b68ea30b146b0fdc6b0b5 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Sun, 6 Dec 2026 12:23:50 +0000
+Subject: [PATCH] docs(wiki): task Changes (live, by subtask, on server and
+ phone), Working docs, Update all CLIs at once
+
+---
+ AI-Providers.md      |  2 +-
+ User-Interface.fr.md | 10 ++++++++++
+ User-Interface.md    | 10 ++++++++++
+ 3 files changed, 21 insertions(+), 1 deletion(-)
+
+diff --git a/AI-Providers.md b/AI-Providers.md
+index 7340ae0..120576c 100644
+--- a/AI-Providers.md
++++ b/AI-Providers.md
+@@ -33,7 +33,7 @@ WorkPilot AI is built to work with the engine you already use rather than lockin
+ | OpenRouter, Hugging Face | API key — hundreds of models behind one gateway, filtered to those that call tools, with price and context read from the gateway |
+ | Azure OpenAI | Resource endpoint, key and deployment names; one account per resource |
+ | Local models | Ollama, LM Studio or llama.cpp, no key needed |
+-| Agent CLIs | Codex, OpenCode, Antigravity, pi, Hermes — installed and updated in one click from the CLI Tools sidebar |
++| Agent CLIs | Codex, OpenCode, Antigravity, pi, Hermes — installed and updated in one click from the CLI Tools sidebar; « Update all » runs every update at the same time |
+ 
+ You can register several accounts per provider — multiple API keys for key-based providers, several Claude sign-in profiles, one sign-in per account for Copilot, Codex CLI and Gemini CLI. Each provider has a default account you switch from its popover, and each account can track spend against an optional monthly budget; a project or even a single Kanban card can pin its own account.
+ 
+diff --git a/User-Interface.fr.md b/User-Interface.fr.md
+index db9683b..280432b 100644
+--- a/User-Interface.fr.md
++++ b/User-Interface.fr.md
+@@ -342,6 +342,16 @@ Pendant qu'une tâche tourne, son onglet Avancement s'ouvre sur « En ce moment
+ 
+ ![En ce moment](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-now.png)
+ 
++### Changements et documents de travail
++
++L'onglet **Changements** d'une tâche montre les fichiers qui composeront sa pull request, mis à jour en direct pendant que l'agent écrit (ajoutés, modifiés, supprimés, renommés, pas encore commités), quel que soit le langage du projet ou le provider IA. On les range par sous-tâche, par dossier ou en graphe ; le diff du fichier ouvert se relit tout seul, « Suivre l'agent » ouvre le fichier qu'il est en train d'écrire, et un fil d'activité dit ce qui vient de changer. Avant le premier fichier, l'onglet renvoie vers les documents de travail ; une fois la branche fusionnée, il montre les fichiers enregistrés par les sous-tâches. « En ce moment », un clic sur une sous-tâche et la carte de revue mènent chacun à Changements, filtré sur cette sous-tâche quand il y a lieu. Sur un serveur d'équipe, le serveur pousse chaque modification au bureau et au téléphone, dont la carte marque le fichier qui vient de changer et ouvre le diff de n'importe quel fichier. Conception : [task-changes-live.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/task-changes-live.md).
++
++![Changements](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-changes.png)
++
++**Documents de travail** (l'ancien onglet « Fichiers ») liste tout ce que l'agent a préparé pour la tâche, en trois groupes (ce que la tâche doit faire, comment l'agent s'y prend, rapports et autres fichiers) : la demande, la spécification, le plan lu en phases et étapes avec leur état, le contexte du code, la complexité, les rapports de QA et tous les autres fichiers du dossier de spec écrits pour Claude ou un autre provider. Chacun se lit mis en forme ou brut ; un fichier qui n'est pas du texte ou qui est trop gros est nommé sans aperçu.
++
++![Documents de travail](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/working-docs.png)
++
+ ### Planification
+ 
+ Paramètres > Planification liste les tâches planifiées de tous les projets : des jours et une heure, ou une expression cron à cinq champs avec ses trois prochains passages ; chacune s'y modifie, se met en pause ou se supprime. Une tâche planifiée peut créer une **chaîne de cartes** (Lint, puis Test, puis Build…) où chaque carte attend la précédente, et la page montre l'avancement de la chaîne. Le planificateur démarre avec l'app ou à la main et regarde l'horloge toutes les 5 à 120 secondes (30 par défaut) ; les plannings d'un projet d'équipe sont tenus par le serveur. Conception : [automations.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/automations.md).
+diff --git a/User-Interface.md b/User-Interface.md
+index b3d0804..d6b507a 100644
+--- a/User-Interface.md
++++ b/User-Interface.md
+@@ -337,6 +337,16 @@ While a task runs, its Overview opens on « Right now »: the phase and since wh
+ 
+ ![Right now](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-now.png)
+ 
++### Changes and working docs
++
++A task's **Changes** tab shows the files that will make up its pull request, updated live while the agent writes (added, modified, deleted, renamed, not committed yet), whatever the project's language or the AI provider. Group them by subtask, by folder or as a graph; the open file's diff refreshes by itself, « Follow the agent » opens the file it is writing, and an activity rail says what just changed. Before the first file the tab points to the working docs; once the branch is merged it shows the files the subtasks recorded. « Right now », a click on a subtask and the review card each lead to Changes, filtered on that subtask when it applies. On a team server, the server pushes each change to the desktop and to the phone, whose card marks the file that just changed and opens any file's diff. Design: [task-changes-live.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/task-changes-live.md).
++
++![Changes](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/task-changes.png)
++
++**Working docs** (formerly « Files ») lists everything the agent prepared for the task, in three groups (what the task must do, how the agent goes about it, reports and other files): the request, the specification, the plan read as phases and steps with their state, the code context, the complexity, the QA reports and every other file of the spec folder written for Claude or another provider. Each reads formatted or raw; a file that is not text or is too big is named without a preview.
++
++![Working docs](https://raw.githubusercontent.com/krovomi/WorkPilot-AI/develop/.github/assets/screenshots/working-docs.png)
++
+ ### Scheduling
+ 
+ Settings > Scheduling lists the scheduled tasks of every project: days and a time, or a five-field cron expression with its next three runs; each can be edited, paused or deleted there. A scheduled task can create a **chain of cards** (Lint, then Test, then Build…) where each card waits for the previous one, and the page shows the chain's progress. The scheduler can start with the app or by hand and checks the clock every 5 to 120 seconds (30 by default); a team project's schedules are run by the server. Design: [automations.md](https://github.com/krovomi/WorkPilot-AI/blob/develop/docs/architecture/automations.md).
+-- 
+2.43.0
+

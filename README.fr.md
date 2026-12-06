@@ -276,11 +276,38 @@ Installation pas à pas, configuration des providers, notes Windows et dépannag
 </tr>
 </table>
 
+**Changements et documents de travail** ([changements en direct](docs/architecture/task-changes-live.md), [panneau de tâche](docs/architecture/frontend-task-panel.md)) : l'onglet **Changements** d'une tâche montre les fichiers qui composeront sa pull request, mis à jour en direct pendant que l'agent écrit, quel que soit le langage du projet ou le provider IA. On les range par sous-tâche, par dossier ou en graphe ; le diff du fichier ouvert se relit tout seul, « Suivre l'agent » ouvre le fichier qu'il est en train d'écrire, et un fil d'activité dit ce qui vient de changer (fichier créé, modifié, supprimé, sous-tâche terminée). Avant le premier fichier, l'onglet renvoie vers les documents de travail ; une fois la branche fusionnée, il montre les fichiers enregistrés par les sous-tâches. **Documents de travail** (l'ancien onglet « Fichiers ») liste tout ce que l'agent a préparé pour la tâche, avec des noms clairs : la demande, la spécification, le plan lu en phases et étapes avec leur état, le contexte du code, la complexité, les rapports de QA et tous les autres fichiers écrits pour Claude ou un autre provider, lisibles ou bruts. « En ce moment », une sous-tâche ou la carte de revue mènent chacune droit à Changements. Sur un serveur d'équipe, le serveur pousse chaque modification au bureau et au téléphone, dont la carte marque le fichier qui vient de changer et ouvre le diff de n'importe quel fichier.
+
 <table>
 <tr>
 <td width="50%" valign="top">
 
-**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, les fichiers modifiés, le graphe des modifications, les captures avant/après et l'émulateur.
+<a href=".github/assets/showcase/task-changes.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/task-changes-light.png">
+  <img alt="L'onglet Changements d'une tâche qui tourne : les fichiers de la future pull request par sous-tâche, le fichier en cours d'écriture ouvert avec son diff, et le fil d'activité" src=".github/assets/showcase/task-changes.png">
+</picture>
+</a>
+
+</td>
+<td width="50%" valign="top">
+
+<a href=".github/assets/showcase/working-docs.png">
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset=".github/assets/showcase/working-docs-light.png">
+  <img alt="Documents de travail : ce que la tâche doit faire, comment l'agent s'y prend, rapports et autres fichiers ; le plan lu en phases et étapes avec leur état" src=".github/assets/showcase/working-docs.png">
+</picture>
+</a>
+
+</td>
+</tr>
+</table>
+
+<table>
+<tr>
+<td width="50%" valign="top">
+
+**Détail d'une tâche** : le plan découpé en sous-tâches avec les fichiers que chacune touche, la carte « En ce moment » pendant qu'elle tourne, la zone « Guider l'agent » pour orienter l'agent en cours, ses tickets liés, les logs, ses Changements en direct et ses documents de travail, les captures avant/après et l'émulateur.
 
 ![Détail d'une tâche et ses sous-tâches](.github/assets/showcase/task-detail.png)
 
@@ -484,7 +511,7 @@ La liste complète, avec chaque détail, est dans **[docs/FEATURES.md](docs/FEAT
 | **OpenRouter**, **Hugging Face** | Clé d'API : des centaines de modèles derrière une seule passerelle, la liste en direct limitée aux modèles qui appellent des outils, prix et fenêtre lus chez la passerelle ([passerelles](docs/architecture/gateway-providers.md)) |
 | **Azure OpenAI** | L'endpoint de la ressource, sa clé et les noms de ses déploiements ; un compte par ressource, la clé n'étant envoyée qu'à son propre endpoint ([Azure OpenAI](docs/architecture/azure-openai.md)) |
 | **Modèles locaux** | Ollama, LM Studio ou llama.cpp, sans clé |
-| **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI** |
+| **Agents CLI** | Codex, OpenCode, Antigravity, pi, Hermes : installés et mis à jour en un clic depuis la barre latérale **Outils CLI**, où « Tout mettre à jour » les met toutes à jour en même temps |
 
 Plusieurs comptes peuvent être enregistrés par provider : plusieurs clés pour chaque provider à clé d'API (OpenAI, Google, Mistral, DeepSeek, Grok, Meta, OpenRouter, Hugging Face, Cursor, Windsurf, Azure OpenAI avec son endpoint ; AWS sous forme de paire de clés et de région), les profils de connexion de Claude, et une connexion par compte pour Copilot, Codex CLI et Gemini CLI. Chaque provider a un compte par défaut, changé depuis sa popin ; chaque compte montre sa dépense face à un budget mensuel facultatif, et un projet ou une seule carte Kanban peut épingler son propre compte. Sur un serveur d'équipe, chaque membre garde ses propres comptes ([comptes IA](docs/architecture/ai-accounts.md)). Avec le basculement automatique, une tâche arrêtée par une limite de débit, un quota épuisé, une clé refusée ou une connexion perdue reprend d'abord sur les autres comptes de son provider, puis sur l'entrée suivante de la chaîne que vous ordonnez (comptes Claude, profils API, Copilot, OpenAI, Mistral, Ollama…), à la phase où elle s'est arrêtée. La répartition de l'utilisation nomme le forfait de chaque compte tel que le fournisseur l'indique (Claude Pro ou Max, ChatGPT Plus ou Pro, Copilot…) ou dit qu'il est facturé par clé API. Les clés sont stockées dans le trousseau du système et affichées masquées ; l'interface ne reçoit jamais leur valeur. Meta, AWS et Cursor peuvent être configurés mais n'ont pas encore de client d'agent : leurs builds tournent sur Claude, et la tâche le signale. Variables et valeurs par défaut : [docs/CONFIGURATION.md](docs/CONFIGURATION.md) (en anglais).
 
