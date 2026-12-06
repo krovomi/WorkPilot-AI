@@ -3432,14 +3432,18 @@
 			"help": "Chaque scénario prend la meilleure source disponible ; la fourchette se resserre à mesure que l'historique grandit.",
 			"measured_one": "mesuré sur {{count}} tâche finie de ce projet",
 			"measured_other": "mesuré sur {{count}} tâches finies de ce projet",
-			"agentsWaiting": "valeurs de départ ({{count}} tâche mesurée sur {{needed}} nécessaires)",
+			"agentsWaiting_one": "valeurs de départ ({{count}} tâche mesurée sur {{needed}} nécessaires)",
+			"agentsWaiting_other": "valeurs de départ ({{count}} tâches mesurées sur {{needed}} nécessaires)",
 			"logged_one": "temps passé noté sur {{count}} ticket Jira ou déclaré",
 			"logged_other": "temps passé noté sur {{count}} tickets Jira ou déclarés",
-			"scale": "barème de votre équipe ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
-			"startingScale": "barème de départ ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
+			"scale_one": "barème de votre équipe ({{count}} temps Jira ou déclaré sur {{needed}} pour s'en passer)",
+			"scale_other": "barème de votre équipe ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
+			"startingScale_one": "barème de départ ({{count}} temps Jira ou déclaré sur {{needed}} pour s'en passer)",
+			"startingScale_other": "barème de départ ({{count}} temps Jira ou déclarés sur {{needed}} pour s'en passer)",
 			"declared_one": "temps déclaré sur {{count}} tâche",
 			"declared_other": "temps déclarés sur {{count}} tâches",
-			"factor": "facteur d'aide de l'IA appliqué au barème ({{count}} temps déclarés sur {{needed}} pour s'en passer)"
+			"factor_one": "facteur d'aide de l'IA appliqué au barème ({{count}} temps déclaré sur {{needed}} pour s'en passer)",
+			"factor_other": "facteur d'aide de l'IA appliqué au barème ({{count}} temps déclarés sur {{needed}} pour s'en passer)"
 		},
 		"scale": {
 			"title": "Barème de l'équipe, sans IA",

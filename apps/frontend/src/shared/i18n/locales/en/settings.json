@@ -3432,14 +3432,18 @@
 			"help": "Each scenario takes the best source available; a range narrows as the history grows.",
 			"measured_one": "measured on {{count}} finished task of this project",
 			"measured_other": "measured on {{count}} finished tasks of this project",
-			"agentsWaiting": "starting values ({{count}} task measured of the {{needed}} needed)",
+			"agentsWaiting_one": "starting values ({{count}} task measured of the {{needed}} needed)",
+			"agentsWaiting_other": "starting values ({{count}} tasks measured of the {{needed}} needed)",
 			"logged_one": "time logged on {{count}} Jira issue or declared",
 			"logged_other": "time logged on {{count}} Jira issues or declared",
-			"scale": "your team's scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
-			"startingScale": "starting scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
+			"scale_one": "your team's scale ({{count}} Jira or declared time of the {{needed}} needed to replace it)",
+			"scale_other": "your team's scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
+			"startingScale_one": "starting scale ({{count}} Jira or declared time of the {{needed}} needed to replace it)",
+			"startingScale_other": "starting scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
 			"declared_one": "time declared on {{count}} task",
 			"declared_other": "time declared on {{count}} tasks",
-			"factor": "AI-help factor applied to the scale ({{count}} declared times of the {{needed}} needed to replace it)"
+			"factor_one": "AI-help factor applied to the scale ({{count}} declared time of the {{needed}} needed to replace it)",
+			"factor_other": "AI-help factor applied to the scale ({{count}} declared times of the {{needed}} needed to replace it)"
 		},
 		"scale": {
 			"title": "Team scale, without AI",
