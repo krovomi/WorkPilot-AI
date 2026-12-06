@@ -162,12 +162,18 @@ calcule avec le jumeau Python, à partir des mêmes deux fichiers lus dans le cl
 plus, liens symboliques ignorés), et rend `{enabled, hoursPerDay, cards: {id: {estimate,
 actualMinutes}}}`. Les points se lisent comme `taskPoints`, le temps des agents comme
 `actualAgentMinutes` (en cours et revue IA, sur une carte finie). Les réglages « Temps estimés »
-d'un projet vivent sur chaque bureau : le serveur prend les valeurs de départ.
+d'un projet vivent sur chaque bureau : le serveur prend les valeurs de départ. Les temps déclarés ne
+sont lus que tant que l'organisation permet la déclaration (`usage_settings.declared_time`), et la
+notice d'usage du téléphone le dit alors en une ligne (`usageNotice.declaredTime`).
 
 | Écran mobile | Fichier | Ce qu'il montre |
 |---|---|---|
 | Tableau | `board/CardRow.tsx` + `time-ranges/TimeRule.tsx` | la mini-règle à trois pistes et le trait du temps réel, lue d'une phrase par le lecteur d'écran |
 | Carte | `time-ranges/TimeSection.tsx` | la règle graduée, chaque fourchette avec sa source, ses tâches et sa fiabilité, la relecture de la PR, le réel et le temps gagné, la mention RGPD |
+
+Captures du README : `time-ruler`, `sprint-time`, `time-reports` (`capture-desktop.cjs`) ; les
+données de démo donnent aux tâches finies des runs d'agents de quelques minutes (`run()` de
+`demo-data.js`), comme dans la vraie vie, pour que les fourchettes mesurées le soient aussi.
 
 `time-ranges/format.ts` reprend l'arrondi et l'échelle du bureau ; les clés sont `timeRanges.*`
 dans `src/i18n/{en,fr}.json`. La route est relue quand une carte change de colonne.

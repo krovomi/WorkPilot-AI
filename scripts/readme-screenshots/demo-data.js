@@ -412,6 +412,14 @@
 	];
 	const estimate = (points) => ({ complexityScore: points, confidenceLevel: 0.8, riskFactors: [] });
 	const move = (from, to, days) => ({ from, to, at: ago(days * day).toISOString(), actor: "agent" });
+	// A run of the agents: launched `days` ago, handed to review `minutes` later
+	// (the « Règle des temps » measures that time; docs/architecture/task-time-ranges.md).
+	const run = (days, minutes, reason = "completed") => [
+		move("queue", "in_progress", days),
+		{ from: "in_progress", to: "human_review", reason, at: ago(days * day - minutes * min).toISOString(), actor: "agent" },
+	];
+	// Launched again `minutes` ago, still working.
+	const relaunch = (minutes, to = "in_progress") => ({ from: "human_review", to, at: ago(minutes * min).toISOString(), actor: "agent" });
 	const agile = {
 		"t-01": { labels: ["auth", "security"], sprintId: SPRINT_NEXT, points: 8 },
 		"t-02": { labels: ["ui"], points: 5 },
@@ -422,13 +430,13 @@
 			points: 5,
 			flag: "Waiting for the gateway's new quota",
 		},
-		"t-05": { labels: ["checkout"], sprintId: SPRINT_ACTIVE, points: 8, history: [move("queue", "in_progress", 4)] },
-		"t-06": { labels: ["search"], sprintId: SPRINT_ACTIVE, points: 5, history: [move("queue", "in_progress", 2)] },
+		"t-05": { labels: ["checkout"], sprintId: SPRINT_ACTIVE, points: 8, history: [...run(4, 38, "errors"), relaunch(29)] },
+		"t-06": { labels: ["search"], sprintId: SPRINT_ACTIVE, points: 5, history: [...run(2, 17, "errors"), relaunch(12)] },
 		"t-06b": { labels: ["search"], sprintId: SPRINT_ACTIVE, points: 3 },
 		"t-07": {
 			labels: ["reports"],
 			points: 3,
-			history: [move("queue", "in_progress", 5), move("in_progress", "ai_review", 1)],
+			history: [...run(5, 21, "errors"), relaunch(35), { from: "in_progress", to: "ai_review", at: ago(9 * min).toISOString(), actor: "agent" }],
 		},
 		"t-08": {
 			labels: ["a11y", "checkout"],
@@ -440,13 +448,13 @@
 			labels: ["email"],
 			sprintId: SPRINT_ACTIVE,
 			points: 5,
-			history: [move("queue", "in_progress", 9), move("in_progress", "done", 1)],
+			history: [...run(9, 43), move("human_review", "done", 1)],
 		},
 		"t-10": {
 			labels: ["deps"],
 			sprintId: SPRINT_ACTIVE,
 			points: 3,
-			history: [move("queue", "in_progress", 12), move("in_progress", "done", 2)],
+			history: [...run(12, 24), move("human_review", "done", 2)],
 		},
 	};
 	for (const task of tasks) {
@@ -547,8 +555,8 @@
 			},
 			statusHistory: [
 				move(null, "backlog", started + 3),
-				move("queue", "in_progress", started),
-				move("in_progress", "done", finished),
+				...run(started, [21, 43, 60, 19, 46, 57, 24, 35][index]),
+				move("human_review", "done", finished),
 			],
 			createdAt: ago((started + 3) * day),
 			updatedAt: ago(finished * day),
