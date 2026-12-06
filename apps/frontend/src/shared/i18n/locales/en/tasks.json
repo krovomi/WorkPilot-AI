@@ -1248,8 +1248,8 @@
 		}
 	},
 	"files": {
-		"title": "Files",
-		"tab": "Files",
+		"title": "Working docs",
+		"tab": "Working docs",
 		"noFiles": "No files found",
 		"loading": "Loading files...",
 		"loadingContent": "Loading content...",
@@ -1262,7 +1262,6 @@
 		"noTaskChanges": "The task created or changed no files",
 		"fromSubtasks": "From the files the subtasks recorded",
 		"errorLoadingChanges": "Could not list the task's files",
-		"specSection": "Specification",
 		"emptyFile": "Empty file",
 		"refresh": "Refresh",
 		"status": {
@@ -1272,7 +1271,102 @@
 			"renamed": "Renamed",
 			"unknown": "Touched by a subtask"
 		},
-		"readFailed": "The file could not be read."
+		"readFailed": "The file could not be read.",
+		"noDocs": "The task has no working documents yet",
+		"docGroups": {
+			"request": "What the task must do",
+			"approach": "How the agent goes about it",
+			"other": "Reports and other files"
+		},
+		"docs": {
+			"request": {
+				"name": "The request",
+				"description": "Title, description, acceptance criteria"
+			},
+			"spec": {
+				"name": "The specification",
+				"description": "Written by the agent from the request"
+			},
+			"followup": {
+				"name": "The follow-up request",
+				"description": "What is asked on top of a first delivery"
+			},
+			"humanInput": {
+				"name": "Your answers to the agent",
+				"description": "What you wrote to the agent during the task"
+			},
+			"plan": {
+				"name": "The plan",
+				"description": "Phases and subtasks, with their state"
+			},
+			"context": {
+				"name": "The code context",
+				"description": "The project files found for the task"
+			},
+			"complexity": {
+				"name": "The complexity",
+				"description": "The assessment that picks the flow and the QA"
+			},
+			"research": {
+				"name": "The research",
+				"description": "What the agent checked before writing the specification"
+			},
+			"projectIndex": {
+				"name": "The project index",
+				"description": "Languages, frameworks and services detected"
+			},
+			"qaReport": {
+				"name": "The QA report",
+				"description": "The review's verdict and its remarks"
+			},
+			"qaFixRequest": {
+				"name": "The requested fixes",
+				"description": "What QA asks to fix"
+			},
+			"manualTestPlan": {
+				"name": "The manual test plan",
+				"description": "The checks to do by hand"
+			},
+			"metadata": {
+				"name": "The task settings",
+				"description": "Model, phases and options chosen at creation"
+			}
+		},
+		"mode": {
+			"label": "Document display",
+			"readable": "Readable",
+			"raw": "Raw"
+		},
+		"notice": {
+			"binary": "This file is not text, so it has no preview. Open it in the IDE to see it.",
+			"tooLarge": "This file is too large to preview (over 1 MB). Open it in the IDE to see it."
+		},
+		"readable": {
+			"planSummary": "{{phases}} · {{steps}}",
+			"phases_one": "{{count}} phase",
+			"phases_other": "{{count}} phases",
+			"steps_one": "{{count}} subtask",
+			"steps_other": "{{count}} subtasks",
+			"noPhases": "The plan has no phase yet: the planner has not written it.",
+			"noSteps": "No subtask in this phase",
+			"phaseTitle": "Phase {{number}} · {{name}}",
+			"phaseNumber": "Phase {{number}}",
+			"finalAcceptance": "Completion criteria",
+			"status": {
+				"pending": "To do",
+				"in_progress": "In progress",
+				"completed": "Done",
+				"blocked": "Blocked",
+				"failed": "Failed"
+			},
+			"workflowType": "Task type: {{type}}",
+			"description": "Description",
+			"noDescription": "The request has no description",
+			"acceptanceCriteria": "Acceptance criteria",
+			"additionalContext": "Additional context",
+			"attachments": "Attachments",
+			"otherFields": "Other information"
+		}
 	},
 	"visualProof": {
 		"apiSmoke": {

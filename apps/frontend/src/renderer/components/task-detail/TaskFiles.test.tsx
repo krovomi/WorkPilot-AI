@@ -84,9 +84,9 @@ describe("TaskFiles", () => {
 		renderFiles(makeTask({ specsPath: SPECS }));
 
 		expect(await screen.findByRole("option", { name: /test\.txt/ })).toBeInTheDocument();
-		// The spec folder is still there, filtered to .md/.json.
+		// Every file of the spec folder is a working document, .txt included.
 		expect(screen.getByRole("option", { name: /spec\.md/ })).toBeInTheDocument();
-		expect(screen.queryByRole("option", { name: /notes\.txt/ })).toBeNull();
+		expect(screen.getByRole("option", { name: /notes\.txt/ })).toBeInTheDocument();
 
 		await waitFor(() =>
 			expect(api.worktreeReadFile).toHaveBeenCalledWith(WORKTREE, "test.txt"),
@@ -110,7 +110,8 @@ describe("TaskFiles", () => {
 		await waitFor(() =>
 			expect(api.readFile).toHaveBeenCalledWith(`${SPECS}/spec.md`),
 		);
-		expect(await screen.findByText("# Spec")).toBeInTheDocument();
+		// spec.md reads as Markdown.
+		expect(await screen.findByRole("heading", { name: "Spec" })).toBeInTheDocument();
 	});
 
 	it("keeps the user's pick when the auto-selected file answers late", async () => {
@@ -124,10 +125,12 @@ describe("TaskFiles", () => {
 
 		await waitFor(() => expect(api.worktreeReadFile).toHaveBeenCalled());
 		fireEvent.click(screen.getByRole("option", { name: /spec\.md/ }));
-		expect(await screen.findByText("# Spec")).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { name: "Spec" })).toBeInTheDocument();
 
 		answer?.({ success: true, data: "OK\n" });
-		await waitFor(() => expect(screen.getByText("# Spec")).toBeInTheDocument());
+		await waitFor(() =>
+			expect(screen.getByRole("heading", { name: "Spec" })).toBeInTheDocument(),
+		);
 		expect(screen.queryByText("OK")).not.toBeInTheDocument();
 		expect(screen.getByRole("option", { name: /spec\.md/ })).toHaveAttribute(
 			"aria-selected",
