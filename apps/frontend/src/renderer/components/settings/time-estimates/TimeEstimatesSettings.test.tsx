@@ -61,9 +61,9 @@ describe("TimeEstimatesSettings", () => {
 		});
 		render(<Harness project={LOCAL} />);
 		const sources = screen.getByTestId("time-sources");
-		expect(sources).toHaveTextContent("starting values (0 task measured of the 5 needed)");
+		expect(sources).toHaveTextContent("starting values (0 tasks measured of the 5 needed)");
 		expect(sources).toHaveTextContent("time logged on 5 Jira issues or declared");
-		expect(sources).toHaveTextContent("AI-help factor applied to the scale (1 declared times of the 5 needed");
+		expect(sources).toHaveTextContent("AI-help factor applied to the scale (1 declared time of the 5 needed");
 	});
 
 	it("names the team's scale once it changed, and the declared times once there are enough", () => {
