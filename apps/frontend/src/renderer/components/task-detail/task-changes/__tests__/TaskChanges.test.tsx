@@ -318,7 +318,7 @@ describe("after the agent", () => {
 		expect(api.worktreeOpenInIDE).toHaveBeenCalledWith(WT, "vscode");
 		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
 		api.worktreeOpenInIDE.mockRejectedValueOnce(new Error("no IDE"));
-		fireEvent.click(screen.getByRole("button", { name: "IDE" }));
+		fireEvent.click(screen.getByRole("button", { name: "Open in the IDE" }));
 		await waitFor(() => expect(error).toHaveBeenCalledWith("Failed to open in IDE:", expect.any(Error)));
 		error.mockRestore();
 	});
