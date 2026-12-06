@@ -3,8 +3,8 @@
  */
 /**
  * « Tout mettre à jour » at the foot of the « Outils CLI » panel: it shows
- * only while a CLI has a newer release, runs each badge's own update one
- * after the other, says where it is, and goes away once nothing is left.
+ * only while a CLI has a newer release, starts every badge's own update at
+ * once, says how many have ended, and goes away once nothing is left.
  */
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
@@ -16,7 +16,7 @@ import {
 	type CliUpdateOffer,
 	type CliUpdateOffers,
 	pendingCliUpdates,
-	runCliUpdatesInTurn,
+	runCliUpdatesTogether,
 	useReportCliUpdate,
 } from "../cli-update-all";
 
@@ -58,15 +58,15 @@ describe("pendingCliUpdates", () => {
 	});
 });
 
-describe("runCliUpdatesInTurn", () => {
-	it("starts an update only once the one before has ended, and goes on after a failure", async () => {
+describe("runCliUpdatesTogether", () => {
+	it("starts every update at once, counts each that ends, and goes on after a failure", async () => {
 		const events: string[] = [];
-		const first = deferred();
+		const codex = deferred();
+		const pi = deferred();
 		const offers: CliUpdateOffers = {
 			codex: offer(async () => {
 				events.push("codex:start");
-				await first.promise;
-				events.push("codex:end");
+				await codex.promise;
 			}),
 			"gemini-cli": offer(async () => {
 				events.push("gemini:start");
@@ -74,17 +74,28 @@ describe("runCliUpdatesInTurn", () => {
 			}),
 			pi: offer(async () => {
 				events.push("pi:start");
+				await pi.promise;
 			}),
 		};
-		const steps: number[] = [];
+		const counts: number[] = [];
+		let ended = false;
 		const order: CliToolId[] = ["codex", "gemini-cli", "pi"];
-		const done = runCliUpdatesInTurn(order, (id) => offers[id], (index) => steps.push(index));
+		const done = runCliUpdatesTogether(order, (id) => offers[id], (count) => counts.push(count)).then(
+			() => {
+				ended = true;
+			},
+		);
 		await Promise.resolve();
-		expect(events).toEqual(["codex:start"]);
-		first.resolve();
+		expect(events).toEqual(["codex:start", "gemini:start", "pi:start"]);
+
+		pi.resolve();
+		await act(async () => undefined);
+		expect(counts).toEqual([1, 2]);
+		expect(ended).toBe(false);
+
+		codex.resolve();
 		await done;
-		expect(events).toEqual(["codex:start", "codex:end", "gemini:start", "pi:start"]);
-		expect(steps).toEqual([0, 1, 2]);
+		expect(counts).toEqual([1, 2, 3]);
 	});
 });
 
@@ -151,7 +162,7 @@ describe("CliUpdateAllButton", () => {
 		render(<CliUpdateAllButton order={["codex", "pi"]} offers={{ codex: offer(), pi: offer() }} />);
 		const button = screen.getByTestId("cli-update-all");
 		expect(button).toHaveTextContent("Update all (2)");
-		expect(button).toHaveAttribute("title", "Update Codex, pi, one after the other");
+		expect(button).toHaveAttribute("title", "Update Codex, pi at the same time");
 	});
 
 	it("reads in French", async () => {
@@ -160,7 +171,7 @@ describe("CliUpdateAllButton", () => {
 		expect(screen.getByTestId("cli-update-all")).toHaveTextContent("Tout mettre à jour (1)");
 	});
 
-	it("runs each update in turn with its progress, then goes away", async () => {
+	it("runs the updates side by side, counts those that ended, then goes away", async () => {
 		const codex = deferred();
 		const pi = deferred();
 		const runs = { codex: vi.fn(() => codex.promise), pi: vi.fn(() => pi.promise) };
@@ -168,17 +179,27 @@ describe("CliUpdateAllButton", () => {
 
 		fireEvent.click(screen.getByTestId("cli-update-all"));
 		const button = screen.getByTestId("cli-update-all");
-		expect(button).toHaveTextContent("Updating 1/2…");
+		expect(button).toHaveTextContent("Updating… 0/2");
 		expect(button).toBeDisabled();
+		await waitFor(() => expect(runs.pi).toHaveBeenCalledTimes(1));
 		expect(runs.codex).toHaveBeenCalledTimes(1);
-		expect(runs.pi).not.toHaveBeenCalled();
-
-		await act(async () => codex.resolve());
-		await waitFor(() => expect(screen.getByTestId("cli-update-all")).toHaveTextContent("Updating 2/2…"));
-		expect(runs.pi).toHaveBeenCalledTimes(1);
 
 		await act(async () => pi.resolve());
+		await waitFor(() => expect(screen.getByTestId("cli-update-all")).toHaveTextContent("Updating… 1/2"));
+
+		await act(async () => codex.resolve());
 		await waitFor(() => expect(screen.queryByTestId("cli-update-all")).not.toBeInTheDocument());
+	});
+
+	it("reads its progress in French", async () => {
+		await i18n.changeLanguage("fr");
+		const codex = deferred();
+		render(<Panel runs={{ codex: () => codex.promise, pi: () => Promise.resolve() }} />);
+		fireEvent.click(screen.getByTestId("cli-update-all"));
+		await waitFor(() =>
+			expect(screen.getByTestId("cli-update-all")).toHaveTextContent("Mise à jour… 1/2"),
+		);
+		await act(async () => codex.resolve());
 	});
 
 	it("comes back with what is left when an update did not take", async () => {
