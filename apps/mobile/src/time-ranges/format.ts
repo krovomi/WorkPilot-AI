@@ -63,9 +63,9 @@ export function rulePosition(minutes: number): number {
 
 /**
  * The scenarios' colours, as on the desktop (Tailwind violet-500, teal-500,
- * amber-500): mid tones that read on every light and dark theme.
+ * orange-500): mid tones that read on every light and dark theme.
  */
-export const SCENARIO_COLOR = { agents: "#8b5cf6", mix: "#14b8a6", manual: "#f59e0b" } as const;
+export const SCENARIO_COLOR = { agents: "#8b5cf6", mix: "#14b8a6", manual: "#f97316" } as const;
 
 /** The minutes the agents save against a person without AI, from their real time once known. */
 export function timeGain(estimate: { agents: { range: TimeRange }; manual: { range: TimeRange } }, actual?: number | null): number {
