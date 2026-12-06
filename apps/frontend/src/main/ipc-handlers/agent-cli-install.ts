@@ -31,6 +31,7 @@ import {
 	getPathDelimiter,
 	isWindows,
 } from "../platform";
+import { exclusivePackageManagerOf, withPackageManagerTurn } from "../utils/package-manager-lock";
 
 const execFileAsync = promisify(execFile);
 
@@ -160,8 +161,21 @@ export function tail(text: string): string {
 		: trimmed;
 }
 
-/** Run one step; resolves with its exit status and combined output. */
+/**
+ * Run one step; resolves with its exit status and combined output. A pnpm or
+ * Homebrew step waits for that manager's previous run: several CLI updates
+ * start at once, and those two keep one shared state for every package.
+ */
 export function runStep(
+	step: Pick<InstallStep, "command" | "args" | "shell">,
+	env: Record<string, string>,
+): Promise<{ ok: boolean; output: string }> {
+	return withPackageManagerTurn(exclusivePackageManagerOf(step.command), () =>
+		spawnStep(step, env),
+	);
+}
+
+function spawnStep(
 	step: Pick<InstallStep, "command" | "args" | "shell">,
 	env: Record<string, string>,
 ): Promise<{ ok: boolean; output: string }> {

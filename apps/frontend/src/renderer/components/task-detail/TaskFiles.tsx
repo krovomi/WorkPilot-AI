@@ -1,18 +1,23 @@
 import {
 	AlertCircle,
 	ChevronRight,
+	ClipboardCheck,
 	ExternalLink,
+	FileArchive,
 	FileJson,
 	FileText,
 	FolderOpen,
+	Gauge,
+	ListChecks,
 	Loader2,
+	Map as MapIcon,
 	RefreshCw,
+	Target,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useShallow } from "zustand/react/shallow";
 import type { Task } from "../../../shared/types";
-import type { FileNode } from "../../../shared/types/project";
 import { cn } from "../../lib/utils";
 import { useSettingsStore } from "../../stores/settings-store";
 import { Button } from "../ui/button";
@@ -24,6 +29,15 @@ import {
 	type TaskFileStatus,
 	type TaskFilesResult,
 } from "./task-files-model";
+import { WorkingDocView, type WorkingDocMode, hasReadableView } from "./WorkingDocView";
+import {
+	groupWorkingDocs,
+	isTooLargeError,
+	looksBinary,
+	type WorkingDoc,
+	type WorkingDocFile,
+	type WorkingDocIcon,
+} from "./working-docs-model";
 
 interface TaskFilesProps {
 	task: Task;
@@ -31,25 +45,43 @@ interface TaskFilesProps {
 	projectPath?: string;
 }
 
-// Spec-folder file types to display (the task's own files are all shown).
-const ALLOWED_SPEC_EXTENSIONS = [".md", ".json"];
+// The spec folder is walked this deep, and at most this many files are listed:
+// a provider may keep notes in subfolders, never a whole tree.
+const MAX_SPEC_DEPTH = 3;
+const MAX_SPEC_FILES = 400;
 
-/** One entry of the list: a file the task changed, or a spec-folder file. */
+/** One entry of the list: a file the task changed, or a working document. */
 type Selection =
 	| { kind: "task"; entry: TaskFileEntry }
-	| { kind: "spec"; file: FileNode };
+	| { kind: "spec"; doc: WorkingDoc };
+
+/** Why a working document's text is not shown. */
+type ContentNotice = "binary" | "tooLarge";
 
 function selectionKey(selection: Selection): string {
 	return selection.kind === "task"
 		? `task:${selection.entry.path}`
-		: `spec:${selection.file.path}`;
+		: `spec:${selection.doc.path}`;
 }
 
 function selectionName(selection: Selection): string {
 	return selection.kind === "task"
 		? selection.entry.path
-		: selection.file.name;
+		: selection.doc.relPath;
 }
+
+const DOC_ICONS: Record<WorkingDocIcon, typeof FileText> = {
+	request: Target,
+	spec: FileText,
+	plan: ListChecks,
+	context: MapIcon,
+	complexity: Gauge,
+	report: ClipboardCheck,
+	markdown: FileText,
+	json: FileJson,
+	text: FileText,
+	binary: FileArchive,
+};
 
 // Get icon for file type
 function getFileIcon(filename: string) {
@@ -90,8 +122,8 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 
 	// Files the task created / modified / deleted
 	const [taskFiles, setTaskFiles] = useState<TaskFilesResult>(EMPTY_TASK_FILES);
-	// Files of the spec folder (spec.md, plan, JSON artifacts)
-	const [specFiles, setSpecFiles] = useState<FileNode[]>([]);
+	// Files of the spec folder (request, spec, plan, notes of any provider)
+	const [specFiles, setSpecFiles] = useState<WorkingDocFile[]>([]);
 	const [isLoadingFiles, setIsLoadingFiles] = useState(true);
 	const [specError, setSpecError] = useState(false);
 
@@ -105,6 +137,11 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	const [contentIsPatch, setContentIsPatch] = useState(false);
 	const [isLoadingContent, setIsLoadingContent] = useState(false);
 	const [contentError, setContentError] = useState<string | null>(null);
+	const [contentNotice, setContentNotice] = useState<ContentNotice | null>(
+		null,
+	);
+	/** Readable or raw, kept from one document to the next. */
+	const [docMode, setDocMode] = useState<WorkingDocMode>("readable");
 
 	// The subtasks' recorded files, by value: the task object is replaced on
 	// every progress event, which must not reload the list each time.
@@ -150,25 +187,37 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		});
 	}, [task.id, subtaskFiles, projectPath]);
 
-	const loadSpecFiles = useCallback(async (): Promise<FileNode[]> => {
+	const loadSpecFiles = useCallback(async (): Promise<WorkingDocFile[]> => {
+		// A server card may have no spec folder on this machine.
 		if (!task.specsPath) return [];
-		const result = await window.electronAPI.listDirectory(task.specsPath);
-		if (!result.success || !result.data) {
-			// Only the failure is shown, not its reason.
-			throw new Error(result.error);
-		}
-		const filtered = result.data.filter(
-			(file) =>
-				!file.isDirectory &&
-				ALLOWED_SPEC_EXTENSIONS.some((ext) => file.name.endsWith(ext)),
-		);
-		// spec.md first, then alphabetically
-		filtered.sort(
-			(a, b) =>
-				Number(b.name === "spec.md") - Number(a.name === "spec.md") ||
-				a.name.localeCompare(b.name),
-		);
-		return filtered;
+		const files: WorkingDocFile[] = [];
+		const walk = async (dir: string, prefix: string, depth: number) => {
+			const result = await window.electronAPI.listDirectory(dir);
+			if (!result.success || !result.data) {
+				// The root's failure is shown (not its reason); a subfolder that
+				// cannot be listed is skipped.
+				if (depth === 0) throw new Error(result.error);
+				return;
+			}
+			const subfolders: { path: string; prefix: string }[] = [];
+			for (const node of result.data) {
+				// Hidden files are the pipeline's own state (session markers, env).
+				if (node.name.startsWith(".")) continue;
+				const relPath = `${prefix}${node.name}`;
+				if (node.isDirectory) {
+					if (depth + 1 < MAX_SPEC_DEPTH) {
+						subfolders.push({ path: node.path, prefix: `${relPath}/` });
+					}
+				} else if (files.length < MAX_SPEC_FILES) {
+					files.push({ path: node.path, relPath });
+				}
+			}
+			for (const folder of subfolders) {
+				await walk(folder.path, folder.prefix, depth + 1);
+			}
+		};
+		await walk(task.specsPath, "", 0);
+		return files;
 	}, [task.specsPath]);
 
 	const loadFiles = useCallback(async () => {
@@ -179,7 +228,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			loadTaskFiles(),
 			loadSpecFiles().then(
 				(files) => ({ files, failed: false }),
-				() => ({ files: [] as FileNode[], failed: true }),
+				() => ({ files: [] as WorkingDocFile[], failed: true }),
 			),
 		]);
 		setTaskFiles(taskResult);
@@ -188,15 +237,20 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		setIsLoadingFiles(false);
 	}, [loadTaskFiles, loadSpecFiles]);
 
-	// Every entry of the list, in display order (task files, then spec files)
+	// The working documents, by group (request, approach, other)
+	const docGroups = useMemo(() => groupWorkingDocs(specFiles), [specFiles]);
+
+	// Every entry of the list, in display order (task files, then documents)
 	const entries = useMemo<Selection[]>(
 		() => [
 			...taskFiles.files.map(
 				(entry): Selection => ({ kind: "task", entry }),
 			),
-			...specFiles.map((file): Selection => ({ kind: "spec", file })),
+			...docGroups.flatMap(({ docs }) =>
+				docs.map((doc): Selection => ({ kind: "spec", doc })),
+			),
 		],
-		[taskFiles.files, specFiles],
+		[taskFiles.files, docGroups],
 	);
 
 	// Load the selected file's content
@@ -209,16 +263,29 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			setContentError(null);
 			setFileContent(null);
 			setContentIsPatch(false);
+			setContentNotice(null);
 
 			try {
 				if (selection.kind === "spec") {
+					if (selection.doc.binary) {
+						setContentNotice("binary");
+						return;
+					}
 					const result = await window.electronAPI.readFile(
-						selection.file.path,
+						selection.doc.path,
 					);
+					if (!current()) return;
 					if (!result.success || result.data === undefined) {
+						if (result.error && isTooLargeError(result.error)) {
+							setContentNotice("tooLarge");
+							return;
+						}
 						throw new Error(result.error || t("tasks:files.readFailed"));
 					}
-					if (!current()) return;
+					if (looksBinary(result.data)) {
+						setContentNotice("binary");
+						return;
+					}
 					setFileContent(result.data);
 					return;
 				}
@@ -327,24 +394,67 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		[entries, selectedKey, loadContent],
 	);
 
-	const renderEntry = (selection: Selection) => {
+	const docName = (doc: WorkingDoc) =>
+		doc.knownId ? t(`tasks:files.docs.${doc.knownId}.name`) : doc.relPath;
+
+	const renderDoc = (doc: WorkingDoc) => {
+		const selection: Selection = { kind: "spec", doc };
 		const key = selectionKey(selection);
 		const isSelected = key === selectedKey;
-		const name =
-			selection.kind === "task"
-				? (selection.entry.path.split("/").pop() as string)
-				: selection.file.name;
-		const folder =
-			selection.kind === "task" && selection.entry.path.includes("/")
-				? selection.entry.path.slice(0, selection.entry.path.lastIndexOf("/"))
-				: null;
+		const Icon = DOC_ICONS[doc.icon];
 		return (
 			<button
 				type="button"
 				key={key}
 				role="option"
 				aria-selected={isSelected}
-				title={selectionName(selection)}
+				title={doc.relPath}
+				onClick={() => void loadContent(selection)}
+				className={cn(
+					"w-full flex items-start gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
+					"hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
+					isSelected && "bg-primary/10 ring-1 ring-inset ring-primary/40",
+				)}
+			>
+				<span className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-md bg-muted">
+					<Icon className="h-3.5 w-3.5 text-muted-foreground" />
+				</span>
+				<span className="min-w-0 flex-1">
+					<span className="block truncate text-xs font-medium text-foreground">
+						{docName(doc)}
+					</span>
+					{doc.knownId && (
+						<span className="block text-3xs text-muted-foreground">
+							{t(`tasks:files.docs.${doc.knownId}.description`)}
+						</span>
+					)}
+					{doc.knownId && (
+						<code className="block truncate text-3xs text-muted-foreground">
+							{doc.relPath}
+						</code>
+					)}
+				</span>
+			</button>
+		);
+	};
+
+	// A file the task created or changed (this section moves to the
+	// « Changements » tab next).
+	const renderEntry = (entry: TaskFileEntry) => {
+		const selection: Selection = { kind: "task", entry };
+		const key = selectionKey(selection);
+		const isSelected = key === selectedKey;
+		const name = entry.path.split("/").pop() as string;
+		const folder = entry.path.includes("/")
+			? entry.path.slice(0, entry.path.lastIndexOf("/"))
+			: null;
+		return (
+			<button
+				type="button"
+				key={key}
+				role="option"
+				aria-selected={isSelected}
+				title={entry.path}
 				onClick={() => void loadContent(selection)}
 				className={cn(
 					"w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
@@ -352,26 +462,20 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 					isSelected && "bg-secondary",
 				)}
 			>
-				{selection.kind === "task" ? (
-					<span
-						className={cn(
-							"w-4 shrink-0 text-center font-mono text-3xs font-semibold",
-							STATUS_STYLE[selection.entry.status],
-						)}
-						title={t(`tasks:files.status.${selection.entry.status}`)}
-					>
-						{STATUS_LETTER[selection.entry.status]}
-					</span>
-				) : (
-					getFileIcon(name)
-				)}
+				<span
+					className={cn(
+						"w-4 shrink-0 text-center font-mono text-3xs font-semibold",
+						STATUS_STYLE[entry.status],
+					)}
+					title={t(`tasks:files.status.${entry.status}`)}
+				>
+					{STATUS_LETTER[entry.status]}
+				</span>
 				<span className="min-w-0 flex-1">
 					<span
 						className={cn(
 							"block truncate text-xs font-medium",
-							selection.kind === "task" &&
-								selection.entry.status === "deleted" &&
-								"line-through text-muted-foreground",
+							entry.status === "deleted" && "line-through text-muted-foreground",
 						)}
 					>
 						{name}
@@ -434,7 +538,20 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			);
 		}
 
-		// Not loading and no error: every read path has set the content.
+		if (contentNotice) {
+			return (
+				<div className="h-full flex items-center justify-center">
+					<div className="text-center px-4 max-w-sm">
+						<FileArchive className="h-8 w-8 mx-auto mb-2 text-muted-foreground/50" />
+						<p className="text-sm text-muted-foreground">
+							{t(`tasks:files.notice.${contentNotice}`)}
+						</p>
+					</div>
+				</div>
+			);
+		}
+
+		// Not loading, no error, no notice: every read path has set the content.
 		const content = fileContent as string;
 
 		if (contentIsPatch) {
@@ -456,6 +573,12 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 						</span>
 					))}
 				</pre>
+			);
+		}
+
+		if (selected.kind === "spec" && content !== "") {
+			return (
+				<WorkingDocView doc={selected.doc} content={content} mode={docMode} />
 			);
 		}
 
@@ -519,11 +642,19 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	}
 
 	const selectedName = selected ? selectionName(selected) : null;
+	// The Readable / Raw switch, for a document shown that has a readable form.
+	const showModeSwitch =
+		selected?.kind === "spec" &&
+		!isLoadingContent &&
+		!contentError &&
+		!contentNotice &&
+		!!fileContent &&
+		hasReadableView(selected.doc, fileContent);
 
 	return (
 		<div className="h-full flex">
 			{/* File list sidebar */}
-			<div className="w-60 border-r border-border flex flex-col">
+			<div className="w-72 shrink-0 border-r border-border flex flex-col">
 				{/* Sidebar header */}
 				<div className="px-3 py-2 border-b border-border flex items-center justify-between">
 					<span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -584,16 +715,12 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 									{t("tasks:files.noTaskChanges")}
 								</p>
 							) : (
-								taskFiles.files.map((entry) =>
-									renderEntry({ kind: "task", entry }),
-								)
+								taskFiles.files.map(renderEntry)
 							)}
 
-							{/* Spec folder */}
+							{/* Working documents: the spec folder, by group */}
 							{task.specsPath && (
-								<>
-									{sectionTitle(t("tasks:files.specSection"), specFiles.length)}
-									{specError ? (
+								specError ? (
 										<div className="px-2 py-2">
 											<p className="text-2xs text-destructive mb-2">
 												{t("tasks:files.errorLoading")}
@@ -608,14 +735,24 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 												{t("tasks:files.retry")}
 											</Button>
 										</div>
-									) : specFiles.length === 0 ? (
-										<p className="px-2 py-2 text-2xs text-muted-foreground">
-											{t("tasks:files.noFiles")}
-										</p>
+									) : docGroups.length === 0 ? (
+										<>
+											{sectionTitle(t("tasks:files.title"), 0)}
+											<p className="px-2 py-2 text-2xs text-muted-foreground">
+												{t("tasks:files.noDocs")}
+											</p>
+										</>
 									) : (
-										specFiles.map((file) => renderEntry({ kind: "spec", file }))
-									)}
-								</>
+										docGroups.map(({ group, docs }) => (
+											<div key={group} className="space-y-1">
+												{sectionTitle(
+													t(`tasks:files.docGroups.${group}`),
+													docs.length,
+												)}
+												{docs.map(renderDoc)}
+											</div>
+										))
+									)
 							)}
 						</div>
 					)}
@@ -628,9 +765,45 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 				{selectedName && selected && (
 					<div className="px-4 py-2 border-b border-border flex items-center gap-2 shrink-0 bg-muted/30">
 						{getFileIcon(selectedName)}
-						<span className="text-sm font-medium flex-1 truncate">
-							{selectedName}
-						</span>
+						{selected.kind === "spec" ? (
+							<span className="flex min-w-0 flex-1 items-baseline gap-2">
+								<span className="truncate text-sm font-medium">
+									{docName(selected.doc)}
+								</span>
+								{selected.doc.knownId && (
+									<code className="truncate text-3xs text-muted-foreground">
+										{selected.doc.relPath}
+									</code>
+								)}
+							</span>
+						) : (
+							<span className="text-sm font-medium flex-1 truncate">
+								{selectedName}
+							</span>
+						)}
+						{showModeSwitch && (
+							<fieldset
+								aria-label={t("tasks:files.mode.label")}
+								className="inline-flex shrink-0 gap-0.5 rounded-md border border-border bg-background p-0.5"
+							>
+								{(["readable", "raw"] as const).map((mode) => (
+									<button
+										key={mode}
+										type="button"
+										aria-pressed={docMode === mode}
+										onClick={() => setDocMode(mode)}
+										className={cn(
+											"rounded px-2 py-0.5 text-2xs transition-colors",
+											docMode === mode
+												? "bg-card font-semibold text-foreground shadow-sm ring-1 ring-border"
+												: "text-muted-foreground hover:text-foreground",
+										)}
+									>
+										{t(`tasks:files.mode.${mode}`)}
+									</button>
+								))}
+							</fieldset>
+						)}
 						{selected.kind === "task" && (
 							<span
 								className={cn(

@@ -422,8 +422,8 @@
 		"checking": "Outils CLI : vérification…",
 		"title": "Outils CLI",
 		"updateAll": "Tout mettre à jour ({{count}})",
-		"updateAllTooltip": "Mettre à jour {{names}}, l'un après l'autre",
-		"updatingAll": "Mise à jour {{current}}/{{total}}…"
+		"updateAllTooltip": "Mettre à jour {{names}} en même temps",
+		"updatingAll": "Mise à jour… {{done}}/{{total}}"
 	},
 	"rail": {
 		"label": "Espaces du menu"
