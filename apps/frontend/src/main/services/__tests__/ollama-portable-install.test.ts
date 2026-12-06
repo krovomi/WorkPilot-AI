@@ -38,10 +38,13 @@ vi.mock("electron", async () => {
 			request: (options: string | { method: string; url: string }) => {
 				const url = typeof options === "string" ? options : options.url;
 				if (url.startsWith(GITHUB)) world.downloads.push(url);
-				const req =
-					typeof options === "string"
-						? http.request(local(url))
-						: http.request(local(url), { method: options.method });
+				// A fresh connection each time: Node's pool could hand a request the
+				// socket an earlier test's server just closed (Electron's net retries
+				// such a socket; Node answers ECONNRESET, read as "no server").
+				const req = http.request(local(url), {
+					method: typeof options === "string" ? "GET" : options.method,
+					agent: false,
+				});
 				// Like Electron's net, send a written body with its length (Node's
 				// client would send a DELETE body unframed).
 				const chunks: Buffer[] = [];

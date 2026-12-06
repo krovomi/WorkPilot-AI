@@ -223,15 +223,21 @@ describe("watching the ledgers", () => {
 		mkdirSync(path.join(project, ".workpilot"), { recursive: true });
 		await handler(IPC_CHANNELS.COSTS_GET_BUDGET)({}, project);
 		await handler(IPC_CHANNELS.COSTS_GET_BUDGET)({}, project); // already watched
-		writeFileSync(path.join(project, ".workpilot", "cost_data.json"), "{}", "utf-8");
-		writeFileSync(path.join(project, ".workpilot", "cost_data.json"), '{"usages":[]}', "utf-8");
+		const ledger = path.join(project, ".workpilot", "cost_data.json");
+		writeFileSync(ledger, "{}", "utf-8");
+		writeFileSync(ledger, '{"usages":[]}', "utf-8");
+		// macOS (FSEvents) may not report a write made right after the watch
+		// starts: write the ledger again every second until a change is announced.
+		// Not on every poll: the handlers wait 400 ms of quiet before announcing.
+		let polls = 0;
 		await vi.waitFor(
 			() => {
 				const channels = world.sent.filter(([, value]) => value === project).map(([channel]) => channel);
+				if (++polls % 10 === 0) writeFileSync(ledger, `{"usages":[],"poll":${polls}}`, "utf-8");
 				expect(channels).toContain(IPC_CHANNELS.COSTS_DATA_UPDATED);
 				expect(channels).toContain(IPC_CHANNELS.DASHBOARD_SNAPSHOT_UPDATED);
 			},
-			{ timeout: 5000, interval: 100 },
+			{ timeout: 10_000, interval: 100 },
 		);
 	});
 
