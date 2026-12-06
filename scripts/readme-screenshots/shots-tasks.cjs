@@ -26,7 +26,13 @@ function liveChanges() {
 							...task,
 							subtasks: task.subtasks.map((s) =>
 								s.id === "s1"
-									? { ...s, files: ["src/checkout/machine.ts", "src/checkout/machine.test.ts"] }
+									? {
+											...s,
+											files: [
+												"src/checkout/machine.ts",
+												"src/checkout/machine.test.ts",
+											],
+										}
 									: s.id === "s2"
 										? {
 												...s,
@@ -83,17 +89,31 @@ function liveChanges() {
 			? { success: true, data: reads[0] }
 			: {
 					success: true,
-					data: { ...reads[0], taskId: id, exists: false, files: [], additions: 0, deletions: 0, lastChangedPath: null },
+					data: {
+						...reads[0],
+						taskId: id,
+						exists: false,
+						files: [],
+						additions: 0,
+						deletions: 0,
+						lastChangedPath: null,
+					},
 				};
 	o.onTaskChangesUpdated = (callback) => {
-		window.__DEMO_CHANGES_PUSH__ = (i) => callback({ ...reads[i], updatedAt: new Date().toISOString() });
+		window.__DEMO_CHANGES_PUSH__ = (i) =>
+			callback({ ...reads[i], updatedAt: new Date().toISOString() });
 		return () => {};
 	};
 	o.getWorktreeStatus = async (id) => ({
 		success: true,
 		data:
 			id === taskId
-				? { exists: true, worktreePath: worktree, branch: "workpilot/018-checkout", baseBranch: "develop" }
+				? {
+						exists: true,
+						worktreePath: worktree,
+						branch: "workpilot/018-checkout",
+						baseBranch: "develop",
+					}
 				: { exists: false },
 	});
 	const payment = [
@@ -154,7 +174,9 @@ function workingDocs() {
 		const result = await getTasks(projectId);
 		return {
 			...result,
-			data: result.data.map((task) => (task.id === taskId ? { ...task, specsPath: spec } : task)),
+			data: result.data.map((task) =>
+				task.id === taskId ? { ...task, specsPath: spec } : task,
+			),
 		};
 	};
 	const step = (id, description, status, files) => ({
@@ -169,40 +191,77 @@ function workingDocs() {
 			{
 				name: "Checkout flow",
 				subtasks: [
-					step("1.1", "Checkout state machine (address → payment → review)", "completed", ["src/checkout/machine.ts"]),
-					step("1.2", "Address autocomplete with inline validation", "completed", ["src/checkout/Address.tsx"]),
+					step(
+						"1.1",
+						"Checkout state machine (address → payment → review)",
+						"completed",
+						["src/checkout/machine.ts"],
+					),
+					step(
+						"1.2",
+						"Address autocomplete with inline validation",
+						"completed",
+						["src/checkout/Address.tsx"],
+					),
 				],
 			},
 			{
 				name: "Payment and confirmation",
 				subtasks: [
-					step("2.1", "Stripe Payment Element in the single step", "in_progress", ["src/checkout/Payment.tsx"]),
-					step("2.2", "Order review and confirmation", "pending", ["src/checkout/Review.tsx"]),
+					step(
+						"2.1",
+						"Stripe Payment Element in the single step",
+						"in_progress",
+						["src/checkout/Payment.tsx"],
+					),
+					step("2.2", "Order review and confirmation", "pending", [
+						"src/checkout/Review.tsx",
+					]),
 				],
 			},
 			{
 				name: "Validation",
-				subtasks: [step("3.1", "E2E tests of the whole checkout", "pending", ["e2e/checkout.spec.ts"])],
+				subtasks: [
+					step("3.1", "E2E tests of the whole checkout", "pending", [
+						"e2e/checkout.spec.ts",
+					]),
+				],
 			},
 		],
 	};
 	const docs = {
 		"requirements.json": JSON.stringify({
-			task_description: "Merge shipping, payment and review into a single step with inline validation.",
+			task_description:
+				"Merge shipping, payment and review into a single step with inline validation.",
 			workflow_type: "feature",
-			acceptance_criteria: ["One page from cart to confirmation", "Errors shown next to their field"],
+			acceptance_criteria: [
+				"One page from cart to confirmation",
+				"Errors shown next to their field",
+			],
 		}),
 		"spec.md":
 			"# One-page checkout\n\n## Goal\n\nShipping, payment and review on one page, validated as the customer types.\n\n## Out of scope\n\n- Saved cards\n- Guest accounts\n",
 		"implementation_plan.json": JSON.stringify(plan, null, 2),
-		"context.json": JSON.stringify({ files_to_modify: ["src/checkout/CheckoutPage.tsx"] }),
-		"complexity_assessment.json": JSON.stringify({ complexity: "standard", confidence: 0.82 }),
+		"context.json": JSON.stringify({
+			files_to_modify: ["src/checkout/CheckoutPage.tsx"],
+		}),
+		"complexity_assessment.json": JSON.stringify({
+			complexity: "standard",
+			confidence: 0.82,
+		}),
 		"qa_report.md": "# QA\n\nNot run yet.\n",
-		"agent-notes.md": "# Notes\n\nStripe test keys come from the environment.\n",
+		"agent-notes.md":
+			"# Notes\n\nStripe test keys come from the environment.\n",
 	};
 	const sub = {
-		"memory/session_1.json": JSON.stringify({ subtask: "1.1", outcome: "done" }),
-		"memory/session_2.json": JSON.stringify({ subtask: "1.2", outcome: "done" }),
+		"memory/session_1.json": JSON.stringify({
+			subtask: "1.1",
+			outcome: "done",
+		}),
+		"memory/session_2.json": JSON.stringify({
+			subtask: "1.2",
+			outcome: "done",
+		}),
 	};
 	const entry = (dir, name, isDirectory = false) => ({
 		name,
@@ -213,16 +272,26 @@ function workingDocs() {
 		if (dir === spec)
 			return {
 				success: true,
-				data: [...Object.keys(docs).map((n) => entry(spec, n)), entry(spec, "memory", true)],
+				data: [
+					...Object.keys(docs).map((n) => entry(spec, n)),
+					entry(spec, "memory", true),
+				],
 			};
 		if (dir === `${spec}/memory`)
-			return { success: true, data: ["session_1.json", "session_2.json"].map((n) => entry(dir, n)) };
+			return {
+				success: true,
+				data: ["session_1.json", "session_2.json"].map((n) => entry(dir, n)),
+			};
 		return { success: true, data: [] };
 	};
 	o.readFile = async (path) => {
-		const rel = path.startsWith(`${spec}/`) ? path.slice(spec.length + 1) : path;
+		const rel = path.startsWith(`${spec}/`)
+			? path.slice(spec.length + 1)
+			: path;
 		const text = docs[rel] ?? sub[rel];
-		return text === undefined ? { success: false, error: "not found" } : { success: true, data: text };
+		return text === undefined
+			? { success: false, error: "not found" }
+			: { success: true, data: text };
 	};
 }
 
