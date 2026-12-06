@@ -109,6 +109,19 @@ tant que le panneau est ouvert. Une tâche créée ou dupliquée depuis le table
 porte son `specsPath` dès sa création, comme une tâche chargée du disque ; une
 carte du serveur peut ne pas en avoir.
 
+Le reste du panneau mène à Changements par une seule porte,
+`task-changes/changes-focus.ts` : `openChanges({ subtaskId?, path? })` bascule
+d'onglet et pose une demande numérotée (`seq`) que l'onglet applique une fois.
+Une sous-tâche filtre l'arbre sur les fichiers qu'elle a écrits, par dossier,
+avec une pastille qui efface le filtre ; un fichier s'ouvre dès qu'une lecture
+le liste et coupe « Suivre l'agent ». Y mènent : la carte « En ce moment »
+(nombre de fichiers, lignes, dernier fichier écrit qui s'ouvre au clic), un clic
+sur une sous-tâche ou sur l'un de ses fichiers dans Sous-tâches (l'ancien
+visualiseur de fichiers par sous-tâche est retiré) et le bouton « Changements »
+de la carte de revue, à côté de « Voir » qui garde la boîte de diff éditable.
+L'onglet Graphe des modifications a disparu : le graphe est une vue de
+Changements.
+
 L'onglet **Sous-tâches** (`TaskSubtasks.tsx`) place sous chaque sous-tâche
 bloquée ou échouée ce qu'elle attend de la personne (`BlockedSubtaskHelp.tsx`) :
 la raison (`blocked_reason`, ou `_blocked_reason` d'un ancien prompt), un conseil
@@ -254,9 +267,8 @@ champ — sans empêcher d'effacer la liste entière.
 La liste des fichiers d'un diff répond à « quoi ? » et jamais à « pourquoi
 ensemble ? ». Une propriété ajoutée à une entité du Domain, reprise par un DTO
 de l'Application, exposée par un contrôleur et vérifiée par un test est un
-*chemin*, et il se lit dans le diff lui-même. L'onglet **Graphe des
-modifications** du panneau de tâche (`TaskChangeGraph`, entre Sous-tâches et
-Logs) le dessine, et le raconte :
+*chemin*, et il se lit dans le diff lui-même. La vue **Graphe** de l'onglet
+Changements (`TaskChangeGraph`) le dessine, et le raconte :
 
 > J'ai modifié la classe UserProfile dans la couche Domain et j'y ai ajouté la
 > propriété BirthDate.
