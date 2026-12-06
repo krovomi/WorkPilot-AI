@@ -1,0 +1,123 @@
+---
+feature: Fourchettes de temps des tâches (agents, mix, sans IA)
+summary: >-
+  Chaque carte estimée reçoit trois fourchettes (20e–80e centile) : agents seuls, une personne
+  aidée de l'IA, une personne sans IA, avec leur source et leur fiabilité. Moteur pur, sans
+  modèle, calibré sur le temps mesuré des agents du projet ; les points restent l'unité du sprint.
+---
+
+# Fourchettes de temps des tâches
+
+Demandé le 6 décembre 2026 : « une fourchette réaliste du temps estimé sur la tâche (Full IA, homme
+sans IA, et un mix des 2), pour avoir une idée du temps passé ». Solution choisie : la **règle des
+temps** (maquette https://claude.ai/artifact/8UChreKeF54K2mzxHrg3UY), découpée en cinq lots.
+Ce fichier décrit le moteur (lot 1) et le contrat que les lots suivants lisent.
+
+## La règle qui change
+
+Jusqu'ici le produit n'estimait aucune durée (règle 13 d'`AGENTS.md`, « Aucune estimation de
+durée »). Elle devient « **Durée estimée : en fourchette sourcée** » :
+
+- Toujours une fourchette (20e–80e centile, avec sa médiane), jamais un chiffre seul ;
+- toujours sa source (mesuré, Jira, déclaré, barème, facteur, valeurs de départ) et sa fiabilité ;
+- les **points restent l'unité du sprint** : vélocité, capacité et « Proposer le sprint » ne
+  changent pas, les durées sont dérivées des points et de l'historique, affichées à côté ;
+- un agent n'annonce toujours pas de durée dans ses propres messages ;
+- Smart Estimation continue de retirer son chiffre de durée unique avant l'écran
+  (`smart_estimation_runner.py`) : ce chiffre générique n'a ni fourchette ni historique du projet.
+
+## Les trois scénarios et leurs sources
+
+Chaque scénario prend la meilleure source disponible et descend d'un cran quand elle manque ;
+la fourchette s'élargit et la fiabilité baisse d'autant.
+
+| Scénario | Sources, de la meilleure à la plus simple | Fiabilité |
+|---|---|---|
+| `agents` : les agents seuls | `measured` : temps de travail des agents des tâches finies de la même catégorie (au moins 5) ; `measured_project` : toutes catégories ; `defaults` | `high` si ≥ 10 tâches et haut / bas ≤ 3, sinon `medium` ; `low` pour les valeurs de départ |
+| `manual` : une personne sans IA | `jira` : temps passé des tickets Jira importés (`jiraTimeSpentSeconds`, lot 4) ; `scale` : le barème de l'équipe ; `defaults` | `jira` comme ci-dessus ; `scale` `medium` ; `defaults` `low` |
+| `mix` : une personne aidée de l'IA | `declared` : temps déclarés sur les tâches faites avec l'IA (`declaredTime`, lot 4) ; `factor` : la fourchette `manual` × le facteur d'aide | `declared` comme ci-dessus ; `factor` `low` |
+
+À la fourchette des agents s'ajoute, à part, la relecture de la PR par une personne
+(`reviewMinutes`, 10–30 min par défaut).
+
+Le temps des agents est **mesuré** : `taskRunDurations(statusHistory).agentMs`
+(`shared/utils/task-run-duration.ts`), le temps passé en cours ou en revue IA, sur une carte
+finie (`isTaskEffectivelyComplete`). Une carte sans points (ni Smart Estimation ni story points
+Jira) n'a pas de fourchette et ne sert pas d'exemple.
+
+Le facteur d'aide par défaut (0,5–1,0) est large exprès : un essai contrôlé a mesuré une tâche
+isolée faite 55,8 % plus vite avec Copilot (Peng et al., 2023, arXiv 2302.06590), un autre des
+développeurs expérimentés 19 % plus lents dans leur propre dépôt (METR, juillet 2025). Chaque
+équipe le règle, et les temps déclarés le remplacent dès qu'il y en a assez.
+
+## Le modèle
+
+Le même que la calibration de Smart Estimation (`estimation_calibration/model.py`), pour les
+mêmes raisons : quelques dizaines de tâches par dépôt, pas de régression.
+
+1. Chaque exemple devient un **ratio** : ses minutes sur la médiane de référence à ses points.
+   La référence est une table par points (1, 2, 3, 5, 8, 13), interpolée sur une échelle
+   log-log entre deux points et prolongée au-delà de 13 (story points Jira, bornés à 100).
+   Agents : les valeurs de départ ; `manual` et `mix` : le barème de l'équipe (ou celui de départ).
+2. Les ratios hors des barrières de Tukey (1,5 × IQR, plancher d'écart à 10 % de la médiane) sont
+   écartés : une tâche qui a tourné toute une nuit ne déplace rien.
+3. Avec au moins 5 ratios, la fourchette est le 20e–80e centile des ratios et la médiane leur
+   médiane, appliqués à la référence de la carte ; sinon, la source suivante.
+
+Les valeurs de départ (`shared/time-ranges/defaults.json`) : agents 5–20 min pour 1 point à
+50–200 min pour 13 ; une personne sans IA 1–2 h pour 1 point à 21–42 h pour 13 ; journée de 7 h.
+
+**Un total** (un sprint) n'additionne pas les bornes : chaque fourchette est lue comme une loi
+log-normale (σ tiré de la largeur 20e–80e) et la somme suit l'approximation de Fenton–Wilkinson.
+Les écarts se compensent en partie : la somme des bornes basses serait un meilleur cas qui
+n'arrive jamais.
+
+**La fiabilité vérifiée** : `rangeHitRate` refait l'estimation de chacune des 30 dernières tâches
+finies sans elle (comme avant qu'elle tourne) et compte celles dont le temps réel tombe dans la
+fourchette. Une fourchette 20e–80e bien calibrée en contient environ 60 %.
+
+## Où vit le code
+
+```
+apps/frontend/src/shared/types/time-ranges.ts     contrat : scénarios, sources, réglages, déclarations
+apps/frontend/src/shared/utils/time-ranges.ts     le moteur (bureau, et client du mode serveur)
+apps/frontend/src/shared/time-ranges/defaults.json valeurs de départ, lues par les deux moteurs
+apps/frontend/src/shared/time-ranges/cases.json    cas dorés : les deux moteurs doivent les rendre
+apps/backend/estimation_calibration/time_ranges.py le jumeau Python (instantané serveur, mobile)
+```
+
+| Fonction (TS / Python) | Rôle |
+|---|---|
+| `resolveTimeSettings` / `resolve_settings` | réglages du projet, valeurs illisibles remplacées par le défaut |
+| `buildTimeHistory` | exemples d'un tableau : agents mesurés, Jira, déclarés |
+| `estimateTime` / `estimate`, `estimateTaskTime` | les trois fourchettes d'une carte |
+| `sumTimeRanges` / `sum_ranges`, `timeTotals` | total probabiliste d'un ensemble de cartes |
+| `timeGain` | le temps gagné : médiane sans IA moins le temps réel des agents (ou leur médiane) |
+| `rangeVerdict`, `rangeHitRate` | réel contre fourchette ; taux de réussite sur les tâches récentes |
+| `workDurationParts` | arrondi de lecture : 5 min, ½ h, ½ journée |
+
+Les réglages vivent dans les réglages du projet (`ProjectSettings.timeEstimates`) :
+`enabled`, `manualScale` (heures bas / haut par points), `mixFactor`, `reviewMinutes`,
+`hoursPerDay`, `declareTime`. Tous facultatifs.
+
+## RGPD
+
+On estime des **tâches**, pas des personnes.
+
+- Seul le temps des **agents** est mesuré (temps machine, déjà dans l'historique des statuts).
+- Aucun temps humain n'est mesuré automatiquement : ni activité, ni terminal, ni durée en revue.
+- Aucune fourchette, aucun total, aucun classement **par membre**.
+- Le temps déclaré (`declaredTime`) est facultatif, éteint par défaut (`declareTime`), enregistré
+  sur la carte **sans auteur**, en tranches (`lt30m` … `gt5d`), jamais en minutes ; il ne sert
+  qu'agrégé, à partir de 5 tâches. En mode serveur, un admin l'active pour l'organisation, avec
+  une note aux membres, et il entre au registre `docs/server-usage-data.md` (lot 4).
+
+## Les lots
+
+| Lot | Contenu |
+|---|---|
+| 1 | ce moteur, son jumeau Python, la règle 13 réécrite |
+| 2 | la règle sur la carte (trois traits sur une échelle log de 5 min à 3 semaines, temps réel, agents au travail), l'aperçu au survol, la carte « Temps estimé » du détail, liste et frise |
+| 3 | la planification du sprint (bouton Points / Temps, totaux, temps gagné), « Estimé contre réel » et « Temps gagné » dans les Rapports |
+| 4 | les sources humaines : temps passé Jira à l'import, « Affiner avec l'IA » (tous providers), déclaration facultative, réglages |
+| 5 | mode serveur (instantané), carte mobile, README EN/FR, FEATURES, wiki, captures |

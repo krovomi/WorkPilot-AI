@@ -1,0 +1,955 @@
+{
+	"version": 1,
+	"about": "Golden cases of the time-range engine: the TypeScript engine (shared/utils/time-ranges.ts) and its Python twin (estimation_calibration/time_ranges.py) must both give these answers. Regenerate only on purpose.",
+	"cases": [
+		{
+			"name": "no history, 5 points",
+			"kind": "estimate",
+			"points": 5,
+			"category": "feature",
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": {
+				"points": 5,
+				"agents": {
+					"range": {
+						"low": 19.999999999999996,
+						"median": 38.729833462074154,
+						"high": 74.99999999999997
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 180.0,
+						"median": 360.00000000000006,
+						"high": 720.0
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 360.0,
+						"median": 509.11688245431424,
+						"high": 720.0
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low"
+				}
+			}
+		},
+		{
+			"name": "interpolated 4 points",
+			"kind": "estimate",
+			"points": 4,
+			"category": null,
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": {
+				"points": 4,
+				"agents": {
+					"range": {
+						"low": 15.999999999999998,
+						"median": 30.98386676965933,
+						"high": 59.999999999999986
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 132.9761672823887,
+						"median": 265.9523345647774,
+						"high": 531.9046691295548
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 265.9523345647774,
+						"median": 376.11339848629507,
+						"high": 531.9046691295548
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low"
+				}
+			}
+		},
+		{
+			"name": "past Jira's 13: 21 points",
+			"kind": "estimate",
+			"points": 21,
+			"category": null,
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": {
+				"points": 21,
+				"agents": {
+					"range": {
+						"low": 82.81460333589351,
+						"median": 165.62920667178696,
+						"high": 331.2584133435738
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 1094.9839592410513,
+						"median": 2189.9679184821025,
+						"high": 4379.935836964206
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 2189.9679184821025,
+						"median": 3097.082331479366,
+						"high": 4379.935836964206
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low"
+				}
+			}
+		},
+		{
+			"name": "agents measured in the category",
+			"kind": "estimate",
+			"points": 5,
+			"category": "feature",
+			"history": {
+				"agents": [
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 22
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 41
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 35
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 14
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 70
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 30
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 52
+					},
+					{
+						"points": 1,
+						"category": "feature",
+						"minutes": 9
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 18
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 600
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 12
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 95
+					},
+					{
+						"points": 2,
+						"category": "bug_fix",
+						"minutes": 11
+					},
+					{
+						"points": 1,
+						"category": "bug_fix",
+						"minutes": 6
+					},
+					{
+						"points": 3,
+						"category": "bug_fix",
+						"minutes": 25
+					}
+				],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": {
+				"points": 5,
+				"agents": {
+					"range": {
+						"low": 34.85685011586674,
+						"median": 36.66666666666666,
+						"high": 49.99999999999998
+					},
+					"source": "measured",
+					"samples": 11,
+					"reliability": "high",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 180.0,
+						"median": 360.00000000000006,
+						"high": 720.0
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 360.0,
+						"median": 509.11688245431424,
+						"high": 720.0
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low"
+				}
+			}
+		},
+		{
+			"name": "agents measured on the project",
+			"kind": "estimate",
+			"points": 3,
+			"category": "bug_fix",
+			"history": {
+				"agents": [
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 22
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 41
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 35
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 14
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 70
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 30
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 52
+					},
+					{
+						"points": 1,
+						"category": "feature",
+						"minutes": 9
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 18
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 600
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 12
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 95
+					},
+					{
+						"points": 2,
+						"category": "bug_fix",
+						"minutes": 11
+					},
+					{
+						"points": 1,
+						"category": "bug_fix",
+						"minutes": 6
+					},
+					{
+						"points": 3,
+						"category": "bug_fix",
+						"minutes": 25
+					}
+				],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": {
+				"points": 3,
+				"agents": {
+					"range": {
+						"low": 18.0,
+						"median": 21.500000000000004,
+						"high": 28.266530054071147
+					},
+					"source": "measured_project",
+					"samples": 14,
+					"reliability": "high",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 90.00000000000001,
+						"median": 180.00000000000003,
+						"high": 360.0
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 180.00000000000003,
+						"median": 254.55844122715712,
+						"high": 360.0
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low"
+				}
+			}
+		},
+		{
+			"name": "team scale, own factor and review",
+			"kind": "estimate",
+			"points": 3,
+			"category": "feature",
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {
+				"manualScale": {
+					"3": [
+						4,
+						8
+					],
+					"5": [
+						7,
+						16
+					]
+				},
+				"mixFactor": [
+					0.6,
+					0.9
+				],
+				"reviewMinutes": [
+					20,
+					45
+				],
+				"hoursPerDay": 8
+			},
+			"expected": {
+				"points": 3,
+				"agents": {
+					"range": {
+						"low": 12.0,
+						"median": 23.2379000772445,
+						"high": 44.99999999999999
+					},
+					"source": "defaults",
+					"samples": 0,
+					"reliability": "low",
+					"review": {
+						"low": 20.0,
+						"median": 30.0,
+						"high": 45.0
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 144.0,
+						"median": 249.4153162899183,
+						"high": 431.9999999999999
+					},
+					"source": "factor",
+					"samples": 0,
+					"reliability": "low"
+				},
+				"manual": {
+					"range": {
+						"low": 240.0,
+						"median": 339.41125496954277,
+						"high": 479.9999999999999
+					},
+					"source": "scale",
+					"samples": 0,
+					"reliability": "medium"
+				}
+			}
+		},
+		{
+			"name": "manual from Jira, mix declared",
+			"kind": "estimate",
+			"points": 5,
+			"category": "feature",
+			"history": {
+				"agents": [
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 22
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 41
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 35
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 14
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 70
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 30
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 52
+					},
+					{
+						"points": 1,
+						"category": "feature",
+						"minutes": 9
+					},
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 18
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 600
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 12
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 95
+					},
+					{
+						"points": 2,
+						"category": "bug_fix",
+						"minutes": 11
+					},
+					{
+						"points": 1,
+						"category": "bug_fix",
+						"minutes": 6
+					},
+					{
+						"points": 3,
+						"category": "bug_fix",
+						"minutes": 25
+					}
+				],
+				"manual": [
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 300
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 540
+					},
+					{
+						"points": 2,
+						"category": "bug_fix",
+						"minutes": 200
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 1100
+					},
+					{
+						"points": 1,
+						"category": "feature",
+						"minutes": 75
+					},
+					{
+						"points": 5,
+						"category": "bug_fix",
+						"minutes": 420
+					}
+				],
+				"mix": [
+					{
+						"points": 3,
+						"category": "feature",
+						"minutes": 130
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 250
+					},
+					{
+						"points": 2,
+						"category": "feature",
+						"minutes": 70
+					},
+					{
+						"points": 8,
+						"category": "feature",
+						"minutes": 600
+					},
+					{
+						"points": 1,
+						"category": "bug_fix",
+						"minutes": 40
+					},
+					{
+						"points": 3,
+						"category": "bug_fix",
+						"minutes": 150
+					},
+					{
+						"points": 5,
+						"category": "feature",
+						"minutes": 300
+					}
+				]
+			},
+			"settings": {},
+			"expected": {
+				"points": 5,
+				"agents": {
+					"range": {
+						"low": 34.85685011586674,
+						"median": 36.66666666666666,
+						"high": 49.99999999999998
+					},
+					"source": "measured",
+					"samples": 11,
+					"reliability": "high",
+					"review": {
+						"low": 10,
+						"median": 17.320508075688775,
+						"high": 30
+					}
+				},
+				"mix": {
+					"range": {
+						"low": 242.0,
+						"median": 260.0,
+						"high": 300.0
+					},
+					"source": "declared",
+					"samples": 5,
+					"reliability": "medium"
+				},
+				"manual": {
+					"range": {
+						"low": 449.99999999999994,
+						"median": 545.0,
+						"high": 600.0
+					},
+					"source": "jira",
+					"samples": 6,
+					"reliability": "medium"
+				}
+			}
+		},
+		{
+			"name": "turned off",
+			"kind": "estimate",
+			"points": 5,
+			"category": "feature",
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {
+				"enabled": false
+			},
+			"expected": null
+		},
+		{
+			"name": "no points",
+			"kind": "estimate",
+			"points": 0,
+			"category": "feature",
+			"history": {
+				"agents": [],
+				"manual": [],
+				"mix": []
+			},
+			"settings": {},
+			"expected": null
+		},
+		{
+			"name": "reversed and out of range pairs",
+			"kind": "settings",
+			"settings": {
+				"mixFactor": [
+					9,
+					0.01
+				],
+				"reviewMinutes": [
+					600,
+					5
+				],
+				"hoursPerDay": 40,
+				"manualScale": {
+					"1": [
+						3,
+						1
+					],
+					"2": "x",
+					"8": [
+						0,
+						5
+					]
+				}
+			},
+			"expected": {
+				"enabled": true,
+				"manualScale": [
+					[
+						1.0,
+						3.0
+					],
+					[
+						2,
+						4
+					],
+					[
+						3,
+						6
+					],
+					[
+						6,
+						12
+					],
+					[
+						12,
+						24
+					],
+					[
+						21,
+						42
+					]
+				],
+				"customScale": true,
+				"mixFactor": [
+					0.1,
+					3
+				],
+				"reviewMinutes": [
+					5.0,
+					480
+				],
+				"hoursPerDay": 24.0,
+				"declareTime": false
+			}
+		},
+		{
+			"name": "garbage",
+			"kind": "settings",
+			"settings": "nope",
+			"expected": {
+				"enabled": true,
+				"manualScale": [
+					[
+						1,
+						2
+					],
+					[
+						2,
+						4
+					],
+					[
+						3,
+						6
+					],
+					[
+						6,
+						12
+					],
+					[
+						12,
+						24
+					],
+					[
+						21,
+						42
+					]
+				],
+				"customScale": false,
+				"mixFactor": [
+					0.5,
+					1.0
+				],
+				"reviewMinutes": [
+					10,
+					30
+				],
+				"hoursPerDay": 7,
+				"declareTime": false
+			}
+		},
+		{
+			"name": "declare on",
+			"kind": "settings",
+			"settings": {
+				"declareTime": true,
+				"enabled": true
+			},
+			"expected": {
+				"enabled": true,
+				"manualScale": [
+					[
+						1,
+						2
+					],
+					[
+						2,
+						4
+					],
+					[
+						3,
+						6
+					],
+					[
+						6,
+						12
+					],
+					[
+						12,
+						24
+					],
+					[
+						21,
+						42
+					]
+				],
+				"customScale": false,
+				"mixFactor": [
+					0.5,
+					1.0
+				],
+				"reviewMinutes": [
+					10,
+					30
+				],
+				"hoursPerDay": 7,
+				"declareTime": true
+			}
+		},
+		{
+			"name": "sum of three ranges",
+			"kind": "sum",
+			"ranges": [
+				{
+					"low": 20,
+					"median": 35,
+					"high": 60
+				},
+				{
+					"low": 180,
+					"median": 300,
+					"high": 540
+				},
+				{
+					"low": 5,
+					"median": 10,
+					"high": 20
+				},
+				{
+					"low": 0,
+					"median": 0,
+					"high": 0
+				}
+			],
+			"expected": {
+				"low": 221.33735115717036,
+				"median": 361.5606209390162,
+				"high": 590.6191699248227
+			}
+		},
+		{
+			"name": "sum of nothing",
+			"kind": "sum",
+			"ranges": [],
+			"expected": {
+				"low": 0.0,
+				"median": 0.0,
+				"high": 0.0
+			}
+		},
+		{
+			"name": "bracket lt30m",
+			"kind": "bracket",
+			"bracket": "lt30m",
+			"hoursPerDay": 7,
+			"expected": 17.320508075688775
+		},
+		{
+			"name": "bracket 30m-1h",
+			"kind": "bracket",
+			"bracket": "30m-1h",
+			"hoursPerDay": 7,
+			"expected": 42.42640687119285
+		},
+		{
+			"name": "bracket 1-2h",
+			"kind": "bracket",
+			"bracket": "1-2h",
+			"hoursPerDay": 7,
+			"expected": 84.8528137423857
+		},
+		{
+			"name": "bracket 2-4h",
+			"kind": "bracket",
+			"bracket": "2-4h",
+			"hoursPerDay": 7,
+			"expected": 169.7056274847714
+		},
+		{
+			"name": "bracket 4h-1d",
+			"kind": "bracket",
+			"bracket": "4h-1d",
+			"hoursPerDay": 7,
+			"expected": 317.49015732775086
+		},
+		{
+			"name": "bracket 1-2d",
+			"kind": "bracket",
+			"bracket": "1-2d",
+			"hoursPerDay": 7,
+			"expected": 593.9696961966999
+		},
+		{
+			"name": "bracket 2-5d",
+			"kind": "bracket",
+			"bracket": "2-5d",
+			"hoursPerDay": 7,
+			"expected": 1328.1566172707194
+		},
+		{
+			"name": "bracket gt5d",
+			"kind": "bracket",
+			"bracket": "gt5d",
+			"hoursPerDay": 7,
+			"expected": 2969.8484809834995
+		}
+	]
+}

@@ -20,7 +20,7 @@ Avec [`docs/rules/`](docs/rules/), cette liste fait foi ; un index qui la contre
 10. **Plateforme** : jamais `process.platform` / `sys.platform` en direct, passer par `platform/` (CI Windows, macOS, Linux).
 11. **PR vers `develop`**, jamais `main`. Outils épinglés : ruff `0.15.7`, Biome `2.5.11`. → [workflow](docs/rules/workflow.md)
 12. **Ne jamais affaiblir un contrôle pour obtenir du vert** : pas de test sauté, pas de `--no-verify`, pas d'allowlist élargie en silence.
-13. **iOS ne se construit que sur macOS** : le signaler, ne jamais réessayer. **Aucune estimation de durée.**
+13. **iOS ne se construit que sur macOS** : le signaler, ne jamais réessayer. **Durée estimée : en fourchette sourcée.**
 
 Une vulnérabilité se signale par [`docs/SECURITY.md`](docs/SECURITY.md), jamais en public.
 
