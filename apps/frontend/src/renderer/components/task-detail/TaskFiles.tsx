@@ -1,6 +1,5 @@
 import {
 	AlertCircle,
-	ChevronRight,
 	ClipboardCheck,
 	ExternalLink,
 	FileArchive,
@@ -23,12 +22,6 @@ import { useSettingsStore } from "../../stores/settings-store";
 import { Button } from "../ui/button";
 import { ScrollArea } from "../ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import {
-	resolveTaskFiles,
-	type TaskFileEntry,
-	type TaskFileStatus,
-	type TaskFilesResult,
-} from "./task-files-model";
 import { WorkingDocView, type WorkingDocMode, hasReadableView } from "./WorkingDocView";
 import {
 	groupWorkingDocs,
@@ -41,8 +34,6 @@ import {
 
 interface TaskFilesProps {
 	task: Task;
-	/** The task's project, to read files the task changed once merged. */
-	projectPath?: string;
 }
 
 // The spec folder is walked this deep, and at most this many files are listed:
@@ -50,24 +41,19 @@ interface TaskFilesProps {
 const MAX_SPEC_DEPTH = 3;
 const MAX_SPEC_FILES = 400;
 
-/** One entry of the list: a file the task changed, or a working document. */
-type Selection =
-	| { kind: "task"; entry: TaskFileEntry }
-	| { kind: "spec"; doc: WorkingDoc };
+/** One entry of the list: a working document. (The files the task changed
+ * are in the « Changements » tab, task-changes/TaskChanges.tsx.) */
+type Selection = { kind: "spec"; doc: WorkingDoc };
 
 /** Why a working document's text is not shown. */
 type ContentNotice = "binary" | "tooLarge";
 
 function selectionKey(selection: Selection): string {
-	return selection.kind === "task"
-		? `task:${selection.entry.path}`
-		: `spec:${selection.doc.path}`;
+	return `spec:${selection.doc.path}`;
 }
 
 function selectionName(selection: Selection): string {
-	return selection.kind === "task"
-		? selection.entry.path
-		: selection.doc.relPath;
+	return selection.doc.relPath;
 }
 
 const DOC_ICONS: Record<WorkingDocIcon, typeof FileText> = {
@@ -91,37 +77,12 @@ function getFileIcon(filename: string) {
 	return <FileText className="h-4 w-4 shrink-0 text-blue-500" />;
 }
 
-const STATUS_STYLE: Record<TaskFileStatus, string> = {
-	added: "text-success",
-	modified: "text-warning",
-	deleted: "text-destructive",
-	renamed: "text-sky-500",
-	unknown: "text-muted-foreground",
-};
-
-const STATUS_LETTER: Record<TaskFileStatus, string> = {
-	added: "A",
-	modified: "M",
-	deleted: "D",
-	renamed: "R",
-	unknown: "•",
-};
-
-const EMPTY_TASK_FILES: TaskFilesResult = {
-	files: [],
-	root: null,
-	source: "none",
-	error: null,
-};
-
-export function TaskFiles({ task, projectPath }: TaskFilesProps) {
+export function TaskFiles({ task }: TaskFilesProps) {
 	const { t } = useTranslation(["tasks"]);
 	const { settings } = useSettingsStore(
 		useShallow((s) => ({ settings: s.settings })),
 	);
 
-	// Files the task created / modified / deleted
-	const [taskFiles, setTaskFiles] = useState<TaskFilesResult>(EMPTY_TASK_FILES);
 	// Files of the spec folder (request, spec, plan, notes of any provider)
 	const [specFiles, setSpecFiles] = useState<WorkingDocFile[]>([]);
 	const [isLoadingFiles, setIsLoadingFiles] = useState(true);
@@ -133,8 +94,6 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	// newer pick is dropped.
 	const pickRef = useRef<Selection | null>(null);
 	const [fileContent, setFileContent] = useState<string | null>(null);
-	/** True when the content shown is the file's diff, not its text. */
-	const [contentIsPatch, setContentIsPatch] = useState(false);
 	const [isLoadingContent, setIsLoadingContent] = useState(false);
 	const [contentError, setContentError] = useState<string | null>(null);
 	const [contentNotice, setContentNotice] = useState<ContentNotice | null>(
@@ -142,50 +101,6 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	);
 	/** Readable or raw, kept from one document to the next. */
 	const [docMode, setDocMode] = useState<WorkingDocMode>("readable");
-
-	// The subtasks' recorded files, by value: the task object is replaced on
-	// every progress event, which must not reload the list each time.
-	const subtaskFilesKey = JSON.stringify(
-		(task.subtasks ?? []).map((s) => s.files ?? []),
-	);
-	const subtaskFiles = useMemo(
-		() =>
-			(JSON.parse(subtaskFilesKey) as string[][]).map((files) => ({ files })),
-		[subtaskFilesKey],
-	);
-
-	const loadTaskFiles = useCallback(async (): Promise<TaskFilesResult> => {
-		const api = window.electronAPI;
-		let worktreePath: string | null = null;
-		try {
-			const status = await api.getWorktreeStatus(task.id);
-			if (status.success && status.data?.exists) {
-				worktreePath = status.data.worktreePath ?? null;
-			}
-		} catch {
-			// No status: the diff below says whether the task has changes.
-		}
-		let diff: Parameters<typeof resolveTaskFiles>[0]["diff"];
-		try {
-			const result = await api.getWorktreeDiff(task.id);
-			diff = {
-				success: result.success,
-				files: result.data?.files,
-				error: result.error,
-			};
-		} catch (err) {
-			diff = {
-				success: false,
-				error: err instanceof Error ? err.message : String(err),
-			};
-		}
-		return resolveTaskFiles({
-			diff,
-			worktreePath,
-			projectPath: projectPath ?? null,
-			subtasks: subtaskFiles,
-		});
-	}, [task.id, subtaskFiles, projectPath]);
 
 	const loadSpecFiles = useCallback(async (): Promise<WorkingDocFile[]> => {
 		// A server card may have no spec folder on this machine.
@@ -223,34 +138,25 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	const loadFiles = useCallback(async () => {
 		setIsLoadingFiles(true);
 		setSpecError(false);
-		// loadTaskFiles catches its own failures and reports them in its result.
-		const [taskResult, specResult] = await Promise.all([
-			loadTaskFiles(),
-			loadSpecFiles().then(
-				(files) => ({ files, failed: false }),
-				() => ({ files: [] as WorkingDocFile[], failed: true }),
-			),
-		]);
-		setTaskFiles(taskResult);
+		const specResult = await loadSpecFiles().then(
+			(files) => ({ files, failed: false }),
+			() => ({ files: [] as WorkingDocFile[], failed: true }),
+		);
 		setSpecFiles(specResult.files);
 		setSpecError(specResult.failed);
 		setIsLoadingFiles(false);
-	}, [loadTaskFiles, loadSpecFiles]);
+	}, [loadSpecFiles]);
 
 	// The working documents, by group (request, approach, other)
 	const docGroups = useMemo(() => groupWorkingDocs(specFiles), [specFiles]);
 
-	// Every entry of the list, in display order (task files, then documents)
+	// Every entry of the list, in display order
 	const entries = useMemo<Selection[]>(
-		() => [
-			...taskFiles.files.map(
-				(entry): Selection => ({ kind: "task", entry }),
-			),
-			...docGroups.flatMap(({ docs }) =>
+		() =>
+			docGroups.flatMap(({ docs }) =>
 				docs.map((doc): Selection => ({ kind: "spec", doc })),
 			),
-		],
-		[taskFiles.files, docGroups],
+		[docGroups],
 	);
 
 	// Load the selected file's content
@@ -262,56 +168,27 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 			setIsLoadingContent(true);
 			setContentError(null);
 			setFileContent(null);
-			setContentIsPatch(false);
 			setContentNotice(null);
 
 			try {
-				if (selection.kind === "spec") {
-					if (selection.doc.binary) {
-						setContentNotice("binary");
-						return;
-					}
-					const result = await window.electronAPI.readFile(
-						selection.doc.path,
-					);
-					if (!current()) return;
-					if (!result.success || result.data === undefined) {
-						if (result.error && isTooLargeError(result.error)) {
-							setContentNotice("tooLarge");
-							return;
-						}
-						throw new Error(result.error || t("tasks:files.readFailed"));
-					}
-					if (looksBinary(result.data)) {
-						setContentNotice("binary");
-						return;
-					}
-					setFileContent(result.data);
+				if (selection.doc.binary) {
+					setContentNotice("binary");
 					return;
 				}
-
-				const { entry } = selection;
-				let readError: string | undefined;
-				if (entry.status !== "deleted" && taskFiles.root) {
-					const result = await window.electronAPI.worktreeReadFile(
-						taskFiles.root,
-						entry.path,
-					);
-					if (!current()) return;
-					if (result.success && result.data !== undefined) {
-						setFileContent(result.data);
+				const result = await window.electronAPI.readFile(selection.doc.path);
+				if (!current()) return;
+				if (!result.success || result.data === undefined) {
+					if (result.error && isTooLargeError(result.error)) {
+						setContentNotice("tooLarge");
 						return;
 					}
-					readError = result.error;
+					throw new Error(result.error || t("tasks:files.readFailed"));
 				}
-				// A deleted file, a binary, a server-mode task: the diff is what
-				// can be shown.
-				if (entry.patch) {
-					setFileContent(entry.patch);
-					setContentIsPatch(true);
+				if (looksBinary(result.data)) {
+					setContentNotice("binary");
 					return;
 				}
-				throw new Error(readError || t("tasks:files.readFailed"));
+				setFileContent(result.data);
 			} catch (err) {
 				if (!current()) return;
 				setContentError(err instanceof Error ? err.message : String(err));
@@ -319,7 +196,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 				if (current()) setIsLoadingContent(false);
 			}
 		},
-		[taskFiles.root, t],
+		[t],
 	);
 
 	// Load files on mount and when the task's paths change
@@ -327,7 +204,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		void loadFiles();
 	}, [loadFiles]);
 
-	// Auto-select the first file (a file the task created, else spec.md)
+	// Auto-select the first document (the request, else spec.md)
 	useEffect(() => {
 		if (entries.length > 0 && selected === null) {
 			void loadContent(entries[0]);
@@ -336,23 +213,11 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 
 	const selectedKey = selected ? selectionKey(selected) : null;
 
-	// The shown diff's lines, keyed by position (a patch is static text).
-	const patchLines = useMemo(() => {
-		if (!contentIsPatch || fileContent === null) return [];
-		const lines: { key: string; line: string }[] = [];
-		for (const line of fileContent.split("\n")) {
-			lines.push({ key: `l${lines.length}`, line });
-		}
-		return lines;
-	}, [contentIsPatch, fileContent]);
-
 	// Open the selected file's folder in the IDE
 	// The button only shows with an IDE set and a file picked.
 	const handleOpenInIDE = useCallback(async () => {
-		const pick = selected as Selection;
-		// A spec file is listed only when the task has a spec folder.
-		const target = pick.kind === "task" ? taskFiles.root : task.specsPath;
-		if (!target) return;
+		// A document is listed only when the task has a spec folder.
+		const target = task.specsPath as string;
 		try {
 			await window.electronAPI.worktreeOpenInIDE(
 				target,
@@ -361,7 +226,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		} catch (err) {
 			console.error("Failed to open in IDE:", err);
 		}
-	}, [settings.preferredIDE, selected, taskFiles.root, task.specsPath]);
+	}, [settings.preferredIDE, task.specsPath]);
 
 	// Keyboard navigation for the file list
 	const handleKeyDown = useCallback(
@@ -438,61 +303,6 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		);
 	};
 
-	// A file the task created or changed (this section moves to the
-	// « Changements » tab next).
-	const renderEntry = (entry: TaskFileEntry) => {
-		const selection: Selection = { kind: "task", entry };
-		const key = selectionKey(selection);
-		const isSelected = key === selectedKey;
-		const name = entry.path.split("/").pop() as string;
-		const folder = entry.path.includes("/")
-			? entry.path.slice(0, entry.path.lastIndexOf("/"))
-			: null;
-		return (
-			<button
-				type="button"
-				key={key}
-				role="option"
-				aria-selected={isSelected}
-				title={entry.path}
-				onClick={() => void loadContent(selection)}
-				className={cn(
-					"w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
-					"hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-1",
-					isSelected && "bg-secondary",
-				)}
-			>
-				<span
-					className={cn(
-						"w-4 shrink-0 text-center font-mono text-3xs font-semibold",
-						STATUS_STYLE[entry.status],
-					)}
-					title={t(`tasks:files.status.${entry.status}`)}
-				>
-					{STATUS_LETTER[entry.status]}
-				</span>
-				<span className="min-w-0 flex-1">
-					<span
-						className={cn(
-							"block truncate text-xs font-medium",
-							entry.status === "deleted" && "line-through text-muted-foreground",
-						)}
-					>
-						{name}
-					</span>
-					{folder && (
-						<span className="block truncate text-3xs text-muted-foreground">
-							{folder}
-						</span>
-					)}
-				</span>
-				{isSelected && (
-					<ChevronRight className="h-3 w-3 shrink-0 text-muted-foreground" />
-				)}
-			</button>
-		);
-	};
-
 	// Render file content based on type
 	const renderContent = () => {
 		if (!selected) {
@@ -554,61 +364,16 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 		// Not loading, no error, no notice: every read path has set the content.
 		const content = fileContent as string;
 
-		if (contentIsPatch) {
-			return (
-				<pre className="text-xs font-mono whitespace-pre-wrap break-words p-4">
-					{patchLines.map(({ key, line }) => (
-						<span
-							key={key}
-							className={cn(
-								"block",
-								line.startsWith("+") && !line.startsWith("+++")
-									? "text-success"
-									: line.startsWith("-") && !line.startsWith("---")
-										? "text-destructive"
-										: "text-muted-foreground",
-							)}
-						>
-							{line || " "}
-						</span>
-					))}
-				</pre>
-			);
-		}
-
-		if (selected.kind === "spec" && content !== "") {
+		if (content !== "") {
 			return (
 				<WorkingDocView doc={selected.doc} content={content} mode={docMode} />
 			);
 		}
 
-		// Render JSON with formatting
-		if (selectionName(selected).endsWith(".json")) {
-			try {
-				const formatted = JSON.stringify(JSON.parse(content), null, 2);
-				return (
-					<pre className="text-xs font-mono text-foreground whitespace-pre-wrap break-words p-4">
-						{formatted}
-					</pre>
-				);
-			} catch {
-				// If JSON parsing fails, show raw content
-			}
-		}
-
-		if (content === "") {
-			return (
-				<p className="p-4 text-xs italic text-muted-foreground">
-					{t("tasks:files.emptyFile")}
-				</p>
-			);
-		}
-
-		// Render text files
 		return (
-			<pre className="text-xs font-mono text-foreground whitespace-pre-wrap break-words p-4">
-				{content}
-			</pre>
+			<p className="p-4 text-xs italic text-muted-foreground">
+				{t("tasks:files.emptyFile")}
+			</p>
 		);
 	};
 
@@ -623,9 +388,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 
 	const nothingAtAll =
 		!isLoadingFiles &&
-		taskFiles.files.length === 0 &&
 		specFiles.length === 0 &&
-		taskFiles.error === null &&
 		!specError;
 
 	if (nothingAtAll && !task.specsPath) {
@@ -644,7 +407,7 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 	const selectedName = selected ? selectionName(selected) : null;
 	// The Readable / Raw switch, for a document shown that has a readable form.
 	const showModeSwitch =
-		selected?.kind === "spec" &&
+		!!selected &&
 		!isLoadingContent &&
 		!contentError &&
 		!contentNotice &&
@@ -686,38 +449,6 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 							tabIndex={entries.length > 0 ? 0 : -1}
 							onKeyDown={handleKeyDown}
 						>
-							{/* Files the task created or changed */}
-							{sectionTitle(
-								t("tasks:files.taskChanges"),
-								taskFiles.files.length,
-							)}
-							{taskFiles.source === "subtasks" && (
-								<p className="px-2 pb-1 text-3xs text-muted-foreground">
-									{t("tasks:files.fromSubtasks")}
-								</p>
-							)}
-							{taskFiles.error !== null ? (
-								<div className="px-2 py-2">
-									<p className="flex items-start gap-1 text-2xs text-destructive">
-										<AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
-										<span>
-											{t("tasks:files.errorLoadingChanges")}
-											{taskFiles.error && (
-												<span className="block break-all text-muted-foreground">
-													{taskFiles.error}
-												</span>
-											)}
-										</span>
-									</p>
-								</div>
-							) : taskFiles.files.length === 0 ? (
-								<p className="px-2 py-2 text-2xs text-muted-foreground">
-									{t("tasks:files.noTaskChanges")}
-								</p>
-							) : (
-								taskFiles.files.map(renderEntry)
-							)}
-
 							{/* Working documents: the spec folder, by group */}
 							{task.specsPath && (
 								specError ? (
@@ -765,22 +496,16 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 				{selectedName && selected && (
 					<div className="px-4 py-2 border-b border-border flex items-center gap-2 shrink-0 bg-muted/30">
 						{getFileIcon(selectedName)}
-						{selected.kind === "spec" ? (
-							<span className="flex min-w-0 flex-1 items-baseline gap-2">
-								<span className="truncate text-sm font-medium">
-									{docName(selected.doc)}
-								</span>
-								{selected.doc.knownId && (
-									<code className="truncate text-3xs text-muted-foreground">
-										{selected.doc.relPath}
-									</code>
-								)}
+						<span className="flex min-w-0 flex-1 items-baseline gap-2">
+							<span className="truncate text-sm font-medium">
+								{docName(selected.doc)}
 							</span>
-						) : (
-							<span className="text-sm font-medium flex-1 truncate">
-								{selectedName}
-							</span>
-						)}
+							{selected.doc.knownId && (
+								<code className="truncate text-3xs text-muted-foreground">
+									{selected.doc.relPath}
+								</code>
+							)}
+						</span>
 						{showModeSwitch && (
 							<fieldset
 								aria-label={t("tasks:files.mode.label")}
@@ -803,16 +528,6 @@ export function TaskFiles({ task, projectPath }: TaskFilesProps) {
 									</button>
 								))}
 							</fieldset>
-						)}
-						{selected.kind === "task" && (
-							<span
-								className={cn(
-									"text-xs",
-									STATUS_STYLE[selected.entry.status],
-								)}
-							>
-								{t(`tasks:files.status.${selected.entry.status}`)}
-							</span>
 						)}
 						{settings.preferredIDE && (
 							<Tooltip>
