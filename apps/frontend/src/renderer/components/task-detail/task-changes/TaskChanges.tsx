@@ -21,8 +21,9 @@ import {
 	Loader2,
 	Network,
 	Plus,
+	X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SupportedIDE, Task } from "../../../../shared/types";
 import { changesFingerprint } from "../../../../shared/utils/task-changes";
@@ -33,6 +34,7 @@ import { Button } from "../../ui/button";
 import { ScrollArea } from "../../ui/scroll-area";
 import { TaskChangeGraph } from "../TaskChangeGraph";
 import { ChangeDiffPane } from "./ChangeDiffPane";
+import type { ChangesFocusRequest } from "./changes-focus";
 import { ChangesActivity } from "./ChangesActivity";
 import { ChangesTree } from "./ChangesTree";
 import {
@@ -40,6 +42,7 @@ import {
 	type ChangeViewEntry,
 	changesEntries,
 	changesPhase,
+	groupBySubtask,
 } from "./changes-view-model";
 import { useTaskChanges } from "./use-task-changes";
 
@@ -56,6 +59,8 @@ interface TaskChangesProps {
 	canOpenWorkingDocs?: boolean;
 	/** The task waits for a review (« Voir la revue »). */
 	canOpenReview?: boolean;
+	/** Where another part of the panel asked the tab to open (changes-focus.ts). */
+	focus?: ChangesFocusRequest | null;
 }
 
 const VIEWS: { id: ChangesView; icon: typeof FolderTree }[] = [
@@ -71,6 +76,7 @@ export function TaskChanges({
 	onOpenTab,
 	canOpenWorkingDocs = false,
 	canOpenReview = false,
+	focus = null,
 }: TaskChangesProps) {
 	const { t } = useTranslation(["tasks"]);
 	const preferredIDE = useSettingsStore((s) => s.settings.preferredIDE);
@@ -83,11 +89,42 @@ export function TaskChanges({
 		[snapshot, subtasks, merged],
 	);
 	const phase = changesPhase({ status: task.status, isRunning, fileCount: entries.length });
+
+	// A subtask asked by the panel: only the files it wrote, until cleared.
+	const [subtaskFilter, setSubtaskFilter] = useState<string | null>(null);
+	const filterSection = useMemo(
+		() =>
+			subtaskFilter === null
+				? null
+				: (groupBySubtask(entries, subtasks).find((section) => section.subtaskId === subtaskFilter) ?? {
+						subtaskId: subtaskFilter,
+						number: subtasks.findIndex((s) => s.id === subtaskFilter) + 1 || null,
+						title: subtasks.find((s) => s.id === subtaskFilter)?.title ?? "",
+						status: null,
+						files: [],
+					}),
+		[entries, subtasks, subtaskFilter],
+	);
+	const shown = filterSection ? filterSection.files : entries;
 	const live = phase === "live";
 
 	const [view, setView] = useState<ChangesView>(subtasks.length > 0 ? "subtasks" : "folders");
 	const [selectedPath, setSelectedPath] = useState<string | null>(null);
 	const [follow, setFollow] = useState(true);
+	// A file asked by the panel, opened as soon as a read lists it.
+	const wantedPath = useRef<string | null>(null);
+
+	// Each request once, by its sequence number.
+	const appliedSeq = useRef(0);
+	useEffect(() => {
+		if (!focus || focus.seq === appliedSeq.current) return;
+		appliedSeq.current = focus.seq;
+		setSubtaskFilter(focus.subtaskId ?? null);
+		if (focus.path) {
+			setFollow(false);
+			wantedPath.current = focus.path;
+		}
+	}, [focus]);
 
 	// The worktree's folder, for « Ouvrir le worktree » and a recorded file's read.
 	const [worktreePath, setWorktreePath] = useState<string | null>(null);
@@ -110,7 +147,7 @@ export function TaskChanges({
 		};
 	}, [task.id, worktreeExists]);
 
-	const paths = useMemo(() => new Set(entries.map((e) => e.path)), [entries]);
+	const paths = useMemo(() => new Set(shown.map((e) => e.path)), [shown]);
 	const writingPath =
 		live && snapshot?.lastChangedPath && paths.has(snapshot.lastChangedPath)
 			? snapshot.lastChangedPath
@@ -118,21 +155,27 @@ export function TaskChanges({
 
 	// Follow the agent while it writes; else keep the pick, or open the first file.
 	useEffect(() => {
+		const wanted = wantedPath.current;
+		if (wanted && paths.has(wanted)) {
+			wantedPath.current = null;
+			setSelectedPath(wanted);
+			return;
+		}
 		if (live && follow && writingPath) {
 			setSelectedPath(writingPath);
 			return;
 		}
 		setSelectedPath((current) =>
-			current && paths.has(current) ? current : (entries[0]?.path ?? null),
+			current && paths.has(current) ? current : (shown[0]?.path ?? null),
 		);
-	}, [live, follow, writingPath, paths, entries]);
+	}, [live, follow, writingPath, paths, shown]);
 
 	const pick = useCallback((path: string) => {
 		setFollow(false);
 		setSelectedPath(path);
 	}, []);
 
-	const selected = entries.find((e) => e.path === selectedPath) ?? null;
+	const selected = shown.find((e) => e.path === selectedPath) ?? null;
 	const fingerprint = useMemo(() => changesFingerprint(snapshot?.files ?? []), [snapshot]);
 
 	// Offered only with an IDE set and a folder to open.
@@ -190,9 +233,17 @@ export function TaskChanges({
 						{recorded && (
 							<p className="px-4 pt-3 text-2xs text-muted-foreground">{t("tasks:changes.fromSubtasks")}</p>
 						)}
+						{filterSection && (
+							<SubtaskFilterChip
+								number={filterSection.number}
+								title={filterSection.title}
+								empty={filterSection.files.length === 0}
+								onClear={() => setSubtaskFilter(null)}
+							/>
+						)}
 						<ChangesTree
-							entries={entries}
-							grouping={view}
+							entries={shown}
+							grouping={filterSection ? "folders" : view}
 							subtasks={subtasks}
 							selectedPath={selectedPath}
 							writingPath={writingPath}
@@ -216,6 +267,42 @@ export function TaskChanges({
 					</div>
 				</div>
 			)}
+		</div>
+	);
+}
+
+function SubtaskFilterChip({
+	number,
+	title,
+	empty,
+	onClear,
+}: {
+	number: number | null;
+	title: string;
+	empty: boolean;
+	onClear: () => void;
+}) {
+	const { t } = useTranslation(["tasks"]);
+	return (
+		<div className="px-3 pt-3">
+			<div className="flex items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 py-1 pr-1 pl-2 text-2xs text-foreground">
+				<ListTree className="h-3 w-3 shrink-0 text-primary" aria-hidden />
+				<span className="min-w-0 flex-1 truncate" title={title}>
+					{number === null
+						? t("tasks:changes.filter.subtaskUnnumbered", { title })
+						: t("tasks:changes.filter.subtask", { number, title })}
+				</span>
+				<button
+					type="button"
+					onClick={onClear}
+					aria-label={t("tasks:changes.filter.clear")}
+					title={t("tasks:changes.filter.clear")}
+					className="grid h-5 w-5 shrink-0 place-items-center rounded text-muted-foreground hover:bg-secondary hover:text-foreground"
+				>
+					<X className="h-3 w-3" aria-hidden />
+				</button>
+			</div>
+			{empty && <p className="mt-2 px-1 text-2xs text-muted-foreground">{t("tasks:changes.filter.empty")}</p>}
 		</div>
 	);
 }

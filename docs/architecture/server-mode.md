@@ -265,6 +265,10 @@ secondes tant que le flux est ouvert, et toutes les cinq quand il ne l'est pas ;
 échoue garde les cartes affichées. Un flux tombé est rouvert (2, 5, 15 puis 30 s) tant que le
 tableau est affiché, jamais après, et tous sont fermés à la déconnexion.
 
+Pendant un run, le serveur pousse aussi sur ce canal la liste des fichiers de la future PR de la
+carte (`card_changes`), que le panneau de la tâche et l'écran de la carte au téléphone suivent :
+[task-changes-live.md](task-changes-live.md#mode-serveur-et-téléphone-lot-l5).
+
 Le jeton d'accès part dans l'en-tête `Authorization` de la poignée de main, jamais dans l'URL
 qu'un proxy journalise, et reste dans le main : la fenêtre apprend seulement que le tableau a
 changé et si le flux est ouvert. Le serveur WebSocket lit l'en-tête, ou `?token=` pour les

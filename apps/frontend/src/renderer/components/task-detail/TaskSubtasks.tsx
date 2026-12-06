@@ -24,9 +24,9 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { PlanApprovalSection } from "./PlanApprovalSection";
 import { TaskCodeEditor } from "./TaskCodeEditor";
 import { TaskResetButton } from "./TaskResetButton";
-import { SubtaskFilesViewer } from "./SubtaskFilesViewer";
 import { BlockedSubtaskHelp, HumanResolutionNote } from "./BlockedSubtaskHelp";
 import { TaskSteeringPanel } from "./TaskSteeringPanel";
+import type { OpenChanges } from "./task-changes/changes-focus";
 import { formatAppDateTime } from "@/lib/date-format";
 
 import { Textarea } from "../ui/textarea";
@@ -41,6 +41,8 @@ interface TaskSubtasksProps {
 	readonly task: Task;
 	/** Saves the plan; resolves false when the save was refused. */
 	readonly onUpdatePlan?: (phases: Phase[]) => Promise<boolean>;
+	/** Opens « Changements » on the files a subtask wrote (and on one of them). */
+	readonly onOpenChanges?: OpenChanges;
 }
 
 /** The main process reads these as edits and merges them into the plan's own phases. */
@@ -80,13 +82,11 @@ function getStatusBadgeClass(status: string): string {
 	}
 }
 
-export function TaskSubtasks({ task, onUpdatePlan }: TaskSubtasksProps) {
+export function TaskSubtasks({ task, onUpdatePlan, onOpenChanges }: TaskSubtasksProps) {
 	const { t } = useTranslation(["tasks"]);
 	const [isEditing, setIsEditing] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
 	const [selectedSubtaskForCodeEdit, setSelectedSubtaskForCodeEdit] =
-		useState<Subtask | null>(null);
-	const [selectedSubtaskForFilesView, setSelectedSubtaskForFilesView] =
 		useState<Subtask | null>(null);
 	const [editedSubtasks, setEditedSubtasks] = useState<PlanSubtaskEdit[]>([]);
 
@@ -145,17 +145,6 @@ export function TaskSubtasks({ task, onUpdatePlan }: TaskSubtasksProps) {
 	function handleUpdateSubtask(id: string, description: string) {
 		setEditedSubtasks((subtasks) =>
 			subtasks.map((s) => (s.id === id ? { ...s, title: description, description } : s)),
-		);
-	}
-
-	if (selectedSubtaskForFilesView) {
-		return (
-			<SubtaskFilesViewer
-				files={selectedSubtaskForFilesView.files || []}
-				subtaskTitle={selectedSubtaskForFilesView.title}
-				taskId={task.id}
-				onClose={() => setSelectedSubtaskForFilesView(null)}
-			/>
 		);
 	}
 
@@ -357,14 +346,12 @@ export function TaskSubtasks({ task, onUpdatePlan }: TaskSubtasksProps) {
 							<div
 								role="button"
 								tabIndex={0}
-								onClick={() => {
-									setSelectedSubtaskForFilesView(subtask);
-								}}
+								onClick={() => onOpenChanges?.({ subtaskId: subtask.id })}
 								onKeyDown={(e) => {
 									if (e.target !== e.currentTarget) return;
 									if (e.key === "Enter" || e.key === " ") {
 										e.preventDefault();
-										setSelectedSubtaskForFilesView(subtask);
+										onOpenChanges?.({ subtaskId: subtask.id });
 									}
 								}}
 								className={cn(
@@ -445,13 +432,22 @@ export function TaskSubtasks({ task, onUpdatePlan }: TaskSubtasksProps) {
 												{subtask.files.slice(0, 2).map((file: string) => (
 													<Tooltip key={file}>
 														<TooltipTrigger asChild>
-															<Badge
-																variant="secondary"
-																className="text-xs font-mono cursor-help"
+															<button
+																type="button"
+																onClick={(e) => {
+																	e.stopPropagation();
+																	onOpenChanges?.({ subtaskId: subtask.id, path: file });
+																}}
+																className="rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
 															>
-																<FileCode className="mr-1 h-3 w-3" />
-																{file.split("/").pop()}
-															</Badge>
+																<Badge
+																	variant="secondary"
+																	className="text-xs font-mono hover:bg-secondary/70"
+																>
+																	<FileCode className="mr-1 h-3 w-3" />
+																	{file.split("/").pop()}
+																</Badge>
+															</button>
 														</TooltipTrigger>
 														<TooltipContent
 															side="top"

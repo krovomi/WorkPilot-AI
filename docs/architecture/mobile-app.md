@@ -66,7 +66,9 @@ L'écran d'une carte montre aussi avec quoi elle tourne (moteur, priorité, obje
 
 L'écran d'une carte montre aussi les changements du build (`GET .../changes`) et son journal
 (`GET .../logs`, `src/card/LogsSection.tsx`) : la phase en cours est ouverte avec ses 30 dernières
-lignes, et l'écran les relit pendant que les agents travaillent.
+lignes, et l'écran les relit pendant que les agents travaillent. Pendant un run, les changements
+sont ceux de la future PR en direct, fichiers en cours d'écriture compris, poussés par le serveur
+sur le flux du projet (`src/card/useLiveChanges.ts`, [task-changes-live.md](task-changes-live.md#mode-serveur-et-téléphone-lot-l5)).
 
 L'app ne montre que les actions que l'état de la carte et les permissions de la personne
 (`GET /auth/me/permissions`) permettent. C'est un confort, jamais le contrôle : le serveur revérifie
