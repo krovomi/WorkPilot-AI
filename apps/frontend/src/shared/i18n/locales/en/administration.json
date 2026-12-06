@@ -184,6 +184,14 @@
 			"since": "On since {{date}}. Each change is recorded in the audit log.",
 			"erase": "Turning it off erases the page counts kept so far when you save."
 		},
+		"declaredTime": {
+			"title": "Time declared on tasks",
+			"what": "When on, a member can say, on a finished task, how long a person spent on it: a bracket (“1–2 h”), with or without an AI's help. Kept on the task without their name, never in minutes, and read only in aggregate (at least 5 tasks) for the “with AI” and “without AI” time ranges.",
+			"toggle": "Let members declare the time spent on a finished task",
+			"inform": "Off. Tell the members what this time is for before turning it on: they are told at their next sign-in, and the change is recorded in the audit log.",
+			"since": "On since {{date}}. Each change is recorded in the audit log.",
+			"erase": "Turning it off erases every time declared on the organization's tasks when you save."
+		},
 		"retention": {
 			"title": "How long data is kept",
 			"usage": "Token use and presence (days)",

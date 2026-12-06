@@ -184,6 +184,14 @@
 			"since": "Activée depuis le {{date}}. Chaque changement est inscrit au journal d'audit.",
 			"erase": "La désactiver efface, à l'enregistrement, les comptes de pages gardés jusqu'ici."
 		},
+		"declaredTime": {
+			"title": "Temps déclaré sur les tâches",
+			"what": "Activé, un membre peut dire, sur une tâche finie, combien de temps une personne y a passé : une tranche (« 1–2 h »), avec ou sans l'aide de l'IA. Enregistré sur la tâche sans son nom, jamais en minutes, et lu seulement en agrégé (au moins 5 tâches) pour les fourchettes de temps « avec l'IA » et « sans IA ».",
+			"toggle": "Permettre de déclarer le temps passé sur une tâche finie",
+			"inform": "Désactivé. Dites aux membres à quoi sert ce temps avant de l'activer : ils en sont informés à leur prochaine connexion, et le changement est inscrit au journal d'audit.",
+			"since": "Activé depuis le {{date}}. Chaque changement est inscrit au journal d'audit.",
+			"erase": "Le désactiver efface, à l'enregistrement, tous les temps déclarés sur les tâches de l'organisation."
+		},
 		"retention": {
 			"title": "Durée de conservation",
 			"usage": "Consommation et présence (jours)",

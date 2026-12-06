@@ -3934,7 +3934,32 @@
 		"tick15m": "15 min",
 		"tick1h": "1 h",
 		"tick1d": "1 j",
-		"tick1w": "1 sem."
+		"tick1w": "1 sem.",
+		"declare": {
+			"open": "Une personne a fait cette tâche ? Déclarer le temps passé",
+			"title": "Temps passé par une personne",
+			"modeLabel": "Avec ou sans l'aide de l'IA",
+			"mode": {
+				"mix": "avec l'aide de l'IA",
+				"manual": "sans IA"
+			},
+			"bracket": {
+				"lt30m": "moins de 30 min",
+				"30m-1h": "30 min – 1 h",
+				"1-2h": "1–2 h",
+				"2-4h": "2–4 h",
+				"4h-1d": "4 h – 1 j",
+				"1-2d": "1–2 j",
+				"2-5d": "2–5 j",
+				"gt5d": "plus de 5 j"
+			},
+			"declared": "Temps déclaré : {{bracket}}, {{mode}}",
+			"change": "Modifier",
+			"remove": "Retirer",
+			"cancel": "Annuler",
+			"privacy": "Facultatif. Enregistré sur la tâche sans votre nom, en tranche, jamais en minutes ; compté seulement à partir de 5 tâches, pour estimer les suivantes.",
+			"failed": "Le temps n'a pas pu être enregistré."
+		}
 	},
 	"approvalTier": {
 		"cardBadge": "{{tier}} · {{outcome}}",

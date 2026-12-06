@@ -3368,6 +3368,7 @@
 			"pages": "How many times a day you open each page of the app (its name only)"
 		},
 		"never": "Never a prompt, code, typed text or file name.",
+		"declaredTime": "You may, if you wish, say how long a finished task took: a bracket (“1–2 h”), kept on the task without your name and read only in aggregate, to estimate the next tasks.",
 		"retention": "These figures are kept {{days}} days.",
 		"pageRetention": "Page counts are kept {{days}} days.",
 		"visibleTo": "Readable by: {{roles}}, and the server's platform administrators.",
@@ -3419,6 +3420,83 @@
 		"retentionHint": "After their last update, on the captures branch. 0: no limit.",
 		"branch": "Captures branch",
 		"branchHint": "Never merged, shares no history with the code."
+	},
+	"timeEstimates": {
+		"navLabel": "Time estimates",
+		"title": "Time estimates",
+		"description": "The cards' time ranges: agents alone, a person helped by AI, a person without AI. Points stay the sprint's unit.",
+		"enabled": "Show time ranges",
+		"enabledHelp": "On the cards, the task detail, sprint planning and the reports.",
+		"sources": {
+			"title": "Where the ranges come from",
+			"help": "Each scenario takes the best source available; a range narrows as the history grows.",
+			"measured_one": "measured on {{count}} finished task of this project",
+			"measured_other": "measured on {{count}} finished tasks of this project",
+			"agentsWaiting": "starting values ({{count}} task measured of the {{needed}} needed)",
+			"logged_one": "time logged on {{count}} Jira issue or declared",
+			"logged_other": "time logged on {{count}} Jira issues or declared",
+			"scale": "your team's scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
+			"startingScale": "starting scale ({{count}} Jira or declared times of the {{needed}} needed to replace it)",
+			"declared_one": "time declared on {{count}} task",
+			"declared_other": "time declared on {{count}} tasks",
+			"factor": "AI-help factor applied to the scale ({{count}} declared times of the {{needed}} needed to replace it)"
+		},
+		"scale": {
+			"title": "Team scale, without AI",
+			"help": "How many hours a person of the team takes without AI, by points. Other points are interpolated. Time logged on imported Jira issues replaces it once there is enough.",
+			"hoursHeader": "from – to",
+			"points_one": "{{count}} pt",
+			"points_other": "{{count}} pts",
+			"low_one": "Lowest hours for {{count}} point",
+			"low_other": "Lowest hours for {{count}} points",
+			"high_one": "Highest hours for {{count}} point",
+			"high_other": "Highest hours for {{count}} points",
+			"unit": "h",
+			"refine": "Refine with AI",
+			"refining": "Reading the cards…",
+			"refineData": "“Refine with AI” sends your model, whatever its provider, the title, the start of the description, the type and the points of at most 30 estimated cards. No names, no times.",
+			"proposalTitle_one": "Proposal drawn from {{count}} card",
+			"proposalTitle_other": "Proposal drawn from {{count}} cards",
+			"proposalLevel_one": "{{count}} pt: {{low}}–{{high}} h",
+			"proposalLevel_other": "{{count}} pts: {{low}}–{{high}} h",
+			"apply": "Apply to the scale",
+			"dismiss": "Dismiss",
+			"reset": "Back to the starting values",
+			"refineErrors": {
+				"no_cards": "No card has points yet: estimate a few first.",
+				"no_answer": "The model gave no usable scale. Try again, or check your AI provider.",
+				"server_unreachable": "The server does not answer: the cards could not be read.",
+				"unknown_project": "This project cannot be found."
+			}
+		},
+		"mix": {
+			"title": "With an AI's help",
+			"help": "Until the team has declared enough times, the “with AI” range is the “without AI” one times this factor.",
+			"low": "At best (% of the time without AI)",
+			"high": "At worst (% of the time without AI)",
+			"why": "Wide on purpose: one study measured an isolated task done 56% faster with Copilot, another found experienced developers 19% slower in their own repository."
+		},
+		"work": {
+			"title": "Review and working day",
+			"help": "A person's review of the agents' pull request, shown apart, and the length of a day to read “1.5 d”.",
+			"reviewLow": "Review, at least (min)",
+			"reviewHigh": "Review, at most (min)",
+			"hoursPerDay": "Hours per day"
+		},
+		"declare": {
+			"title": "Time declared by the team",
+			"help": "On a finished task, a person can say how long they spent on it, with or without an AI's help. These times refine the ranges of the next tasks.",
+			"label": "Let people declare the time spent on a finished task",
+			"serverOn": "Turned on by your organization's administrators, who told the members.",
+			"serverOff": "Off. On a server project, only the organization's administrators can turn it on (Administration, Usage).",
+			"privacy": {
+				"optional": "Optional, and off by default.",
+				"anonymous": "Kept on the task without the person's name.",
+				"brackets": "As brackets (“1–2 h”), never in exact minutes.",
+				"aggregate": "Read only in aggregate, from 5 tasks on: no figure per person.",
+				"never": "No human time is measured automatically: only the agents' is."
+			}
+		}
 	},
 	"jiraErrors": {
 		"JIRA_NOT_CONFIGURED": "Jira is not configured for this project: fill in the URL, e-mail and API token in the project settings.",

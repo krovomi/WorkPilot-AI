@@ -1476,6 +1476,8 @@ export const IPC_CHANNELS = {
 	SPRINTS_PROPOSE: "sprints:propose",
 	SPRINTS_SAVE: "sprints:save",
 	SPRINTS_START: "sprints:start",
+	/** « Affiner avec l'IA » of Settings › Temps estimés: a proposed points-to-hours scale. */
+	TIME_RANGES_REFINE_SCALE: "time-ranges:refine-scale",
 	TASK_PAUSE: "TASK_PAUSE",
 	TASK_RESUME: "TASK_RESUME",
 	TEAM_BOT_GET_CONFIG: "teamBot:getConfig",

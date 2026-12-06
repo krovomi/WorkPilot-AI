@@ -50,7 +50,7 @@ describe("UsageSettings", () => {
 			data: { ...SETTINGS, page_activity: true, page_activity_since: "2026-11-27T10:00:00Z", page_activity_retention_days: 90 },
 		});
 		render(<UsageSettings />);
-		const toggle = await screen.findByRole("checkbox");
+		const toggle = await screen.findByRole("checkbox", { name: "Count which pages members open" });
 		expect(toggle).not.toBeChecked();
 		expect(screen.getByText(/Tell the members what is measured/)).toBeInTheDocument();
 		expect(screen.getByPlaceholderText("Server default: 365 days")).toBeInTheDocument();
@@ -60,6 +60,7 @@ describe("UsageSettings", () => {
 		await screen.findByText("Saved.");
 		expect(serverUsage.setUsageSettings).toHaveBeenCalledWith({
 			page_activity: true,
+			declared_time: false,
 			usage_retention_days: null,
 			page_activity_retention_days: 90,
 		});
@@ -73,11 +74,27 @@ describe("UsageSettings", () => {
 		});
 		serverUsage.setUsageSettings.mockResolvedValue({ ok: false, error: "Missing permission: usage.write" });
 		render(<UsageSettings />);
-		fireEvent.click(await screen.findByRole("checkbox"));
+		fireEvent.click(await screen.findByRole("checkbox", { name: "Count which pages members open" }));
 		expect(screen.getByText(/erases the page counts/)).toBeInTheDocument();
 		expect(screen.getByLabelText("Token use and presence (days)")).toHaveValue(400);
 		fireEvent.click(screen.getByRole("button", { name: "Save" }));
 		expect(await screen.findByRole("alert")).toHaveTextContent("usage.write");
+	});
+
+	it("turns time declaration on, says since when, and warns that off erases it", async () => {
+		const on = { ...SETTINGS, declared_time: true, declared_time_since: "2026-12-06T10:00:00Z" };
+		serverUsage.setUsageSettings.mockResolvedValue({ ok: true, data: on });
+		render(<UsageSettings />);
+		const toggle = await screen.findByRole("checkbox", { name: "Let members declare the time spent on a finished task" });
+		expect(toggle).not.toBeChecked();
+		expect(screen.getByText(/Tell the members what this time is for/)).toBeInTheDocument();
+		fireEvent.click(toggle);
+		fireEvent.click(screen.getByRole("button", { name: "Save" }));
+		await screen.findByText("Saved.");
+		expect(serverUsage.setUsageSettings).toHaveBeenCalledWith(expect.objectContaining({ declared_time: true }));
+		expect(toggle).toBeChecked();
+		fireEvent.click(toggle);
+		expect(screen.getByText(/erases every time declared/)).toBeInTheDocument();
 	});
 
 	it("refuses a retention outside the bounds before saving", async () => {
@@ -97,7 +114,7 @@ describe("UsageSettings", () => {
 		serverUsage.getUsageSettings.mockResolvedValue({ ok: false, error: "offline" });
 		render(<UsageSettings />);
 		expect(await screen.findByRole("alert")).toHaveTextContent("offline");
-		expect(screen.getByRole("checkbox")).toBeDisabled();
+		for (const box of screen.getAllByRole("checkbox")) expect(box).toBeDisabled();
 		expect(screen.queryByRole("button", { name: "Save" })).not.toBeInTheDocument();
 	});
 

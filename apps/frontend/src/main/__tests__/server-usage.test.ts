@@ -264,6 +264,17 @@ describe("usage settings", () => {
 		expect(await notePageVisit("kanban", DAY)).toBe(true);
 	});
 
+	it("sends the declared-time switch only when it is given", async () => {
+		answers({ ok: true, data: SAVED });
+		await setUsageSettings({ page_activity: false, declared_time: true });
+		expect(mocks.authedFetch).toHaveBeenLastCalledWith("/admin/usage/settings", "PUT", {
+			page_activity: false,
+			usage_retention_days: null,
+			page_activity_retention_days: null,
+			declared_time: true,
+		});
+	});
+
 	it("saves signed out without counting anything", async () => {
 		answers({ ok: false, error: "Not authenticated" });
 		expect((await setUsageSettings({ page_activity: false })).ok).toBe(false);
@@ -278,6 +289,7 @@ describe("usage settings", () => {
 		[{ page_activity: true, usage_retention_days: 3651 }],
 		[{ page_activity: true, page_activity_retention_days: 40.5 }],
 		[{ page_activity: true, page_activity_retention_days: "90" }],
+		[{ page_activity: true, declared_time: "on" }],
 	])("refuses %j before it leaves", async (body) => {
 		expect(await setUsageSettings(body)).toEqual({
 			ok: false,

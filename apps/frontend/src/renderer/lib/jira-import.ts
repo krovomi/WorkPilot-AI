@@ -87,12 +87,14 @@ const isCategory = (value: unknown): value is "new" | "indeterminate" | "done" =
 /**
  * What Jira says of the issue's place in the work, kept on the card and read
  * again by « Actualiser depuis Jira »: status, story points, sprint, parent,
- * epic and components. An absent value clears the card's (the issue left
- * its sprint, lost its epic).
+ * epic, components and the time logged on the issue (the time ranges' « sans
+ * IA » source, `shared/utils/time-ranges.ts`). An absent value clears the
+ * card's (the issue left its sprint, lost its epic).
  */
 export function jiraTrackedMetadata(item: JiraWorkItem): Partial<TaskMetadata> {
 	const sprint = lastSprint(item);
 	const points = item.storyPoints;
+	const spent = item.timeSpentSeconds;
 	return {
 		jiraState: item.state,
 		jiraType: item.workItemType,
@@ -102,6 +104,8 @@ export function jiraTrackedMetadata(item: JiraWorkItem): Partial<TaskMetadata> {
 		jiraParent: item.parent ? { key: item.parent.key, summary: item.parent.summary, type: item.parent.type } : undefined,
 		jiraEpic: item.epic ? { key: item.epic.key, summary: item.epic.summary } : undefined,
 		jiraComponents: item.components?.length ? [...item.components] : undefined,
+		jiraTimeSpentSeconds:
+			typeof spent === "number" && Number.isFinite(spent) && spent > 0 ? Math.round(spent) : undefined,
 	};
 }
 

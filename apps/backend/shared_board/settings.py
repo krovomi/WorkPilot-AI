@@ -15,6 +15,11 @@ setup card the form created for a project with no phone app, see
 ``mobile.bootstrap``) are plain ``task_metadata.json`` fields, as on the
 desktop; the run reads the targets (``run_manager``), the board the rest.
 
+``declaredTime`` is the time a person spent on a finished card, as a member
+declared it: a bracket and whether an AI helped, without any author
+(``server/services/declared_time.py``); the route takes it only where the
+organization turned declaration on.
+
 ``abandoned`` and its companions (when, why, the resolution and the task it
 duplicates or that replaces it) set a card aside in the « Abandonnée » column
 of every member's board; nothing is deleted and resuming clears them
@@ -39,7 +44,7 @@ from pathlib import Path
 from typing import Annotated, Any, Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 logger = logging.getLogger(__name__)
 
@@ -161,6 +166,7 @@ PLAIN_KEYS = (
     "sprintId",
     "carriedFrom",
     "labels",
+    "declaredTime",
 )
 #: Keys only the board reads (lanes, flag, sprint): a run does not, so they may change during one.
 BOARD_ONLY_KEYS = frozenset(
@@ -172,6 +178,7 @@ BOARD_ONLY_KEYS = frozenset(
         "flagged",
         "flaggedReason",
         "flaggedAt",
+        "declaredTime",
     }
 )
 
@@ -191,6 +198,22 @@ class MobileBootstrap(BaseModel):
         if value not in FRAMEWORKS:
             raise ValueError(f"unknown mobile framework {value!r}")
         return value
+
+
+#: The brackets a person may declare (``DECLARED_TIME_BRACKETS`` of the app).
+DeclaredBracket = Literal[
+    "lt30m", "30m-1h", "1-2h", "2-4h", "4h-1d", "1-2d", "2-5d", "gt5d"
+]
+
+
+class DeclaredTime(BaseModel):
+    """Time a person spent on a finished card: a bracket, with an AI's help
+    (``mix``) or without (``manual``). Never minutes, never who."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    mode: Literal["mix", "manual"]
+    bracket: DeclaredBracket
 
 
 class CardSettings(BaseModel):
@@ -216,6 +239,7 @@ class CardSettings(BaseModel):
     #: The closed sprint that carried the unfinished card into ``sprintId``.
     carriedFrom: str | None = Field(default=None, pattern=r"^sp-[0-9a-f]{8}$")
     labels: list[Label] | None = Field(default=None, max_length=10)
+    declaredTime: DeclaredTime | None = None
 
     @field_validator("labels")
     @classmethod
@@ -344,7 +368,7 @@ def read_settings(root: Path, directory: Path) -> dict[str, Any]:
             key: metadata.get(key)
             for key in PLAIN_KEYS
             if key.startswith(("abandoned", "flagged"))
-            or key in ("area", "sprintId", "carriedFrom", "labels")
+            or key in ("area", "sprintId", "carriedFrom", "labels", "declaredTime")
         },
         "goal": None,
         "goalError": None,

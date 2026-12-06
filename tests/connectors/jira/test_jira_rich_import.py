@@ -332,7 +332,7 @@ class TestCloudSearch:
         assert query["nextPageToken"] == "tok-1"
         assert query["maxResults"] == "100"
         assert query["fields"].endswith(
-            "components,parent,customfield_10016,customfield_10026,"
+            "components,parent,timespent,customfield_10016,customfield_10026,"
             "customfield_10020,customfield_10014,customfield_10042"
         )
 
@@ -498,6 +498,7 @@ class TestRunner:
                         "WP-2",
                         customfield_10026=3,
                         customfield_10020=[SPRINT_DICT],
+                        timespent=5400,
                         parent={
                             "key": "WP-1",
                             "fields": {"summary": "E", "issuetype": {"name": "Epic"}},
@@ -516,6 +517,7 @@ class TestRunner:
         assert page["next"] == "n"
         item = page["items"][0]
         assert item["storyPoints"] == 3.0
+        assert item["timeSpentSeconds"] == 5400
         assert item["sprints"][0]["state"] == "active"
         assert item["parent"] == {"key": "WP-1", "summary": "E", "type": "Epic"}
         assert item["epic"] == {"key": "WP-1", "summary": "E"}
@@ -575,3 +577,28 @@ class TestRunner:
         runner.answer("GET", "/rest/api/3/project/WP/statuses", [])
 
         assert call("project_meta", {}) == {"issueTypes": [], "statuses": []}
+
+
+# ── time spent ───────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize(
+    ("logged", "seconds"),
+    [
+        (3600, 3600),
+        (90.7, 90),
+        (None, None),
+        (0, None),
+        (-60, None),
+        (True, None),
+        ("3600", None),
+        (float("nan"), None),
+        (float("inf"), None),
+    ],
+)
+def test_the_time_logged_on_an_issue(logged, seconds):
+    from src.connectors.jira.models import JiraIssue
+
+    issue = JiraIssue.from_api_response(_issue("WP-9", timespent=logged))
+
+    assert issue.time_spent_seconds == seconds
