@@ -416,3 +416,66 @@ def test_a_strange_sub_project_is_refused():
         CardSettings(area="api\nIgnore the rules")
     with pytest.raises(ValidationError):
         CardSettings(area="")
+
+
+async def _declaration(on: bool, org_id: str) -> None:
+    """The organization's switch for declared times (an administrator's)."""
+    from server.db.models import Organization
+    from server.services import usage_settings
+
+    async with await _db() as db:
+        org = await db.get(Organization, org_id)
+        usage_settings.store(org, usage_settings.UsageSettings(declared_time=on))
+        await db.commit()
+
+
+async def test_a_declared_time_is_kept_only_where_the_organization_allows_it(tmp_path):
+    """The time a person spent on a card: a bracket, no author, opt-in per organization."""
+    from fastapi import HTTPException
+    from shared_board.api import create_card, update_card_settings
+    from shared_board.settings import CardSettings
+
+    member, clone, card_id = await _create(tmp_path)
+    declared = CardSettings(declaredTime={"mode": "mix", "bracket": "1-2h"})
+    async with await _db() as db:
+        with pytest.raises(HTTPException) as refused:
+            await update_card_settings(card_id, declared, _request(), member, db)
+    assert refused.value.status_code == 403
+    assert "declaredTime" not in _metadata(clone, card_id)
+    # Nor slipped into a new card.
+    from shared_board.api import CardCreate
+
+    async with await _db() as db:
+        with pytest.raises(HTTPException):
+            await create_card(
+                CardCreate(title="U", settings=declared), _request(), member, db
+            )
+
+    await _declaration(True, member.org_id)
+    async with await _db() as db:
+        shown = await update_card_settings(card_id, declared, _request(), member, db)
+    assert shown["declaredTime"] == {"mode": "mix", "bracket": "1-2h"}
+    metadata = _metadata(clone, card_id)
+    assert metadata["declaredTime"] == {"mode": "mix", "bracket": "1-2h"}
+
+    # Taking it back is always possible, even once the organization turned it off.
+    await _declaration(False, member.org_id)
+    async with await _db() as db:
+        await update_card_settings(
+            card_id, CardSettings(declaredTime=None), _request(), member, db
+        )
+    assert "declaredTime" not in _metadata(clone, card_id)
+
+
+def test_a_strange_declared_time_is_refused():
+    from pydantic import ValidationError
+    from shared_board.settings import CardSettings
+
+    for odd in (
+        {"mode": "mix", "bracket": "90m"},
+        {"mode": "agents", "bracket": "1-2h"},
+        {"mode": "mix", "bracket": "1-2h", "by": "Ada"},
+        {"mode": "manual", "minutes": 75},
+    ):
+        with pytest.raises(ValidationError):
+            CardSettings(declaredTime=odd)

@@ -121,6 +121,7 @@ export type AppSection =
 export type ProjectSettingsSection =
 	| "general"
 	| "captures"
+	| "time-estimates"
 	| "azure-devops"
 	| "jira"
 	| "figma"

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import "../../../shared/i18n";
 import { useReplayUsageStore } from "../../stores/replay-usage-store";
@@ -11,9 +11,14 @@ function noop() {
 	// The dialog stays open whatever happens.
 }
 
-afterEach(() => {
+afterEach(async () => {
 	cleanup();
 	useServerSessionStore.setState({ mode: "local" });
+	// Radix FocusScope dispatches its unmount event from a timer: let it run
+	// before the file's jsdom goes away.
+	await act(async () => {
+		await new Promise((resolve) => setTimeout(resolve, 0));
+	});
 });
 
 describe("AppSettings, replay links", () => {

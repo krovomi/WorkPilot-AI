@@ -257,7 +257,27 @@ async def test_the_notice_is_due_until_read_and_again_once_pages_count(world, us
                 .order_by(AuditLog.created_at)
             )
         ).all()
-    assert seen == [{"page_activity": False}, {"page_activity": True}]
+    assert seen == [
+        {"page_activity": False, "declared_time": False},
+        {"page_activity": True, "declared_time": False},
+    ]
+
+
+async def test_the_notice_is_due_again_once_time_can_be_declared(world, used):
+    first = await world.ok("contributor_a", "GET", NOTICE)
+    assert first["declared_time"] is False
+    await world.ok("contributor_a", "POST", NOTICE)
+
+    await world.ok(
+        "admin_a",
+        "PUT",
+        "/admin/usage/settings",
+        json={"page_activity": False, "declared_time": True},
+    )
+    again = await world.ok("contributor_a", "GET", NOTICE)
+    assert again["due"] is True and again["declared_time"] is True
+    await world.ok("contributor_a", "POST", NOTICE)
+    assert (await world.ok("contributor_a", "GET", NOTICE))["due"] is False
 
 
 async def test_a_notice_read_with_an_odd_payload_counts_as_read(world, used):

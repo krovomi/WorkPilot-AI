@@ -25,7 +25,7 @@ from server.authz.deps import require_org, require_permission
 from server.config import get_settings
 from server.db.engine import get_db
 from server.db.models import Organization
-from server.services import page_activity, usage_settings
+from server.services import declared_time, page_activity, usage_settings
 from server.services.audit import record
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -106,6 +106,8 @@ class SettingsIn(BaseModel):
     page_activity_retention_days: int | None = Field(
         default=None, ge=usage_settings.MIN_DAYS, le=usage_settings.MAX_DAYS
     )
+    #: Members may declare a finished card's time; absent keeps the setting.
+    declared_time: bool | None = None
 
 
 class ServerDefaults(BaseModel):
@@ -118,6 +120,8 @@ class SettingsOut(BaseModel):
     page_activity_since: str | None
     usage_retention_days: int | None
     page_activity_retention_days: int | None
+    declared_time: bool
+    declared_time_since: str | None
     #: What ``None`` keeps: the server's retention.
     defaults: ServerDefaults
 
@@ -147,6 +151,13 @@ async def read_settings(
     return _out(await usage_settings.of_org(db, org_id))
 
 
+def _since(on: bool, was_on: bool, since: str | None) -> str | None:
+    """When a switch was last turned on: now if it just was, kept while on."""
+    if not on:
+        return None
+    return since if was_on else datetime.now(UTC).isoformat()
+
+
 @router.put("/admin/usage/settings", response_model=SettingsOut)
 async def write_settings(
     body: SettingsIn,
@@ -159,23 +170,27 @@ async def write_settings(
     if org is None:
         raise HTTPException(status_code=404, detail="Organization not found")
     before = usage_settings.of(org.settings)
-    turned_on = body.page_activity and not before.page_activity
+    declared = (
+        before.declared_time if body.declared_time is None else body.declared_time
+    )
     after = usage_settings.UsageSettings(
         page_activity=body.page_activity,
-        page_activity_since=(
-            datetime.now(UTC).isoformat()
-            if turned_on
-            else before.page_activity_since
-            if body.page_activity
-            else None
+        page_activity_since=_since(
+            body.page_activity, before.page_activity, before.page_activity_since
         ),
         usage_retention_days=body.usage_retention_days,
         page_activity_retention_days=body.page_activity_retention_days,
+        declared_time=declared,
+        declared_time_since=_since(
+            declared, before.declared_time, before.declared_time_since
+        ),
     )
     usage_settings.store(org, after)
     payload: dict = {"before": before.as_dict(), "after": after.as_dict()}
     if before.page_activity and not body.page_activity:
         payload["page_counts_erased"] = await page_activity.erase(db, org_id)
+    if before.declared_time and not declared:
+        payload["declared_times_erased"] = await declared_time.erase(db, org_id)
     await record(
         db,
         action=SETTINGS_UPDATED,

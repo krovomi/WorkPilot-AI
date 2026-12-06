@@ -78,6 +78,7 @@ DERIVED: Mapping[str, tuple[str, ...]] = {
         "jiraParent",
         "jiraEpic",
         "jiraComponents",
+        "jiraTimeSpentSeconds",
         "jiraRefreshedAt",
     ),
 }

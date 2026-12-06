@@ -53,6 +53,8 @@ export interface ServerCardSettings {
 	carriedFrom?: string | null;
 	/** The card's labels (`shared/utils/task-labels.ts`). */
 	labels?: string[] | null;
+	/** Time a person spent on the finished card: a bracket, no author (`shared/types/time-ranges.ts`). */
+	declaredTime?: TaskMetadata["declaredTime"] | null;
 }
 
 /** Metadata fields the server stores as they are given (`shared_board/settings.py`). */
@@ -117,6 +119,7 @@ export function settingsFromMetadata(
 	}
 	if ("abandoned" in metadata) settings.abandoned = metadata.abandoned ?? null;
 	if ("flagged" in metadata) settings.flagged = metadata.flagged ?? null;
+	if ("declaredTime" in metadata) settings.declaredTime = metadata.declaredTime ?? null;
 	for (const key of OPTIONAL_TEXT_KEYS) {
 		if (key in metadata) settings[key] = metadata[key] || null;
 	}

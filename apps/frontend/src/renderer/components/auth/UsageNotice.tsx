@@ -1,6 +1,7 @@
 /**
  * The notice of what the server measures (server mode), shown once to each
- * member of an organization, and again when page activity is turned on. The
+ * member of an organization, and again when page activity or the
+ * declaration of a finished card's time is turned on. The
  * server records that it was read (`usage.notice.seen`), with what was
  * measured then: the proof the person was told (RGPD article 13).
  */
@@ -39,6 +40,7 @@ export function UsageNoticeDialog({
 							))}
 							{notice.page_activity && <li>{t("usageNotice.measured.pages")}</li>}
 						</ul>
+						{notice.declared_time && <p>{t("usageNotice.declaredTime")}</p>}
 						<p>{t("usageNotice.never")}</p>
 						<p>{t("usageNotice.retention", { days: notice.usage_retention_days })}</p>
 						{notice.page_activity && (

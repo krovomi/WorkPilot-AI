@@ -51,6 +51,9 @@ DEFAULT_FIELDS = [
     "project",
     "components",
     "parent",
+    # Time logged on the issue itself, in seconds (the time-range engine's
+    # « sans IA » source, docs/architecture/task-time-ranges.md).
+    "timespent",
 ]
 
 

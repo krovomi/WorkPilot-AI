@@ -57,9 +57,17 @@ describe("ServerGate", () => {
 		expect(await screen.findByText("What this server measures about you")).toBeInTheDocument();
 		expect(screen.getByText("Never a prompt, code, typed text or file name.")).toBeInTheDocument();
 		expect(screen.queryByText(/Page counts are kept/)).toBeNull();
+		expect(screen.queryByText(/say how long a finished task took/)).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "I understand" }));
 		await waitFor(() => expect(screen.queryByText("What this server measures about you")).toBeNull());
 		expect(serverUsage.markUsageNoticeSeen).toHaveBeenCalledOnce();
+	});
+
+	it("tells the members they may declare a finished task's time once it is on", async () => {
+		serverUsage.getUsageNotice.mockResolvedValue({ ok: true, data: { ...NOTICE, declared_time: true } });
+		signIn();
+		render(<ServerGate showLogin={false} />);
+		expect(await screen.findByText(/say how long a finished task took/)).toBeInTheDocument();
 	});
 
 	it("counts closing the notice with Escape as read", async () => {

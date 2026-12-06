@@ -197,8 +197,10 @@ def _ref(value: Any, keys: tuple[str, ...]) -> dict[str, Any] | None:
 
 def tracked_metadata(item: dict[str, Any]) -> dict[str, Any]:
     """What Jira says of the issue's place in the work (``jiraTrackedMetadata``):
-    status, story points, sprint, parent, epic and components."""
+    status, story points, sprint, parent, epic, components and the time logged
+    on the issue (seconds, the time ranges' « sans IA » source)."""
     points = item.get("storyPoints")
+    spent = item.get("timeSpentSeconds")
     sprint = _sprint(item)
     components = [c for c in item.get("components") or [] if isinstance(c, str)]
     state_category = item.get("stateCategory")
@@ -220,6 +222,12 @@ def tracked_metadata(item: dict[str, Any]) -> dict[str, Any]:
         "jiraParent": _ref(item.get("parent"), ("key", "summary", "type")),
         "jiraEpic": _ref(item.get("epic"), ("key", "summary")),
         "jiraComponents": components or None,
+        "jiraTimeSpentSeconds": round(spent)
+        if isinstance(spent, int | float)
+        and not isinstance(spent, bool)
+        and math.isfinite(spent)
+        and spent > 0
+        else None,
     }
     return {k: v for k, v in tracked.items() if v is not None}
 

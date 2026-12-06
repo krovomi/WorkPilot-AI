@@ -6,6 +6,7 @@ factory methods for converting raw Jira API responses into clean,
 typed data structures.
 """
 
+import math
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -146,6 +147,9 @@ class JiraIssue:
             the issue sets it (filled by the connector, `agile_fields.py`).
         sprints: The issue's sprints, oldest first (filled by the connector).
         epic: The issue's epic (``key``, ``summary``), or None.
+        time_spent_seconds: The time logged on the issue itself (Jira's
+            ``timespent``, sub-tasks excluded), or None when none was logged.
+            Only the issue's total: never a worklog, nor who logged it.
     """
 
     key: str
@@ -168,6 +172,7 @@ class JiraIssue:
     story_points: float | None = None
     sprints: list[dict[str, Any]] = field(default_factory=list)
     epic: dict[str, str] | None = None
+    time_spent_seconds: int | None = None
 
     @classmethod
     def from_api_response(cls, data: dict[str, Any]) -> "JiraIssue":
@@ -239,6 +244,7 @@ class JiraIssue:
                 if isinstance(c, dict) and c.get("name")
             ],
             parent=read_parent(fields.get("parent")),
+            time_spent_seconds=_seconds(fields.get("timespent")),
         )
 
 
@@ -350,3 +356,12 @@ def _extract_adf_text(adf: dict[str, Any]) -> str:
 
     separator = "\n" if node_type in _ADF_BLOCK_CONTAINERS else " "
     return separator.join(child_texts).strip()
+
+
+def _seconds(value: Any) -> int | None:
+    """Jira's ``timespent``: whole seconds above zero, else None (nothing logged)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    if not math.isfinite(value) or value <= 0:
+        return None
+    return int(value)

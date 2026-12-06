@@ -38,7 +38,7 @@ from server.authz.principal import get_principal
 from server.authz.scope import ProjectScope, resolve_project_scope
 from server.db.engine import get_db
 from server.db.models import ProjectRole
-from server.services import push
+from server.services import push, usage_settings
 from server.services.events import emit_board_event
 from server.services.needs_you import set_approval_check
 from server.services.status_history import plan_status, record_status_change
@@ -201,6 +201,19 @@ async def mobile_profile(
     return await asyncio.to_thread(profile, scope.path.resolve())
 
 
+async def _check_declared_time(
+    db: AsyncSession, scope: ProjectScope, settings: card_settings.CardSettings
+) -> None:
+    """A declared time is taken only where the organization turned it on
+    (``usage_settings.declared_time``); taking one away always is."""
+    if settings.declaredTime is None:
+        return
+    if not (await usage_settings.of_org(db, scope.org_id)).declared_time:
+        raise HTTPException(
+            status_code=403, detail="Time declaration is off in this organization"
+        )
+
+
 @router.post("/cards", status_code=201)
 async def create_card(
     body: CardCreate,
@@ -235,6 +248,7 @@ async def create_card(
         metadata.update(kind=body.kind, kindSource="user", kindConfidence=1)
     if body.settings is not None:
         card_settings.checked_goal(body.settings)  # 422 before the card exists
+        await _check_declared_time(db, scope, body.settings)
     images = card_images.decode_images(body.attachments)
     try:
         directory = write_card(
@@ -375,6 +389,7 @@ async def update_card_settings(
     _require_writer(scope, principal)
     directory = _card_or_404(scope, card_id)
     row = await _index_row(db, scope, card_id)
+    await _check_declared_time(db, scope, body)
     board_only = body.model_fields_set <= card_settings.BOARD_ONLY_KEYS
     if not board_only and row is not None and get_run_manager().is_running(row.id):
         raise HTTPException(status_code=409, detail="A run is active on this card")

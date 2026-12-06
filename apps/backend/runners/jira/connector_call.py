@@ -260,6 +260,7 @@ def _work_item(issue: Any, url: str) -> dict[str, Any]:
         "sprints": issue.sprints,
         "parent": parent,
         "epic": issue.epic,
+        "timeSpentSeconds": issue.time_spent_seconds,
     }
 
 

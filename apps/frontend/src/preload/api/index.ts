@@ -191,6 +191,7 @@ import {
 import { type BenchAPI, createBenchAPI } from "./modules/bench-api";
 import { type BoardAskAPI, createBoardAskAPI } from "./modules/board-ask-api";
 import { createSprintsAPI, type SprintsAPI } from "./modules/sprints-api";
+import { createTimeRangesAPI, type TimeRangesAPI } from "./modules/time-ranges-api";
 import { type BoardMcpAPI, createBoardMcpAPI } from "./modules/board-mcp-api";
 import {
 	createServerApprovalAPI,
@@ -351,6 +352,7 @@ export interface ElectronAPI
 		BoardMcpAPI,
 		BoardAskAPI,
 		SprintsAPI,
+		TimeRangesAPI,
 		ServerApprovalAPI,
 		CicdTriggersAPI,
 		AccessibilityAPI,
@@ -507,6 +509,7 @@ export const createElectronAPI = (): ElectronAPI => {
 		...createBoardMcpAPI(),
 		...createBoardAskAPI(),
 		...createSprintsAPI(),
+		...createTimeRangesAPI(),
 		...createServerApprovalAPI(),
 		...createCicdTriggersAPI(),
 		...createAccessibilityAPI(),

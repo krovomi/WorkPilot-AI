@@ -180,7 +180,13 @@ export async function setUsageSettings(
 	const raw = (body ?? {}) as Record<string, unknown>;
 	const usage = retention(raw.usage_retention_days ?? null);
 	const pages = retention(raw.page_activity_retention_days ?? null);
-	if (typeof raw.page_activity !== "boolean" || usage === undefined || pages === undefined) {
+	const declared = raw.declared_time;
+	if (
+		typeof raw.page_activity !== "boolean" ||
+		usage === undefined ||
+		pages === undefined ||
+		(declared !== undefined && typeof declared !== "boolean")
+	) {
 		return { ok: false, error: "Invalid usage settings" };
 	}
 	const update: UsageSettingsUpdate = {
@@ -188,6 +194,7 @@ export async function setUsageSettings(
 		usage_retention_days: usage,
 		page_activity_retention_days: pages,
 	};
+	if (declared !== undefined) update.declared_time = declared;
 	const result = await authedFetch<UsageSettings>(SETTINGS, "PUT", update);
 	// This person's own counting follows the change at once.
 	if (result.ok && state) {
