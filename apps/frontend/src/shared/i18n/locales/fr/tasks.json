@@ -1248,8 +1248,8 @@
 		}
 	},
 	"files": {
-		"title": "Fichiers",
-		"tab": "Fichiers",
+		"title": "Documents de travail",
+		"tab": "Documents de travail",
 		"noFiles": "Aucun fichier trouvé",
 		"loading": "Chargement des fichiers...",
 		"loadingContent": "Chargement du contenu...",
@@ -1262,7 +1262,6 @@
 		"noTaskChanges": "La tâche n'a créé ni modifié aucun fichier",
 		"fromSubtasks": "D'après les fichiers enregistrés par les sous-tâches",
 		"errorLoadingChanges": "Impossible de lister les fichiers de la tâche",
-		"specSection": "Spécification",
 		"emptyFile": "Fichier vide",
 		"refresh": "Actualiser",
 		"status": {
@@ -1272,7 +1271,102 @@
 			"renamed": "Renommé",
 			"unknown": "Touché par une sous-tâche"
 		},
-		"readFailed": "Le fichier n'a pas pu être lu."
+		"readFailed": "Le fichier n'a pas pu être lu.",
+		"noDocs": "La tâche n'a pas encore de document de travail",
+		"docGroups": {
+			"request": "Ce que la tâche doit faire",
+			"approach": "Comment l'agent s'y prend",
+			"other": "Rapports et autres fichiers"
+		},
+		"docs": {
+			"request": {
+				"name": "La demande",
+				"description": "Titre, description, critères d'acceptation"
+			},
+			"spec": {
+				"name": "La spécification",
+				"description": "Écrite par l'agent à partir de la demande"
+			},
+			"followup": {
+				"name": "La demande de suite",
+				"description": "Ce qui est demandé en plus après une première livraison"
+			},
+			"humanInput": {
+				"name": "Vos réponses à l'agent",
+				"description": "Ce que vous avez écrit à l'agent pendant la tâche"
+			},
+			"plan": {
+				"name": "Le plan",
+				"description": "Les phases et les sous-tâches, avec leur état"
+			},
+			"context": {
+				"name": "Le contexte du code",
+				"description": "Les fichiers du projet repérés pour la tâche"
+			},
+			"complexity": {
+				"name": "La complexité",
+				"description": "L'évaluation qui choisit le déroulé et la QA"
+			},
+			"research": {
+				"name": "Les recherches",
+				"description": "Ce que l'agent a vérifié avant d'écrire la spécification"
+			},
+			"projectIndex": {
+				"name": "L'index du projet",
+				"description": "Langages, frameworks et services détectés"
+			},
+			"qaReport": {
+				"name": "Le rapport de QA",
+				"description": "Le verdict de la relecture et ses remarques"
+			},
+			"qaFixRequest": {
+				"name": "Les corrections demandées",
+				"description": "Ce que la QA demande de corriger"
+			},
+			"manualTestPlan": {
+				"name": "Le plan de test manuel",
+				"description": "Les vérifications à faire à la main"
+			},
+			"metadata": {
+				"name": "Les réglages de la tâche",
+				"description": "Modèle, phases et options choisis à la création"
+			}
+		},
+		"mode": {
+			"label": "Affichage du document",
+			"readable": "Lisible",
+			"raw": "Brut"
+		},
+		"notice": {
+			"binary": "Ce fichier n'est pas du texte : il n'a pas d'aperçu. Ouvrez-le dans l'IDE pour le voir.",
+			"tooLarge": "Ce fichier est trop gros pour l'aperçu (plus de 1 Mo). Ouvrez-le dans l'IDE pour le voir."
+		},
+		"readable": {
+			"planSummary": "{{phases}} · {{steps}}",
+			"phases_one": "{{count}} phase",
+			"phases_other": "{{count}} phases",
+			"steps_one": "{{count}} sous-tâche",
+			"steps_other": "{{count}} sous-tâches",
+			"noPhases": "Le plan n'a pas encore de phase : le planificateur ne l'a pas écrit.",
+			"noSteps": "Aucune sous-tâche dans cette phase",
+			"phaseTitle": "Phase {{number}} · {{name}}",
+			"phaseNumber": "Phase {{number}}",
+			"finalAcceptance": "Critères de fin",
+			"status": {
+				"pending": "À faire",
+				"in_progress": "En cours",
+				"completed": "Terminée",
+				"blocked": "Bloquée",
+				"failed": "Échouée"
+			},
+			"workflowType": "Type de tâche : {{type}}",
+			"description": "Description",
+			"noDescription": "La demande n'a pas de description",
+			"acceptanceCriteria": "Critères d'acceptation",
+			"additionalContext": "Contexte en plus",
+			"attachments": "Pièces jointes",
+			"otherFields": "Autres informations"
+		}
 	},
 	"visualProof": {
 		"apiSmoke": {
