@@ -294,3 +294,15 @@ def test_the_email_escapes_every_name_and_carries_both_forms():
     quiet = usage_digest_mail.message(empty, "fr", "w@corp.example", ["a@x.example"])
     assert "- Rien à signaler." in quiet.get_body(("plain",)).get_content()
     assert "<li>Rien à signaler.</li>" in quiet.get_body(("html",)).get_content()
+
+
+def test_the_email_shows_the_logo_as_an_inline_part():
+    from server.services.email_brand import LOGO_CID
+
+    msg = usage_digest_mail.message(_report(), "fr", "w@corp.example", ["a@x.example"])
+    rich = msg.get_body(("html",)).get_content()
+    assert f'src="cid:{LOGO_CID}"' in rich and "<h2>" not in rich
+    assert "http://" not in rich and "https://" not in rich
+    (logo,) = [p for p in msg.walk() if p.get_content_type() == "image/png"]
+    assert logo["Content-ID"] == f"<{LOGO_CID}>"
+    assert logo.get_content().startswith(b"\x89PNG")
