@@ -40,3 +40,9 @@ Les couleurs fixes ci-dessus ne valent que hors de l'app : icônes, README, inst
 - **Ordre** : les jambes vont de la plus discrète à la plus vive, de gauche à droite.
 - **À éviter** : pivoter le W, changer l'ordre des jambes, ajouter un dégradé, une ombre ou un
   contour, le poser sur une photo chargée.
+
+## À faire à la main
+
+- **Aperçu social du dépôt** : GitHub ne le lit pas dans le dépôt, il se téléverse dans
+  Settings › General › Social preview, avec
+  [`social-preview-en.png`](../.github/assets/brand/png/social-preview-en.png).

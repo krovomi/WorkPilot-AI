@@ -1,4 +1,11 @@
-# WorkPilot AI
+<h1 align="center">
+<a href=".github/assets/brand/png/readme-banner-en-light.png">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/assets/brand/png/readme-banner-en-dark.png">
+  <img alt="WorkPilot AI. Describe it. AI agents plan, code, test and open the pull request. Any stack, any AI provider, runs on your machine." src=".github/assets/brand/png/readme-banner-en-light.png" width="100%">
+</picture>
+</a>
+</h1>
 
 **English** · [Français](README.fr.md)
 
