@@ -16,6 +16,7 @@ import { initialColumn } from "../../../../../board/pickColumn";
 import { groupColor, inGroup } from "../../../../../board/splitGroup";
 import { useBoard } from "../../../../../board/useBoard";
 import { useProject } from "../../../../../forge/useForge";
+import { useCardTimes } from "../../../../../time-ranges/useCardTimes";
 import { describeError } from "../../../../../i18n";
 import { Button, ErrorBanner, Loading } from "../../../../../ui/components";
 import { tick } from "../../../../../ui/haptics";
@@ -33,6 +34,9 @@ export default function Board() {
 	const userId = useUserId();
 	const { cards, error, live, refreshing, reload } = useBoard(projectId);
 	const project = useProject(projectId).data;
+	// Read the ranges again when a card moves, is added or is removed.
+	const timesVersion = useMemo(() => (cards ?? []).map((card) => `${card.id}:${card.column}`).join(","), [cards]);
+	const times = useCardTimes(projectId, timesVersion);
 	const wide = useWindowDimensions().width >= WIDE_BOARD;
 	const quick = useQuickActions(projectId, reload);
 	// One split group shown alone, from a tap on a part's mark.
@@ -70,6 +74,8 @@ export default function Board() {
 			onGroup={toggleGroup}
 			onPress={() => openCard(card)}
 			onQuickActions={() => quick.open(card)}
+			time={times?.cards[card.id]}
+			hoursPerDay={times?.hoursPerDay}
 		/>
 	);
 	const empty = filtering ? (
