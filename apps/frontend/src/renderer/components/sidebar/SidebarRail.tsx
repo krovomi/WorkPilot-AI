@@ -9,6 +9,7 @@ import type { ViewBadge } from "@/stores/activity-store";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { ActivityBadge } from "./ActivityBadge";
 import { encodeSortableId, FAV_DROP_ID, pageDraggedOver } from "./sortable-primitives";
+import { BrandMark } from "../brand/BrandMark";
 
 export interface RailSpace {
 	readonly id: string;
@@ -58,8 +59,8 @@ export function SidebarRail({
 			className="flex w-13 shrink-0 flex-col items-center border-r border-border bg-sidebar"
 		>
 			<div className="electron-drag flex h-14 w-full shrink-0 items-end justify-center pb-1">
-				<div className="electron-no-drag flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-					W
+				<div className="electron-no-drag flex h-8 w-8 items-center justify-center">
+					<BrandMark size={22} />
 				</div>
 			</div>
 			<div className="flex min-h-0 w-full flex-1 flex-col items-center gap-1 overflow-y-auto py-2">
