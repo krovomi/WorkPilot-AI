@@ -52,29 +52,36 @@ export function pendingCliUpdates(
 }
 
 /**
- * Runs each update one after the other: two package managers writing the
- * same global folder at once can break both installs, and one at a time
- * lets each row show its own spinner. A failure does not stop the others:
- * that row keeps its « Mise à jour » chip and its popover says why.
+ * Starts every update at once and waits for all of them: each row shows its
+ * own spinner while its update runs. The main process still queues what may
+ * not run side by side (two pnpm or Homebrew writes to the same global
+ * folder), so starting them together is safe. A failure does not stop the
+ * others: that row keeps its « Mise à jour » chip and its popover says why.
+ * `onDone` gets how many have ended so far.
  */
-export async function runCliUpdatesInTurn(
+export async function runCliUpdatesTogether(
 	ids: readonly CliToolId[],
 	offerOf: (id: CliToolId) => CliUpdateOffer | undefined,
-	onStep: (index: number) => void,
+	onDone: (done: number) => void,
 ): Promise<void> {
-	for (const [index, id] of ids.entries()) {
-		onStep(index);
-		try {
-			await offerOf(id)?.run();
-		} catch {
-			// The badge shows its own error.
-		}
-	}
+	let done = 0;
+	await Promise.all(
+		ids.map(async (id) => {
+			try {
+				await offerOf(id)?.run();
+			} catch {
+				// The badge shows its own error.
+			}
+			done += 1;
+			onDone(done);
+		}),
+	);
 }
 
 /**
  * The panel's foot: « Tout mettre à jour (3) » when at least one CLI has a
- * newer release, « Mise à jour 2/3… » while they run, nothing otherwise.
+ * newer release, « Mise à jour… 1/3 » while they run side by side (how
+ * many have ended), nothing otherwise.
  */
 export function CliUpdateAllButton({
 	order,
@@ -88,18 +95,18 @@ export function CliUpdateAllButton({
 	useEffect(() => {
 		offersRef.current = offers;
 	});
-	const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+	const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 	const pending = pendingCliUpdates(order, offers);
 
 	const updateAll = useCallback(async () => {
 		const ids = pendingCliUpdates(order, offersRef.current);
 		if (ids.length === 0) return;
-		setProgress({ current: 1, total: ids.length });
+		setProgress({ done: 0, total: ids.length });
 		try {
-			await runCliUpdatesInTurn(
+			await runCliUpdatesTogether(
 				ids,
 				(id) => offersRef.current[id],
-				(index) => setProgress({ current: index + 1, total: ids.length }),
+				(done) => setProgress({ done, total: ids.length }),
 			);
 		} finally {
 			setProgress(null);
@@ -110,7 +117,7 @@ export function CliUpdateAllButton({
 
 	const names = pending.map((id) => CLI_TOOL_NAMES[id]).join(", ");
 	const label = progress
-		? t("cliTools.updatingAll", { current: progress.current, total: progress.total })
+		? t("cliTools.updatingAll", { done: progress.done, total: progress.total })
 		: t("cliTools.updateAll", { count: pending.length });
 
 	return (

@@ -10,6 +10,7 @@ import { promisify } from "node:util";
 import { app, ipcMain } from "electron";
 import path from "node:path";
 import { isWindows } from "../platform";
+import { exclusivePackageManagerOf, withPackageManagerTurn } from "../utils/package-manager-lock";
 
 const execFileAsync = promisify(execFile);
 
@@ -317,12 +318,11 @@ async function runCodexUpdate(): Promise<{
 	console.warn("[Codex CLI] Resolved install:", install, "manager:", manager);
 
 	try {
-		const result = await runShellCommand(manager, [
-			"install",
-			"-g",
-			...prefixArgs,
-			"@openai/codex@latest",
-		]);
+		// pnpm keeps one lockfile for every global package: wait for any other
+		// pnpm update the « Tout mettre à jour » button started beside this one.
+		const result = await withPackageManagerTurn(exclusivePackageManagerOf(manager), () =>
+			runShellCommand(manager, ["install", "-g", ...prefixArgs, "@openai/codex@latest"]),
+		);
 		return {
 			code: 0,
 			stdout: `[${manager}] ${result.stdout.trim()}`,
