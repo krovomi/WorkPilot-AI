@@ -49,6 +49,8 @@ export * from "./roadmap";
 export * from "./settings";
 export * from "./smart-estimation";
 export * from "./task";
+// Live « Changements » of a task: the future PR's files, pushed while the agent writes
+export * from "./task-changes";
 export * from "./interrupted-tasks";
 export * from "./team-room";
 export * from "./task-sandbox";
