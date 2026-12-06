@@ -1110,6 +1110,7 @@
 				"sprint": "Sprint",
 				"area": "Sous-projet",
 				"points": "Points",
+				"time": "Temps estimé",
 				"updated": "Modifiée"
 			}
 		},
@@ -3776,6 +3777,36 @@
 		"reasonPlaceholder": "Ce qui la bloque (facultatif), par ex. on attend la clé d'API du client",
 		"failedTitle": "Drapeau non enregistré",
 		"failedDescription": "Impossible d'enregistrer le drapeau. Réessayez."
+	},
+	"timeEstimate": {
+		"title": "Temps estimé",
+		"titleDone": "Temps estimé et réel",
+		"points_one": "{{count}} pt",
+		"points_other": "{{count}} pts",
+		"summary": "Agents seuls {{agents}} · avec l'aide de l'IA {{mix}} · sans IA {{manual}}.",
+		"actualSentence": {
+			"below": "Les agents ont mis {{actual}}, sous la fourchette.",
+			"inside": "Les agents ont mis {{actual}}, dans la fourchette.",
+			"above": "Les agents ont mis {{actual}}, au-dessus de la fourchette."
+		},
+		"verdictChip": {
+			"below": "{{actual}} · en dessous",
+			"inside": "{{actual}} · dans la fourchette",
+			"above": "{{actual}} · au-dessus"
+		},
+		"liveChip": "agents · {{time}} pour l'instant",
+		"liveSentence": "Les agents y travaillent depuis {{time}}.",
+		"basis": "{{source}} · {{reliability}}",
+		"sourceWithSamples_one": "{{source}} ({{count}} tâche)",
+		"sourceWithSamples_other": "{{source}} ({{count}} tâches)",
+		"withReview": "{{basis}} · + relecture de la PR {{review}}",
+		"gainExpected": "Gain prévu ≈ {{gain}}",
+		"gainExpectedDetail": "Médianes : {{agents}} pour les agents, {{manual}} sans IA.",
+		"gainDone": "Temps gagné ≈ {{gain}}",
+		"gainDoneDetail": "Agents : {{actual}} mesurés, contre {{manual}} sans IA (médiane {{median}}).",
+		"privacy": "Seul le temps de travail des agents est mesuré. Rien n'est compté par personne.",
+		"tick5m": "5 min",
+		"tick3w": "3 sem."
 	},
 	"runFacts": {
 		"title": "Bilan",

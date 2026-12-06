@@ -2,7 +2,7 @@
 feature: Vue liste du Kanban et vues enregistrées
 summary: >-
   Le tableau se montre en colonnes ou en liste (une ligne par carte : statut, priorité, sprint,
-  sous-projet, points, modification), triée par une colonne ou dans l'ordre du tableau, coupée par
+  sous-projet, points, temps estimé, modification), triée par une colonne ou dans l'ordre du tableau, coupée par
   les couloirs choisis. Une vue enregistrée garde filtres, tri, affichage, couloirs et tri de la liste.
 ---
 
@@ -16,7 +16,9 @@ agile ». Équivalent de la vue « Liste » de Jira.
 - Une bascule **Tableau / Liste** dans la barre d'outils (`kanban/BoardLayoutToggle.tsx`).
 - En liste (`kanban/BoardList.tsx`), une ligne par carte : titre (pastille du type, drapeau
   « Bloquée »), statut (la colonne où la carte est rangée), priorité, sprint, sous-projet, points,
-  date de dernière modification. Une ligne ouvre la carte, comme sur le tableau.
+  temps estimé (une courte règle des temps et la fourchette des agents, les trois fourchettes au
+  survol ; `time-ranges/TimeRangeCell.tsx`, trié par la médiane des agents, voir
+  `task-time-ranges.md`), date de dernière modification. Une ligne ouvre la carte, comme sur le tableau.
 - Un en-tête trie la liste : croissant, décroissant, puis retour à l'ordre du tableau
   (`nextListSort`). Une carte sans la valeur va en dernier dans les deux sens ; deux cartes égales
   gardent l'ordre du tableau (`sortRows`, `lib/kanban-list.ts`).
