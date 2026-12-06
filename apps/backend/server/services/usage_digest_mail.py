@@ -9,6 +9,8 @@ from __future__ import annotations
 import html
 from email.message import EmailMessage
 
+from server.services.email_brand import HEADER_HTML, attach_logo
+
 TEXT = {
     "fr": {
         "colon": " : ",
@@ -279,10 +281,10 @@ def message(report: dict, language: str, sender: str, to: list[str]) -> EmailMes
     )
     msg.add_alternative(
         '<html><body style="font-family:sans-serif;line-height:1.5">'
-        f"<h2>WorkPilot AI</h2><p>{html.escape(text['intro'])}</p>"
+        f"{HEADER_HTML}<p>{html.escape(text['intro'])}</p>"
         f"<ul>{rich}</ul>{notes}{parts}"
         f'<p style="color:#666;font-size:13px">{html.escape(text["footer"])}</p>'
         "</body></html>",
         subtype="html",
     )
-    return msg
+    return attach_logo(msg)
