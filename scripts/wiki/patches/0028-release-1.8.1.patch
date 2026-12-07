@@ -1,0 +1,74 @@
+From 8092e08edd74ec47134b7311b62e087f50414755 Mon Sep 17 00:00:00 2001
+From: WorkPilot Wiki Bot <noreply@workpilot.ai>
+Date: Mon, 7 Dec 2026 15:50:42 +0000
+Subject: [PATCH] =?UTF-8?q?docs(wiki):=201.8.1=20=E2=80=94=20what's=20new,?=
+ =?UTF-8?q?=20recent=20releases?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ Home.md       | 8 ++++----
+ Roadmap.fr.md | 6 +++++-
+ Roadmap.md    | 6 +++++-
+ 3 files changed, 14 insertions(+), 6 deletions(-)
+
+diff --git a/Home.md b/Home.md
+index 15f8ea0..dbe9e4a 100644
+--- a/Home.md
++++ b/Home.md
+@@ -13,13 +13,13 @@
+ 
+ ---
+ 
+-## 🆕 What's new in 1.8.0 / Nouveautés de la 1.8.0
++## 🆕 What's new in 1.8.1 / Nouveautés de la 1.8.1
+ 
+-A task's new **Changes** tab shows, live while the agent writes, the files that will make up its pull request, by subtask, by folder or as a graph, with the diff of the file being written and what just changed; **Working docs** lists everything the agent prepared (request, spec, plan read as phases, reports), and a team server pushes the changes to the desktop and the phone. The **time ruler** gives each estimated task three sourced time ranges (agents alone, with AI help, without AI), adds them up in sprint planning and compares them with the real time in Reports. **« Update all »** updates every agent CLI at the same time, and WorkPilot takes its new **« Plan de vol »** visual identity: app icons on every system and the phone, the logo in the team server's emails, and new README and wiki banners. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
++The count of sources behind a task's estimated time now reads correctly in the singular and the plural, instead of a fixed label that was wrong with a single source. → [Roadmap](Roadmap) · [Feuille de route](Roadmap.fr) · [Release notes](https://github.com/krovomi/WorkPilot-AI/releases)
+ 
+-Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol ».
++Accord singulier et pluriel du nombre de sources de temps.
+ 
+-Before that, **1.7.0** brought Jira end to end, tasks linked to tickets, Azure OpenAI and scheduled tasks: see the [Roadmap](Roadmap).
++Before that, **1.8.0** brought the live Changes tab, the time ruler and the « Plan de vol » identity, and **1.7.0** Jira end to end, tasks linked to tickets, Azure OpenAI and scheduled tasks: see the [Roadmap](Roadmap).
+ 
+ ---
+ 
+diff --git a/Roadmap.fr.md b/Roadmap.fr.md
+index 7273ae2..cecedb3 100644
+--- a/Roadmap.fr.md
++++ b/Roadmap.fr.md
+@@ -20,7 +20,11 @@ WorkPilot AI vise à devenir le **framework de référence pour le développemen
+ 
+ ## 🧭 Versions récentes
+ 
+-### v1.8.0 — Stable actuelle (décembre 2026)
++### v1.8.1 — Stable actuelle (2026-12-07)
++
++- **Nombre de sources de temps** : le nombre de sources du temps estimé d'une tâche s'accorde au singulier et au pluriel
++
++### v1.8.0 — décembre 2026
+ 
+ *Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol ».* Détail dans le
+ [CHANGELOG](https://github.com/krovomi/WorkPilot-AI/blob/main/CHANGELOG.md).
+diff --git a/Roadmap.md b/Roadmap.md
+index e575aaf..d3cf4fc 100644
+--- a/Roadmap.md
++++ b/Roadmap.md
+@@ -25,7 +25,11 @@ In short, the Roadmap turns longer-term product thinking (phases, priorities, co
+ 
+ ## Recent releases
+ 
+-### v1.8.0 — current stable (December 2026)
++### v1.8.1 — current stable (2026-12-07)
++
++- **Time sources count**: the number of sources behind a task's estimated time reads correctly in the singular and the plural
++
++### v1.8.0 — December 2026
+ 
+ - **Changes, live**: a task's Changes tab lists the files of its future pull request while the agent writes (added, modified, deleted, renamed, not committed yet), by subtask, by folder or as a graph, with the open file's diff refreshed by itself, « Follow the agent » and an activity rail; « Right now », the subtasks and the review card lead to it, and the change graph became one of its views. On a team server the server pushes each change to the desktop and the phone, which opens any file's diff
+ - **Working docs** (formerly « Files »): the request, the spec, the plan read as phases and steps with their state, the code context, the complexity, the QA reports and every other file written for any provider, readable or raw
+-- 
+2.56.1
+
