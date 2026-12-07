@@ -40,6 +40,7 @@
  * them (`npmEnv`).
  */
 const { spawnSync, execFileSync } = require("node:child_process");
+const path = require("node:path");
 
 const TRUTHY = new Set(["1", "true", "yes", "on"]);
 const optedOut = TRUTHY.has(String(process.env.WORKPILOT_NO_ELEVATE || "").toLowerCase());
@@ -99,12 +100,32 @@ function runDevInProcess() {
 		console.log("[dev:dryrun] would run in-process: npm run dev:vite");
 		process.exit(0);
 	}
-	const result = spawnSync("npm run dev:vite", {
-		stdio: "inherit",
-		shell: true,
-		env: npmEnv(process.env),
-	});
+	const pnpmEntry = pnpmExecPath(process.env);
+	// pnpm ≤ 11 is a JS entry run by node; pnpm 12 is a native executable.
+	const result = pnpmEntry
+		? spawnSync(
+				/\.[cm]?js$/.test(pnpmEntry) ? process.execPath : pnpmEntry,
+				[...(/\.[cm]?js$/.test(pnpmEntry) ? [pnpmEntry] : []), "run", "dev:vite"],
+				{ stdio: "inherit", env: process.env },
+			)
+		: spawnSync("npm run dev:vite", {
+				stdio: "inherit",
+				shell: true,
+				env: npmEnv(process.env),
+			});
 	process.exit(result.status == null ? 1 : result.status);
+}
+
+/**
+ * The pnpm that started this launcher (`npm_execpath`), or undefined. Reusing
+ * it avoids the bare `npm` of the PATH, which on WSL can be the Windows npm
+ * (`/mnt/c/Program Files/nodejs/npm`) and then runs the script through
+ * CMD.EXE on a UNC path — or is missing altogether.
+ */
+function pnpmExecPath(env) {
+	const entry = env.npm_execpath;
+	if (!entry) return undefined;
+	return /^pnpm(\.[cm]?js|\.exe)?$/i.test(path.basename(entry)) ? entry : undefined;
 }
 
 /** PowerShell single-quote escape. */
@@ -163,7 +184,7 @@ function relaunchElevated() {
 	}
 }
 
-module.exports = { npmEnv };
+module.exports = { npmEnv, pnpmExecPath };
 
 // Required (tests): export only. Run (`pnpm run dev`): launch.
 if (require.main === module) {

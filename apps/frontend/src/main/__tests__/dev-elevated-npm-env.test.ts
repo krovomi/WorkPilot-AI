@@ -9,7 +9,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { npmEnv } from "../../../scripts/dev-elevated.cjs";
+import { npmEnv, pnpmExecPath } from "../../../scripts/dev-elevated.cjs";
 
 const frontendDir = path.resolve(__dirname, "../../..");
 
@@ -40,6 +40,21 @@ describe("npmEnv", () => {
 		const env = { npm_config_manage_package_manager_versions: "false" };
 		npmEnv(env);
 		expect(env).toEqual({ npm_config_manage_package_manager_versions: "false" });
+	});
+});
+
+describe("pnpmExecPath", () => {
+	it("returns the pnpm that started the launcher, native or JS", () => {
+		expect(pnpmExecPath({ npm_execpath: "/store/pnpm/12.21.0/node_modules/pnpm/pnpm" })).toBe(
+			"/store/pnpm/12.21.0/node_modules/pnpm/pnpm",
+		);
+		expect(pnpmExecPath({ npm_execpath: "/lib/pnpm/bin/pnpm.cjs" })).toBe("/lib/pnpm/bin/pnpm.cjs");
+	});
+
+	it("returns nothing for npm, yarn or no package manager", () => {
+		expect(pnpmExecPath({ npm_execpath: "/usr/lib/node_modules/npm/bin/npm-cli.js" })).toBeUndefined();
+		expect(pnpmExecPath({ npm_execpath: "/opt/yarn/bin/yarn.js" })).toBeUndefined();
+		expect(pnpmExecPath({})).toBeUndefined();
 	});
 });
 
