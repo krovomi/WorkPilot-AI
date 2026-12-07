@@ -14,6 +14,17 @@ Changes not released yet are not written here: each PR adds a fragment to
 folds them into a new section at release time (`python scripts/changelog.py preview`
 shows the next notes). Two open PRs no longer edit the same lines.
 
+## 1.8.1 - Accord singulier et pluriel du nombre de sources de temps
+
+Le nombre de sources qui servent à calculer le temps estimé d'une tâche s'écrit maintenant correctement
+au singulier comme au pluriel, au lieu d'un libellé fixe qui se trompait avec une seule source.
+
+### 🧹 Maintenance
+
+- fix(estimation): singular and plural for the time sources counts (#1700).
+
+---
+
 ## 1.8.0 - Les changements d'une tâche en direct, la règle des temps et l'identité « Plan de vol »
 
 Un nouvel onglet Changements montre en direct, pendant que l'agent écrit, les fichiers qui composeront la
