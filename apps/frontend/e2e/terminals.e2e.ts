@@ -94,7 +94,8 @@ test("a second terminal runs beside the first, then its worktree list removes th
 
 	const worktree = path.join(projectDir, ".workpilot", "worktrees", "terminal", "gift-cards");
 	await expect.poll(() => existsSync(worktree), { timeout: 30_000 }).toBe(false);
-	expect(git("branch", "--list", "terminal/gift-cards")).toBe("");
+	// The branch goes after the worktree folder, in a second git call: wait for it too.
+	await expect.poll(() => git("branch", "--list", "terminal/gift-cards"), { timeout: 30_000 }).toBe("");
 });
 
 test("closing a terminal ends it, and the other stays", async () => {
