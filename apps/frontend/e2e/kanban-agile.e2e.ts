@@ -15,7 +15,7 @@
  */
 import { existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { type IsolatedApp, launchIsolatedApp, makeGitProject } from "./app-harness";
 import { AgileBoard } from "./kanban-agile-board";
 import { enterLocalMode, fakeBackendDir, openProject } from "./local-project";
@@ -315,8 +315,7 @@ test("completing the sprint closes it and carries its open cards to the next one
 	await create.getByRole("button", { name: "Create" }).click();
 	const planning = page.getByRole("dialog", { name: "Plan « Sprint 2 »" });
 	await expect(planning).toBeVisible();
-	await page.keyboard.press("Escape");
-	await expect(planning).toBeHidden();
+	await closeWithEscape(page, planning);
 	await expect.poll(() => board.sprint("Sprint 2")?.state).toBe("planned");
 
 	await page.getByTestId("kanban-sprint-banner").getByRole("button", { name: "Complete sprint" }).click();
@@ -342,3 +341,33 @@ test("completing the sprint closes it and carries its open cards to the next one
 	await expect(reports.getByText(/No sprint closed yet/)).toHaveCount(0);
 	await page.keyboard.press("Escape");
 });
+
+/**
+ * Escape closes only the top Radix layer. Since Radix 1.3.3 (#1713) the Escape sent the moment
+ * the planning view shows was not the view's in 4 CI runs out of 5, and never locally: the open
+ * layers are written to the log for that case, and the key is sent again until the view closes.
+ */
+async function closeWithEscape(page: Page, dialog: Locator): Promise<void> {
+	await page.keyboard.press("Escape");
+	const closed = await expect(dialog)
+		.toBeHidden({ timeout: 2_000 })
+		.then(() => true)
+		.catch(() => false);
+	if (closed) return;
+	const layers = await page.evaluate(() => ({
+		focus: document.activeElement?.outerHTML.slice(0, 160),
+		open: [...document.querySelectorAll('[data-state="open"]')].map(
+			(node) =>
+				`${node.tagName.toLowerCase()} role=${node.getAttribute("role")} ${(node.getAttribute("aria-label") ?? node.textContent ?? "").slice(0, 60)}`,
+		),
+		poppers: document.querySelectorAll("[data-radix-popper-content-wrapper]").length,
+		toasts: [...document.querySelectorAll("li[role=status], [data-radix-toast-viewport] li")].map((node) =>
+			(node.textContent ?? "").slice(0, 80),
+		),
+	}));
+	process.stderr.write(`[e2e escape] the first Escape left the dialog open: ${JSON.stringify(layers)}\n`);
+	await expect(async () => {
+		await page.keyboard.press("Escape");
+		await expect(dialog).toBeHidden({ timeout: 2_000 });
+	}).toPass({ timeout: 15_000 });
+}
