@@ -2,7 +2,7 @@
 # SDK 0.1.25+ required for improved tool use concurrency handling
 # Earlier versions had 400 errors when tool_use blocks had partial failures
 # Utiliser le nom correct du package (tiret) pour l'installation via pip
-claude-agent-sdk>=0.2.189
+claude-agent-sdk>=0.2.190
 python-dotenv>=1.2.4
 
 # Local multilingual Kanban dictation (explicit model download from the UI).
@@ -38,7 +38,7 @@ pydantic>=2.14.4
 rich>=15.0.0
 
 # Error tracking (optional - requires SENTRY_DSN environment variable)
-sentry-sdk>=3.0.1
+sentry-sdk>=3.0.2
 
 # Security-First Features
 # Basic secret scanning is built-in, these enhance capabilities
@@ -49,7 +49,7 @@ bandit>=1.9.4
 # pip-audit for dependency vulnerability scanning (optional but recommended)
 # Install separately: pip install pip-audit
 
-fastapi>=0.165.0
+fastapi>=0.165.2
 uvicorn[standard]>=0.55.0
 slowapi>=0.1.10
 
@@ -88,7 +88,7 @@ defusedxml>=0.7.1
 # Browser Agent (Feature #20) — headless Chromium for screenshots/E2E.
 # After install, the Chromium binary must be fetched once:
 #   playwright install chromium
-playwright>=1.65.2
+playwright>=1.65.3
 
 # The verification's scenario walkthrough (verify/walkthrough.py): the GIF of
 # the step captures shown in the PR. Pillow (MIT-CMU licence) was only a test
@@ -102,4 +102,4 @@ pillow>=13.0.0
 # OTLP http/protobuf when AUTO_CLAUDE_OTEL_ENDPOINT is set. The API was already
 # installed through mcp; the SDK and the exporter make the spans leave.
 opentelemetry-sdk>=1.45.2
-opentelemetry-exporter-otlp-proto-http>=1.45.2
+opentelemetry-exporter-otlp-proto-http>=1.46.1
