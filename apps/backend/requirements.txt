@@ -38,7 +38,7 @@ pydantic>=2.14.4
 rich>=15.0.0
 
 # Error tracking (optional - requires SENTRY_DSN environment variable)
-sentry-sdk>=3.0.1
+sentry-sdk>=3.0.2
 
 # Security-First Features
 # Basic secret scanning is built-in, these enhance capabilities
