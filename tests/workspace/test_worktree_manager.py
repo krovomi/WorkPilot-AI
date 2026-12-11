@@ -49,6 +49,18 @@ def hook(repo: Path, name: str, body: str) -> None:
     path.chmod(path.stat().st_mode | stat.S_IEXEC)
 
 
+def unsignable_commits(repo: Path) -> None:
+    """Make every commit of the repository (and its worktrees) fail.
+
+    WorkPilot's own git runs without the repository's hooks, so a failing
+    ``pre-commit`` hook no longer refuses its commits: a commit that must be
+    signed with a missing signing program does.
+    """
+    git(repo, "config", "commit.gpgSign", "true")
+    git(repo, "config", "gpg.format", "openpgp")
+    git(repo, "config", "gpg.program", str(repo.parent / "no-such-gpg"))
+
+
 def break_git_file(worktree: Path) -> None:
     """Point a worktree's `.git` file nowhere.
 
@@ -304,11 +316,11 @@ class TestCommits:
         assert manager._has_uncommitted_changes(SPEC) == (False, [])
 
     def test_a_refused_commit_is_reported(self, manager, task, repo, capsys):
-        hook(repo, "pre-commit", "echo refused >&2\nexit 1\n")
+        unsignable_commits(repo)
         (task.path / "left.py").write_text("x = 1\n", encoding="utf-8")
 
         assert manager.commit_in_worktree(SPEC, "left") is False
-        assert "Commit failed: refused" in capsys.readouterr().out
+        assert "Commit failed: " in capsys.readouterr().out
 
     def test_committed_workpilot_files_leave_the_branch(self, manager, task):
         commit_file(task.path, ".workpilot/specs/x/spec.md", "# x\n", "spec")
@@ -323,7 +335,7 @@ class TestCommits:
         self, manager, task, repo, caplog
     ):
         commit_file(task.path, ".workpilot-status", "done\n", "status")
-        hook(repo, "pre-commit", "exit 1\n")
+        unsignable_commits(repo)
 
         assert manager._strip_workpilot_artifacts(SPEC) == []
         assert "Commit of artifact removal failed" in caplog.text
