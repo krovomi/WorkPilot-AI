@@ -13,6 +13,9 @@ import { readProjectForgeEnv } from "../forge/forge-credentials";
 import { getGitHubConfig, githubFetch } from "./github/utils";
 import { findTaskAndProject } from "./task/shared";
 import { envWithoutCredentials } from "../utils/child-env";
+import { getConfiguredPythonPath } from "../python-env-manager";
+import { parsePythonCommand } from "../python-detector";
+import { getEffectiveSourcePath } from "../updater/path-resolver";
 
 /** A pull request number as both forges write it: a positive whole number. */
 export function isPRNumber(value: unknown): value is number {
@@ -408,7 +411,9 @@ export const AZURE_DEVOPS_PR_URL_REGEX =
 
 /**
  * Arguments of the PR details script. Every value reaches Python as an argv
- * entry: none is ever part of the script's source.
+ * entry: none is ever part of the script's source. `-I` runs the script
+ * isolated: Python puts neither the working folder nor a `PYTHON*` variable
+ * on its import path, so the modules it imports are the interpreter's own.
  */
 export function buildAzureDevOpsPRScriptArgs(
 	prUrl: string,
@@ -419,6 +424,7 @@ export function buildAzureDevOpsPRScriptArgs(
 	const [, , projectName, repoName] = match;
 	try {
 		return [
+			"-I",
 			"-c",
 			AZURE_DEVOPS_PR_DETAILS_SCRIPT,
 			decodeURIComponent(projectName),
@@ -434,6 +440,8 @@ export function buildAzureDevOpsPRScriptArgs(
  * Call the Azure DevOps API for a PR's details. The credentials come from the
  * project's `.workpilot/.env` through `readProjectEnv` (decrypted in main),
  * passed in the child's environment; nothing is read from the project folder.
+ * The script runs with WorkPilot's own Python, from the backend folder: the
+ * project folder is neither its working folder nor on its import path.
  */
 async function callAzureDevOpsPythonWithExistingConfig(
 	project: Project,
@@ -447,8 +455,9 @@ async function callAzureDevOpsPythonWithExistingConfig(
 	}
 	const projectEnv = readProjectForgeEnv(project);
 	return new Promise((resolve, reject) => {
-		const pythonProcess = spawn("python", args, {
-			cwd: project.path,
+		const [command, baseArgs] = parsePythonCommand(getConfiguredPythonPath());
+		const pythonProcess = spawn(command, [...baseArgs, ...args], {
+			cwd: getEffectiveSourcePath(),
 			env: envWithoutCredentials(process.env, {
 				PYTHONIOENCODING: "utf-8",
 				AZURE_DEVOPS_PAT: projectEnv.AZURE_DEVOPS_PAT ?? "",
@@ -508,8 +517,17 @@ headers = {
     'Content-Type': 'application/json',
 }
 
-# The PAT goes to dev.azure.com only: the certificate is always verified
+# The PAT goes to dev.azure.com only: the certificate is always verified,
+# a redirect is not followed (it would carry the Authorization header to
+# wherever it points) and every request has a time limit.
 ctx = ssl.create_default_context()
+TIMEOUT_SECONDS = 30
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ctx), _NoRedirect)
 
 import difflib
 
@@ -517,7 +535,7 @@ def api_get(url):
     debug(f"[API] GET {url}")
     req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, context=ctx) as resp:
+        with opener.open(req, timeout=TIMEOUT_SECONDS) as resp:
             data = json.loads(resp.read().decode('utf-8'))
             return data
     except urllib.error.HTTPError as e:
@@ -530,7 +548,7 @@ def api_get_text(url):
     debug(f"[API-TEXT] GET {url}")
     req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, context=ctx) as resp:
+        with opener.open(req, timeout=TIMEOUT_SECONDS) as resp:
             return resp.read().decode('utf-8', errors='replace')
     except urllib.error.HTTPError as e:
         debug(f"[API-TEXT ERROR] {e.code} {e.reason}")

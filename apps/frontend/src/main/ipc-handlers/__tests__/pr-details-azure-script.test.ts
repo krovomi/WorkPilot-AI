@@ -8,6 +8,8 @@ vi.mock("electron", () => ({ app: { getPath: () => "/tmp" }, ipcMain: { handle: 
 vi.mock("../github/utils", () => ({ getGitHubConfig: vi.fn(), githubFetch: vi.fn() }));
 vi.mock("../task/shared", () => ({ findTaskAndProject: vi.fn() }));
 vi.mock("../../project-env-file", () => ({ readProjectEnv: vi.fn(() => ({})) }));
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "/app/python/bin/python3" }));
+vi.mock("../../updater/path-resolver", () => ({ getEffectiveSourcePath: () => "/app/backend" }));
 
 import {
 	AZURE_DEVOPS_PR_URL_REGEX,
@@ -19,24 +21,31 @@ const URL_OK = "https://dev.azure.com/org/MeCa%20Web/_git/repo/pullrequest/12";
 describe("buildAzureDevOpsPRScriptArgs", () => {
 	it("passes project, repository and PR number as arguments", () => {
 		const args = buildAzureDevOpsPRScriptArgs(URL_OK, 12);
-		expect(args?.slice(2)).toEqual(["MeCa Web", "repo", "12"]);
-		expect(args?.[0]).toBe("-c");
+		expect(args?.slice(3)).toEqual(["MeCa Web", "repo", "12"]);
+		expect(args?.slice(0, 2)).toEqual(["-I", "-c"]);
 	});
 
 	it("keeps the script the same whatever the URL", () => {
-		const a = buildAzureDevOpsPRScriptArgs(URL_OK, 12)?.[1];
+		const a = buildAzureDevOpsPRScriptArgs(URL_OK, 12)?.[2];
 		const b = buildAzureDevOpsPRScriptArgs(
 			"https://dev.azure.com/o/p'x/_git/r/pullrequest/3",
 			3,
-		)?.[1];
+		)?.[2];
 		expect(a).toBeDefined();
 		expect(a).toBe(b);
 		expect(a).not.toContain("MeCa");
 	});
 
 	it("never reads a .env from the project, nor turns TLS checks off", () => {
-		const script = buildAzureDevOpsPRScriptArgs(URL_OK, 12)?.[1] ?? "";
+		const script = buildAzureDevOpsPRScriptArgs(URL_OK, 12)?.[2] ?? "";
 		expect(script).not.toMatch(/load_dotenv|CERT_NONE|check_hostname = False/);
+	});
+
+	it("follows no redirect and gives every request a time limit", () => {
+		const script = buildAzureDevOpsPRScriptArgs(URL_OK, 12)?.[2] ?? "";
+		expect(script).not.toContain("urlopen(");
+		expect(script).toContain("def redirect_request(self, req, fp, code, msg, headers, newurl):\n        return None");
+		expect(script.match(/opener\.open\(req, timeout=TIMEOUT_SECONDS\)/g)).toHaveLength(2);
 	});
 
 	it.each([
