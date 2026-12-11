@@ -23,6 +23,8 @@ vi.mock("electron", () => ({
 vi.mock("../github/utils", () => ({ getGitHubConfig: mocks.getGitHubConfig, githubFetch: mocks.githubFetch }));
 vi.mock("../task/shared", () => ({ findTaskAndProject: mocks.findTaskAndProject }));
 vi.mock("../../project-env-file", () => ({ readProjectEnv: vi.fn(() => ({})) }));
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "/app/python/bin/python3" }));
+vi.mock("../../updater/path-resolver", () => ({ getEffectiveSourcePath: () => "/app/backend" }));
 vi.mock("node:child_process", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:child_process")>();
 	const mocked = { ...actual, spawn: mocks.spawn };
@@ -193,6 +195,17 @@ describe("a PR on another forge", () => {
 });
 
 describe("an Azure DevOps PR", () => {
+	it("runs the script with WorkPilot's Python, isolated, outside the project folder", async () => {
+		taskWithLink(AZURE_URL);
+		script(`${JSON.stringify({ success: true, data: { id: 7, files: [] } })}\n`);
+		await prDetails(7, "task-1");
+		const [command, args, options] = mocks.spawn.mock.calls[0] as [string, string[], { cwd: string }];
+		expect(command).toBe("/app/python/bin/python3");
+		expect(args.slice(0, 2)).toEqual(["-I", "-c"]);
+		expect(options.cwd).toBe("/app/backend");
+		expect(options.cwd).not.toBe(project.path);
+	});
+
 	it("shows what the script read, with defaults for what it did not", async () => {
 		taskWithLink(AZURE_URL);
 		script(

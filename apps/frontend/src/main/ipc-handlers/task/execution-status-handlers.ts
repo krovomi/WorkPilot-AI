@@ -5,11 +5,12 @@
 import { execFileSync } from "node:child_process";
 import {
 	existsSync,
-	mkdirSync,
+	mkdtempSync,
 	readFileSync,
-	unlinkSync,
+	rmSync,
 	writeFileSync,
 } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { ipcMain } from "electron";
 import { pythonRunnerEnv } from "../../utils/python-runner-env";
@@ -173,17 +174,17 @@ result = service.complete_task(spec_id, task_title, task_description)
 print(json.dumps(result))
 `;
 
-						// Write temporary script
-						const tmpScriptPath = path.join(
-							project.path,
-							".workpilot",
-							"tmp_create_pr.py",
+						// Write the script in a folder of its own, made for this run
+						// (mode 0700): Python puts the script's folder first on its
+						// import path, so it must hold nothing but the script.
+						const tmpScriptDir = mkdtempSync(
+							path.join(tmpdir(), "workpilot-create-pr-"),
 						);
-						const tmpDir = path.dirname(tmpScriptPath);
-						if (!existsSync(tmpDir)) {
-							mkdirSync(tmpDir, { recursive: true });
-						}
-						writeFileSync(tmpScriptPath, scriptContent, "utf-8");
+						const tmpScriptPath = path.join(tmpScriptDir, "create_pr.py");
+						writeFileSync(tmpScriptPath, scriptContent, {
+							encoding: "utf-8",
+							flag: "wx",
+						});
 
 						// Build the parameters payload. The description is stripped of
 						// HTML so the PR body stays clean (no raw tags) and small
@@ -207,8 +208,8 @@ print(json.dumps(result))
 						// `input` is an explicit UTF-8 Buffer (not a string) so accented
 						// characters survive the hand-off intact; PYTHONUTF8/IOENCODING
 						// keep Python's own stdio on UTF-8 regardless of the OS locale.
-						// The script is removed whether Python answers or fails: a
-						// failed PR must not leave it in the user's project.
+						// The script's folder is removed whether Python answers or
+						// fails: a failed PR must not leave it behind.
 						let result: string;
 						try {
 							result = execFileSync(pythonExecutable, [tmpScriptPath], {
@@ -225,7 +226,7 @@ print(json.dumps(result))
 							});
 						} finally {
 							try {
-								unlinkSync(tmpScriptPath);
+								rmSync(tmpScriptDir, { recursive: true, force: true });
 							} catch {
 								// Ignore cleanup errors
 							}
