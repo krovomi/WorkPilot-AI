@@ -251,18 +251,3 @@ class MRContext:
     # Deep codebase context (architecture, patterns, memory)
     deep_context: dict = field(default_factory=dict)
     jev_outcome: object | None = None
-
-
-@dataclass
-class FollowupMRContext:
-    """Context for a follow-up MR review."""
-
-    mr_iid: int
-    previous_review: MRReviewResult
-    previous_commit_sha: str
-    current_commit_sha: str
-
-    # Changes since last review
-    commits_since_review: list[dict] = field(default_factory=list)
-    files_changed_since_review: list[str] = field(default_factory=list)
-    diff_since_review: str = ""

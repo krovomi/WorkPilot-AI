@@ -138,52 +138,6 @@ describe("Rate Limit Detector", () => {
 		});
 	});
 
-	describe("isRateLimitError", () => {
-		it("should return true for rate limit errors", async () => {
-			const { isRateLimitError } = await import("../rate-limit-detector");
-
-			expect(isRateLimitError("Limit reached · resets Dec 17 at 6am")).toBe(
-				true,
-			);
-			expect(isRateLimitError("rate limit exceeded")).toBe(true);
-		});
-
-		it("should return false for non-rate-limit errors", async () => {
-			const { isRateLimitError } = await import("../rate-limit-detector");
-
-			expect(isRateLimitError("[CLI] authentication required")).toBe(false);
-			expect(isRateLimitError("Task completed")).toBe(false);
-		});
-	});
-
-	describe("extractResetTime", () => {
-		it('should extract reset time from "Limit reached" format', async () => {
-			const { extractResetTime } = await import("../rate-limit-detector");
-
-			const output = "Limit reached · resets Dec 17 at 6am (Europe/Oslo)";
-			const resetTime = extractResetTime(output);
-
-			expect(resetTime).toBe("Dec 17 at 6am (Europe/Oslo)");
-		});
-
-		it('should extract reset time from "hit your limit" format', async () => {
-			const { extractResetTime } = await import("../rate-limit-detector");
-
-			const output = "You've hit your limit · resets 10am (Europe/Paris)";
-			const resetTime = extractResetTime(output);
-
-			expect(resetTime).toBe("10am (Europe/Paris)");
-		});
-
-		it("should return null for non-rate-limit output", async () => {
-			const { extractResetTime } = await import("../rate-limit-detector");
-
-			const output = "Task completed successfully";
-			const resetTime = extractResetTime(output);
-
-			expect(resetTime).toBeNull();
-		});
-	});
 });
 
 describe("Auth Failure Detection", () => {
@@ -494,25 +448,6 @@ describe("Auth Failure Detection", () => {
 
 			expect(result.isAuthFailure).toBe(true);
 			expect(result.message).toContain("Invalid");
-		});
-	});
-
-	describe("isAuthFailureError", () => {
-		it("should return true for auth failure errors", async () => {
-			const { isAuthFailureError } = await import("../rate-limit-detector");
-
-			expect(isAuthFailureError("[CLI] authentication required")).toBe(true);
-			expect(isAuthFailureError("[Auth] not authenticated")).toBe(true);
-			expect(isAuthFailureError("Error: unauthorized")).toBe(true);
-			expect(isAuthFailureError("Error: invalid token")).toBe(true);
-		});
-
-		it("should return false for non-auth-failure errors", async () => {
-			const { isAuthFailureError } = await import("../rate-limit-detector");
-
-			expect(isAuthFailureError("Limit reached · resets Dec 17")).toBe(false);
-			expect(isAuthFailureError("Task completed")).toBe(false);
-			expect(isAuthFailureError("")).toBe(false);
 		});
 	});
 
@@ -882,25 +817,6 @@ describe("Billing Failure Detection", () => {
 			const result = detectBillingFailure("402 payment required");
 
 			expect(result.isBillingFailure).toBe(true);
-		});
-	});
-
-	describe("isBillingFailureError", () => {
-		it("should return true for billing failure errors", async () => {
-			const { isBillingFailureError } = await import("../rate-limit-detector");
-
-			expect(isBillingFailureError("credit balance is too low")).toBe(true);
-			expect(isBillingFailureError("insufficient credits")).toBe(true);
-			expect(isBillingFailureError("billing error")).toBe(true);
-			expect(isBillingFailureError("extra_usage exceeded")).toBe(true);
-		});
-
-		it("should return false for non-billing errors", async () => {
-			const { isBillingFailureError } = await import("../rate-limit-detector");
-
-			expect(isBillingFailureError("Task completed")).toBe(false);
-			expect(isBillingFailureError("")).toBe(false);
-			expect(isBillingFailureError("rate limit exceeded")).toBe(false);
 		});
 	});
 

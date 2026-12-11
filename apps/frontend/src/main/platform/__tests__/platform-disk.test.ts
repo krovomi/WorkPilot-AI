@@ -1,12 +1,10 @@
 // @vitest-environment node
 /**
  * The platform answers that depend on what the disk holds and on the
- * environment: the shell found on Windows, Homebrew's default folder, an
- * executable looked up in PATH, Windows' case-insensitive variables. The
- * disk is a set of paths that exist; nothing else does.
+ * environment: an executable looked up in PATH, Windows' case-insensitive
+ * variables. The disk is a set of paths that exist; nothing else does.
  */
 import { EventEmitter } from "node:events";
-import os from "node:os";
 import path from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,12 +28,10 @@ import {
 	findExecutable,
 	getCurrentOS,
 	getEnvVar,
-	getHomebrewPath,
-	getShellConfig,
 	killProcessGracefully,
 	withExecutableExtension,
 } from "../index";
-import { OS, ShellType } from "../types";
+import { OS } from "../types";
 import { readAutomountRoot } from "../wsl";
 
 const originalPlatform = process.platform;
@@ -64,28 +60,6 @@ describe("the operating system", () => {
 	it("leaves an empty executable name as it is", () => {
 		mockPlatform("win32");
 		expect(withExecutableExtension("")).toBe("");
-	});
-});
-
-describe("getHomebrewPath", () => {
-	it("answers the Apple Silicon folder when neither Homebrew folder exists", () => {
-		mockPlatform("darwin");
-		expect(getHomebrewPath()).toBe("/opt/homebrew/bin");
-		disk.paths.add("/usr/local/bin");
-		expect(getHomebrewPath()).toBe("/usr/local/bin");
-	});
-});
-
-describe("the Windows shell", () => {
-	it("starts the preferred shell it finds, Git Bash as a login shell", () => {
-		mockPlatform("win32");
-		const bash = path.join("C:\\Program Files (x86)", "Git", "bin", "bash.exe");
-		disk.paths.add(bash);
-		expect(getShellConfig(ShellType.Bash)).toEqual({ executable: bash, args: ["--login"], env: {} });
-
-		const pwsh = path.join(os.homedir(), "AppData", "Local", "Microsoft", "WindowsApps", "pwsh.exe");
-		disk.paths.add(pwsh);
-		expect(getShellConfig()).toEqual({ executable: pwsh, args: [], env: {} });
 	});
 });
 

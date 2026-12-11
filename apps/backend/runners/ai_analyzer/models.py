@@ -45,18 +45,6 @@ class Vulnerability:
 
 
 @dataclass
-class PerformanceBottleneck:
-    """Performance bottleneck finding."""
-
-    type: str
-    severity: str
-    location: str
-    description: str
-    impact: str
-    fix: str
-
-
-@dataclass
 class CodeSmell:
     """Code quality issue."""
 
