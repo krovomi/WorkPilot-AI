@@ -236,6 +236,24 @@ class TestPushBranch:
         assert forced["success"] is True
         assert forge.origin_has(f"refs/heads/{BRANCH}") == forge.head()
 
+    def test_lfs_objects_go_first_and_a_failed_upload_stops_the_push(
+        self, forge, monkeypatch
+    ):
+        calls = []
+
+        def refuse(*args, **kwargs):
+            calls.append((args, kwargs))
+            return "LFS upload refused"
+
+        monkeypatch.setattr(worktree_pr, "push_lfs_objects", refuse)
+
+        result = forge.manager.push_branch(SPEC)
+
+        assert result["success"] is False
+        assert "LFS upload refused" in result["error"]
+        assert calls[0][0] == (forge.worktree, "origin", BRANCH)
+        assert forge.origin_has(f"refs/heads/{BRANCH}") is None
+
     def test_missing_git_is_said(self, forge, monkeypatch):
         monkeypatch.setattr(
             worktree_pr, "get_git_executable", lambda: str(forge.root / "no-git")
@@ -1217,12 +1235,11 @@ class TestDiscardList:
     def test_a_refused_commit_is_logged(self, forge, caplog):
         commit_file(forge.worktree, "README.md", "# Changed\n", "readme")
         self._discard(forge, "README.md")
-        hooks = forge.root / "hooks"
-        hooks.mkdir()
-        refuse = hooks / "pre-commit"
-        refuse.write_text("#!/bin/sh\nexit 1\n", encoding="utf-8", newline="\n")
-        refuse.chmod(refuse.stat().st_mode | stat.S_IEXEC)
-        git(forge.repo, "config", "core.hooksPath", str(hooks))
+        # A commit that cannot be signed fails; the repository's hooks do not
+        # run for WorkPilot's own git.
+        git(forge.repo, "config", "commit.gpgSign", "true")
+        git(forge.repo, "config", "gpg.format", "openpgp")
+        git(forge.repo, "config", "gpg.program", str(forge.root / "no-such-gpg"))
 
         assert forge.manager._apply_discard_list(SPEC, "main") == ["README.md"]
         assert "Commit of discarded reverts failed" in caplog.text

@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from foundation.git_executable import safe_git_env
 from security.untrusted import clean_untrusted
 
 try:
@@ -496,6 +497,7 @@ class PRContextGatherer:
                 cwd=self.project_dir,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
+                env=safe_git_env(),
             )
             stdout, stderr = await _communicate_with_timeout(proc, timeout)
         except TimeoutError:

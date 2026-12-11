@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
 from rtk import capture_for_model
 
 logger = logging.getLogger(__name__)
@@ -73,6 +74,7 @@ def _git(
             text=True,
             timeout=15,
             check=False,
+            env=safe_git_env(),
         )
         return proc.returncode, proc.stdout, proc.stderr
     except (OSError, subprocess.TimeoutExpired) as exc:

@@ -60,7 +60,10 @@ import {
 } from "./visual-proof-navigation-service";
 import { navigationTargetOnOrigin } from "./visual-proof-navigation-target";
 import { createProofWindow } from "./visual-proof-window";
+import { commitAndPushArtifacts, getChangedFiles, getCurrentBranch } from "./visual-proof-git";
 import { copyWalkthrough, normalizePathForMarkdown, proofImageUrl, walkthroughSection } from "./visual-proof-walkthrough";
+
+export { commitAndPushArtifacts };
 
 const execFileAsync = promisify(execFile);
 const DEFAULT_VIEWPORT = { width: 1440, height: 1000 };
@@ -313,70 +316,6 @@ export function analyzeDotNetProjects(searchDir: string): DotNetProjectInfo[] {
 	return scanFiles(searchDir, 4, (_filePath, entry) =>
 		entry.toLowerCase().endsWith(".csproj") && !isLikelyTestProjectPath(entry),
 	).map(analyzeDotNetProject);
-}
-
-async function getCurrentBranch(worktreePath: string): Promise<string | null> {
-	try {
-		const { stdout } = await execFileAsync(
-			"git",
-			["rev-parse", "--abbrev-ref", "HEAD"],
-			{ cwd: worktreePath },
-		);
-		return stdout.trim() || null;
-	} catch (error) {
-		logger.warn("[VisualProof] Could not resolve worktree branch:", error);
-		return null;
-	}
-}
-
-/**
- * Publie les captures sur la branche de la tâche.
- *
- * `-f` n'est pas une facilité : les artefacts sont écrits sous le dossier de
- * travail de WorkPilot (`.workpilot/` par défaut), que tout projet piloté par
- * WorkPilot ignore volontairement — c'est de la donnée de build, pas du code.
- * Sans le forçage, `git add` refusait le chemin qu'on venait de lui donner
- * (« The following paths are ignored by one of your .gitignore files »), et
- * l'échec remontait jusqu'à faire passer pour raté un run qui avait pris toutes
- * ses captures. Ces fichiers-ci sont la seule chose de ce dossier que la
- * relecture de la PR doit pouvoir ouvrir : le forçage porte donc sur ce seul
- * dossier de run, et rien ne réécrit le `.gitignore` du dépôt de l'utilisateur.
- */
-export async function commitAndPushArtifacts(
-	worktreePath: string,
-	relativeDir: string,
-	specId: string,
-): Promise<string | undefined> {
-	await execFileAsync("git", ["add", "-f", "--", relativeDir], {
-		cwd: worktreePath,
-	});
-
-	// Une fois indexés, ces fichiers ne sont plus ignorés — `.gitignore` ne parle
-	// que de ce que git ne suit pas — donc `git status` les rend normalement.
-	const status = await execFileAsync(
-		"git",
-		["status", "--porcelain", "--", relativeDir],
-		{ cwd: worktreePath },
-	);
-	if (!status.stdout.trim()) {
-		return undefined;
-	}
-
-	await execFileAsync(
-		"git",
-		["commit", "-m", `Add visual proof screenshots for ${specId}`],
-		{ cwd: worktreePath },
-	);
-
-	const branch = await getCurrentBranch(worktreePath);
-	if (branch) {
-		await execFileAsync("git", ["push", "origin", branch], { cwd: worktreePath });
-	}
-
-	const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD"], {
-		cwd: worktreePath,
-	});
-	return stdout.trim() || undefined;
 }
 
 async function postGitHubComment(
@@ -1109,61 +1048,6 @@ function readSpecText(options: VisualProofRunOptions, runPath: string): string {
 		if (content?.trim()) return content;
 	}
 	return "";
-}
-
-/** Resolve the merge-base against the repository's default branch (best-effort). */
-async function resolveDiffBase(worktreePath: string): Promise<string | null> {
-	const run = async (args: string[]): Promise<string | null> => {
-		try {
-			const { stdout } = await execFileAsync("git", args, { cwd: worktreePath });
-			return stdout.trim() || null;
-		} catch {
-			return null;
-		}
-	};
-	const defaultBranch = await run(["rev-parse", "--abbrev-ref", "origin/HEAD"]);
-	for (const candidate of [
-		defaultBranch,
-		"origin/develop",
-		"origin/main",
-		"origin/master",
-	]) {
-		if (!candidate) continue;
-		const mergeBase = await run(["merge-base", candidate, "HEAD"]);
-		if (mergeBase) return mergeBase;
-	}
-	return null;
-}
-
-/**
- * Files changed by the task, used to help the navigation generator locate the
- * feature's route/screen. Diffs against the default branch's merge-base;
- * best-effort, returns an empty list on any git error.
- */
-async function getChangedFiles(worktreePath: string): Promise<string[]> {
-	const base = await resolveDiffBase(worktreePath);
-	const ranges = [
-		...(base ? [`${base}...HEAD`] : []),
-		"HEAD~30..HEAD",
-		"HEAD",
-	];
-	for (const range of ranges) {
-		try {
-			const { stdout } = await execFileAsync(
-				"git",
-				["diff", "--name-only", range],
-				{ cwd: worktreePath },
-			);
-			const files = stdout
-				.split(/\r?\n/)
-				.map((line) => line.trim())
-				.filter(Boolean);
-			if (files.length > 0) return files.slice(0, 80);
-		} catch {
-			// try the next range
-		}
-	}
-	return [];
 }
 
 /** In-page collector returning the real interactive elements as plain objects. */

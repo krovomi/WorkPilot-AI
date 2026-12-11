@@ -17,6 +17,7 @@ import { promisify } from "node:util";
 import { getToolPath } from "../cli-tool-manager";
 import { normalizePlanPath } from "../utils/plan-conflicts";
 import type { CoChangeIndex } from "./scorer";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 const execFileAsync = promisify(execFile);
 
@@ -86,7 +87,13 @@ export async function readCoChanges(projectPath: string): Promise<CoChanges | nu
 				"HEAD",
 				"--",
 			],
-			{ cwd: projectPath, timeout: GIT_TIMEOUT_MS, maxBuffer: 8 * 1024 * 1024, encoding: "utf-8" },
+			{
+				cwd: projectPath,
+				env: safeGitEnv(),
+				timeout: GIT_TIMEOUT_MS,
+				maxBuffer: 8 * 1024 * 1024,
+				encoding: "utf-8",
+			},
 		);
 		const commits = parseLog(stdout);
 		return { index: buildCoChangeIndex(commits), commits: commits.length };

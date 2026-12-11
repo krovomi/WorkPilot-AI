@@ -15,6 +15,7 @@ import {
 	resolveUnder,
 	resolveWritableUnder,
 } from "../../security/renderer-path";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 export function registerWorktreeFileHandlers(): void {
 	// Promisified execFile for async git operations
@@ -138,7 +139,7 @@ export function registerWorktreeFileHandlers(): void {
 					const statusResult = await execFileAsync(
 						gitPath,
 						["status", "--porcelain", "--", relativePath],
-						{ cwd: resolvedWorktree },
+						{ cwd: resolvedWorktree, env: safeGitEnv() },
 					);
 					const statusOutput = statusResult.stdout.trim();
 
@@ -160,13 +161,13 @@ export function registerWorktreeFileHandlers(): void {
 						await execFileAsync(
 							gitPath,
 							["reset", baseBranch, "--", relativePath],
-							{ cwd: resolvedWorktree },
+							{ cwd: resolvedWorktree, env: safeGitEnv() },
 						);
 						// Then checkout the file from the base branch to match exactly
 						await execFileAsync(
 							gitPath,
 							["checkout", baseBranch, "--", relativePath],
-							{ cwd: resolvedWorktree },
+							{ cwd: resolvedWorktree, env: safeGitEnv() },
 						);
 					}
 

@@ -45,6 +45,8 @@ from contextlib import contextmanager
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -108,7 +110,7 @@ def _git(root: Path, *args: str, check: bool = False) -> subprocess.CompletedPro
         errors="replace",
         timeout=_GIT_TIMEOUT_S,
         check=check,
-        env=env,
+        env=safe_git_env(env),
     )
 
 
@@ -333,7 +335,7 @@ def clone(remote: str, root: Path, timeout_s: int = 180) -> str | None:
             encoding="utf-8",
             errors="replace",
             timeout=timeout_s,
-            env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+            env=safe_git_env({**os.environ, "GIT_TERMINAL_PROMPT": "0"}),
         )
     except subprocess.TimeoutExpired:
         return "git clone timed out"

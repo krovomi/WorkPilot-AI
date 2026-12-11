@@ -25,6 +25,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 REPLACEMENT_CHAR = "�"  # '�'
 
 
@@ -108,7 +110,11 @@ def encode_preserving_bom(text: str, had_bom: bool) -> bytes:
 
 def _git(args: list[str], cwd: Path) -> subprocess.CompletedProcess[bytes]:
     return subprocess.run(
-        ["git", *args], cwd=str(cwd), capture_output=True, check=False
+        ["git", *args],
+        cwd=str(cwd),
+        capture_output=True,
+        check=False,
+        env=safe_git_env(),
     )
 
 
@@ -143,6 +149,7 @@ def repair_worktree_changed_files(
             capture_output=True,
             text=True,
             check=False,
+            env=safe_git_env(),
         )
         base = (
             merge_base.stdout.strip()
@@ -162,6 +169,7 @@ def repair_worktree_changed_files(
             encoding="utf-8",
             errors="surrogateescape",
             check=False,
+            env=safe_git_env(),
         )
         if diff.returncode != 0:
             result["error"] = diff.stderr.strip()

@@ -12,6 +12,7 @@ import { getToolPath } from "../cli-tool-manager";
 import { isWorkpilotArtifact } from "../ipc-handlers/task/worktree-diff-handlers";
 import { getEffectiveBaseBranch } from "../ipc-handlers/task/worktree-git-refs";
 import { findTaskWorktree } from "../worktree-paths";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 const execFileAsync = promisify(execFile);
 
@@ -22,6 +23,7 @@ const GIT_TIMEOUT_MS = 15_000;
 async function git(cwd: string, args: string[]): Promise<string | null> {
 	try {
 		const { stdout } = await execFileAsync(getToolPath("git"), args, {
+			env: safeGitEnv(),
 			cwd,
 			timeout: GIT_TIMEOUT_MS,
 			maxBuffer: 8 * 1024 * 1024,

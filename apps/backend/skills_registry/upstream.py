@@ -29,6 +29,8 @@ import subprocess
 from pathlib import Path
 from urllib.parse import urlparse
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -162,6 +164,7 @@ def latest_release_tag(source: str) -> str | None:
             encoding="utf-8",
             timeout=60,
             check=True,
+            env=safe_git_env(),
         ).stdout
     except (
         subprocess.CalledProcessError,

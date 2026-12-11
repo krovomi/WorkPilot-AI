@@ -24,6 +24,7 @@ import type {
 import type { PipelineProviderAdapter, PipelineRun } from "../ci-pipeline-providers";
 import { getToolPath } from "../cli-tool-manager";
 import { getIsolatedGitEnv } from "../utils/git-isolation";
+import { pushLfsObjects } from "../utils/git-lfs-push";
 
 const execFileAsync = promisify(execFile);
 
@@ -116,6 +117,7 @@ export async function pushTaskBranch(
 		return { ok: false, reason: "no_remote" };
 	}
 	try {
+		await pushLfsObjects(git, worktreePath, "origin", branch, PUSH_TIMEOUT_MS);
 		await git(worktreePath, ["push", "origin", `${branch}:refs/heads/${branch}`], PUSH_TIMEOUT_MS);
 	} catch (error) {
 		return { ok: false, reason: "push_failed", detail: String((error as Error).message).slice(0, 300) };

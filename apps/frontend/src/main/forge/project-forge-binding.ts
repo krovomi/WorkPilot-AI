@@ -37,6 +37,7 @@ import {
 	gitlabProjectOfRemote,
 } from "../../shared/utils/git-remote-repo";
 import { getToolPath } from "../cli-tool-manager";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 export interface GitRemote {
 	name: string;
@@ -73,6 +74,7 @@ export function listGitRemotes(projectPath: string): GitRemote[] {
 	let remotes: GitRemote[] = [];
 	try {
 		const output = execFileSync(getToolPath("git"), ["remote", "-v"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["ignore", "pipe", "ignore"],
@@ -96,7 +98,7 @@ export function listGitRemotesAsync(projectPath: string): Promise<GitRemote[]> {
 		execFile(
 			getToolPath("git"),
 			["remote", "-v"],
-			{ cwd: projectPath, encoding: "utf-8", timeout: 5000 },
+			{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8", timeout: 5000 },
 			(error, stdout) => {
 				const remotes = error ? [] : parseGitRemoteList(stdout);
 				remoteCache.set(projectPath, { at: Date.now(), remotes });

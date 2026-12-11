@@ -19,6 +19,7 @@ import {
 	parseNumstatZ,
 	parsePorcelainZ,
 } from "../../shared/utils/task-changes";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 /** Output cap of one git call: a lock file or a generated client stays readable. */
 const MAX_GIT_BUFFER = 64 * 1024 * 1024;
@@ -39,6 +40,7 @@ export function makeRunGit(gitPath: string): RunGit {
 				gitPath,
 				args,
 				{
+					env: safeGitEnv(),
 					cwd,
 					encoding: "utf-8",
 					maxBuffer: MAX_GIT_BUFFER,

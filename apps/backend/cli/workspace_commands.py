@@ -35,6 +35,7 @@ from foundation.debug import (
     debug_verbose,
     debug_warning,
 )
+from foundation.git_executable import safe_git_env
 from ui import (
     Icons,
     icon,
@@ -73,6 +74,7 @@ def _detect_default_branch(project_dir: Path) -> str:
             capture_output=True,
             text=True,
             timeout=5,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             return env_branch
@@ -85,6 +87,7 @@ def _detect_default_branch(project_dir: Path) -> str:
             capture_output=True,
             text=True,
             timeout=5,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             return branch
@@ -117,6 +120,7 @@ def _get_changed_files_from_git(
             capture_output=True,
             text=True,
             check=True,
+            env=safe_git_env(),
         )
         merge_base = merge_base_result.stdout.strip()
 
@@ -129,6 +133,7 @@ def _get_changed_files_from_git(
             capture_output=True,
             text=True,
             check=True,
+            env=safe_git_env(),
         )
         files = [f.strip() for f in result.stdout.strip().split("\n") if f.strip()]
         untracked = subprocess.run(
@@ -137,6 +142,7 @@ def _get_changed_files_from_git(
             capture_output=True,
             text=True,
             check=True,
+            env=safe_git_env(),
         )
         for f in untracked.stdout.split("\n"):
             f = f.strip()
@@ -160,6 +166,7 @@ def _get_changed_files_from_git(
                 capture_output=True,
                 text=True,
                 check=True,
+                env=safe_git_env(),
             )
             files = [f.strip() for f in result.stdout.strip().split("\n") if f.strip()]
             return files
@@ -224,6 +231,7 @@ def _detect_worktree_base_branch(
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if check.returncode != 0:
                 continue
@@ -234,6 +242,7 @@ def _detect_worktree_base_branch(
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if merge_base_result.returncode != 0:
                 continue
@@ -247,6 +256,7 @@ def _detect_worktree_base_branch(
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if ahead_result.returncode == 0:
                 commits_ahead = int(ahead_result.stdout.strip())
@@ -397,6 +407,7 @@ def _generate_and_save_commit_message(project_dir: Path, spec_name: str) -> None
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if result.returncode == 0:
                 diff_summary = result.stdout.strip()
@@ -407,6 +418,7 @@ def _generate_and_save_commit_message(project_dir: Path, spec_name: str) -> None
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if result.returncode == 0:
                 files_changed = [
@@ -554,6 +566,7 @@ def _detect_conflict_scenario(
             cwd=project_dir,
             capture_output=True,
             text=True,
+            env=safe_git_env(),
         )
         if merge_base_result.returncode != 0:
             debug_warning(
@@ -575,6 +588,7 @@ def _detect_conflict_scenario(
                     cwd=project_dir,
                     capture_output=True,
                     text=True,
+                    env=safe_git_env(),
                 )
                 # Get content from base branch (target)
                 base_content_result = subprocess.run(
@@ -582,6 +596,7 @@ def _detect_conflict_scenario(
                     cwd=project_dir,
                     capture_output=True,
                     text=True,
+                    env=safe_git_env(),
                 )
                 # Get content from merge-base (original state)
                 merge_base_content_result = subprocess.run(
@@ -589,6 +604,7 @@ def _detect_conflict_scenario(
                     cwd=project_dir,
                     capture_output=True,
                     text=True,
+                    env=safe_git_env(),
                 )
 
                 # Check file existence in each ref
@@ -727,6 +743,7 @@ def _check_git_merge_conflicts(
                 cwd=project_dir,
                 capture_output=True,
                 text=True,
+                env=safe_git_env(),
             )
             if base_result.returncode == 0:
                 result["base_branch"] = base_result.stdout.strip()
@@ -740,6 +757,7 @@ def _check_git_merge_conflicts(
             cwd=project_dir,
             capture_output=True,
             text=True,
+            env=safe_git_env(),
         )
         if merge_base_result.returncode != 0:
             debug_warning(MODULE, "Could not find merge base")
@@ -753,6 +771,7 @@ def _check_git_merge_conflicts(
             cwd=project_dir,
             capture_output=True,
             text=True,
+            env=safe_git_env(),
         )
         if ahead_result.returncode == 0:
             commits_behind = int(ahead_result.stdout.strip())
@@ -779,6 +798,7 @@ def _check_git_merge_conflicts(
             cwd=project_dir,
             capture_output=True,
             text=True,
+            env=safe_git_env(),
         )
 
         # merge-tree returns exit code 1 if there are conflicts
@@ -807,6 +827,7 @@ def _check_git_merge_conflicts(
                     cwd=project_dir,
                     capture_output=True,
                     text=True,
+                    env=safe_git_env(),
                 )
                 main_files = (
                     set(main_files_result.stdout.strip().split("\n"))
@@ -820,6 +841,7 @@ def _check_git_merge_conflicts(
                     cwd=project_dir,
                     capture_output=True,
                     text=True,
+                    env=safe_git_env(),
                 )
                 spec_files = (
                     set(spec_files_result.stdout.strip().split("\n"))

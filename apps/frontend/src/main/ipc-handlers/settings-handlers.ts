@@ -86,6 +86,7 @@ import {
 	refusesBackendPath,
 	TOOL_PATH_REFUSED,
 } from "../security/tool-path-policy";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 /**
  * Get fallback spell check languages when preferred languages are not available
@@ -1162,6 +1163,7 @@ export function registerSettingsHandlers(
 				if (initGit) {
 					try {
 						execFileSync(getToolPath("git"), ["init"], {
+							env: safeGitEnv(),
 							cwd: projectPath,
 							stdio: "ignore",
 						});

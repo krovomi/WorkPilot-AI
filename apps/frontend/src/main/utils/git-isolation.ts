@@ -15,6 +15,7 @@
 
 import { execFileSync } from "node:child_process";
 import { getToolPath } from "../cli-tool-manager";
+import { safeGitEnv } from "./safe-git-env";
 
 /**
  * Git environment variables that can cause cross-contamination between worktrees.
@@ -47,9 +48,9 @@ export const GIT_ENV_VARS_TO_CLEAR = [
  * Copies the current process environment and removes git-specific
  * variables that can interfere with worktree operations.
  *
- * Also sets HUSKY=0 to disable the user's pre-commit hooks when
- * WorkPilot AI manages commits, preventing double-hook execution
- * and potential conflicts.
+ * Also sets HUSKY=0 and starts git with no hook and no file system monitor
+ * (`safeGitEnv`), so the repository's hooks do not run when WorkPilot AI
+ * manages commits.
  *
  * @param baseEnv - Optional base environment to start from. Defaults to process.env
  * @returns Clean environment object safe for git subprocess operations
@@ -76,7 +77,7 @@ export function getIsolatedGitEnv(
 
 	env.HUSKY = "0";
 
-	return env;
+	return safeGitEnv(env);
 }
 
 /**

@@ -43,6 +43,7 @@ import type { PythonEnvManager, PythonEnvStatus } from "../python-env-manager";
 import { testGenerationService } from "../test-generation-service";
 import { titleGenerator } from "../title-generator";
 import { getEffectiveSourcePath } from "../updater/path-resolver";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 // Async child-process runner. Used by the git-branch helpers below so the
 // network-bound `git fetch` never blocks the Electron main-process event loop
@@ -102,6 +103,7 @@ async function getGitBranches(projectPath: string): Promise<string[]> {
 		// First fetch to ensure we have latest remote refs
 		try {
 			await execFileAsync(getToolPath("git"), ["fetch", "--prune"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				timeout: 10000, // 10 second timeout for fetch
@@ -117,6 +119,7 @@ async function getGitBranches(projectPath: string): Promise<string[]> {
 			getToolPath("git"),
 			["branch", "--all", "--format=%(refname:lstrip=2)"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -168,6 +171,7 @@ async function getGitBranchesWithInfo(
 		// First fetch to ensure we have latest remote refs
 		try {
 			await execFileAsync(getToolPath("git"), ["fetch", "--prune"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				timeout: 10000, // 10 second timeout for fetch
@@ -183,6 +187,7 @@ async function getGitBranchesWithInfo(
 				getToolPath("git"),
 				["rev-parse", "--abbrev-ref", "HEAD"],
 				{
+					env: safeGitEnv(),
 					cwd: projectPath,
 					encoding: "utf-8",
 				},
@@ -197,6 +202,7 @@ async function getGitBranchesWithInfo(
 			getToolPath("git"),
 			["branch", "--format=%(refname:short)"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -225,6 +231,7 @@ async function getGitBranchesWithInfo(
 				["branch", "-r", "--format=%(refname:lstrip=2)"],
 				{
 					cwd: projectPath,
+					env: safeGitEnv(),
 					encoding: "utf-8",
 				},
 			);
@@ -270,6 +277,7 @@ function getCurrentGitBranch(projectPath: string): string | null {
 			getToolPath("git"),
 			["rev-parse", "--abbrev-ref", "HEAD"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -341,6 +349,7 @@ function tryGetOriginFallback(
 			getToolPath("git"),
 			["config", "--get", "remote.origin.url"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -410,6 +419,7 @@ function getFallbackResult(
 function detectRepoProvider(projectPath: string): RepoProviderDetectionResult {
 	try {
 		const result = execFileSync(getToolPath("git"), ["remote", "-v"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -502,6 +512,7 @@ function setGitRemote(
 	const remoteExists = (candidate: string): boolean => {
 		try {
 			execFileSync(git, ["remote", "get-url", candidate], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: "pipe",
@@ -524,6 +535,7 @@ function setGitRemote(
 		!remoteExists(name)
 	) {
 		execFileSync(git, ["remote", "rename", previous, name], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: "pipe",
@@ -540,6 +552,7 @@ function setGitRemote(
 	if (!url) {
 		if (exists) {
 			execFileSync(git, ["remote", "remove", name], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: "pipe",
@@ -553,7 +566,7 @@ function setGitRemote(
 		exists
 			? ["remote", "set-url", name, url]
 			: ["remote", "add", name, url],
-		{ cwd: projectPath, encoding: "utf-8", stdio: "pipe" },
+		{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8", stdio: "pipe" },
 	);
 
 	return changed();
@@ -584,6 +597,7 @@ async function checkoutGitBranch(
 	// git's own answer to "is this a usable branch name", rather than a second
 	// opinion written here.
 	await execFileAsync(git, ["check-ref-format", "--branch", target], {
+		env: safeGitEnv(),
 		cwd: projectPath,
 		encoding: "utf-8",
 	});
@@ -591,13 +605,14 @@ async function checkoutGitBranch(
 	const localExists = await execFileAsync(
 		git,
 		["rev-parse", "--verify", "--quiet", `refs/heads/${target}`],
-		{ cwd: projectPath, encoding: "utf-8" },
+		{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8" },
 	)
 		.then(({ stdout }) => stdout.trim().length > 0)
 		.catch(() => false);
 
 	if (localExists) {
 		await execFileAsync(git, ["checkout", target], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 		});
@@ -612,7 +627,7 @@ async function checkoutGitBranch(
 		const remoteRefExists = await execFileAsync(
 			git,
 			["rev-parse", "--verify", "--quiet", `refs/remotes/${target}`],
-			{ cwd: projectPath, encoding: "utf-8" },
+			{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8" },
 		)
 			.then(({ stdout }) => stdout.trim().length > 0)
 			.catch(() => false);
@@ -621,7 +636,7 @@ async function checkoutGitBranch(
 			const shortLocalExists = await execFileAsync(
 				git,
 				["rev-parse", "--verify", "--quiet", `refs/heads/${shortName}`],
-				{ cwd: projectPath, encoding: "utf-8" },
+				{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8" },
 			)
 				.then(({ stdout }) => stdout.trim().length > 0)
 				.catch(() => false);
@@ -631,7 +646,7 @@ async function checkoutGitBranch(
 				shortLocalExists
 					? ["checkout", shortName]
 					: ["checkout", "-b", shortName, "--track", target],
-				{ cwd: projectPath, encoding: "utf-8" },
+				{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8" },
 			);
 			return getCurrentGitBranch(projectPath);
 		}
@@ -639,6 +654,7 @@ async function checkoutGitBranch(
 
 	// Nothing of that name anywhere: create it from where HEAD is now.
 	await execFileAsync(git, ["checkout", "-b", target], {
+		env: safeGitEnv(),
 		cwd: projectPath,
 		encoding: "utf-8",
 	});
@@ -663,6 +679,7 @@ async function detectMainBranch(projectPath: string): Promise<string | null> {
 			getToolPath("git"),
 			["symbolic-ref", "refs/remotes/origin/HEAD"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},

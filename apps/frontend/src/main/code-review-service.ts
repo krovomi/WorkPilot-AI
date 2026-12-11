@@ -7,6 +7,7 @@ import type {
 	ReviewFileEntry,
 	ReviewScope,
 } from "../shared/types/code-review";
+import { safeGitEnv } from "./utils/safe-git-env";
 const execute = promisify(execFile);
 const MAX_BYTES = 1024 * 1024;
 async function git(root: string, args: string[]) {
@@ -14,6 +15,7 @@ async function git(root: string, args: string[]) {
 		"git",
 		["--literal-pathspecs", "-c", "core.quotePath=false", ...args],
 		{
+			env: safeGitEnv(),
 			cwd: root,
 			encoding: "utf8",
 			windowsHide: true,

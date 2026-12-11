@@ -33,6 +33,7 @@ import yaml
 
 from .governance_policy import SECTIONS, Governance, parse_governance
 from .guardrails import ACTION_PRIORITY, GuardrailRule
+from .scan_secrets import safe_git_env
 
 GLOBAL_ENV_VAR = "WORKPILOT_GUARDRAILS_GLOBAL"
 REPO_POLICY_NAMES = ("workpilot.policy.yaml", "workpilot.policy.yml")
@@ -274,6 +275,7 @@ def current_branch(root: Path) -> str | None:
         result = subprocess.run(
             ["git", "rev-parse", "--abbrev-ref", "HEAD"],
             cwd=key,
+            env=safe_git_env(),
             capture_output=True,
             text=True,
             timeout=10,

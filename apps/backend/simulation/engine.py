@@ -17,6 +17,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 from . import api_mocks
 from .plan_rehearsal import ERROR, INFO, WARNING, Finding, rehearse
 from .snapshot import read_snapshot
@@ -38,6 +40,7 @@ def _tracked_reader(project_path: Path, ref: str, tracked: set[str]):
                     capture_output=True,
                     timeout=30,
                     check=False,
+                    env=safe_git_env(),
                 )
                 cache[path] = (
                     result.stdout.decode("utf-8", "replace")

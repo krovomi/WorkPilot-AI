@@ -11,6 +11,8 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 __all__ = ["base_commit", "changed_files", "fingerprint", "head_sha", "main_checkout"]
 
 _BASES = (
@@ -40,6 +42,7 @@ def _git(project_dir: Path, *args: str) -> tuple[int, str]:
             errors="replace",
             timeout=30,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return 1, ""

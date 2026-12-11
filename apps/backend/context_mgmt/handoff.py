@@ -22,6 +22,8 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 HANDOFF_DIR = "context"
@@ -40,6 +42,7 @@ def _git(project_dir: Path, *args: str) -> str:
             text=True,
             timeout=10,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return ""

@@ -47,6 +47,7 @@ import { findTaskWorktree } from "../../worktree-paths";
 import { allSpecDirs, getSpecPaths } from "./resume-task";
 import { queueLocal } from "./steering-handlers";
 import { findTaskAndProject } from "./shared";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 const execute = promisify(execFile);
 const TASK_ID_MAX = 300;
@@ -92,7 +93,14 @@ export async function readSourceFiles(root: string): Promise<SourceFile[]> {
 		const { stdout } = await execute(
 			getToolPath("git"),
 			["-c", "core.quotePath=false", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-			{ cwd: root, encoding: "utf8", windowsHide: true, timeout: 15_000, maxBuffer: 32 * 1024 * 1024 },
+			{
+				cwd: root,
+				env: safeGitEnv(),
+				encoding: "utf8",
+				windowsHide: true,
+				timeout: 15_000,
+				maxBuffer: 32 * 1024 * 1024,
+			},
 		);
 		listed = stdout;
 	} catch (error) {

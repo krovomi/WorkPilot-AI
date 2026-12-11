@@ -11,6 +11,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
 from qa.criteria import is_qa_approved
 from ui import highlight, print_status
 
@@ -240,6 +241,7 @@ def handle_batch_cleanup_command(project_dir: str, dry_run: bool = True) -> bool
                         capture_output=True,
                         text=True,
                         timeout=30,
+                        env=safe_git_env(),
                     )
                     if result.returncode == 0:
                         print_status(f"Removed worktree: {spec_name}", "success")

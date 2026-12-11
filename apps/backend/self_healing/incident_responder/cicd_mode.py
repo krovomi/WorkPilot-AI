@@ -30,6 +30,7 @@ from foundation.ci_logs import (
     parse_failing_tests,
     render_build_errors,
 )
+from foundation.git_executable import safe_git_env
 from rtk import capture_for_model
 from security.untrusted import clean_untrusted, quote_untrusted
 from suite_runner.runs import detect_test_commands, run_once
@@ -266,6 +267,7 @@ class CICDMode:
             capture_output=True,
             text=True,
             timeout=timeout,
+            env=safe_git_env(),
         )
 
     def _resolve_commit(self, ref: str) -> str:

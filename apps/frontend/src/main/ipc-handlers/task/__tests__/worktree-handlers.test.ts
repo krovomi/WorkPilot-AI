@@ -360,10 +360,10 @@ describe("TASK_WORKTREE_DISCARD", () => {
 
 	it("still discards when the work cannot be auto-saved, and says so in the log", async () => {
 		const wt = addWorktree(SPEC);
-		const hooks = path.join(state.base, "hooks");
-		mkdirSync(hooks);
-		writeFileSync(path.join(hooks, "pre-commit"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
-		git(state.root, "config", "core.hooksPath", hooks);
+		// A commit that cannot be signed fails, whatever the hooks.
+		git(state.root, "config", "commit.gpgSign", "true");
+		git(state.root, "config", "gpg.format", "openpgp");
+		git(state.root, "config", "gpg.program", path.join(state.base, "no-such-gpg"));
 		writeFileSync(path.join(wt, "wip.txt"), "unsaved\n", "utf-8");
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
 		const result = await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD, "task-1");
@@ -371,6 +371,24 @@ describe("TASK_WORKTREE_DISCARD", () => {
 		expect(
 			warn.mock.calls.some((c) => c[0] === "[TASK_WORKTREE_DISCARD] Cleanup warnings:"),
 		).toBe(true);
+		warn.mockRestore();
+	});
+
+	it("auto-saves the work without running the repository's hooks", async () => {
+		const wt = addWorktree(SPEC);
+		const hooks = path.join(state.base, "hooks");
+		const ran = path.join(state.base, "hook-ran");
+		mkdirSync(hooks);
+		writeFileSync(path.join(hooks, "pre-commit"), `#!/bin/sh\ntouch '${ran}'\nexit 1\n`, { mode: 0o755 });
+		git(state.root, "config", "core.hooksPath", hooks);
+		writeFileSync(path.join(wt, "wip.txt"), "unsaved\n", "utf-8");
+		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const result = await invoke(IPC_CHANNELS.TASK_WORKTREE_DISCARD, "task-1");
+		expect(result.data).toEqual({ success: true, message: "Worktree discarded successfully" });
+		expect(existsSync(ran)).toBe(false);
+		expect(
+			warn.mock.calls.some((c) => c[0] === "[TASK_WORKTREE_DISCARD] Cleanup warnings:"),
+		).toBe(false);
 		warn.mockRestore();
 	});
 });

@@ -10,7 +10,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable, run_git
+from foundation.git_executable import get_git_executable, run_git, safe_git_env
 from foundation.platform import (
     build_windows_command,
     find_executable,
@@ -302,7 +302,8 @@ def get_binary_file_content_from_ref(
         [git, "show", f"{ref}:{file_path}"],
         cwd=project_dir,
         capture_output=True,
-        text=False,  # Return bytes, not text
+        text=False,
+        env=safe_git_env(),  # Return bytes, not text
     )
     if result.returncode == 0:
         return result.stdout

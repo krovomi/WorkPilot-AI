@@ -8,6 +8,7 @@ import type {
 } from "../../shared/types";
 import { getToolPath } from "../cli-tool-manager";
 import { parseGitLogOutput } from "./parser";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 /**
  * Debug logging helper
@@ -33,6 +34,7 @@ export function getBranches(
 				getToolPath("git"),
 				["rev-parse", "--abbrev-ref", "HEAD"],
 				{
+					env: safeGitEnv(),
 					cwd: projectPath,
 					encoding: "utf-8",
 				},
@@ -48,6 +50,7 @@ export function getBranches(
 			getToolPath("git"),
 			["branch", "-a", "--format=%(refname)|%(HEAD)"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -119,6 +122,7 @@ export function getTags(
 				"--format=%(refname:short)|%(creatordate:iso-strict)|%(objectname:short)",
 			],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -157,6 +161,7 @@ export function getCurrentBranch(projectPath: string): string {
 			getToolPath("git"),
 			["rev-parse", "--abbrev-ref", "HEAD"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -176,6 +181,7 @@ export function getDefaultBranch(projectPath: string): string {
 			getToolPath("git"),
 			["rev-parse", "--abbrev-ref", "origin/HEAD"],
 			{
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			},
@@ -185,6 +191,7 @@ export function getDefaultBranch(projectPath: string): string {
 		// Fallback: check if main or master exists
 		try {
 			execFileSync(getToolPath("git"), ["rev-parse", "--verify", "main"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 			});
@@ -192,6 +199,7 @@ export function getDefaultBranch(projectPath: string): string {
 		} catch {
 			try {
 				execFileSync(getToolPath("git"), ["rev-parse", "--verify", "master"], {
+					env: safeGitEnv(),
 					cwd: projectPath,
 					encoding: "utf-8",
 				});
@@ -263,6 +271,7 @@ export function getCommits(
 		debug(debugEnabled, "Getting commits with args:", args);
 
 		const output = execFileSync(getToolPath("git"), args, {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			maxBuffer: 10 * 1024 * 1024, // 10MB buffer for large histories
@@ -298,6 +307,7 @@ export function getBranchDiffCommits(
 		debug(debugEnabled, "Getting branch diff commits with args:", args);
 
 		const output = execFileSync(getToolPath("git"), args, {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			maxBuffer: 10 * 1024 * 1024,

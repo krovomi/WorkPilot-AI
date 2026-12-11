@@ -20,6 +20,7 @@ import type { WaveMergeChecks } from "../../shared/types/conflict-waves";
 import { getToolPath } from "../cli-tool-manager";
 import { findTaskWorktree } from "../worktree-paths";
 import { MAX_LISTED_FILES, type MergeOutcome, type PlannerResult, pairKey } from "./planner";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 const execFileAsync = promisify(execFile);
 
@@ -54,7 +55,7 @@ export async function readWorktreeHead(
 		const { stdout } = await execFileAsync(
 			getToolPath("git"),
 			["rev-parse", "--verify", "--quiet", "HEAD^{commit}"],
-			{ cwd: worktree, timeout: HEAD_TIMEOUT_MS, encoding: "utf-8" },
+			{ cwd: worktree, env: safeGitEnv(), timeout: HEAD_TIMEOUT_MS, encoding: "utf-8" },
 		);
 		// Checked again, as an object id, before it reaches `merge-tree`.
 		return stdout.trim();
@@ -81,7 +82,13 @@ export async function gitTestMerge(
 		await execFileAsync(
 			getToolPath("git"),
 			["merge-tree", "--write-tree", "--name-only", "--no-messages", "-z", a, b],
-			{ cwd: projectPath, timeout: timeoutMs, maxBuffer: 1024 * 1024, encoding: "utf-8" },
+			{
+				cwd: projectPath,
+				env: safeGitEnv(),
+				timeout: timeoutMs,
+				maxBuffer: 1024 * 1024,
+				encoding: "utf-8",
+			},
 		);
 		return { verdict: "clean", files: [] };
 	} catch (error) {

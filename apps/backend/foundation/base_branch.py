@@ -13,6 +13,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 __all__ = [
     "detect_base_branch",
     "get_base_branch_from_metadata",
@@ -144,6 +146,7 @@ def detect_base_branch(spec_dir: Path, project_dir: Path) -> str:
                 encoding="utf-8",
                 errors="replace",
                 timeout=3,
+                env=safe_git_env(),
             )
             if result.returncode == 0:
                 return env_branch
@@ -162,6 +165,7 @@ def detect_base_branch(spec_dir: Path, project_dir: Path) -> str:
                 encoding="utf-8",
                 errors="replace",
                 timeout=3,
+                env=safe_git_env(),
             )
             if result.returncode == 0:
                 return branch

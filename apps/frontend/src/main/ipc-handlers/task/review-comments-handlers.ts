@@ -33,6 +33,7 @@ import { findServerCard } from "../../server-board-actions";
 import { findTaskWorktree } from "../../worktree-paths";
 import { allSpecDirs, getSpecPaths } from "./resume-task";
 import { findTaskAndProject } from "./shared";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 const TASK_ID_MAX = 300;
 type Result = IPCResult<ReviewComment[]>;
@@ -91,6 +92,7 @@ function save(dirs: string[], comments: ReviewComment[]): boolean {
 function git(cwd: string, args: string[]): string | null {
 	try {
 		return execFileSync(getToolPath("git"), args, {
+			env: safeGitEnv(),
 			cwd,
 			encoding: "utf-8",
 			maxBuffer: 32 * 1024 * 1024,

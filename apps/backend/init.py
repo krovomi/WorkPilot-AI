@@ -9,7 +9,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable
+from foundation.git_executable import get_git_executable, safe_git_env
 
 logger = logging.getLogger(__name__)
 
@@ -93,6 +93,7 @@ def _is_git_repo(project_dir: Path) -> bool:
             capture_output=True,
             text=True,
             timeout=10,
+            env=safe_git_env(),
         )
         return result.returncode == 0
     except (subprocess.TimeoutExpired, Exception) as e:
@@ -127,7 +128,7 @@ def _commit_gitignore(project_dir: Path) -> bool:
             capture_output=True,
             text=True,
             timeout=30,
-            env=git_env,
+            env=safe_git_env(git_env),
         )
         if result.returncode != 0:
             return False
@@ -146,7 +147,7 @@ def _commit_gitignore(project_dir: Path) -> bool:
             capture_output=True,
             text=True,
             timeout=30,
-            env=git_env,
+            env=safe_git_env(git_env),
         )
         # Return True even if commit "fails" due to nothing to commit
         # Check both stdout and stderr as message location varies by git version

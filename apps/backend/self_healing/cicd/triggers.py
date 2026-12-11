@@ -25,6 +25,8 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -85,6 +87,7 @@ def git(
             errors="replace",
             timeout=timeout,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         logger.debug("git %s failed: %s", list(args[:1]), exc)

@@ -16,6 +16,7 @@
 import { execFileSync } from "node:child_process";
 import { closeSync, fstatSync, openSync, readSync } from "node:fs";
 import path from "node:path";
+import { safeGitEnv } from "./utils/safe-git-env";
 
 /** Every stack the app supports: web front ends, back ends, mobile, scripts. */
 export const DEFAULT_WATCH_EXTENSIONS = [
@@ -276,6 +277,7 @@ function git(projectDir: string, args: string[]): string | null {
 	try {
 		// argv, not a shell string: `relPath` is whatever the repository holds.
 		return execFileSync("git", args, {
+			env: safeGitEnv(),
 			cwd: projectDir,
 			encoding: "utf-8",
 			timeout: 5000,

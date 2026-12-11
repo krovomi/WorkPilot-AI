@@ -40,6 +40,8 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 __all__ = [
@@ -651,6 +653,7 @@ def _git_grep_counts(project_dir: Path, names: dict[str, str]) -> dict[str, int]
                 text=True,
                 timeout=20,
                 check=False,
+                env=safe_git_env(),
             )
         except (OSError, subprocess.SubprocessError) as exc:
             logger.debug("libdocs: git grep unavailable (%s)", exc)
@@ -719,6 +722,7 @@ def _source_file_count(project_dir: Path, cap: int = 400) -> int:
             text=True,
             timeout=20,
             check=False,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             count = 0

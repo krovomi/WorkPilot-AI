@@ -13,6 +13,8 @@ import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 
+from foundation.git_executable import safe_git_env
+
 # A ref is passed to git as an argument, never through a shell, but an option
 # disguised as a ref (``--output=...``) would still be read as one.
 _SAFE_REF = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/@{}~^-]{0,199}$")
@@ -62,6 +64,7 @@ def read_snapshot(project_path: Path, ref: str = "HEAD") -> Snapshot:
             capture_output=True,
             timeout=60,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise SnapshotError(f"git ls-tree failed: {exc}") from exc

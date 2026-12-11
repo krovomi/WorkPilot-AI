@@ -24,7 +24,7 @@ from difflib import SequenceMatcher
 from itertools import combinations
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable
+from foundation.git_executable import get_git_executable, safe_git_env
 
 __all__ = ["DEFAULT_THRESHOLD", "Changes", "changes", "divergence", "threshold"]
 
@@ -67,6 +67,7 @@ def _git(cwd: Path, *args: str) -> tuple[int, str]:
             errors="replace",
             timeout=60,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return 1, ""
