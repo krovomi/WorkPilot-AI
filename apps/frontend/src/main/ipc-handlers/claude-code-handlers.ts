@@ -47,6 +47,7 @@ import {
 } from "../utils/latest-version-source";
 import { isValidConfigDir } from "../utils/config-path-validator";
 import { isSecurePath } from "../utils/windows-paths";
+import { envWithoutCredentials } from "../utils/child-env";
 import { openTerminalWithCommand } from "./open-terminal-command";
 
 const execFileAsync = promisify(execFile);
@@ -112,13 +113,12 @@ async function validateClaudeCliAsync(
 
 		const cliDir = path.dirname(cliPath);
 
-		const env = {
-			...process.env,
-
+		// `--version` needs no account: no credential goes to the child.
+		const env = envWithoutCredentials(process.env, {
 			PATH: cliDir
 				? `${cliDir}${path.delimiter}${process.env.PATH || ""}`
 				: process.env.PATH,
-		};
+		});
 
 		let stdout: string;
 
