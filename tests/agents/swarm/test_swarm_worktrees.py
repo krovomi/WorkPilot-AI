@@ -263,20 +263,22 @@ def test_fail_fast_removes_the_worktrees_of_the_stopped_wave(
     assert leftovers(shop["project"]) == ([shop["project"].resolve()], [])
 
 
-def test_a_commit_the_task_s_hooks_refuse_is_not_merged(
+def test_a_commit_that_fails_is_not_merged(
     shop: dict[str, Path], capsys: pytest.CaptureFixture[str]
 ) -> None:
     project = shop["project"]
-    hook = project / ".git" / "hooks" / "pre-commit"
-    hook.write_text("#!/bin/sh\necho refused >&2\nexit 1\n", encoding="utf-8")
-    hook.chmod(0o755)
+    # A commit that cannot be signed fails; the repository's hooks do not run
+    # for WorkPilot's own git.
+    git(project, "config", "commit.gpgSign", "true")
+    git(project, "config", "gpg.format", "openpgp")
+    git(project, "config", "gpg.program", str(project.parent / "no-such-gpg"))
     plan(shop, ["a", "b"])
     steps(shop, a={"write": {"a.py": "a\n"}}, b={"write": {"b.py": "b\n"}})
     start = git(project, "rev-parse", "HEAD")
 
     status = asyncio.run(swarm(shop).run())
 
-    # The worktrees share the task's hooks: what they refuse stays out.
+    # The worktrees share the task's config: what they cannot commit stays out.
     assert (status.completed_subtasks, status.failed_subtasks) == (0, 2)
     assert git(project, "rev-parse", "HEAD") == start
     assert statuses(shop) == {"a": ("pending", None), "b": ("pending", None)}

@@ -275,8 +275,7 @@ def test_the_scan_recognises_each_form():
     assert unsafe_git_calls("asyncio.create_subprocess_exec(git, 'log')") == [1]
     assert unsafe_git_calls('subprocess.run(["npm", "test"])') == []
     assert (
-        unsafe_git_calls('subprocess.run(["git", "log"], env=safe_git_env(base))')
-        == []
+        unsafe_git_calls('subprocess.run(["git", "log"], env=safe_git_env(base))') == []
     )
     assert (
         unsafe_git_calls(
