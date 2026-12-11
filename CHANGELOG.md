@@ -14,7 +14,7 @@ Changes not released yet are not written here: each PR adds a fragment to
 folds them into a new section at release time (`python scripts/changelog.py preview`
 shows the next notes). Two open PRs no longer edit the same lines.
 
-## 1.8.1 - Accord singulier et pluriel du nombre de sources de temps
+## 1.8.1 - Le nombre de sources du temps estimé s'accorde au singulier et au pluriel
 
 Le nombre de sources qui servent à calculer le temps estimé d'une tâche s'écrit maintenant correctement
 au singulier comme au pluriel, au lieu d'un libellé fixe qui se trompait avec une seule source.
