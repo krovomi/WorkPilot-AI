@@ -136,7 +136,6 @@ export default defineConfig({
 			alias: {
 				"@": resolve(__dirname, "src/renderer"),
 				"@shared": resolve(__dirname, "src/shared"),
-				"@lib": resolve(__dirname, "src/renderer/shared/lib"),
 			},
 		},
 		server: {

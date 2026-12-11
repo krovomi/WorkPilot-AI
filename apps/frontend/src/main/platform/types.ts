@@ -15,37 +15,6 @@ export enum OS {
 }
 
 /**
- * Shell types available on each platform
- */
-export enum ShellType {
-	PowerShell = "powershell",
-	CMD = "cmd",
-	Bash = "bash",
-	Zsh = "zsh",
-	Fish = "fish",
-	Unknown = "unknown",
-}
-
-/**
- * Platform-specific executable configuration
- */
-export interface ExecutableConfig {
-	readonly name: string;
-	readonly defaultPath: string;
-	readonly alternativePaths: readonly string[];
-	readonly extension: string;
-}
-
-/**
- * Shell configuration for spawning processes
- */
-export interface ShellConfig {
-	readonly executable: string;
-	readonly args: readonly string[];
-	readonly env: NodeJS.ProcessEnv;
-}
-
-/**
  * Path configuration for a platform
  */
 export interface PathConfig {

@@ -207,21 +207,13 @@ vi.mock("../../main/platform", () => ({
 		executableExtensions: [""],
 	})),
 	getBinaryDirectories: vi.fn(() => ({ user: [], system: [] })),
-	getHomebrewPath: vi.fn(() => null),
-	getShellConfig: vi.fn(() => ({
-		executable: "/bin/bash",
-		args: ["-l"],
-		env: {},
-	})),
 	requiresShell: vi.fn(() => false),
 	getNpmCommand: vi.fn(() => "npm"),
-	getNpxCommand: vi.fn(() => "npx"),
 	isSecurePath: vi.fn(() => true),
 	normalizePath: vi.fn((x: string) => x),
 	joinPaths: vi.fn((...parts: string[]) => parts.join("/")),
 	getEnvVar: vi.fn((name: string) => process.env[name]),
 	findExecutable: vi.fn(() => null),
-	getPlatformDescription: vi.fn(() => "Linux (x64)"),
 	killProcessGracefully: vi.fn(() => {
 		return;
 	}), // Mock implementation for CI

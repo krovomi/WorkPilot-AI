@@ -93,7 +93,6 @@ export default defineConfig({
 			"@renderer": resolve(__dirname, "src/renderer"),
 			"@shared": resolve(__dirname, "src/shared"),
 			"@preload": resolve(__dirname, "src/preload"),
-			"@lib": resolve(__dirname, "src/renderer/lib"),
 		},
 	},
 });

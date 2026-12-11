@@ -26,9 +26,6 @@ const RATE_LIMIT_PATTERNS = [
 	/hit your(?:\s+\w+)?\s+limit\s*[·•]\s*resets\s+(.+?)(?:\s*$|\n)/im,
 ];
 
-/** @deprecated Use RATE_LIMIT_PATTERNS instead — kept for backward compatibility */
-const _RATE_LIMIT_PATTERN = RATE_LIMIT_PATTERNS[0];
-
 /**
  * Additional patterns that might indicate rate limiting.
  *
@@ -299,26 +296,6 @@ export function detectRateLimit(
 }
 
 /**
- * Check if output contains rate limit error
- */
-export function isRateLimitError(output: string): boolean {
-	return detectRateLimit(output).isRateLimited;
-}
-
-/**
- * Extract reset time from rate limit message
- */
-export function extractResetTime(output: string): string | null {
-	// Try all primary patterns to extract reset time
-	let match: RegExpMatchArray | null = null;
-	for (const pattern of RATE_LIMIT_PATTERNS) {
-		match = pattern.exec(output);
-		if (match) break;
-	}
-	return match ? match[1].trim() : null;
-}
-
-/**
  * Classify the type of authentication failure based on the error message
  */
 function classifyAuthFailureType(output: string): AuthFailureType {
@@ -448,13 +425,6 @@ export function detectAuthFailure(
 }
 
 /**
- * Check if output contains authentication failure error
- */
-export function isAuthFailureError(output: string): boolean {
-	return detectAuthFailure(output).isAuthFailure;
-}
-
-/**
  * Detect billing failure from output (stdout + stderr combined)
  */
 export function detectBillingFailure(
@@ -488,13 +458,6 @@ export function detectBillingFailure(
 	}
 
 	return { isBillingFailure: false };
-}
-
-/**
- * Check if output contains billing failure error
- */
-export function isBillingFailureError(output: string): boolean {
-	return detectBillingFailure(output).isBillingFailure;
 }
 
 /**

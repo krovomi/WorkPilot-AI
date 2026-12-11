@@ -1,21 +1,9 @@
 /**
- * Version management utilities
+ * Version comparison for the app updater.
  *
- * Simplified version that uses only the bundled app version.
- * The "source updater" system has been removed since the backend
- * is bundled with the app and updates via electron-updater.
+ * The backend is bundled with the app and updates via electron-updater,
+ * so only version strings need comparing here.
  */
-
-import { app } from "electron";
-
-/**
- * Get the current app/framework version from package.json
- *
- * Uses app.getVersion() (from package.json) as the version.
- */
-export function getBundledVersion(): string {
-	return app.getVersion();
-}
 
 /**
  * Parse a version string into its components

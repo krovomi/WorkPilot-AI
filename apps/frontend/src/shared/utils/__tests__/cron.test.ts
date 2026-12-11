@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import {
 	type CronSchedule,
-	cronMatches,
 	lastCronSlotToday,
 	nextCronSlot,
 	normalizeCron,
@@ -29,8 +28,10 @@ const parsed = (text: string): CronSchedule => {
 describe("parseCron", () => {
 	it.each(cases.valid)("accepts $cron", (item) => {
 		const cron = parsed(item.cron);
-		for (const time of item.matches) expect(cronMatches(cron, at(time)), time).toBe(true);
-		for (const time of item.misses) expect(cronMatches(cron, at(time)), time).toBe(false);
+		// A minute is a slot when the latest slot at or before it is itself.
+		const isSlot = (time: string) => minute(lastCronSlotToday(cron, at(time))) === minute(at(time));
+		for (const time of item.matches) expect(isSlot(time), time).toBe(true);
+		for (const time of item.misses) expect(isSlot(time), time).toBe(false);
 		if ("normal" in item) expect(normalizeCron(item.cron)).toBe(item.normal);
 	});
 
