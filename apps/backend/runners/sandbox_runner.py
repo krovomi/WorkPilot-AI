@@ -28,8 +28,6 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from foundation.git_executable import safe_git_env
-
 
 def _emit(prefix: str, payload: Any) -> None:
     print(f"{prefix}:{json.dumps(payload, default=str)}", flush=True)
@@ -40,6 +38,9 @@ def _emit_event(event_type: str, data: dict[str, Any]) -> None:
 
 
 def _run_git(project_path: Path, *args: str) -> str:
+    # Imported here: the script puts the backend on sys.path when run directly.
+    from foundation.git_executable import safe_git_env
+
     result = subprocess.run(
         ["git", *args],
         cwd=str(project_path),
