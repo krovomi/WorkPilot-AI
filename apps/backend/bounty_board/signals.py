@@ -33,6 +33,7 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
 from security.child_env import env_without_credentials
 
 logger = logging.getLogger(__name__)
@@ -139,6 +140,7 @@ def _run_git(
             text=True,
             timeout=timeout,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError) as exc:
         logger.debug("git %s failed in %s: %s", " ".join(args), cwd, exc)

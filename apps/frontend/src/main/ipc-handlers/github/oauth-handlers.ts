@@ -11,6 +11,7 @@ import type { IPCResult } from "../../../shared/types";
 import { getToolPath } from "../../cli-tool-manager";
 import { findExecutable, getAugmentedEnv } from "../../env-utils";
 import { openExternalUrl } from "../../open-external";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 const execFileAsync = promisify(execFile);
 
@@ -714,6 +715,7 @@ export function registerDetectGitHubRepo(): void {
 					getToolPath("git"),
 					["remote", "get-url", "origin"],
 					{
+						env: safeGitEnv(),
 						encoding: "utf-8",
 						cwd: projectPath,
 						stdio: "pipe",
@@ -914,6 +916,7 @@ export function registerCreateGitHubRepo(): void {
 							getToolPath("git"),
 							["remote", "get-url", "origin"],
 							{
+								env: safeGitEnv(),
 								cwd: options.projectPath,
 								encoding: "utf-8",
 								stdio: "pipe",
@@ -930,6 +933,7 @@ export function registerCreateGitHubRepo(): void {
 								getToolPath("git"),
 								["remote", "set-url", "origin", remoteUrl],
 								{
+									env: safeGitEnv(),
 									cwd: options.projectPath,
 									encoding: "utf-8",
 									stdio: "pipe",
@@ -943,6 +947,7 @@ export function registerCreateGitHubRepo(): void {
 							getToolPath("git"),
 							["remote", "add", "origin", remoteUrl],
 							{
+								env: safeGitEnv(),
 								cwd: options.projectPath,
 								encoding: "utf-8",
 								stdio: "pipe",
@@ -957,6 +962,7 @@ export function registerCreateGitHubRepo(): void {
 								getToolPath("git"),
 								["branch", `--set-upstream-to=origin/${branch}`, branch],
 								{
+									env: safeGitEnv(),
 									cwd: options.projectPath,
 									encoding: "utf-8",
 									stdio: "pipe",
@@ -1021,6 +1027,7 @@ export function registerAddGitRemote(): void {
 				// Check if origin already exists
 				try {
 					execFileSync(getToolPath("git"), ["remote", "get-url", "origin"], {
+						env: safeGitEnv(),
 						cwd: projectPath,
 						encoding: "utf-8",
 						stdio: "pipe",
@@ -1028,6 +1035,7 @@ export function registerAddGitRemote(): void {
 					// Origin exists, remove it first
 					debugLog("Removing existing origin remote");
 					execFileSync(getToolPath("git"), ["remote", "remove", "origin"], {
+						env: safeGitEnv(),
 						cwd: projectPath,
 						encoding: "utf-8",
 						stdio: "pipe",
@@ -1039,6 +1047,7 @@ export function registerAddGitRemote(): void {
 				// Add the remote
 				debugLog("Adding remote origin:", remoteUrl);
 				execFileSync(getToolPath("git"), ["remote", "add", "origin", remoteUrl], {
+					env: safeGitEnv(),
 					cwd: projectPath,
 					encoding: "utf-8",
 					stdio: "pipe",

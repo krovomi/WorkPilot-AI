@@ -45,8 +45,16 @@ def _decision_dict(decision) -> dict[str, Any]:
 
 
 def _git(project: Path, *args: str) -> subprocess.CompletedProcess[bytes]:
+    # Imported here: the script puts the backend on sys.path when run directly.
+    from foundation.git_executable import safe_git_env
+
     return subprocess.run(
-        ["git", *args], cwd=str(project), capture_output=True, timeout=60, check=False
+        ["git", *args],
+        cwd=str(project),
+        capture_output=True,
+        timeout=60,
+        check=False,
+        env=safe_git_env(),
     )
 
 

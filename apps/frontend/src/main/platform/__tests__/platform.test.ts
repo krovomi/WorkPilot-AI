@@ -11,13 +11,9 @@ import {
 	getBinaryDirectories,
 	getCurrentOS,
 	getExecutableExtension,
-	getHomebrewPath,
 	getNpmCommand,
-	getNpxCommand,
 	getPathConfig,
 	getPathDelimiter,
-	getPlatformDescription,
-	getShellConfig,
 	isLinux,
 	isMacOS,
 	isSecurePath,
@@ -281,92 +277,6 @@ describe("Platform Module", () => {
 		});
 	});
 
-	describe("Homebrew Path", () => {
-		it("returns null on non-macOS platforms", () => {
-			mockPlatform("win32");
-			expect(getHomebrewPath()).toBe(null);
-
-			mockPlatform("linux");
-			expect(getHomebrewPath()).toBe(null);
-		});
-
-		it("returns path on macOS", () => {
-			mockPlatform("darwin");
-			const result = getHomebrewPath();
-
-			// Should be one of the Homebrew paths
-			expect(["/opt/homebrew/bin", "/usr/local/bin"]).toContain(result);
-		});
-	});
-
-	describe("Shell Configuration", () => {
-		it("returns PowerShell config on Windows by default", () => {
-			mockPlatform("win32");
-			const config = getShellConfig();
-
-			// Accept either PowerShell Core (pwsh.exe), Windows PowerShell (powershell.exe),
-			// or cmd.exe fallback (when PowerShell paths don't exist, e.g., in test environments)
-			const isValidShell =
-				config.executable.includes("pwsh.exe") ||
-				config.executable.includes("powershell.exe") ||
-				config.executable.includes("cmd.exe");
-			expect(isValidShell).toBe(true);
-		});
-
-		it("returns shell config on macOS", () => {
-			mockPlatform("darwin");
-			const config = getShellConfig();
-
-			expect(config.args).toEqual(["-l"]);
-			expect(config.env).toEqual({});
-			expect(typeof config.executable).toBe("string");
-		});
-
-		it("returns shell config on Linux", () => {
-			mockPlatform("linux");
-			const config = getShellConfig();
-
-			expect(config.args).toEqual(["-l"]);
-			expect(config.env).toEqual({});
-			expect(typeof config.executable).toBe("string");
-		});
-
-		it("shell config has required properties on all platforms", () => {
-			// Test Windows
-			mockPlatform("win32");
-			let config = getShellConfig();
-			expect(config).toHaveProperty("executable");
-			expect(config).toHaveProperty("args");
-			expect(config).toHaveProperty("env");
-			expect(Array.isArray(config.args)).toBe(true);
-			expect(typeof config.env).toBe("object");
-
-			// Test macOS
-			mockPlatform("darwin");
-			config = getShellConfig();
-			expect(config).toHaveProperty("executable");
-			expect(config).toHaveProperty("args");
-			expect(config).toHaveProperty("env");
-			expect(Array.isArray(config.args)).toBe(true);
-			expect(typeof config.env).toBe("object");
-
-			// Test Linux
-			mockPlatform("linux");
-			config = getShellConfig();
-			expect(config).toHaveProperty("executable");
-			expect(config).toHaveProperty("args");
-			expect(config).toHaveProperty("env");
-			expect(Array.isArray(config.args)).toBe(true);
-			expect(typeof config.env).toBe("object");
-		});
-
-		it("Unix shell uses login shell flag", () => {
-			mockPlatform("darwin");
-			const config = getShellConfig();
-			expect(config.args).toContain("-l");
-		});
-	});
-
 	describe("requiresShell", () => {
 		it("returns true for .cmd files on Windows", () => {
 			mockPlatform("win32");
@@ -424,29 +334,23 @@ describe("Platform Module", () => {
 		it("returns npm.cmd on Windows", () => {
 			mockPlatform("win32");
 			expect(getNpmCommand()).toBe("npm.cmd");
-			expect(getNpxCommand()).toBe("npx.cmd");
 		});
 
 		it("returns npm on macOS", () => {
 			mockPlatform("darwin");
 			expect(getNpmCommand()).toBe("npm");
-			expect(getNpxCommand()).toBe("npx");
 		});
 
 		it("returns npm on Linux", () => {
 			mockPlatform("linux");
 			expect(getNpmCommand()).toBe("npm");
-			expect(getNpxCommand()).toBe("npx");
 		});
 
 		it("returns consistent commands across multiple calls", () => {
 			mockPlatform("win32");
 			const npm1 = getNpmCommand();
 			const npm2 = getNpmCommand();
-			const npx1 = getNpxCommand();
-			const npx2 = getNpxCommand();
 			expect(npm1).toBe(npm2);
-			expect(npx1).toBe(npx2);
 		});
 	});
 
@@ -527,11 +431,4 @@ describe("Platform Module", () => {
 		});
 	});
 
-	describe("getPlatformDescription", () => {
-		it("returns platform description", () => {
-			const desc = getPlatformDescription();
-			expect(desc).toMatch(/(Windows|macOS|Linux)/);
-			expect(desc).toMatch(/\(.*\)/); // Architecture in parentheses
-		});
-	});
 });

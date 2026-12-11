@@ -53,6 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
+from foundation.git_executable import safe_git_env
 from foundation.platform import find_executable, is_linux, is_macos, is_windows
 from security.child_env import env_without_credentials
 from security.path_guard import WRITE_ROOTS_ENV_VAR, workpilot_scratch_dir
@@ -858,6 +859,7 @@ def _host_git(worktree: Path, key: str) -> str | None:
             text=True,
             timeout=10,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired):
         return None

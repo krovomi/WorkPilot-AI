@@ -19,8 +19,6 @@ import {
 	type BinaryDirectories,
 	OS,
 	type PathConfig,
-	type ShellConfig,
-	ShellType,
 } from "./types";
 
 // Re-export from paths.ts for backward compatibility
@@ -161,115 +159,6 @@ export function getBinaryDirectories(): BinaryDirectories {
 }
 
 /**
- * Get Homebrew binary directory (macOS only)
- */
-export function getHomebrewPath(): string | null {
-	if (!isMacOS()) return null;
-
-	const homebrewPaths = [
-		"/opt/homebrew/bin", // Apple Silicon
-		"/usr/local/bin", // Intel
-	];
-
-	for (const brewPath of homebrewPaths) {
-		if (existsSync(brewPath)) {
-			return brewPath;
-		}
-	}
-
-	return homebrewPaths[0]; // Default to Apple Silicon path
-}
-
-/**
- * Get shell configuration for the current platform
- */
-export function getShellConfig(preferredShell?: ShellType): ShellConfig {
-	if (isWindows()) {
-		return getWindowsShellConfig(preferredShell);
-	}
-
-	return getUnixShellConfig(preferredShell);
-}
-
-/**
- * Get Windows shell configuration
- */
-function getWindowsShellConfig(preferredShell?: ShellType): ShellConfig {
-	const homeDir = os.homedir();
-
-	// Shell path candidates in order of preference
-	// Note: path.join('C:', 'foo') produces 'C:foo' (relative to C: drive), not 'C:\foo'
-	// We must use 'C:\\' or raw paths like 'C:\\Program Files' to get absolute paths
-	const shellPaths: Record<ShellType, string[]> = {
-		[ShellType.PowerShell]: [
-			path.join("C:\\Program Files", "PowerShell", "7", "pwsh.exe"),
-			path.join(
-				homeDir,
-				"AppData",
-				"Local",
-				"Microsoft",
-				"WindowsApps",
-				"pwsh.exe",
-			),
-			path.join(
-				process.env.SystemRoot || "C:\\Windows",
-				"System32",
-				"WindowsPowerShell",
-				"v1.0",
-				"powershell.exe",
-			),
-		],
-		[ShellType.CMD]: [
-			path.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe"),
-		],
-		[ShellType.Bash]: [
-			path.join("C:\\Program Files", "Git", "bin", "bash.exe"),
-			path.join("C:\\Program Files (x86)", "Git", "bin", "bash.exe"),
-			path.join("C:\\msys64", "usr", "bin", "bash.exe"),
-			path.join("C:\\cygwin64", "bin", "bash.exe"),
-		],
-		[ShellType.Zsh]: [],
-		[ShellType.Fish]: [],
-		[ShellType.Unknown]: [],
-	};
-
-	const shellType = preferredShell || ShellType.PowerShell;
-	const candidates = shellPaths[shellType] || shellPaths[ShellType.PowerShell];
-
-	for (const shellPath of candidates) {
-		if (existsSync(shellPath)) {
-			return {
-				executable: shellPath,
-				args: shellType === ShellType.Bash ? ["--login"] : [],
-				env: {},
-			};
-		}
-	}
-
-	// Fallback to default CMD
-	return {
-		executable:
-			process.env.ComSpec ||
-			path.join(process.env.SystemRoot || "C:\\Windows", "System32", "cmd.exe"),
-		args: [],
-		env: {},
-	};
-}
-
-/**
- * Get Unix shell configuration
- */
-function getUnixShellConfig(_preferredShell?: ShellType): ShellConfig {
-	const shellPath = process.env.SHELL || "/bin/zsh";
-
-	return {
-		executable: shellPath,
-		args: ["-l"],
-		env: {},
-	};
-}
-
-/**
  * Check if a command requires shell execution on Windows
  *
  * Windows needs shell execution for .cmd and .bat files
@@ -286,13 +175,6 @@ export function requiresShell(command: string): boolean {
  */
 export function getNpmCommand(): string {
 	return isWindows() ? "npm.cmd" : "npm";
-}
-
-/**
- * Get the npx command name for the current platform
- */
-export function getNpxCommand(): string {
-	return isWindows() ? "npx.cmd" : "npx";
 }
 
 /**
@@ -401,22 +283,6 @@ export function findExecutable(
 	}
 
 	return null;
-}
-
-/**
- * Create a platform-aware description for error messages
- */
-export function getPlatformDescription(): string {
-	const currentOS = getCurrentOS();
-	const osName =
-		{
-			[OS.Windows]: "Windows",
-			[OS.macOS]: "macOS",
-			[OS.Linux]: "Linux",
-		}[currentOS] || process.platform;
-
-	const arch = os.arch();
-	return `${osName} (${arch})`;
 }
 
 /**

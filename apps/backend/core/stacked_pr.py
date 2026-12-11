@@ -29,6 +29,7 @@ import subprocess
 from pathlib import Path
 
 from foundation.base_branch import validate_branch_name
+from foundation.git_executable import push_lfs_objects
 
 logger = logging.getLogger(__name__)
 
@@ -141,6 +142,10 @@ def push_parent(manager, stack: StackInfo) -> str | None:
             return None
         return f"Could not push the stack's parent {stack.parent_branch}: {pushed.get('error', '')}"
     # A's worktree was removed: its branch may still exist in the project.
+    # Its LFS objects first: git-lfs's pre-push hook does not run here.
+    lfs_error = push_lfs_objects(manager.project_dir, "origin", stack.parent_branch)
+    if lfs_error:
+        return f"Could not push the stack's parent {stack.parent_branch}: {lfs_error[:300]}"
     result = manager._run_git(
         ["push", "-u", "origin", stack.parent_branch], cwd=manager.project_dir
     )

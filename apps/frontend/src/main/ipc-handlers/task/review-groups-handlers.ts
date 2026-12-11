@@ -33,6 +33,7 @@ import { findTaskAndProject } from "./shared";
 import { collectRangeFiles, collectUncommittedFiles } from "./worktree-diff-files";
 import { isWorkpilotArtifact } from "./worktree-diff-handlers";
 import { getEffectiveBaseBranch, resolveDiffRefs } from "./worktree-git-refs";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 const TASK_ID_MAX = 300;
 /** A branch longer than this is shown by its last commits only. */
@@ -65,6 +66,7 @@ function firstJson(dirs: (string | null)[], relative: string): unknown {
 
 function git(cwd: string, args: string[]): string {
 	return execFileSync(getToolPath("git"), args, {
+		env: safeGitEnv(),
 		cwd,
 		encoding: "utf-8",
 		maxBuffer: 64 * 1024 * 1024,

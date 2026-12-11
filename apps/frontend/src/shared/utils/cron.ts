@@ -125,15 +125,6 @@ export function cronMatchesDay(cron: CronSchedule, date: Date): boolean {
 	return dom || dow;
 }
 
-/** Whether the local minute of `date` is a slot of the schedule. */
-export function cronMatches(cron: CronSchedule, date: Date): boolean {
-	return (
-		cron.minutes.has(date.getMinutes()) &&
-		cron.hours.has(date.getHours()) &&
-		cronMatchesDay(cron, date)
-	);
-}
-
 function sorted(set: ReadonlySet<number>): number[] {
 	return [...set].sort((a, b) => a - b);
 }

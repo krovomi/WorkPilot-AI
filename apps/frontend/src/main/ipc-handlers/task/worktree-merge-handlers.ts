@@ -39,6 +39,7 @@ import {
 	isGitWorkTree,
 } from "./worktree-handler-utils";
 import { ciPipelineService } from "../../ci-pipeline-service";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 export function registerWorktreeMergeHandlers(
 	pythonEnvManager: PythonEnvManager,
@@ -160,7 +161,7 @@ export function registerWorktreeMergeHandlers(
 						const gitStatusBefore = execFileSync(
 							getToolPath("git"),
 							["status", "--short"],
-							{ cwd: project.path, encoding: "utf-8" },
+							{ cwd: project.path, env: safeGitEnv(), encoding: "utf-8" },
 						);
 						debug(
 							"Git status BEFORE merge in main project:\n",
@@ -169,7 +170,7 @@ export function registerWorktreeMergeHandlers(
 						const gitBranch = execFileSync(
 							getToolPath("git"),
 							["branch", "--show-current"],
-							{ cwd: project.path, encoding: "utf-8" },
+							{ cwd: project.path, env: safeGitEnv(), encoding: "utf-8" },
 						).trim();
 						debug("Current branch:", gitBranch);
 					} catch (e) {
@@ -423,7 +424,7 @@ export function registerWorktreeMergeHandlers(
 								const gitStatusAfter = execFileSync(
 									getToolPath("git"),
 									["status", "--short"],
-									{ cwd: project.path, encoding: "utf-8" },
+									{ cwd: project.path, env: safeGitEnv(), encoding: "utf-8" },
 								);
 								debug(
 									"Git status AFTER merge in main project:\n",
@@ -432,7 +433,7 @@ export function registerWorktreeMergeHandlers(
 								const gitDiffStaged = execFileSync(
 									getToolPath("git"),
 									["diff", "--staged", "--stat"],
-									{ cwd: project.path, encoding: "utf-8" },
+									{ cwd: project.path, env: safeGitEnv(), encoding: "utf-8" },
 								);
 								debug("Staged changes:\n", gitDiffStaged || "(none)");
 							} catch (e) {
@@ -459,7 +460,7 @@ export function registerWorktreeMergeHandlers(
 										const gitDiffStaged = execFileSync(
 											getToolPath("git"),
 											["diff", "--staged", "--stat"],
-											{ cwd: project.path, encoding: "utf-8" },
+											{ cwd: project.path, env: safeGitEnv(), encoding: "utf-8" },
 										);
 										hasActualStagedChanges = gitDiffStaged.trim().length > 0;
 										debug(
@@ -477,6 +478,7 @@ export function registerWorktreeMergeHandlers(
 													getToolPath("git"),
 													["merge-base", "--is-ancestor", specBranch, "HEAD"],
 													{
+														env: safeGitEnv(),
 														cwd: project.path,
 														encoding: "utf-8",
 														stdio: ["pipe", "pipe", "pipe"],
@@ -906,6 +908,7 @@ export function registerWorktreeMergeHandlers(
 							getToolPath("git"),
 							["status", "--porcelain"],
 							{
+								env: safeGitEnv(),
 								cwd: project.path,
 								encoding: "utf-8",
 							},

@@ -180,10 +180,6 @@ export function cardTrackerLinks(metadata: TaskMetadata | undefined): CardTracke
 	return links;
 }
 
-/** Whether a card is linked to a ticket by hand (rather than imported from it). */
-export const isLinkedByHand = (metadata: TaskMetadata | undefined, tracker: TrackerKind): boolean =>
-	Boolean(metadata?.trackerLinks?.[tracker]);
-
 /** The metadata change that removes a tracker's ticket from a card; `null` removes a key. */
 export function unlinkPatch(metadata: TaskMetadata | undefined, tracker: TrackerKind): Record<string, unknown> {
 	const fields = FIELDS[tracker];

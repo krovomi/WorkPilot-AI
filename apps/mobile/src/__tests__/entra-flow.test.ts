@@ -1,5 +1,6 @@
 import * as AuthSession from "expo-auth-session";
-import { ENTRA_SCOPES, entraIdToken, entraRedirectUri } from "../auth/entra";
+import { appRedirectUri } from "../auth/code-flow";
+import { ENTRA_SCOPES, entraIdToken } from "../auth/entra";
 
 const mockPrompt = jest.fn();
 let mockCodeVerifier: string | undefined = "verifier-1";
@@ -48,7 +49,7 @@ beforeEach(() => {
 
 describe("entraIdToken", () => {
 	it("asks for the app's redirect on workpilot://auth", () => {
-		expect(entraRedirectUri()).toBe("workpilot://auth");
+		expect(appRedirectUri()).toBe("workpilot://auth");
 		expect(AuthSession.makeRedirectUri).toHaveBeenCalledWith({ scheme: "workpilot", path: "auth" });
 	});
 

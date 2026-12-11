@@ -15,9 +15,9 @@
  * - Secret redaction: API keys and tokens never reach a log file or a debug report
  */
 
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import os from "node:os";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { app } from "electron";
 import log from "electron-log/main.js";
 import { PROVIDER_MODELS_MAP } from "../shared/constants/models";
@@ -243,60 +243,6 @@ export function generateDebugReport(): string {
 	];
 
 	return lines.join("\n");
-}
-
-/**
- * List all log files with their metadata
- */
-export function listLogFiles(): Array<{
-	name: string;
-	path: string;
-	size: number;
-	modified: Date;
-}> {
-	try {
-		const logsDir = getLogsPath();
-		if (!logsDir || !existsSync(logsDir)) {
-			log.debug("Logs directory not available or does not exist");
-			return [];
-		}
-
-		const files = readdirSync(logsDir)
-			.filter((f) => f.endsWith(".log"))
-			.map((name) => {
-				const filePath = join(logsDir, name);
-				try {
-					// Wrap statSync in try-catch to handle TOCTOU race condition
-					// (file could be deleted between readdirSync and statSync)
-					const stats = statSync(filePath);
-					return {
-						name,
-						path: filePath,
-						size: stats.size,
-						modified: stats.mtime,
-					};
-				} catch (statError) {
-					log.warn(`Could not stat log file ${filePath}:`, statError);
-					return null;
-				}
-			})
-			.filter(
-				(
-					entry,
-				): entry is {
-					name: string;
-					path: string;
-					size: number;
-					modified: Date;
-				} => entry !== null,
-			)
-			.sort((a, b) => b.modified.getTime() - a.modified.getTime());
-
-		return files;
-	} catch (error) {
-		log.error("Failed to list log files:", error);
-		return [];
-	}
 }
 
 // Re-export the logger for use in other modules

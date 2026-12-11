@@ -36,6 +36,7 @@ from typing import Any
 backend_path = Path(__file__).parent.parent
 sys.path.insert(0, str(backend_path))
 
+from foundation.git_executable import safe_git_env
 from release_coordinator import runs as train_runs  # noqa: E402
 from release_coordinator.gates import GateError  # noqa: E402
 from release_coordinator.manifests import discover_services  # noqa: E402
@@ -89,6 +90,7 @@ def _git_log_for_path(
             text=True,
             timeout=20,
             check=False,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             return [line for line in result.stdout.splitlines() if line.strip()]

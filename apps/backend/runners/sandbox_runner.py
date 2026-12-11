@@ -38,6 +38,9 @@ def _emit_event(event_type: str, data: dict[str, Any]) -> None:
 
 
 def _run_git(project_path: Path, *args: str) -> str:
+    # Imported here: the script puts the backend on sys.path when run directly.
+    from foundation.git_executable import safe_git_env
+
     result = subprocess.run(
         ["git", *args],
         cwd=str(project_path),
@@ -45,6 +48,7 @@ def _run_git(project_path: Path, *args: str) -> str:
         text=True,
         timeout=60,
         check=False,
+        env=safe_git_env(),
     )
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")

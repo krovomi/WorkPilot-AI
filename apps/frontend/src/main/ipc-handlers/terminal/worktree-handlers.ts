@@ -37,6 +37,7 @@ import { isWindows } from "../../platform";
 import { readProjectEnvFile } from "../../project-env-file";
 import { projectStore } from "../../project-store";
 import { getIsolatedGitEnv } from "../../utils/git-isolation";
+import { pushLfsObjects } from "../../utils/git-lfs-push";
 import {
 	getTerminalWorktreeDir,
 	getTerminalWorktreeMetadataDir,
@@ -217,6 +218,7 @@ async function publishBranch(projectPath: string, worktreePath: string, branchNa
 		return { remoteTrackingSetUp: false };
 	}
 	try {
+		await pushLfsObjects(git, worktreePath, "origin", branchName, 30_000);
 		await git(worktreePath, ["push", "-u", "origin", branchName], 30_000);
 		return { remoteTrackingSetUp: true };
 	} catch (error) {

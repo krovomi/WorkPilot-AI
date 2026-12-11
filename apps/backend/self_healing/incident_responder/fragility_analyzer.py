@@ -19,6 +19,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 from .models import FragilityReport
 
 logger = logging.getLogger(__name__)
@@ -259,6 +261,7 @@ class FragilityAnalyzer:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
             if result.returncode == 0:
                 for name in filter(None, map(str.strip, result.stdout.splitlines())):

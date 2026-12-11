@@ -21,6 +21,7 @@ from foundation.debug import (
     debug_success,
     debug_warning,
 )
+from foundation.git_executable import safe_git_env
 
 from .config import infer_architecture_config, load_architecture_config
 from .models import ArchitectureViolation
@@ -201,6 +202,7 @@ def _get_changed_files(project_dir: Path, spec_dir: Path) -> list[str] | None:
             encoding="utf-8",
             errors="replace",
             timeout=10,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             files = [f.strip() for f in result.stdout.strip().split("\n") if f.strip()]

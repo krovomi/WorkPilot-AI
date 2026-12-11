@@ -197,3 +197,29 @@ def test_a_failed_link_leaves_bs_pr_created(project, monkeypatch):
     assert "GitHub API" in result["stack_note"]
     assert pushed == ["002-b", "001-a"]  # B, then its parent
     assert created == ["workpilot/001-a"]
+
+
+def test_a_removed_parent_worktree_still_has_its_branch_pushed(project):
+    _git(project, "branch", "workpilot/001-a")
+    spec_dir = _stack_metadata(project, "002-b", "001-a", "x")
+    manager = WorktreeManager(project, base_branch="develop")
+    assert push_parent(manager, stack_info(spec_dir, "workpilot/001-a")) is None
+    remote_sha = _git(project, "ls-remote", "origin", "refs/heads/workpilot/001-a")
+    assert remote_sha.split()[0] == _git(project, "rev-parse", "develop")
+
+
+def test_the_parent_lfs_objects_go_first(project, monkeypatch):
+    _git(project, "branch", "workpilot/001-a")
+    spec_dir = _stack_metadata(project, "002-b", "001-a", "x")
+    manager = WorktreeManager(project, base_branch="develop")
+    asked: list[tuple] = []
+
+    def refuse(*args):
+        asked.append(args)
+        return "LFS upload refused"
+
+    monkeypatch.setattr(stacked_pr, "push_lfs_objects", refuse)
+    error = push_parent(manager, stack_info(spec_dir, "workpilot/001-a"))
+    assert error is not None and error.endswith("LFS upload refused")
+    assert asked == [(manager.project_dir, "origin", "workpilot/001-a")]
+    assert _git(project, "ls-remote", "origin", "refs/heads/workpilot/001-a") == ""

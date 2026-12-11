@@ -20,7 +20,7 @@ import subprocess
 from datetime import UTC, datetime
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable
+from foundation.git_executable import get_git_executable, safe_git_env
 from goal.gate import fork_bases
 from review.state import ReviewState
 
@@ -56,6 +56,7 @@ def _git(project: Path, *args: str) -> subprocess.CompletedProcess:
         errors="replace",
         timeout=120,
         check=False,
+        env=safe_git_env(),
     )
 
 

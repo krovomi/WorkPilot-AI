@@ -19,6 +19,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 __all__ = ["MAX_COMMITS", "last_release", "rank_suspect_commits"]
@@ -41,6 +43,7 @@ def _git(project_dir: Path, args: Sequence[str]) -> str | None:
             errors="replace",
             timeout=_TIMEOUT,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         logger.debug("git %s failed: %s", args[:1], exc)

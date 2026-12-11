@@ -66,6 +66,7 @@ import { registerWorktreeFileHandlers } from "./worktree-file-handlers";
 import { registerWorktreeCreatePRHandlers } from "./worktree-create-pr-handlers";
 import { registerWorktreeVisualProofHandlers } from "./worktree-visual-proof-handlers";
 import { registerTaskCapturesHandlers } from "./task-captures-handlers";
+import { safeGitEnv } from "../../utils/safe-git-env";
 // Moved to ./worktree-git-refs.ts (audit lot L11, F36); re-exported for existing importers.
 export { GIT_BRANCH_REGEX, validateWorktreeBranch } from "./worktree-git-refs";
 
@@ -117,6 +118,7 @@ export function registerWorktreeHandlers(
 						getToolPath("git"),
 						["rev-parse", "--abbrev-ref", "HEAD"],
 						{
+							env: safeGitEnv(),
 							cwd: worktreePath,
 							encoding: "utf-8",
 						},
@@ -146,6 +148,7 @@ export function registerWorktreeHandlers(
 							getToolPath("git"),
 							["rev-parse", "--abbrev-ref", "HEAD"],
 							{
+								env: safeGitEnv(),
 								cwd: project.path,
 								encoding: "utf-8",
 							},
@@ -165,6 +168,7 @@ export function registerWorktreeHandlers(
 								`${diffRefs.baseRef}..${diffRefs.headRef}`,
 							],
 							{
+								env: safeGitEnv(),
 								cwd: worktreePath,
 								encoding: "utf-8",
 								stdio: ["pipe", "pipe", "pipe"],
@@ -191,6 +195,7 @@ export function registerWorktreeHandlers(
 								`${diffRefs.baseRef}...${diffRefs.headRef}`,
 							],
 							{
+								env: safeGitEnv(),
 								cwd: worktreePath,
 								encoding: "utf-8",
 								stdio: ["pipe", "pipe", "pipe"],
@@ -519,6 +524,7 @@ export function registerWorktreeHandlers(
 							getToolPath("git"),
 							["rev-parse", "--abbrev-ref", "HEAD"],
 							{
+								env: safeGitEnv(),
 								cwd: entryPath,
 								encoding: "utf-8",
 							},
@@ -541,6 +547,7 @@ export function registerWorktreeHandlers(
 								getToolPath("git"),
 								["rev-list", "--count", `${baseBranch}..HEAD`],
 								{
+									env: safeGitEnv(),
 									cwd: entryPath,
 									encoding: "utf-8",
 								},
@@ -561,6 +568,7 @@ export function registerWorktreeHandlers(
 								getToolPath("git"),
 								["diff", "--numstat", `${baseBranch}...HEAD`],
 								{
+									env: safeGitEnv(),
 									cwd: entryPath,
 									encoding: "utf-8",
 								},

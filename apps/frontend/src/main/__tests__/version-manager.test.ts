@@ -5,17 +5,8 @@
  * including pre-release versions (alpha, beta, rc).
  */
 
-import { describe, expect, test, vi } from "vitest";
-
-vi.mock("electron", () => ({ app: { getVersion: () => "1.6.1" } }));
-
-import { compareVersions, getBundledVersion } from "../updater/version-manager";
-
-describe("getBundledVersion", () => {
-	test("is the app's own version", () => {
-		expect(getBundledVersion()).toBe("1.6.1");
-	});
-});
+import { describe, expect, test } from "vitest";
+import { compareVersions } from "../updater/version-manager";
 
 describe("compareVersions", () => {
 	describe("basic version comparison", () => {

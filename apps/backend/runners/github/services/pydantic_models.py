@@ -303,44 +303,6 @@ class AgentAgreement(BaseModel):
     )
 
 
-class DismissedFinding(BaseModel):
-    """A finding that was validated and dismissed as a false positive.
-
-    Included in output for transparency - users can see what was investigated and why it was dismissed.
-    """
-
-    id: str = Field(description="Original finding ID")
-    original_title: str = Field(description="Original finding title")
-    original_severity: Literal["critical", "high", "medium", "low"] = Field(
-        description="Original severity assigned by specialist"
-    )
-    original_file: str = Field(description="File where issue was claimed")
-    original_line: int = Field(0, description="Line where issue was claimed")
-    dismissal_reason: str = Field(
-        description="Why this finding was dismissed as a false positive"
-    )
-    validation_evidence: str = Field(
-        description="Actual code examined that disproved the finding"
-    )
-
-
-class ValidationSummary(BaseModel):
-    """Summary of validation results for transparency."""
-
-    total_findings_from_specialists: int = Field(
-        description="Total findings reported by all specialist agents"
-    )
-    confirmed_valid: int = Field(
-        description="Findings confirmed as real issues by validator"
-    )
-    dismissed_false_positive: int = Field(
-        description="Findings dismissed as false positives by validator"
-    )
-    needs_human_review: int = Field(
-        0, description="Findings that couldn't be definitively validated"
-    )
-
-
 class SpecialistFinding(BaseModel):
     """A finding from a specialist agent (used in parallel SDK sessions)."""
 

@@ -27,7 +27,7 @@ import subprocess
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable
+from foundation.git_executable import get_git_executable, safe_git_env
 from goal import evaluate_goal, read_goal
 from goal.gate import fork_bases
 from goal.spend import task_spend
@@ -84,6 +84,7 @@ def _git(cwd: Path, *args: str) -> tuple[int, str]:
             errors="replace",
             timeout=120,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return 1, ""

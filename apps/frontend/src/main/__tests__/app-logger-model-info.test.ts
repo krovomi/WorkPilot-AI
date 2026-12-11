@@ -5,8 +5,7 @@
  * provider and model chosen in the settings, a log folder that cannot be read
  * answers nothing, and the process's unhandled errors reach the log.
  */
-import type * as fs from "node:fs";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,18 +16,7 @@ const h = vi.hoisted(() => ({
 	settingsError: false,
 	version: "1.6.1" as string | null,
 	logFile: "" as string | (() => string),
-	/** Files removed between the folder listing and their stat. */
-	vanished: new Set<string>(),
 }));
-
-vi.mock("node:fs", async (importOriginal) => {
-	const real = await importOriginal<typeof fs>();
-	const statSync = ((p: fs.PathLike, ...rest: unknown[]) => {
-		if (h.vanished.has(String(p))) throw Object.assign(new Error("ENOENT"), { code: "ENOENT" });
-		return (real.statSync as (...a: unknown[]) => unknown)(p, ...rest);
-	}) as typeof real.statSync;
-	return { ...real, statSync, default: { ...real, statSync } };
-});
 
 const log = vi.hoisted(() => ({
 	initialize: () => {
@@ -84,7 +72,6 @@ beforeEach(() => {
 	h.settingsError = false;
 	h.version = "1.6.1";
 	h.logFile = path.join(dir, "logs", "main.log");
-	h.vanished.clear();
 	vi.clearAllMocks();
 });
 
@@ -149,13 +136,11 @@ describe("the log level", () => {
 });
 
 describe("a log folder that cannot be read", () => {
-	it("answers no folder, no lines and no files", async () => {
+	it("answers no folder and no lines", async () => {
 		const logger = await loadLogger();
 		h.logFile = "";
 		expect(logger.getLogsPath()).toBe("");
 		expect(log.warn).toHaveBeenCalledWith("Log file path is not available");
-		expect(logger.listLogFiles()).toEqual([]);
-
 		h.logFile = () => {
 			throw new Error("no file transport");
 		};
@@ -163,28 +148,8 @@ describe("a log folder that cannot be read", () => {
 		expect(log.error).toHaveBeenCalledWith("Failed to get logs path:", expect.any(Error));
 		expect(logger.getRecentLogs()).toEqual([]);
 		expect(log.error).toHaveBeenCalledWith("Failed to read recent logs:", expect.any(Error));
-
-		// The log "folder" is a file: listing it fails.
-		const notAFolder = path.join(dir, "logs");
-		writeFileSync(notAFolder, "");
-		h.logFile = path.join(notAFolder, "main.log");
-		expect(logger.listLogFiles()).toEqual([]);
-		expect(log.error).toHaveBeenCalledWith("Failed to list log files:", expect.any(Error));
 	});
 
-	it("leaves out a log file gone before it is looked at", async () => {
-		const logs = path.join(dir, "logs");
-		mkdirSync(logs);
-		writeFileSync(path.join(logs, "main.log"), "[info] hello\n");
-		writeFileSync(path.join(logs, "main.old.log"), "");
-		h.vanished.add(path.join(logs, "main.old.log"));
-		const logger = await loadLogger();
-		expect(logger.listLogFiles().map((f) => f.name)).toEqual(["main.log"]);
-		expect(log.warn).toHaveBeenCalledWith(
-			`Could not stat log file ${path.join(logs, "main.old.log")}:`,
-			expect.any(Error),
-		);
-	});
 });
 
 it("writes the process's unhandled errors to the log", async () => {

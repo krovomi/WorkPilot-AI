@@ -41,6 +41,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 VERDICT_FILE = "cross_review.json"
@@ -169,7 +171,7 @@ def _git(cwd: Path, *args: str, env: dict[str, str] | None = None) -> tuple[int,
             errors="replace",
             timeout=120,
             check=False,
-            env=env,
+            env=safe_git_env(env),
         )
     except (OSError, subprocess.SubprocessError):
         return 1, ""

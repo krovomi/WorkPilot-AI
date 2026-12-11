@@ -22,6 +22,8 @@ vi.mock("electron", () => ({
 vi.mock("../github/utils", () => ({ getGitHubConfig: mocks.getGitHubConfig, githubFetch: mocks.githubFetch }));
 vi.mock("../task/shared", () => ({ findTaskAndProject: mocks.findTaskAndProject }));
 vi.mock("../../project-env-file", () => ({ readProjectEnv: vi.fn(() => ({})) }));
+vi.mock("../../python-env-manager", () => ({ getConfiguredPythonPath: () => "/app/python/bin/python3" }));
+vi.mock("../../updater/path-resolver", () => ({ getEffectiveSourcePath: () => "/app/backend" }));
 vi.mock("node:child_process", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:child_process")>();
 	const mocked = { ...actual, spawn: mocks.spawn };

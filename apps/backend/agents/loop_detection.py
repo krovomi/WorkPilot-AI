@@ -34,6 +34,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 LOOP_DETECTION_ENV_VAR = "WORKPILOT_LOOP_DETECTION_ENABLED"
@@ -84,6 +86,7 @@ class LoopDetector:
                 text=True,
                 timeout=10,
                 check=False,
+                env=safe_git_env(),
             )
         except (OSError, subprocess.TimeoutExpired) as exc:
             logger.debug("loop_detection: git diff failed: %s", exc)
