@@ -30,7 +30,11 @@ from core.worktree_common import (
     _wt,
 )
 from foundation.debug import debug_warning
-from foundation.git_executable import get_git_executable, get_isolated_git_env
+from foundation.git_executable import (
+    get_git_executable,
+    get_isolated_git_env,
+    push_lfs_objects,
+)
 from foundation.git_provider import (
     detect_git_provider,
     extract_azure_devops_org,
@@ -141,6 +145,15 @@ class WorktreePRMixin:
         def do_push() -> tuple[bool, PushBranchResult | None, str]:
             """Execute push operation for retry wrapper."""
             try:
+                lfs_error = push_lfs_objects(
+                    info.path,
+                    "origin",
+                    info.branch,
+                    env=push_env,
+                    timeout=self.GIT_PUSH_TIMEOUT,
+                )
+                if lfs_error:
+                    return (False, None, lfs_error)
                 git_executable = get_git_executable()
                 result = subprocess.run(
                     [git_executable] + push_args,

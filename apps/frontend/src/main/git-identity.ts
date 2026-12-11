@@ -9,6 +9,7 @@
  * and does not depend on the language git answers in.
  */
 import { execFileSync } from "node:child_process";
+import { safeGitEnv } from "./utils/safe-git-env";
 
 export interface GitIdentity {
 	name: string;
@@ -27,7 +28,7 @@ export function canGitCommit(
 		try {
 			execFileSync(git, ["var", variable], {
 				cwd,
-				env,
+				env: safeGitEnv(env),
 				encoding: "utf-8",
 				stdio: ["ignore", "pipe", "pipe"],
 			});
@@ -72,7 +73,7 @@ export function saveGlobalGitIdentity(
 	env: NodeJS.ProcessEnv = process.env,
 ): void {
 	const options = {
-		env,
+		env: safeGitEnv(env),
 		encoding: "utf-8" as const,
 		stdio: ["ignore", "pipe", "pipe"] as ["ignore", "pipe", "pipe"],
 	};

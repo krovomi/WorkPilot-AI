@@ -1151,7 +1151,11 @@ describe("DIALOG_CREATE_PROJECT_FOLDER", () => {
 		expect(readdirSync(target)).toEqual([]);
 		expect(calls("remember")).toEqual([[target]]);
 		expect(state.execCalls).toEqual([
-			{ cmd: "/usr/bin/git", args: ["init"], options: { cwd: target, stdio: "ignore" } },
+			{
+				cmd: "/usr/bin/git",
+				args: ["init"],
+				options: { cwd: target, env: expect.objectContaining({ GIT_CONFIG_COUNT: expect.any(String) }), stdio: "ignore" },
+			},
 		]);
 	});
 

@@ -10,6 +10,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 
 def handle_self_healing_command(
     project_dir: Path,
@@ -70,6 +72,7 @@ def _get_current_commit(project_dir: Path) -> str | None:
             capture_output=True,
             text=True,
             timeout=10,
+            env=safe_git_env(),
         )
         return result.stdout.strip() if result.returncode == 0 else None
     except (subprocess.TimeoutExpired, FileNotFoundError):
@@ -85,6 +88,7 @@ def _get_current_branch(project_dir: Path) -> str:
             capture_output=True,
             text=True,
             timeout=10,
+            env=safe_git_env(),
         )
         return result.stdout.strip() if result.returncode == 0 else "main"
     except (subprocess.TimeoutExpired, FileNotFoundError):

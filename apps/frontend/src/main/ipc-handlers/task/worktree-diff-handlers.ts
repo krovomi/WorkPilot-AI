@@ -31,6 +31,7 @@ import {
 	getEffectiveBaseBranch,
 	resolveDiffRefs,
 } from "./worktree-git-refs";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 /** WorkPilot's own working files, never part of a task's changes. */
 export function isWorkpilotArtifact(p: string): boolean {
@@ -105,6 +106,7 @@ export function registerWorktreeDiffHandlers(): void {
 						getToolPath("git"),
 						["rev-parse", "--abbrev-ref", "HEAD"],
 						{
+							env: safeGitEnv(),
 							cwd: worktreePath,
 							encoding: "utf-8",
 							stdio: ["pipe", "pipe", "pipe"],
@@ -254,6 +256,7 @@ export function registerWorktreeDiffHandlers(): void {
 				const runGit = (args: string[]): string => {
 					try {
 						return execFileSync(git, args, {
+							env: safeGitEnv(),
 							cwd: worktreePath,
 							encoding: "utf-8",
 							stdio: ["pipe", "pipe", "pipe"],
@@ -274,6 +277,7 @@ export function registerWorktreeDiffHandlers(): void {
 						git,
 						["rev-parse", "--abbrev-ref", "HEAD"],
 						{
+							env: safeGitEnv(),
 							cwd: worktreePath,
 							encoding: "utf-8",
 							stdio: ["pipe", "pipe", "pipe"],

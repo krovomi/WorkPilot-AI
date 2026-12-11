@@ -15,6 +15,7 @@ import {
 	saveGlobalGitIdentity,
 } from "./git-identity";
 import { getIsolatedGitEnv } from "./utils/git-isolation";
+import { safeGitEnv } from "./utils/safe-git-env";
 
 const execFileAsync = promisify(execFile);
 
@@ -60,6 +61,7 @@ export function checkGitStatus(projectPath: string): GitStatus {
 	try {
 		// Check if it's a git repository
 		execFileSync(git, ["rev-parse", "--git-dir"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -77,6 +79,7 @@ export function checkGitStatus(projectPath: string): GitStatus {
 	let hasCommits = false;
 	try {
 		execFileSync(git, ["rev-parse", "HEAD"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -91,6 +94,7 @@ export function checkGitStatus(projectPath: string): GitStatus {
 	let currentBranch: string | null = null;
 	try {
 		currentBranch = execFileSync(git, ["rev-parse", "--abbrev-ref", "HEAD"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -133,6 +137,7 @@ export async function checkGitStatusAsync(
 	const git = await getToolPathAsync("git");
 	const opts = {
 		cwd: projectPath,
+		env: safeGitEnv(),
 		encoding: "utf-8" as const,
 		timeout: GIT_STATUS_TIMEOUT_MS,
 	};
@@ -209,6 +214,7 @@ export function initializeGit(
 		if (!status.isGitRepo) {
 			debug("Initializing git repository");
 			execFileSync(git, ["init"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -217,6 +223,7 @@ export function initializeGit(
 
 		// Step 2: Check if there are files to commit
 		const statusOutput = execFileSync(git, ["status", "--porcelain"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -239,6 +246,7 @@ export function initializeGit(
 
 			// Add all files
 			execFileSync(git, ["add", "-A"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -246,6 +254,7 @@ export function initializeGit(
 
 			// Create initial commit
 			execFileSync(git, ["commit", "-m", "Initial commit", "--allow-empty"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -263,6 +272,7 @@ export function initializeGit(
 						git,
 						["remote", "get-url", remoteName],
 						{
+							env: safeGitEnv(),
 							cwd: projectPath,
 							encoding: "utf-8",
 							stdio: "pipe",
@@ -275,6 +285,7 @@ export function initializeGit(
 							git,
 							["remote", "set-url", remoteName, remoteConfig.url],
 							{
+								env: safeGitEnv(),
 								cwd: projectPath,
 								encoding: "utf-8",
 								stdio: "pipe",
@@ -285,6 +296,7 @@ export function initializeGit(
 					}
 				} catch (_error) {
 					execFileSync(git, ["remote", "add", remoteName, remoteConfig.url], {
+						env: safeGitEnv(),
 						cwd: projectPath,
 						encoding: "utf-8",
 						stdio: "pipe",
@@ -297,6 +309,7 @@ export function initializeGit(
 						git,
 						["branch", "--show-current"],
 						{
+							env: safeGitEnv(),
 							cwd: projectPath,
 							encoding: "utf-8",
 							stdio: "pipe",
@@ -311,6 +324,7 @@ export function initializeGit(
 								git,
 								["branch", `--set-upstream-to=${remoteName}/${branch}`, branch],
 								{
+									env: safeGitEnv(),
 									cwd: projectPath,
 									encoding: "utf-8",
 									stdio: "pipe",

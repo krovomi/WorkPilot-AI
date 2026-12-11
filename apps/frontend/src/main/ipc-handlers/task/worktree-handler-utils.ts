@@ -16,6 +16,7 @@ import {
 } from "../../../shared/constants";
 import type { AppSettings } from "../../../shared/types";
 import { getToolPath } from "../../cli-tool-manager";
+import { safeGitEnv } from "../../utils/safe-git-env";
 /**
  * Extract the last well-formed JSON object found in a multi-line stdout
  * blob. The Python backend interleaves DEBUG log lines with its final
@@ -113,7 +114,7 @@ export function fixMisconfiguredBareRepo(projectPath: string): boolean {
 		const bareConfig = execFileSync(
 			getToolPath("git"),
 			["config", "--get", "core.bare"],
-			{ cwd: projectPath, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
+			{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
 		)
 			.trim()
 			.toLowerCase();
@@ -204,6 +205,7 @@ export function fixMisconfiguredBareRepo(projectPath: string): boolean {
 			"[GIT] Detected misconfigured bare repository with source files. Auto-fixing by unsetting core.bare...",
 		);
 		execFileSync(getToolPath("git"), ["config", "--unset", "core.bare"], {
+			env: safeGitEnv(),
 			cwd: projectPath,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],
@@ -235,7 +237,7 @@ export function isGitWorkTree(projectPath: string): boolean {
 		const result = execFileSync(
 			getToolPath("git"),
 			["rev-parse", "--is-inside-work-tree"],
-			{ cwd: projectPath, encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
+			{ cwd: projectPath, env: safeGitEnv(), encoding: "utf-8", stdio: ["pipe", "pipe", "pipe"] },
 		);
 		return result.trim() === "true";
 	} catch {

@@ -13,6 +13,7 @@ Separated into its own module to avoid circular imports.
 import os
 import shutil
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 
 from foundation.platform import is_windows
@@ -38,6 +39,55 @@ GIT_ENV_VARS_TO_CLEAR = [
 _cached_git_path: str | None = None
 
 
+def no_hooks_path() -> str:
+    """A hooks folder nobody can create: a path under the null device. On
+    Windows, ``/dev/null`` would name a folder of the current drive, so the
+    device path is used there."""
+    return r"\\.\NUL" if is_windows() else "/dev/null"
+
+
+def safe_git_settings() -> tuple[tuple[str, str], ...]:
+    """The settings every git WorkPilot runs starts with, ahead of the
+    repository's own: no hook and no file system monitor.
+
+    A project's git settings and hooks live in its ``.git`` folder, which its
+    task worktrees share, and agents write in those worktrees; some settings
+    make git start a program (a hook on commit, merge, checkout or push, a file
+    system monitor on each ``git status``). The server's git adds more
+    (``server/services/clone_git.py``); the desktop's main process gives the
+    same two (``apps/frontend/src/main/utils/safe-git-env.ts``).
+    """
+    return (("core.hooksPath", no_hooks_path()), ("core.fsmonitor", "false"))
+
+
+def safe_git_env(base_env: Mapping[str, str] | None = None) -> dict[str, str]:
+    """``base_env`` (this process's environment by default) with
+    :func:`safe_git_settings` given as command-line settings
+    (``GIT_CONFIG_COUNT``, git 2.31+), which win over the repository's own.
+    Nothing else changes: a caller that points git at a temporary index keeps
+    it. Applying it twice gives the settings once."""
+    env = dict(base_env) if base_env is not None else os.environ.copy()
+    try:
+        count = max(int(env.get("GIT_CONFIG_COUNT", "0")), 0)
+    except ValueError:
+        count = 0
+    given = {
+        env.get(f"GIT_CONFIG_KEY_{index}", "").lower(): env.get(
+            f"GIT_CONFIG_VALUE_{index}"
+        )
+        for index in range(count)
+    }
+    settings = safe_git_settings()
+    if all(given.get(key.lower()) == value for key, value in settings):
+        return env
+    for key, value in settings:
+        env[f"GIT_CONFIG_KEY_{count}"] = key
+        env[f"GIT_CONFIG_VALUE_{count}"] = value
+        count += 1
+    env["GIT_CONFIG_COUNT"] = str(count)
+    return env
+
+
 def get_isolated_git_env(base_env: dict | None = None) -> dict:
     """
     Create an isolated environment for git operations.
@@ -58,10 +108,11 @@ def get_isolated_git_env(base_env: dict | None = None) -> dict:
         env.pop(key, None)
 
     # Disable user's pre-commit hooks during WorkPilot AI managed git operations
-    # to prevent double-hook execution and potential conflicts
+    # to prevent double-hook execution and potential conflicts; git itself
+    # starts with no hook and no file system monitor (safe_git_env).
     env["HUSKY"] = "0"
 
-    return env
+    return safe_git_env(env)
 
 
 def get_git_executable() -> str:
@@ -178,6 +229,7 @@ def run_git(
         timeout: Command timeout in seconds (default: 60)
         input_data: Optional string data to pass to stdin
         env: Custom environment dict. If None and isolate_env=True, uses isolated env.
+            Either way git starts with :func:`safe_git_settings`.
         isolate_env: If True (default), clears git env vars to prevent hook interference.
 
     Returns:
@@ -185,8 +237,9 @@ def run_git(
     """
     git = get_git_executable()
 
-    if env is None and isolate_env:
-        env = get_isolated_git_env()
+    if env is None:
+        env = get_isolated_git_env() if isolate_env else None
+    env = safe_git_env(env)
 
     try:
         return subprocess.run(
@@ -214,3 +267,33 @@ def run_git(
             stdout="",
             stderr="Git executable not found. Please ensure git is installed and in PATH.",
         )
+
+
+def uses_git_lfs(worktree: Path | str) -> bool:
+    """Whether the worktree's top ``.gitattributes`` sends any file through LFS."""
+    try:
+        text = (Path(worktree) / ".gitattributes").read_text(
+            encoding="utf-8", errors="replace"
+        )
+    except OSError:
+        return False
+    return "filter=lfs" in text
+
+
+def push_lfs_objects(
+    cwd: Path | str,
+    remote: str,
+    ref: str,
+    env: dict | None = None,
+    timeout: int = 120,
+) -> str | None:
+    """Upload the LFS objects ``ref`` points to before a push: WorkPilot's git
+    runs with no hook (:func:`safe_git_env`), and git-lfs uploads them from its
+    ``pre-push`` hook. The error, which should stop the push as the hook's
+    failure did, or None when uploaded or when the worktree does not use LFS."""
+    if not uses_git_lfs(cwd):
+        return None
+    result = run_git(["lfs", "push", remote, ref], cwd=cwd, timeout=timeout, env=env)
+    if result.returncode == 0:
+        return None
+    return (result.stderr or result.stdout or "git lfs push failed").strip()

@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const execFileSync = vi.fn((..._args: unknown[]) => "");
-vi.mock("node:child_process", () => ({
+vi.mock("node:child_process", async (importOriginal) => ({
+	...(await importOriginal<typeof import("node:child_process")>()),
 	execFileSync: (...args: unknown[]) => execFileSync(...args),
 }));
 vi.mock("../../cli-tool-manager", () => ({ getToolPath: () => "git" }));

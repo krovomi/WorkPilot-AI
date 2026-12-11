@@ -38,6 +38,8 @@ import threading
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 OPINIONS_SUBDIR = Path(".workpilot") / "agent-opinions"
@@ -338,6 +340,7 @@ def get_task_changed_files(project_dir: Path, spec_dir: Path) -> list[str]:
             encoding="utf-8",
             errors="replace",
             timeout=10,
+            env=safe_git_env(),
         )
         if result.returncode == 0:
             return [
@@ -365,6 +368,7 @@ def _detect_base_branch(spec_dir: Path, project_dir: Path) -> str:
             capture_output=True,
             text=True,
             timeout=5,
+            env=safe_git_env(),
         )
         if result.returncode == 0 and result.stdout.strip():
             return result.stdout.strip().rsplit("/", 1)[-1]

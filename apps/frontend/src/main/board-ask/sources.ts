@@ -21,6 +21,7 @@ import { getToolPath } from "../cli-tool-manager";
 import { readSettingsFile } from "../settings-utils";
 import { isPathWithinBase } from "../worktree-paths";
 import type { BoardTicket } from "./tickets";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 /** A source file larger than this is not read. */
 export const MAX_SOURCE_BYTES = 4 * 1024 * 1024;
@@ -46,7 +47,14 @@ const runGit: GitRunner = (cwd, args) =>
 			execFile(
 				getToolPath("git"),
 				[...args],
-				{ cwd, encoding: "utf-8", timeout: GIT_TIMEOUT_MS, maxBuffer: GIT_MAX_BUFFER, windowsHide: true },
+				{
+					cwd,
+					env: safeGitEnv(),
+					encoding: "utf-8",
+					timeout: GIT_TIMEOUT_MS,
+					maxBuffer: GIT_MAX_BUFFER,
+					windowsHide: true,
+				},
 				(error, stdout) => resolve(error ? null : stdout),
 			);
 		} catch {

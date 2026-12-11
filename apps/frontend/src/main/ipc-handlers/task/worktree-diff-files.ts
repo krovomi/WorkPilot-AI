@@ -16,6 +16,7 @@ import { closeSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import type { WorktreeDiffFile } from "../../../shared/types";
 import type { ResolvedDiffRefs } from "./worktree-git-refs";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 /** Large diffs (a lock file, a generated client) must not overflow the 1 MB default. */
 const MAX_DIFF_BUFFER = 256 * 1024 * 1024;
@@ -26,6 +27,7 @@ const MAX_UNTRACKED_FILES = 500;
 
 function git(gitPath: string, cwd: string, args: string[]): string {
 	return execFileSync(gitPath, args, {
+		env: safeGitEnv(),
 		cwd,
 		encoding: "utf-8",
 		maxBuffer: MAX_DIFF_BUFFER,

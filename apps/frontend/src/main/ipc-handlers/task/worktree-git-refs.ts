@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { getToolPath } from "../../cli-tool-manager";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 // Regex pattern for validating git branch names
 export const GIT_BRANCH_REGEX =
@@ -168,6 +169,7 @@ export function detectGitDefaultBranch(cwd: string): string {
 			getToolPath("git"),
 			["symbolic-ref", "--short", "refs/remotes/origin/HEAD"],
 			{
+				env: safeGitEnv(),
 				cwd,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -190,6 +192,7 @@ export function detectGitDefaultBranch(cwd: string): string {
 	for (const branch of ["main", "master", "develop"]) {
 		try {
 			execFileSync(getToolPath("git"), ["rev-parse", "--verify", branch], {
+				env: safeGitEnv(),
 				cwd,
 				encoding: "utf-8",
 				stdio: ["pipe", "pipe", "pipe"],
@@ -213,6 +216,7 @@ export function detectGitDefaultBranch(cwd: string): string {
 export function gitRefExists(cwd: string, ref: string): boolean {
 	try {
 		execFileSync(getToolPath("git"), ["rev-parse", "--verify", ref], {
+			env: safeGitEnv(),
 			cwd,
 			encoding: "utf-8",
 			stdio: ["pipe", "pipe", "pipe"],

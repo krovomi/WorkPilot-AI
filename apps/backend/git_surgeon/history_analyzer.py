@@ -16,6 +16,7 @@ from enum import Enum
 from pathlib import Path
 
 from agents.scanner_base import BaseScanReport
+from foundation.git_executable import safe_git_env
 
 logger = logging.getLogger(__name__)
 
@@ -160,6 +161,7 @@ class HistoryAnalyzer:
                 capture_output=True,
                 text=True,
                 timeout=60,
+                env=safe_git_env(),
             )
             if result.returncode != 0:
                 return issues
@@ -178,6 +180,7 @@ class HistoryAnalyzer:
                         capture_output=True,
                         text=True,
                         timeout=5,
+                        env=safe_git_env(),
                     )
                     size = (
                         int(size_result.stdout.strip())
@@ -220,6 +223,7 @@ class HistoryAnalyzer:
                 capture_output=True,
                 text=True,
                 timeout=120,
+                env=safe_git_env(),
             )
             if result.returncode != 0:
                 return issues
@@ -259,6 +263,7 @@ class HistoryAnalyzer:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
             if result.returncode != 0:
                 return issues

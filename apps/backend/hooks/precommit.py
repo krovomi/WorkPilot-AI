@@ -24,6 +24,8 @@ import sys
 from pathlib import Path
 from typing import TextIO
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 HOOK_EXIT_OK = 0
@@ -320,6 +322,7 @@ def _git_stage(file_path: Path, *, stderr: TextIO) -> bool:
             text=True,
             timeout=10,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.TimeoutExpired) as exc:
         print(f"[attribution-update] git add failed: {exc}", file=stderr)

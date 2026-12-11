@@ -9,6 +9,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 from .context import JevContextError, select_state
 from .models import JevOutcome, JevPoint
 from .rubrics import classification_questions, review_questions
@@ -46,6 +48,7 @@ def _git(project: Path, *args: str) -> str:
                 stderr=subprocess.DEVNULL,
                 timeout=5,
                 check=True,
+                env=safe_git_env(),
             )
             output.seek(0)
             data = output.read(65537)

@@ -31,6 +31,8 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 #: Below this share of surviving base ids, a delta says more about the author's
@@ -121,7 +123,12 @@ def source_paths(ir: dict[str, Any]) -> set[str]:
 def _git(args: list[str], cwd: Path) -> str | None:
     try:
         out = subprocess.run(
-            ["git", *args], cwd=str(cwd), capture_output=True, text=True, timeout=30
+            ["git", *args],
+            cwd=str(cwd),
+            capture_output=True,
+            text=True,
+            timeout=30,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return None

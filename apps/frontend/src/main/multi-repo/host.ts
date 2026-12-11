@@ -29,6 +29,7 @@ import {
 	type RunnerEvent,
 	type TaskSnapshot,
 } from "./run";
+import { safeGitEnv } from "../utils/safe-git-env";
 
 const RUNNER = "multi_repo_runner.py";
 
@@ -114,6 +115,7 @@ function findTask(projectId: string, taskId: string) {
 function branchOf(worktree: string): string {
 	try {
 		return execFileSync(getToolPath("git"), ["rev-parse", "--abbrev-ref", "HEAD"], {
+			env: safeGitEnv(),
 			cwd: worktree,
 			encoding: "utf-8",
 		}).trim();

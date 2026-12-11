@@ -41,6 +41,7 @@ import { atomicWriteFileSync } from "./execution-utils";
 import { allSpecDirs, getSpecPaths } from "./resume-task";
 import { findTaskAndProject } from "./shared";
 import { getEffectiveBaseBranch } from "./worktree-git-refs";
+import { safeGitEnv } from "../../utils/safe-git-env";
 
 const TASK_ID_MAX = 300;
 
@@ -60,6 +61,7 @@ function refused<T>(code: string, data?: T): IPCResult<T> {
 
 function git(cwd: string, args: string[]): string {
 	return execFileSync(getToolPath("git"), args, {
+		env: safeGitEnv(),
 		cwd,
 		encoding: "utf-8",
 		stdio: ["ignore", "pipe", "pipe"],

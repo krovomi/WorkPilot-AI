@@ -28,6 +28,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 
 def _emit(prefix: str, payload: Any) -> None:
     print(f"{prefix}:{json.dumps(payload, default=str)}", flush=True)
@@ -45,6 +47,7 @@ def _run_git(project_path: Path, *args: str) -> str:
         text=True,
         timeout=60,
         check=False,
+        env=safe_git_env(),
     )
     if result.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)} failed: {result.stderr.strip()}")

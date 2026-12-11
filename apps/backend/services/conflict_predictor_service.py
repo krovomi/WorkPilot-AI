@@ -18,6 +18,7 @@ sys.path.insert(0, str(backend_path))
 
 from core.model_info import get_current_model_info
 from foundation.base_branch import detect_base_branch
+from foundation.git_executable import safe_git_env
 
 
 @dataclass
@@ -126,6 +127,7 @@ class ConflictPredictorService:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
 
             if result.returncode == 0:
@@ -144,6 +146,7 @@ class ConflictPredictorService:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
 
             if result.returncode == 0:
@@ -211,6 +214,7 @@ class ConflictPredictorService:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
 
             if result.returncode == 0:
@@ -279,6 +283,7 @@ class ConflictPredictorService:
                 capture_output=True,
                 text=True,
                 timeout=30,
+                env=safe_git_env(),
             )
 
             if result.returncode == 0:

@@ -14,6 +14,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from foundation.git_executable import safe_git_env
+
 from .repo_graph import DependencyType, RepoDependencyGraph
 
 logger = logging.getLogger(__name__)
@@ -101,6 +103,7 @@ class BreakingChangeDetector:
                 encoding="utf-8",
                 errors="replace",
                 timeout=30,
+                env=safe_git_env(),
             )
             return result.stdout or ""
         except Exception as e:  # noqa: BLE001 - detection never fails a run

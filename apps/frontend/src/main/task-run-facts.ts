@@ -34,6 +34,7 @@ import type {
 } from "../shared/types";
 import { getToolPath } from "./cli-tool-manager";
 import { COST_DATA_FILE, ledgerDirs, readLedger } from "./workspace-ledgers";
+import { safeGitEnv } from "./utils/safe-git-env";
 
 export const PEOPLE_FILE = "task_people.json";
 export const USAGE_SUMMARY_FILE = "usage_summary.json";
@@ -131,6 +132,7 @@ export function gitIdentityName(
 	try {
 		name = cleanName(
 			execFileSync(git, ["config", "user.name"], {
+				env: safeGitEnv(),
 				cwd: projectPath,
 				encoding: "utf-8",
 				stdio: ["ignore", "pipe", "ignore"],

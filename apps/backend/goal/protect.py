@@ -19,7 +19,7 @@ import subprocess
 from functools import lru_cache
 from pathlib import Path
 
-from foundation.git_executable import get_git_executable
+from foundation.git_executable import get_git_executable, safe_git_env
 
 __all__ = ["changed_paths", "matches", "protected_changes"]
 
@@ -35,6 +35,7 @@ def _git(worktree: Path, *args: str) -> tuple[int, str]:
             errors="replace",
             timeout=60,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return 1, ""

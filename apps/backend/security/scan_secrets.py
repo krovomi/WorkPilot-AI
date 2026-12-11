@@ -21,12 +21,35 @@ Exit codes:
 """
 
 import argparse
+import os
 import re
 import subprocess
 import sys
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
+
+
+def safe_git_env() -> dict[str, str]:
+    """This process's environment, with git starting with no hook and no file
+    system monitor: the settings of ``foundation.git_executable.safe_git_env``,
+    written again here because this script also runs alone, from the
+    pre-commit hook, and the security unit does not import ``foundation``
+    (``tests/test_import_contracts.py``). ``tests/test_git_safe_env.py`` keeps
+    the two the same."""
+    env = dict(os.environ)
+    try:
+        count = max(int(env.get("GIT_CONFIG_COUNT", "0")), 0)
+    except ValueError:
+        count = 0
+    no_hooks = r"\\.\NUL" if os.name == "nt" else "/dev/null"
+    for key, value in (("core.hooksPath", no_hooks), ("core.fsmonitor", "false")):
+        env[f"GIT_CONFIG_KEY_{count}"] = key
+        env[f"GIT_CONFIG_VALUE_{count}"] = value
+        count += 1
+    env["GIT_CONFIG_COUNT"] = str(count)
+    return env
+
 
 # =============================================================================
 # SECRET PATTERNS
@@ -455,6 +478,7 @@ def _changed_files(scope: list[str], project_dir: Path | None) -> list[str]:
             errors="surrogateescape",
             check=True,
             cwd=project_dir,
+            env=safe_git_env(),
         )
         return [f for f in result.stdout.split("\0") if f]
     except (OSError, subprocess.CalledProcessError):
@@ -480,6 +504,7 @@ def read_staged_blobs(files: list[str], project_dir: Path) -> dict[str, str]:
             ),
             capture_output=True,
             cwd=project_dir,
+            env=safe_git_env(),
             check=True,
         ).stdout
     except (OSError, subprocess.CalledProcessError):
@@ -512,6 +537,7 @@ def get_all_tracked_files(project_dir: Path | None = None) -> list[str]:
             text=True,
             check=True,
             cwd=project_dir,
+            env=safe_git_env(),
         )
         files = [f.strip() for f in result.stdout.splitlines() if f.strip()]
         return files

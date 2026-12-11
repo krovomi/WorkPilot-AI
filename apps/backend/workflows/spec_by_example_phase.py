@@ -35,6 +35,8 @@ import re
 import subprocess
 from pathlib import Path
 
+from foundation.git_executable import safe_git_env
+
 logger = logging.getLogger(__name__)
 
 ENV_SWITCH = "WORKPILOT_SPEC_BY_EXAMPLE"
@@ -151,6 +153,7 @@ def _git(cwd: Path, *args: str) -> tuple[int, str]:
             errors="replace",
             timeout=120,
             check=False,
+            env=safe_git_env(),
         )
     except (OSError, subprocess.SubprocessError):
         return 1, ""

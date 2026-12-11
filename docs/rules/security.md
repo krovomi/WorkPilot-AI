@@ -120,6 +120,7 @@ l'UI n'existe pas.
   (`main/utils/child-env.ts`) ; un runner Python lancé par une vue reçoit `pythonRunnerEnv`
   (`main/utils/python-runner-env.ts`), jamais `...process.env`. L'app packagée ne lit aucun
   `.env-files/.env`, et jamais celui du dossier d'où elle est lancée (`main/dev-env-files.ts`).
+- Git lancé par WorkPilot (main, backend) : sans hooks ni `core.fsmonitor` du dépôt, par `safeGitEnv` (`main/utils/safe-git-env.ts`) ou `safe_git_env` / `run_git` (`foundation/git_executable.py`) ; `git-safe-env-guard.test.ts` et `tests/test_git_safe_env.py` le vérifient.
 
 ## S5 — Mode serveur : authentification, autorisation, tenant
 

@@ -32,6 +32,7 @@ except ImportError:
 
 # Through the agent_runtime port: core and agents import this module.
 import agent_runtime
+from foundation.git_executable import safe_git_env
 
 # Default model for insight extraction (fast and cheap)
 # Note: Using Haiku 4.5 for fast, cheap extraction. Haiku does not support
@@ -117,6 +118,7 @@ def get_session_diff(
             encoding="utf-8",
             errors="replace",
             timeout=30,
+            env=safe_git_env(),
         )
         diff = result.stdout
 
@@ -164,6 +166,7 @@ def get_changed_files(
             encoding="utf-8",
             errors="replace",
             timeout=10,
+            env=safe_git_env(),
         )
         files = [f.strip() for f in result.stdout.strip().split("\n") if f.strip()]
         return files
@@ -191,6 +194,7 @@ def get_commit_messages(
             encoding="utf-8",
             errors="replace",
             timeout=10,
+            env=safe_git_env(),
         )
         return result.stdout.strip() if result.stdout.strip() else "(No commits)"
 
