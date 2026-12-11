@@ -6,10 +6,11 @@
  * are not committed yet, hidden paths left out, and a git failure thrown.
  */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { isWindows } from "../../platform";
 import { countFileLines, makeRunGit, readTaskChanges } from "../read-changes";
 
 let repo: string;
@@ -123,5 +124,18 @@ describe("countFileLines", () => {
 		write("big.txt", "x".repeat(600 * 1024));
 		expect(countFileLines(path.join(repo, "missing.txt"))).toBeNull();
 		expect(countFileLines(path.join(repo, "big.txt"))).toBeNull();
+	});
+
+	it.skipIf(isWindows())("lists a link without reading what it points to", () => {
+		const outside = mkdtempSync(path.join(tmpdir(), "wp-outside-"));
+		try {
+			writeFileSync(path.join(outside, "notes.txt"), "1\n2\n3\n");
+			symlinkSync(path.join(outside, "notes.txt"), path.join(repo, "link.txt"));
+			symlinkSync(outside, path.join(repo, "dir-link"));
+			expect(countFileLines(path.join(repo, "link.txt"))).toBeNull();
+			expect(countFileLines(path.join(repo, "dir-link"))).toBeNull();
+		} finally {
+			rmSync(outside, { recursive: true, force: true });
+		}
 	});
 });

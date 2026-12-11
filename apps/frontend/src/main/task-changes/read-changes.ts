@@ -10,7 +10,7 @@
  * Every git call is an argument list, never a shell (rule S4).
  */
 import { execFile } from "node:child_process";
-import { closeSync, openSync, readSync } from "node:fs";
+import { closeSync, fstatSync, lstatSync, openSync, readSync } from "node:fs";
 import path from "node:path";
 import type { TaskChangeEntry } from "../../shared/types/task-changes";
 import {
@@ -57,13 +57,24 @@ export function makeRunGit(gitPath: string): RunGit {
 		});
 }
 
-/** Lines of a text file, or binary; null when it cannot be read or is too big. */
+/**
+ * Lines of a text file, or binary; null when it cannot be read, is too big,
+ * or is not a plain file of its own (a link is listed without a count, as the
+ * team server does in `shared_board/live_changes.py`).
+ */
 export function countFileLines(
 	absolute: string,
 ): { additions: number; binary: boolean } | null {
 	let fd: number;
 	try {
+		const listed = lstatSync(absolute);
+		if (!listed.isFile()) return null;
 		fd = openSync(absolute, "r");
+		const opened = fstatSync(fd);
+		if (opened.ino !== listed.ino || opened.dev !== listed.dev) {
+			closeSync(fd);
+			return null;
+		}
 	} catch {
 		return null;
 	}
