@@ -10,6 +10,7 @@ from foundation.git_executable import (
     get_git_executable,
     get_isolated_git_env,
     run_git,
+    safe_git_env,
 )
 
 
@@ -138,7 +139,7 @@ class TestRunGit:
             assert call_kwargs["env"]["HUSKY"] == "0"
 
     def test_respects_isolate_env_false(self):
-        """run_git with isolate_env=False should not modify environment."""
+        """run_git with isolate_env=False keeps the environment, plus the safe settings."""
         with patch("foundation.git_executable.subprocess.run") as mock_run:
             mock_run.return_value = subprocess.CompletedProcess(
                 args=["git", "status"], returncode=0, stdout="", stderr=""
@@ -147,8 +148,9 @@ class TestRunGit:
             run_git(["status"], isolate_env=False)
 
             call_kwargs = mock_run.call_args.kwargs
-            # When isolate_env=False and no env provided, env should be None
-            assert call_kwargs.get("env") is None
+            # The process environment is kept as it is (nothing isolated);
+            # only WorkPilot's own git settings are added.
+            assert call_kwargs["env"] == safe_git_env(os.environ)
 
     def test_allows_custom_env(self):
         """run_git should accept custom environment."""
@@ -162,7 +164,7 @@ class TestRunGit:
             run_git(["status"], env=custom_env)
 
             call_kwargs = mock_run.call_args.kwargs
-            assert call_kwargs["env"] == custom_env
+            assert call_kwargs["env"] == safe_git_env(custom_env)
 
     def test_handles_timeout(self):
         """run_git should handle timeout gracefully."""
