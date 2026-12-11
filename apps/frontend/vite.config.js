@@ -14,10 +14,6 @@ export default defineConfig({
 			"@": resolve(__dirname, "src/renderer"),
 			"@shared": resolve(__dirname, "src/shared"),
 			"@preload": resolve(__dirname, "src/preload"),
-			"@features": resolve(__dirname, "src/renderer/features"),
-			"@components": resolve(__dirname, "src/renderer/shared/components"),
-			"@hooks": resolve(__dirname, "src/renderer/shared/hooks"),
-			"@lib": resolve(__dirname, "src/renderer/lib"),
 		},
 	},
 	server: {

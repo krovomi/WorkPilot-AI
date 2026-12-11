@@ -22,18 +22,6 @@ from foundation.debug import debug_error, debug_success
 
 
 @dataclass
-class AutoFixRun:
-    """Record of a single auto-fix run."""
-
-    timestamp: float
-    success: bool
-    attempts: int
-    duration: float
-    error_patterns: list[str] | None = None
-    test_framework: str | None = None
-
-
-@dataclass
 class AutoFixStats:
     """Auto-fix statistics."""
 

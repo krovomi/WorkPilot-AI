@@ -6,7 +6,6 @@
 import { describe, expect, it } from "vitest";
 import {
 	cardTrackerLinks,
-	isLinkedByHand,
 	isTrackerKind,
 	isTrackerLinkErrorCode,
 	linkPatch,
@@ -90,9 +89,6 @@ describe("the tickets a card is linked to", () => {
 		expect(links[0]).toMatchObject({ url: "https://acme.atlassian.net/browse/WP-3", state: "To Do" });
 		expect(links[1].url).toBeUndefined();
 		expect(links[2]).toMatchObject({ title: "Fix it", record: { comment: "77" } });
-		expect(isLinkedByHand(metadata, "github")).toBe(true);
-		expect(isLinkedByHand(metadata, "jira")).toBe(false);
-		expect(isLinkedByHand(undefined, "jira")).toBe(false);
 	});
 
 	it("are none without metadata or with keys no tracker writes", () => {

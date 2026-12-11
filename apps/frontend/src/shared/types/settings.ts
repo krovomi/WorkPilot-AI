@@ -471,7 +471,6 @@ export interface AppSettings {
 	cliPanelExpanded?: boolean;
 	// User sidebar customization: pinned favorites, group/item ordering, expanded state
 	sidebarPrefs?: SidebarPrefs;
-	providerPriorityOrder?: import("../../renderer/components/settings/multiconnector/types").LLMProvider[];
 	// Failover chain entries (or providers) the person took out of the chain;
 	// read by main/provider-failover.
 	disabledAutoSwitchProviders?: string[];

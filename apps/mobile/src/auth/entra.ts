@@ -11,7 +11,7 @@
 
 import * as AuthSession from "expo-auth-session";
 import type { AuthConfig } from "../api/types";
-import { appRedirectUri, codeFlowIdToken } from "./code-flow";
+import { codeFlowIdToken } from "./code-flow";
 
 export const ENTRA_SCOPES = ["openid", "profile", "email"];
 
@@ -19,10 +19,6 @@ export const ENTRA_SCOPES = ["openid", "profile", "email"];
 export function entraIssuer(tenantId: string): string {
 	if (!/^[A-Za-z0-9.-]{1,128}$/.test(tenantId)) throw new Error("entra_misconfigured");
 	return `https://login.microsoftonline.com/${tenantId}/v2.0`;
-}
-
-export function entraRedirectUri(): string {
-	return appRedirectUri();
 }
 
 /**
