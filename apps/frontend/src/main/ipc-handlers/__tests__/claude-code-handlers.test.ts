@@ -636,6 +636,7 @@ describe("finding the installations", () => {
 		state.detection.nvmVersionsDir = path.join(state.home, ".nvm", "versions", "node");
 		state.detection.platformPaths = [platformPath, path.join(state.home, "missing", "claude")];
 		state.settings = { claudePath: configured };
+		vi.stubEnv("ANTHROPIC_API_KEY", "sk-test-0000"); // pragma: allowlist secret
 		state.exec = (file, args) => {
 			if (file === "which") return `${configured}\n${npmGlobal}\n\n`;
 			if (args[0] === "--version") return file === nvmNew ? "v20 build" : "2.0.0 (Claude Code)";
@@ -653,6 +654,9 @@ describe("finding the installations", () => {
 		expect(state.execCalls[0].options.env).toMatchObject({
 			PATH: expect.stringMatching(new RegExp(`^${path.dirname(configured).replaceAll("\\", "\\\\")}${path.delimiter}`)),
 		});
+		// `--version` needs no account: no credential reaches it.
+		expect(state.execCalls[0].options.env).not.toHaveProperty("ANTHROPIC_API_KEY");
+		vi.unstubAllEnvs();
 	});
 
 	it("marks the first found active when none is configured, and lists Homebrew on macOS", async () => {
