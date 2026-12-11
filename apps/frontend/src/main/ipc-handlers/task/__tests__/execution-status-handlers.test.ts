@@ -20,7 +20,7 @@ const FAKE_PYTHON = "fake-python-for-pr";
 const state = vi.hoisted(() => ({
 	found: {} as { task?: unknown; project?: unknown },
 	python: "fake-python-for-pr" as string | null,
-	prCall: null as null | { args: string[]; input: string; scriptExisted: boolean },
+	prCall: null as null | { args: string[]; input: string; scriptExisted: boolean; dirEntries: string[] },
 	prAnswer: (() => "") as () => string,
 	handledByMachine: false,
 	hasValidAuth: true,
@@ -36,12 +36,14 @@ const state = vi.hoisted(() => ({
 vi.mock("node:child_process", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("node:child_process")>();
 	const fs = await import("node:fs");
+	const nodePath = await import("node:path");
 	const execFileSync = ((file: string, args: string[], opts: { input?: Buffer }) => {
 		if (file !== "fake-python-for-pr") return actual.execFileSync(file, args, opts as never);
 		state.prCall = {
 			args,
 			input: opts.input?.toString("utf-8") ?? "",
 			scriptExisted: fs.existsSync(args[0]),
+			dirEntries: fs.readdirSync(nodePath.dirname(args[0])),
 		};
 		return state.prAnswer();
 	}) as typeof actual.execFileSync;
@@ -209,7 +211,13 @@ describe("TASK_UPDATE_STATUS", () => {
 
 			const call = state.prCall;
 			expect(call?.scriptExisted).toBe(true);
-			expect(call?.args).toEqual([path.join(projectDir, ".workpilot", "tmp_create_pr.py")]);
+			const script = call?.args[0] ?? "";
+			expect(call?.args).toHaveLength(1);
+			// Its own fresh folder, outside the project: nothing else on Python's path.
+			expect(path.basename(script)).toBe("create_pr.py");
+			expect(path.basename(path.dirname(script))).toMatch(/^workpilot-create-pr-/);
+			expect(script.startsWith(projectDir)).toBe(false);
+			expect(call?.dirEntries).toEqual(["create_pr.py"]);
 			expect(JSON.parse(call?.input ?? "")).toEqual({
 				project_path: projectDir,
 				spec_id: "001-x",
@@ -217,6 +225,7 @@ describe("TASK_UPDATE_STATUS", () => {
 				task_description: "Users sign in",
 				base_branch: "release",
 			});
+			expect(existsSync(path.dirname(script))).toBe(false);
 			expect(existsSync(path.join(projectDir, ".workpilot", "tmp_create_pr.py"))).toBe(false);
 			expect(sent).toContainEqual([
 				IPC_CHANNELS.TASK_UPDATED_EVENT,
