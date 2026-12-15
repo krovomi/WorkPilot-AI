@@ -1,7 +1,7 @@
 {
 	"source": "NousResearch/hermes-agent",
-	"ref": "v0.23.6",
-	"commit": "a6d60eda2aa6d0bf59189a79647ca8e35600a141",
+	"ref": "v1.0.4",
+	"commit": "3158e0779add50282a6fa69e16e4eb2a26a9a623",
 	"skills": 12,
 	"follows": "latest-release",
 	"subdirs": [
