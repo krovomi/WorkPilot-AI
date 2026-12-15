@@ -23,8 +23,8 @@ metadata:
     - node-inspect-debugger
   workpilot:
     pack: hermes
-    version: 0.3.2
-    content_sha256: 2f0761144ffaa5c83458d7596f98b6311cd569f09c6266b7c0c519a53a25a483
+    version: 0.4.0
+    content_sha256: fcd80d00f0f7a929e5e2179ace567ccc7e22f56a1c5a9f16a437e33b530159ee
 ---
 
 # Python Debugger (pdb + debugpy)
@@ -159,7 +159,7 @@ For long-lived processes: Hermes gateway, tui_gateway, a daemon, a process that'
 
 For Hermes, use a separate development checkout and data home, not a live
 production generation. Follow the
-[PM developer workflow](https://hermes-agent.nousresearch.com/docs/reference/package-management#developer-workflow)
+[PM developer workflow](https://hermesagent.com/docs/reference/package-management#developer-workflow)
 and activate that checkout — PowerShell: `. .\activate.ps1`. The declared `dev`
 extra includes debugpy, which PM activation does not sync (`all` excludes it).
 Through `terminal`, build a fresh, caller-owned debug/test environment with the
