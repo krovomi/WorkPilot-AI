@@ -105,7 +105,7 @@
 		"file-saver": "^2.0.5",
 		"i18next": "^27.2.11",
 		"lucide-react": "^1.88.0",
-		"minimatch": "^11.0.9",
+		"minimatch": "^11.0.25",
 		"motion": "^15.0.1",
 		"proper-lockfile": "^4.1.2",
 		"react": "^19.3.1",
