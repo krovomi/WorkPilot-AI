@@ -10,7 +10,7 @@
 			"version": "6.12.0",
 			"source": "bmad-code-org/bmad-method",
 			"path": "skills/bmad",
-			"upstreamTreeSha": "02dbb487aea6de1e38a0db4e20c4b501a257549b"
+			"upstreamTreeSha": "c234a7a1f337bf5be12782dddd8ff583e5e642d3"
 		},
 		"comms": {
 			"version": "1.0.0",
@@ -29,16 +29,16 @@
 			"upstreamTreeSha": "0226d3eb1179b675d4cc54ea522c58d9244c3b04"
 		},
 		"impeccable": {
-			"version": "0.0.9",
+			"version": "0.0.10",
 			"source": "pbakaus/impeccable",
 			"path": "skills/impeccable",
-			"upstreamTreeSha": "1b79d895cd9d456d3e7f240f9288cb65de913fc8"
+			"upstreamTreeSha": "fcb7a0f84302ce45d02bc80acbc28d5254832c3c"
 		},
 		"mattpocock": {
-			"version": "0.0.9",
+			"version": "0.0.10",
 			"source": "mattpocock/skills",
 			"path": "skills/mattpocock",
-			"upstreamTreeSha": "a42d2c183f45655f1d3676714acfff2f5e5ee1df"
+			"upstreamTreeSha": "0062022f11d790e819062114f546f2551100a7bc"
 		},
 		"mobile": {
 			"version": "1.0.0",
@@ -57,10 +57,10 @@
 			"path": "skills/tooling"
 		},
 		"ui-ux-pro-max": {
-			"version": "2.15.8",
+			"version": "2.15.9",
 			"source": "nextlevelbuilder/ui-ux-pro-max-skill",
 			"path": "skills/ui-ux-pro-max",
-			"upstreamTreeSha": "d80041603ee8f4d2ee72524664760afe66119fc9"
+			"upstreamTreeSha": "7d45be276af80e7436d2105ce1f9c81967214fd1"
 		}
 	},
 	"skills": {
@@ -896,7 +896,7 @@
 		"ui-ux-pro-max": {
 			"kind": "skill",
 			"pack": "ui-ux-pro-max",
-			"packVersion": "2.15.8",
+			"packVersion": "2.15.9",
 			"source": "skills/ui-ux-pro-max/ui-ux-pro-max/SKILL.md",
 			"contentSha256": "42502ab84c9bf61039c155a5904a6f78c226814d1d735ffc3b9768b878d8b789",
 			"targets": {}
